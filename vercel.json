@@ -4,6 +4,9 @@
       "includeFiles": "{assets/js/data/catalog.js,scripts/service-content.js}"
     }
   },
+  "crons": [
+    { "path": "/api/cron-renew", "schedule": "0 20 * * *" }
+  ],
   "rewrites": [
     {
       "source": "/auth/microsoft",

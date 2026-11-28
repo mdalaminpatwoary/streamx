@@ -10,6 +10,9 @@
   var N1 = "01309009329", N3 = "01956476739";
   var WAYS = [["bkash", "bKash", "#e2136e", N1, "Send Money"], ["nagad", "Nagad", "#f6602b", N3, "Send Money"], ["rocket", "Rocket", "#8c3494", N3, "Send Money"], ["upay", "Upay", "#f5b800", N3, "Send Money"]];
   var KIND = { topup: "Balance added", spend: "Paid an order", refund: "Refunded", adjust: "Adjusted by StreamX" };
+  var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  function addM(iso, n) { var a = String(iso).split("-").map(Number), t = new Date(Date.UTC(a[0], a[1] - 1 + n, 1)), last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate(); t.setUTCDate(Math.min(a[2], last)); return t.toISOString().slice(0, 10); }
+  function fd(iso) { var a = String(iso).split("-"); return +a[2] + " " + MON[+a[1] - 1] + " " + a[0]; }
   var state = { balance: 0, mode: "online", way: "bkash" };
 
   function load() {
@@ -22,6 +25,20 @@
       $("#blHist").innerHTML = (o.j.ledger || []).length ? o.j.ledger.map(function (r) {
         return '<div class="ac-card bl-row"><div><b>' + esc(KIND[r.kind] || "Balance") + "</b><small>" + esc(r.note || "") + (r.note ? " · " : "") + esc(String(r.created_at).slice(0, 10)) + '</small></div><span class="' + (r.amount < 0 ? "bl-out" : "bl-in") + '">' + (r.amount < 0 ? "−" : "+") + tk(Math.abs(r.amount)) + "</span></div>";
       }).join("") : '<div class="ac-card ac-empty">No balance activity yet.</div>';
+      var rn = o.j.renewals, ab = $("#blAuto");
+      if (ab) ab.innerHTML = rn && rn.length ? '<div class="ac-card bl-auto"><h3 class="bl-h">Auto-renew</h3><p class="ac-note" style="margin:0 0 6px">Keep a plan running without doing anything. On its last day we renew it from your balance, if the balance covers the price. If it does not, nothing is charged and we email you. Turn it on only when your balance covers the renewal.</p>' + rn.map(function (r) {
+        return '<div class="bl-ar"><div><b>' + esc(r.service) + "</b><small>" + esc(r.plan) + " · ends " + fd(r.end) + (r.locked ? " · prepaid, already paid" : " · renews for " + tk(r.price)) + '</small></div>' +
+          (r.locked ? '<span class="bl-lock">Prepaid</span>' : '<button type="button" class="bl-sw' + (r.on ? " on" : "") + '" role="switch" aria-checked="' + (r.on ? "true" : "false") + '" data-ar="' + r.id + '" data-on="' + (r.on ? "1" : "0") + '" aria-label="Auto-renew ' + esc(r.service) + '"><i></i></button>') + "</div>";
+      }).join("") + '<p class="ac-msg" id="blArM" role="alert"></p></div>' : "";
+      var pp = o.j.prepaid || [], box = $("#blPre");
+      if (box) box.innerHTML = pp.map(function (x) {
+        var rows = "", i;
+        for (i = 0; i < x.months; i++) rows += "<li><span>Month " + (i + 1) + "</span><em>" + fd(addM(x.start, i)) + " – " + fd(addM(x.start, i + 1)) + "</em><b>" + tk(x.per) + "</b></li>";
+        return '<div class="ac-card bl-pre"><div class="bl-pt"><span class="bl-badge">Prepaid</span><b>' + esc(x.service) + " · " + esc(x.plan) + "</b></div>" +
+          '<div class="bl-pe"><small>Expected expiry</small><b>' + fd(x.end) + "</b></div>" +
+          '<p class="ac-note" style="margin:0 0 10px">You paid ' + tk(x.total) + " for " + x.months + " month" + (x.months > 1 ? "s" : "") + ' up front. Every month is already paid, so there is nothing to switch off and no extra charge. We will remind you before it ends.</p>' +
+          '<ul class="bl-sch">' + rows + "</ul></div>";
+      }).join("");
       var pend = (o.j.requests || []).filter(function (r) { return r.status === "pending"; });
       $("#blReq").innerHTML = pend.map(function (r) { return '<div class="ac-card bl-wait"><b>Waiting for approval</b><small>' + tk(r.amount) + " via " + esc(r.method) + ". We check each payment, usually within a few hours. Your balance updates as soon as we approve it.</small></div>"; }).join("");
       if (location.hash === "#balance-added") { var f = $("#blForm"); if (f) f.hidden = true; }
@@ -54,6 +71,15 @@
     var m = t.closest("[data-mode]"); if (m && m.closest("#blForm")) { var keep = $("#blA") ? $("#blA").value : ""; state.mode = m.dataset.mode; form(); $("#blA").value = keep; return; }
     var w = t.closest("[data-way]"); if (w) { var k = $("#blA").value; state.way = w.dataset.way; form(); $("#blA").value = k; return; }
     var cp = t.closest("#blForm [data-cp]"); if (cp) { try { navigator.clipboard.writeText(cp.dataset.cp); cp.textContent = "Copied"; setTimeout(function () { cp.textContent = "Copy"; }, 1400); } catch (x) {} return; }
+    var sw = t.closest("[data-ar]");
+    if (sw) {
+      var turnOn = sw.dataset.on !== "1", arm = $("#blArM"); sw.disabled = true; if (arm) { arm.textContent = ""; arm.className = "ac-msg"; }
+      fetch("/api/account?a=autorenew", { method: "POST", headers: H(), body: JSON.stringify({ id: sw.dataset.ar, on: turnOn }) })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (o) { sw.disabled = false; if (o.ok) { load(); } else if (arm) { arm.textContent = o.j.error || "Could not change auto-renew."; arm.className = "ac-msg err"; } })
+        .catch(function () { sw.disabled = false; if (arm) { arm.textContent = "Could not reach the server."; arm.className = "ac-msg err"; } });
+      return;
+    }
     if (t.closest("#blGo")) {
       var a = amt(); if (a < 50 || a > 20000) return msg("Enter an amount between ৳50 and ৳20,000.");
       var p = $("#blP").value.replace(/[\s\-()]/g, ""); if (!/^(?:(?:\+?88)?01[3-9]\d{8}|\+[1-9]\d{7,14})$/.test(p)) return msg("Enter your mobile number (01XXXXXXXXX).");

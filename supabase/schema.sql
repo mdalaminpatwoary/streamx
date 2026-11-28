@@ -303,3 +303,7 @@ grant execute on function public.wallet_balance(text), public.wallet_post(text, 
 
 alter table public.orders add column if not exists paid_with text;   -- 'balance' when the customer paid from their balance
 notify pgrst, 'reload schema';
+
+-- Auto-renew from balance: the customer switches it on per subscription; a daily job renews it on its last day if the balance covers the price.
+alter table public.subscriptions add column if not exists auto_renew boolean not null default false;
+notify pgrst, 'reload schema';

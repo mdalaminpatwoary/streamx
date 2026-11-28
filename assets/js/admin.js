@@ -325,6 +325,39 @@
       .then(function (j) { m.className = "ac-msg ok"; m.textContent = "Done. New balance: ৳" + j.balance; var em = f.email.value; f.amount.value = ""; f.note.value = ""; balance(em); })
       .catch(function (er) { m.className = "ac-msg err"; m.textContent = er.message; }).then(function () { b.disabled = false; });
   });
+  /* Prepaid plan: monthly plans only; the months and the amount are typed. */
+  (function () {
+    var sv = $("#ppsvc"); if (!sv) return;
+    var pre = P.filter(function (p) { return !isGift(p.name); });
+    sv.innerHTML = pre.map(function (p) { return "<option>" + esc(p.name) + "</option>"; }).join("");
+    var f = $("#pf2"), manual = false;
+    function opts() {
+      var p = pre.filter(function (x) { return x.name === sv.value; })[0], o = [];
+      if (p) p.variants.forEach(function (v) { v.plans.forEach(function (pl) { if (pl.m === 1) o.push({ vr: p.variants.length > 1 ? v.n : "", v: pl.v, p: pl.p, t: (p.variants.length > 1 ? v.n + " · " : "") + pl.v + " · ৳" + pl.p }); }); });
+      $("#pppln").innerHTML = o.map(function (x, i) { return '<option value="' + i + '" data-vr="' + esc(x.vr) + '" data-v="' + esc(x.v) + '" data-p="' + x.p + '">' + esc(x.t) + "</option>"; }).join("");
+      sum();
+    }
+    function sum() {
+      var o = $("#pppln").selectedOptions[0], mo = Math.max(1, Math.min(12, parseInt(f.months.value, 10) || 0)), pm = o ? +o.dataset.p : 0;
+      if (!manual && pm) f.amount.value = pm * mo;
+      var d = new Date(Date.now() + 6 * 3600000); d.setUTCMonth(d.getUTCMonth() + mo);
+      $("#ppsum").innerHTML = pm ? "৳" + pm + " × " + mo + " month" + (mo > 1 ? "s" : "") + " = <b>৳" + pm * mo + "</b>. Expected expiry: <b>" + d.toISOString().slice(0, 10) + "</b> (if they have no running plan; otherwise it starts when their current plan ends)." : "";
+    }
+    sv.addEventListener("change", function () { manual = false; opts(); });
+    $("#pppln").addEventListener("change", function () { manual = false; sum(); });
+    f.months.addEventListener("input", function () { manual = false; sum(); });
+    f.amount.addEventListener("input", function () { manual = true; });
+    opts();
+    f.addEventListener("submit", function (e) {
+      e.preventDefault(); var m = $("#ppm"), b = f.querySelector("button[type=submit]"), o = $("#pppln").selectedOptions[0]; m.className = "ac-msg"; m.textContent = "";
+      if (!o) { m.className = "ac-msg err"; m.textContent = "Choose a plan."; return; }
+      if (!confirm("Create a prepaid plan for " + f.email.value + ": " + sv.value + ", " + f.months.value + " month(s), ৳" + f.amount.value + " received?")) return;
+      b.disabled = true;
+      api("?wallet=prepaid", { method: "POST", body: JSON.stringify({ email: f.email.value, name: f.name.value, service: sv.value, vr: o.dataset.vr, v: o.dataset.v, months: f.months.value, amount: f.amount.value }) })
+        .then(function (j) { m.className = "ac-msg ok"; m.textContent = "Done. " + j.label + " is active until " + (j.expiry || "") + ". Open Active Users to add the login details."; toast("Prepaid plan created"); orders(); balance(f.email.value); })
+        .catch(function (er) { m.className = "ac-msg err"; m.textContent = er.message; }).then(function () { b.disabled = false; });
+    });
+  })();
   function coupons() {
     api("?view=coupons").then(function (j) {
       var r = j.rows || []; $("#tc6").textContent = r.filter(function (c) { return c.active; }).length;

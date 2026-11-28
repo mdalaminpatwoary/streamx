@@ -466,3 +466,17 @@ h1{margin:10px 0 8px;font-size:clamp(30px,5vw,46px);line-height:1.1;letter-spaci
 .bl-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px}
 .bl-row small{display:block;color:#9aa3c7;margin-top:2px}.bl-in{color:#7dd3a8;font-weight:700}.bl-out{color:#ffb4ab;font-weight:700}
 .bl-wait{margin-top:14px;border-color:rgba(255,194,71,.4)}.bl-wait small{display:block;color:#c9d0e8;margin-top:4px;line-height:1.5}
+.bl-pre{margin-top:14px}.bl-pt{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.bl-badge{padding:4px 10px;border-radius:99px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;background:rgba(125,211,168,.16);color:#7dd3a8;border:1px solid rgba(125,211,168,.35)}
+.bl-pe{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.05);margin-bottom:12px}
+.bl-pe small{color:#9aa3c7;text-transform:uppercase;letter-spacing:.04em;font-size:12px}.bl-pe b{font-size:20px}
+.bl-sch{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.bl-sch li{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;font-size:14px;padding:8px 0;border-top:1px solid var(--line)}
+.bl-sch li em{font-style:normal;color:#9aa3c7}.bl-sch li b{color:#7dd3a8;font-weight:600}
+.bl-in,.bl-out{white-space:nowrap;flex:none}
+.bl-auto{margin-top:14px}.bl-ar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+.bl-ar b{display:block}.bl-ar small{display:block;color:#9aa3c7;margin-top:2px;line-height:1.45}
+.bl-sw{flex:none;width:52px;height:30px;border-radius:99px;border:1px solid var(--line);background:rgba(255,255,255,.08);position:relative;cursor:pointer;padding:0;transition:background .2s}
+.bl-sw i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}
+.bl-sw.on{background:#2f9e6b;border-color:#2f9e6b}.bl-sw.on i{transform:translateX(22px)}.bl-sw:disabled{opacity:.6}
+.bl-lock{flex:none;padding:5px 11px;border-radius:99px;font-size:12px;letter-spacing:.05em;text-transform:uppercase;background:rgba(125,211,168,.16);color:#7dd3a8}

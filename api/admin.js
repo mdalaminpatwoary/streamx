@@ -14,6 +14,7 @@
    GET/POST/DELETE /api/admin?view=reviews | ?review=new | ?review=<id>   customer reviews
    GET    /api/admin?view=wallet[&q=<email>]  waiting top-up requests, recent balance history, and one customer's balance
    PATCH  /api/admin?wallet_req=<id> {action:"approve"|"reject", amount?}   approve adds the balance (once); reject frees the transaction ID
+   POST   /api/admin?wallet=prepaid {email,name?,phone?,service,vr?,v,months,amount}   customer paid N months up front: balance in, order paid from it, subscription created for N months
    POST   /api/admin?wallet=adjust {email, amount, note}   add (+) or take away (-) balance by hand
    PATCH  /api/admin?customer=<email>          change name / mobile / remove photo {name, phone, remove_photo, notify}. The email can never be changed. */
 const crypto = require("crypto");
@@ -188,6 +189,25 @@ module.exports = async (req, res) => {
           const out = await wallet.post(r.email, amt, "topup", "req-" + rid, r.method + " " + r.trx_id);
           await db.rest("PATCH", `wallet_requests?id=eq.${rid}`, { status: "approved", amount: amt, decided_at: new Date().toISOString() });
           return res.status(200).json({ ok: true, balance: out.balance });
+        }
+        if (req.method === "POST" && req.query.wallet === "prepaid") {
+          const em = normEmail(body.email), months = Math.floor(Number(body.months));
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) return res.status(400).json({ error: "Enter the customer's email." });
+          if (!(months >= 1 && months <= 12)) return res.status(400).json({ error: "Months must be between 1 and 12." });
+          let line; try { line = require("./_eps").priceCart([{ name: body.service, vr: body.vr || undefined, v: body.v, q: 1 }])[0]; } catch (e) { return res.status(400).json({ error: "Choose a plan." }); }
+          if (line.months !== 1) return res.status(400).json({ error: "Choose the 1-month plan; the months are set separately." });
+          const amt = Math.round(Number(body.amount) || line.price * months);
+          if (!(amt >= 1 && amt <= 1000000)) return res.status(400).json({ error: "Enter the amount received." });
+          const plan = /1 Month$/i.test(line.plan) ? line.plan.replace(/1 Month$/i, months + " Month" + (months > 1 ? "s" : "")) : line.plan + " · " + months + " Month" + (months > 1 ? "s" : "");
+          const mtid = Date.now().toString() + Math.floor(1000 + Math.random() * 9000), label = line.name + " (" + plan + ")";
+          const subs = require("./_subs");
+          await wallet.post(em, amt, "topup", "pp-" + mtid, "Prepaid: " + label);
+          try { await db.rest("POST", "orders?on_conflict=mtid", [{ mtid, email: em, name: clean(body.name, 60), phone: clean(body.phone, 20), lines: [{ name: line.name, plan, months, q: 1, price: amt, pm: line.price }], paid: true, paid_at: new Date().toISOString(), paid_with: "prepaid" }], "resolution=ignore-duplicates"); }
+          catch (e) { await wallet.post(em, -amt, "adjust", "", "Prepaid undone (order not saved)"); throw e; }
+          await wallet.post(em, -amt, "spend", mtid, label);
+          const n = await subs.activateOrder(mtid);
+          const sb = (await db.rest("GET", `subscriptions?order_ref=eq.${db.q(mtid)}&select=start_date,end_date&order=id.asc&limit=1`).catch((e) => { console.error("sb", e.message); return []; })) || [];
+          return res.status(200).json({ ok: true, ref: mtid, made: n, start: sb[0] && sb[0].start_date, expiry: sb[0] && sb[0].end_date, label });
         }
         if (req.method === "POST" && req.query.wallet === "adjust") {
           const em = normEmail(body.email), amt = Math.round(Number(body.amount));

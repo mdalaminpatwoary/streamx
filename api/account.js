@@ -6,6 +6,7 @@
    GET  /api/account?a=list              -> the customer's wishlist and watched titles
    POST /api/account?a=list {k,id,s,t,p,y,v} -> sets one title's status: s = "wish" | "watched" | "" (remove)
    GET  /api/account?a=wallet            -> the customer's balance, recent history and manual top-up requests
+   POST /api/account?a=autorenew {id,on} -> turns auto-renew from balance on/off for one subscription (on needs the balance to cover the renewal price)
    POST /api/account?a=topup {amount,method,trx,from} -> a manual top-up request ("I paid you"); it waits for approval in Admin, no balance is added yet
    POST /api/account?a=profile {name,picture} -> saves the customer's display name and profile photo (picture: small image data URL, or "" to remove) */
 const crypto = require("crypto");
@@ -136,14 +137,50 @@ module.exports = async (req, res) => {
         } catch (e) { console.error("watchlist write", e && e.message); return res.status(424).json({ error: "Lists are not available yet. Please try again later." }); }
       }
     }
-    if (a === "wallet" || a === "topup") {
+    if (a === "wallet" || a === "topup" || a === "autorenew") {
       const o = verify(bearer(req), "sess");
       if (!o) return res.status(401).json({ error: "Please sign in again." });
       const wallet = require("./_wallet");
       try {
         if (a === "wallet" && req.method === "GET") {
           const [bal, led, reqs] = await Promise.all([wallet.balance(o.e), wallet.ledger(o.e, 30), db.rest("GET", `wallet_requests?email=eq.${db.q(o.e)}&select=id,amount,method,status,created_at&order=id.desc&limit=10`).catch(() => [])]);
-          return res.status(200).json({ enabled: true, balance: bal, ledger: led, requests: reqs || [] });
+          // Plans paid up front by StreamX (Admin → Balance → Prepaid plan): what is covered and when it ends.
+          let prepaid = [];
+          try {
+            const os = (await db.rest("GET", `orders?email=eq.${db.q(o.e)}&paid_with=eq.prepaid&select=mtid,lines&order=created_at.desc&limit=10`)) || [];
+            for (const od of os) {
+              const l = (Array.isArray(od.lines) && od.lines[0]) || {}, sb = (await db.rest("GET", `subscriptions?order_ref=eq.${db.q(od.mtid)}&select=start_date,end_date,months&order=id.asc&limit=1`).catch(() => []))[0];
+              if (sb) prepaid.push({ service: l.name, plan: l.plan, months: sb.months, total: l.price, per: l.pm || Math.round(l.price / sb.months), start: sb.start_date, end: sb.end_date });
+            }
+          } catch (e) { prepaid = []; }
+          // Auto-renew: the customer's running plans that can renew from balance (null when the auto_renew column is not added yet).
+          let renewals = null;
+          try {
+            const rn = require("./_renew"), today = dhakaToday();
+            const rows = (await db.rest("GET", `subscriptions?email=eq.${db.q(o.e)}&end_date=gte.${today}&select=id,service,plan,months,end_date,order_ref,auto_renew&order=end_date.asc`)) || [];
+            const ppo = new Set(((await db.rest("GET", `orders?email=eq.${db.q(o.e)}&paid_with=eq.prepaid&select=mtid`).catch(() => [])) || []).map((x) => x.mtid));
+            renewals = [];
+            for (const s of rows) {
+              if (rn.isSecond(s) || rows.some((x) => x !== s && x.service === s.service && x.end_date > s.end_date)) continue; // only the latest period of each plan
+              const pr = rn.priceOf(s); if (!pr) continue;
+              renewals.push({ id: s.id, service: s.service, plan: s.plan, end: s.end_date, price: pr.line.price, on: !!s.auto_renew, locked: ppo.has(s.order_ref) });
+            }
+          } catch (e) { renewals = null; }
+          return res.status(200).json({ enabled: true, balance: bal, ledger: led, requests: reqs || [], prepaid, renewals });
+        }
+        if (a === "autorenew" && req.method === "POST") {
+          const rn = require("./_renew"), id = parseInt(body.id, 10), on = !!body.on;
+          const s = ((await db.rest("GET", `subscriptions?id=eq.${id}&email=eq.${db.q(o.e)}&select=id,service,plan,months,end_date,order_ref`)) || [])[0];
+          if (!s) return res.status(404).json({ error: "Subscription not found." });
+          if (on) {
+            const pr = rn.priceOf(s); if (!pr) return res.status(400).json({ error: "This plan cannot renew automatically." });
+            const pp = (await db.rest("GET", `orders?mtid=eq.${db.q(s.order_ref || "-")}&paid_with=eq.prepaid&select=mtid`).catch(() => [])) || [];
+            if (pp.length) return res.status(409).json({ error: "This plan is prepaid, so it is already paid until it ends." });
+            const bal = await wallet.balance(o.e);
+            if (bal < pr.line.price) return res.status(402).json({ error: "Your balance is ৳" + bal + ". Auto-renew needs at least ৳" + pr.line.price + " (the renewal price). Add balance first.", need: pr.line.price, balance: bal });
+          }
+          await db.rest("PATCH", `subscriptions?id=eq.${id}`, { auto_renew: on });
+          return res.status(200).json({ ok: true, on });
         }
         if (a === "topup" && req.method === "POST") {
           const amount = Math.floor(Number(body.amount)), method = String(body.method || "").toLowerCase(), trx = String(body.trx || "").trim().toUpperCase();
