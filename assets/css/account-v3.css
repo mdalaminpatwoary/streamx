@@ -48,3 +48,4 @@ button.ac-stat:hover{background:rgba(255,255,255,.07);transform:none}
 .ac-bal-add::before{font-size:16px}
 @media(max-width:560px){.ac-bal{gap:9px;padding:10px 10px 10px 12px}.ac-bal-i{width:34px;height:34px}.ac-bal-t b{font-size:21px}.ac-bal-eye{width:32px;height:32px}.ac-bal-add{padding:9px 13px}}
 @media(max-width:360px){.ac-bal-i{display:none}}
+.bl-intro{margin:0 0 18px;padding:0 4px;color:#98a1bc;font-size:14px;line-height:1.55}

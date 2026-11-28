@@ -40,7 +40,7 @@
     fetch("/api/account?a=wallet", { headers: H(), cache: "no-store" }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); }).then(function (o) {
       if (!o.ok || o.j.enabled === false) return;
       var t = $("#tabBal"); if (t) t.hidden = false;
-      state.balance = o.j.balance || 0; $("#blAmt").textContent = tk(state.balance);
+      state.balance = o.j.balance || 0; var ba = $("#blAmt"); if (ba) ba.textContent = tk(state.balance);
       chip();
       try { localStorage.setItem("sx_bal", String(state.balance)); } catch (e) {}
       $("#blHist").innerHTML = (o.j.ledger || []).length ? o.j.ledger.map(function (r) {
