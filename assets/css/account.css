@@ -480,3 +480,21 @@ h1{margin:10px 0 8px;font-size:clamp(30px,5vw,46px);line-height:1.1;letter-spaci
 .bl-sw i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}
 .bl-sw.on{background:#2f9e6b;border-color:#2f9e6b}.bl-sw.on i{transform:translateX(22px)}.bl-sw:disabled{opacity:.6}
 .bl-lock{flex:none;padding:5px 11px;border-radius:99px;font-size:12px;letter-spacing:.05em;text-transform:uppercase;background:rgba(125,211,168,.16);color:#7dd3a8}
+/* Balance panel in the header: frosted glass, site red accent */
+.ac-bal{position:relative;flex:0 0 100%;order:1;display:flex;align-items:center;gap:14px;padding:16px 16px 16px 18px;border-radius:22px;overflow:hidden;isolation:isolate;border:1px solid rgba(255,255,255,.12);background:linear-gradient(135deg,rgba(255,255,255,.09),rgba(255,255,255,.03));-webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%);box-shadow:0 18px 40px -22px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.14)}
+.ac-bal::before{content:"";position:absolute;z-index:-1;right:-40px;top:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(237,49,36,.38),transparent 68%);pointer-events:none}
+.ac-bal.in{animation:acBalIn .6s cubic-bezier(.16,1,.3,1) both}
+@keyframes acBalIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.ac-bal-i{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:rgba(237,49,36,.14);border:1px solid rgba(237,49,36,.34);color:#ff7a6c}.ac-bal-i svg{width:21px;height:21px}
+.ac-bal-t{flex:1;min-width:0}.ac-bal-t small{display:block;color:#98a1bc;font-size:11.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.ac-bal-t b{display:block;margin-top:3px;font-size:30px;line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em;color:#fff;transition:filter .25s ease,opacity .25s ease,letter-spacing .25s ease}
+.ac-bal-t b.mask{filter:blur(6px);opacity:.8;letter-spacing:.08em}
+.ac-bal-eye{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#dfe4f7;cursor:pointer;transition:background .2s,color .2s,transform .2s}
+.ac-bal-eye:hover{background:rgba(255,255,255,.14);color:#fff}.ac-bal-eye:active{transform:scale(.9)}.ac-bal-eye svg{width:20px;height:20px}
+.ac-slash{stroke-dasharray:24;stroke-dashoffset:0;transition:stroke-dashoffset .3s ease}.ac-bal-eye.on .ac-slash{stroke-dashoffset:24}
+.ac-bal-add{flex:none;display:inline-flex;align-items:center;gap:6px;padding:12px 20px;border-radius:99px;border:0;background:linear-gradient(90deg,#ed3124,#ff4f3f);color:#fff;font:800 14px Manrope,system-ui,sans-serif;cursor:pointer;box-shadow:0 12px 26px -10px rgba(237,49,36,.8);transition:transform .2s,box-shadow .2s}
+.ac-bal-add::before{content:"+";font-size:18px;line-height:1;font-weight:700}
+.ac-bal-add:hover{transform:translateY(-2px);box-shadow:0 16px 30px -10px rgba(237,49,36,.9)}
+@media(max-width:560px){.ac-bal{gap:10px;padding:14px 12px}.ac-bal-i{width:40px;height:40px}.ac-bal-t b{font-size:26px}.ac-bal-eye{width:38px;height:38px}.ac-bal-add{padding:11px 15px}}
+@media(max-width:380px){.ac-bal-i{display:none}}
+@media(prefers-reduced-motion:reduce){.ac-bal.in{animation:none}.ac-bal-t b,.ac-slash{transition:none}}

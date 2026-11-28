@@ -1,0 +1,37 @@
+/* Account page v3: one frosted-glass system that matches the main site (dark ink, red accent, pill controls). Loaded last. */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(55% 38% at 12% -4%,rgba(237,49,36,.2),transparent 70%),radial-gradient(48% 36% at 96% 22%,rgba(99,102,241,.16),transparent 70%),radial-gradient(60% 40% at 50% 108%,rgba(237,49,36,.09),transparent 70%)}
+/* hero */
+.ac-prof{border:1px solid rgba(255,255,255,.1);border-radius:30px;padding:24px 22px 22px;gap:16px;background:linear-gradient(160deg,rgba(255,255,255,.075),rgba(255,255,255,.025));-webkit-backdrop-filter:blur(22px) saturate(140%);backdrop-filter:blur(22px) saturate(140%);box-shadow:0 30px 70px -40px #000,inset 0 1px 0 rgba(255,255,255,.14)}
+.ac-prof .ac-av{width:68px;height:68px;font-size:26px;box-shadow:0 0 0 1px rgba(255,255,255,.22),0 0 0 5px rgba(255,255,255,.06),0 12px 28px rgba(0,0,0,.45)}
+.ac-prof .ac-bell{width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.ac-prof .ac-hi{font-size:26px}
+/* stats: one frosted strip with hairline dividers */
+.ac-stats{order:2;gap:0;margin-top:0;border-radius:20px;overflow:hidden;border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.035)}
+.ac-stat{border-radius:0;background:none;padding:15px 18px;border-left:1px solid rgba(255,255,255,.08)}
+.ac-stat:first-child{border-left:0}
+button.ac-stat:hover{background:rgba(255,255,255,.07);transform:none}
+.ac-stat b{font-size:24px}
+.ac-stat span{font-size:12px;letter-spacing:.02em}
+@media(max-width:700px){.ac-stat:nth-child(odd){border-left:0}.ac-stat:nth-child(n+3){border-top:1px solid rgba(255,255,255,.08)}}
+/* tabs: floating glass pill like the site's bottom bar */
+.ac-tabs{top:10px;padding:5px;border-radius:99px;background:rgba(14,18,40,.6);-webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%);box-shadow:0 14px 34px -16px #000,inset 0 0 0 1px rgba(255,255,255,.1)}
+.ac-tabs button{border-radius:99px;padding:11px 8px;font-size:13.5px}
+.ac-tabs button.on{background:rgba(255,255,255,.1);color:#ff6a5c;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.ac-tabs button.on svg{color:#ff6a5c}
+/* cards */
+.ac-card,.ac-foot,.ac-arch,.ac-sub-card{border:1px solid rgba(255,255,255,.1);border-radius:24px;background:linear-gradient(160deg,rgba(255,255,255,.065),rgba(255,255,255,.022));-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 20px 50px -34px #000,inset 0 1px 0 rgba(255,255,255,.1)}
+.ac-empty{color:#98a1bc}
+.ac-foot .ac-out,.ac-fa .ac-out{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14)}
+.bl-card{background:linear-gradient(160deg,rgba(255,255,255,.075),rgba(255,255,255,.025))}
+
+/* Order: identity, stats, then the balance as the card's action row. Compact on phones. */
+.ac-stats{order:1}.ac-bal{order:2}
+@media(max-width:700px){
+  .ac-prof{padding:18px 14px 14px;gap:12px}
+  .ac-prof .ac-av{width:56px;height:56px;font-size:22px}
+  .ac-prof .ac-hi{font-size:22px}
+  .ac-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .ac-stat{padding:11px 8px;text-align:center;align-items:center;border-top:0!important;border-left:1px solid rgba(255,255,255,.08)!important}
+  .ac-stat:first-child{border-left:0!important}
+  .ac-stat b{font-size:20px}.ac-stat span{font-size:10.5px;letter-spacing:0;white-space:nowrap}
+}

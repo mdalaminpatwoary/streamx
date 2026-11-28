@@ -7,7 +7,7 @@
   var CC = [["BD","\uD83C\uDDE7\uD83C\uDDE9","Bangladesh","880"],["SA","\uD83C\uDDF8\uD83C\uDDE6","Saudi Arabia","966"],["AE","\uD83C\uDDE6\uD83C\uDDEA","United Arab Emirates","971"],["QA","\uD83C\uDDF6\uD83C\uDDE6","Qatar","974"],["KW","\uD83C\uDDF0\uD83C\uDDFC","Kuwait","965"],["OM","\uD83C\uDDF4\uD83C\uDDF2","Oman","968"],["BH","\uD83C\uDDE7\uD83C\uDDED","Bahrain","973"],["MY","\uD83C\uDDF2\uD83C\uDDFE","Malaysia","60"],["SG","\uD83C\uDDF8\uD83C\uDDEC","Singapore","65"],["IN","\uD83C\uDDEE\uD83C\uDDF3","India","91"],["GB","\uD83C\uDDEC\uD83C\uDDE7","United Kingdom","44"],["US","\uD83C\uDDFA\uD83C\uDDF8","United States","1"],["CA","\uD83C\uDDE8\uD83C\uDDE6","Canada","1"],["AU","\uD83C\uDDE6\uD83C\uDDFA","Australia","61"],["IT","\uD83C\uDDEE\uD83C\uDDF9","Italy","39"],["DE","\uD83C\uDDE9\uD83C\uDDEA","Germany","49"],["FR","\uD83C\uDDEB\uD83C\uDDF7","France","33"],["ES","\uD83C\uDDEA\uD83C\uDDF8","Spain","34"],["FI","\uD83C\uDDEB\uD83C\uDDEE","Finland","358"],["JP","\uD83C\uDDEF\uD83C\uDDF5","Japan","81"],["KR","\uD83C\uDDF0\uD83C\uDDF7","South Korea","82"],["MV","\uD83C\uDDF2\uD83C\uDDFB","Maldives","960"]];
   var PHONE = /^(?:(?:\+?88)?01[3-9]\d{8}|\+[1-9]\d{7,14})$/, EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
   var m = document.createElement("div"); m.className = "co"; m.hidden = true; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true"); m.setAttribute("aria-labelledby", "co-t");
-  m.innerHTML = '<form class="co-box" novalidate><button class="co-x" type="button" data-x aria-label="Close">✕</button><span class="co-eb">Secure checkout</span><h3 id="co-t">Pay online</h3><div class="co-sum" id="co-s"></div>' +
+  m.innerHTML = '<form class="co-box" novalidate><button class="co-x" type="button" data-x aria-label="Close">✕</button><span class="co-eb">Secure checkout</span><h3 id="co-t">Pay online</h3><div class="co-amt" id="co-amt" hidden><span class="co-l">Amount to add (৳)</span><div class="co-chips">'+[100,200,500,1000,2000].map(function(n){return '<button type="button" class="co-chip" data-amt="'+n+'">৳'+n.toLocaleString("en-US")+'</button>';}).join("")+'</div><input id="co-amti" type="number" inputmode="numeric" min="50" max="20000" placeholder="Other amount, from ৳50 to ৳20,000"></div><div class="co-sum" id="co-s"></div>' +
     '<button type="button" class="co-cpt" aria-expanded="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg>Have a coupon?</button>' +
     '<div class="co-cp" hidden><label for="co-cpi" class="co-l">Coupon code <em>(optional)</em></label><div class="co-cprow"><input id="co-cpi" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. EID10" maxlength="24"><button type="button" class="co-cpgo">Apply</button></div><p class="co-cpm" role="status"></p></div>' +
     '<label><span class="co-l">Your name</span><input id="co-n" type="text" autocomplete="name" placeholder="e.g. Rafiq Ahmed" maxlength="60"></label>' +
@@ -37,7 +37,7 @@
   }
   ccPaint();
   var f = $("form", m), mb = $(".co-mbox", m), PM = null, er = $(".co-er", m), go = $(".co-go", m), cur = null;
-  function close() { m.hidden = true; if (!mb.hidden) { $("#co-s").after($(".co-cpt", m)); $(".co-cpt", m).after($(".co-cp", m)); } f.hidden = false; mb.hidden = true; document.documentElement.style.overflow = ""; }
+  function close() { m.hidden = true; m.classList.remove("is-top"); $("#co-amt").hidden = true; $("#co-t").textContent = "Pay online"; if (!mb.hidden) { $("#co-s").after($(".co-cpt", m)); $(".co-cpt", m).after($(".co-cp", m)); } f.hidden = false; mb.hidden = true; document.documentElement.style.overflow = ""; }
 function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "";var o=JSON.parse(atob(t.split(".")[0].replace(/-/g,"+").replace(/_/g,"/")));return o&&o.t==="sess"&&o.exp>Date.now()&&o.e?String(o.e):""}catch(e){return ""}}
   function lockEmail() {
     var el = $("#co-e"), se = sessEmail(), h = $("#co-lock");
@@ -68,7 +68,7 @@ function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "
   function balUi() {
     var b = $(".co-bal", m); if (!b) return;
     var tot = cur ? Number(String(cur.price).replace(/[^\d.]/g, "")) || 0 : 0;
-    if (BAL === null || !cur || cur.pre !== "৳" || !tot) { b.hidden = true; return; }
+    if (BAL === null || !cur || cur.topup || cur.pre !== "৳" || !tot) { b.hidden = true; return; }
     b.hidden = false;
     if (BAL >= tot) { b.disabled = false; b.className = "co-bal"; b.textContent = "Pay with balance · ৳" + fmt(BAL) + " available"; }
     else { b.disabled = false; b.className = "co-bal low"; b.textContent = "Balance ৳" + fmt(BAL) + " · add balance"; }
@@ -90,6 +90,7 @@ function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "
   function show(items, totalTxt, label) {
     var mt = String(totalTxt).match(/^(\D*)([\d,]+(?:\.\d+)?)(.*)$/);
     cur = { items: items.map(function (x) { return { name: x.name, vr: x.vr || undefined, v: x.v, q: x.q || 1 }; }), price: totalTxt, label: label, rows: items, baseTxt: totalTxt, pre: mt ? mt[1] : "৳", base: mt ? Number(mt[2].replace(/,/g, "")) : 0, suf: mt ? mt[3] : "" };
+    m.classList.remove("is-top"); $("#co-amt").hidden = true; $("#co-t").textContent = "Pay online";
     cp = null; $("#co-cpi").value = ""; $(".co-cpm", m).textContent = ""; $(".co-cpm", m).className = "co-cpm"; cpToggle(false);
     paintSum();
     var s = {}; try { s = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
@@ -97,6 +98,27 @@ function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "
     lockEmail(); balLoad(); er.textContent = ""; go.disabled = false; go.textContent = "Pay " + totalTxt + " securely";
     f.hidden = false; mb.hidden = true; m.hidden = false; document.documentElement.style.overflow = "hidden"; setTimeout(function () { ($("#co-n").value ? $("#co-p") : $("#co-n")).focus(); }, 50); return true;
   }
+  /* Add balance: the same checkout popup, with an amount picker. Pays online (EPS) or manually, like an order. */
+  function topSet(n) {
+    n = Math.floor(Number(n)) || 0;
+    var ok = n >= 50 && n <= 20000;
+    cur.topup = true; cur.items = []; cur.base = n; cur.baseTxt = "৳" + fmt(n); cur.price = cur.baseTxt;
+    cur.rows = [{ label: "Balance top-up", q: 1, priceTxt: cur.baseTxt }]; cur.ok = ok;
+    paintSum(); go.disabled = !ok; if (!ok) go.textContent = "Enter an amount to continue";
+    document.querySelectorAll(".co-chip").forEach(function (c) { c.classList.toggle("on", Number(c.dataset.amt) === n); });
+  }
+  function topup(start) {
+    cur = { topup: true, items: [], rows: [], pre: "৳", suf: "", price: "৳0", baseTxt: "৳0", base: 0, label: "Balance top-up" };
+    cp = null; cpToggle(false); m.classList.add("is-top"); $("#co-amt").hidden = false; $("#co-t").textContent = "Add balance";
+    var s = {}; try { s = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
+    $("#co-n").value = s.n || ""; $("#co-p").value = splitPhone(s.p || localStorage.getItem("sx_tp")); lockEmail(); er.textContent = "";
+    var ai = $("#co-amti"); ai.value = start || ""; topSet(start || 0);
+    f.hidden = false; mb.hidden = true; m.hidden = false; document.documentElement.style.overflow = "hidden";
+    setTimeout(function () { (ai.value ? $("#co-n") : ai).focus(); }, 50); return true;
+  }
+  window.spTopup = topup;
+  m.addEventListener("click", function (e) { var c = e.target.closest && e.target.closest(".co-chip"); if (c) { $("#co-amti").value = c.dataset.amt; topSet(c.dataset.amt); } });
+  m.addEventListener("input", function (e) { if (e.target.id === "co-amti") topSet(e.target.value); });
   function open(a) {
     var d; try { d = JSON.parse(a.dataset.buy); } catch (e) { return false; }
     var price = ($("b", a) || {}).textContent || (d.p > 0 ? "\u09F3" + fmt(d.p) : ""), label = d.n + (d.vr ? " · " + d.vr : "") + " · " + d.v;
@@ -110,11 +132,11 @@ function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "
     s.addEventListener("load", cb);
   }
   function showManual() {
-    if (!cur) return;
+    if (!cur || (cur.topup && !cur.ok)) { if (cur && cur.topup) er.textContent = "Enter an amount between ৳50 and ৳20,000 first."; return; }
     ensurePM(function () {
       if (!PM) PM = window.PayMethods.mount($("#co-mm"), {
         getTotal: function () { return Number(String(cur.price).replace(/[^\d.]/g, "")) || null; },
-        getLines: function () { return cur.items.map(function (x, i) { return (i + 1) + ". " + x.name + (x.vr ? " · " + x.vr : "") + " · " + x.v + " ×" + x.q; }).concat(cp ? ["Coupon: " + cp.code + " (−" + cur.pre + fmt(cp.discount) + ")"] : []); },
+        getLines: function () { if (cur.topup) return ["Balance top-up: ৳" + fmt(cur.base) + " (please add it to my StreamX balance)"]; return cur.items.map(function (x, i) { return (i + 1) + ". " + x.name + (x.vr ? " · " + x.vr : "") + " · " + x.v + " ×" + x.q; }).concat(cp ? ["Coupon: " + cp.code + " (−" + cur.pre + fmt(cp.discount) + ")"] : []); },
         onName: function (n) { try { var b = JSON.parse(localStorage.getItem(KEY) || "{}"); b.n = n; localStorage.setItem(KEY, JSON.stringify(b)); } catch (x) {} }
       });
       var mm = $("#co-mm"); mm.parentNode.insertBefore($(".co-cpt", m), mm); mm.parentNode.insertBefore($(".co-cp", m), mm);
@@ -153,13 +175,15 @@ function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "
   });
   f.addEventListener("submit", function (e) {
     e.preventDefault(); if (!cur) return;
+    if (cur.topup && !cur.ok) { er.textContent = "Enter an amount between ৳50 and ৳20,000."; return; }
     var name = $("#co-n").value.trim(), phone = fullPhone(), se = sessEmail(), email = se || $("#co-e").value.trim();
     if (name.length < 2) { er.textContent = "Please enter your name."; return; }
     if (!PHONE.test(phone)) { er.textContent = "Enter a valid mobile number for the selected country."; return; }
     if (!EMAIL.test(email)) { er.textContent = "Enter a valid email address."; return; }
+    if (cur.topup && !se) { er.textContent = "Please sign in to add balance."; return; }
     er.textContent = ""; go.disabled = true; go.textContent = "Opening secure payment…";
     try { localStorage.setItem(KEY, JSON.stringify({ n: name, p: phone, e: se ? "" : email })); } catch (x) {}
-    fetch("/api/checkout", { method: "POST", headers: se ? { "Content-Type": "application/json", Authorization: "Bearer " + localStorage.getItem("sx_session") } : { "Content-Type": "application/json" }, body: JSON.stringify({ name: name, phone: phone, email: email, tip: 0, coupon: cp ? cp.code : "", comment: "", items: cur.items }) })
+    fetch("/api/checkout", { method: "POST", headers: se ? { "Content-Type": "application/json", Authorization: "Bearer " + localStorage.getItem("sx_session") } : { "Content-Type": "application/json" }, body: JSON.stringify({ name: name, phone: phone, email: email, tip: 0, coupon: cp ? cp.code : "", comment: "", items: cur.items, topup: cur.topup ? cur.base : undefined }) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.redirectUrl) throw new Error(j.error || "Online payment is unavailable right now. Please order on WhatsApp."); location.href = j.redirectUrl; }); })
       .catch(function (x) { er.textContent = x.message; go.disabled = false; go.textContent = "Pay " + cur.price + " securely"; });
   });

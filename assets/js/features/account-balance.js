@@ -15,12 +15,33 @@
   function fd(iso) { var a = String(iso).split("-"); return +a[2] + " " + MON[+a[1] - 1] + " " + a[0]; }
   var state = { balance: 0, mode: "online", way: "bkash" };
 
+  /* Balance in the account header card: hidden by default (dots), the eye reveals it with a short count-up. The choice is remembered. */
+  var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches, shown = false, cuT = 0;
+  try { shown = localStorage.getItem("sx_balshow") === "1"; } catch (e) {}
+  function paintChip(animate) {
+    var v = $("#acBalV"), eye = $("#acBalEye"); if (!v || !eye) return;
+    eye.setAttribute("aria-pressed", shown ? "true" : "false"); eye.setAttribute("aria-label", shown ? "Hide balance" : "Show balance"); eye.classList.toggle("on", shown);
+    cancelAnimationFrame(cuT);
+    if (!shown) { v.classList.add("mask"); setTimeout(function () { if (!shown) v.textContent = "৳ ••••"; }, reduce || !animate ? 0 : 180); return; }
+    var to = state.balance || 0;
+    if (reduce || !animate || to === 0) { v.textContent = tk(to); v.classList.remove("mask"); return; }
+    var t0 = performance.now(), dur = Math.min(900, 400 + to / 8);
+    v.classList.remove("mask");
+    (function step(t) { var k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); v.textContent = tk(Math.round(to * e)); if (k < 1) cuT = requestAnimationFrame(step); })(t0);
+  }
+  function chip() {
+    var bar = $("#acBal"); if (!bar) return;
+    var first = bar.hidden; bar.hidden = false;
+    if (first) { bar.classList.add("in"); }
+    paintChip(first);
+  }
   function load() {
     if (!tok()) return;
     fetch("/api/account?a=wallet", { headers: H(), cache: "no-store" }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); }).then(function (o) {
       if (!o.ok || o.j.enabled === false) return;
       var t = $("#tabBal"); if (t) t.hidden = false;
       state.balance = o.j.balance || 0; $("#blAmt").textContent = tk(state.balance);
+      chip();
       try { localStorage.setItem("sx_bal", String(state.balance)); } catch (e) {}
       $("#blHist").innerHTML = (o.j.ledger || []).length ? o.j.ledger.map(function (r) {
         return '<div class="ac-card bl-row"><div><b>' + esc(KIND[r.kind] || "Balance") + "</b><small>" + esc(r.note || "") + (r.note ? " · " : "") + esc(String(r.created_at).slice(0, 10)) + '</small></div><span class="' + (r.amount < 0 ? "bl-out" : "bl-in") + '">' + (r.amount < 0 ? "−" : "+") + tk(Math.abs(r.amount)) + "</span></div>";
@@ -66,6 +87,9 @@
 
   document.addEventListener("click", function (e) {
     var t = e.target;
+    if (t.closest("#acBalEye")) { shown = !shown; try { localStorage.setItem("sx_balshow", shown ? "1" : "0"); } catch (x) {} paintChip(true); return; }
+    if (t.closest("#acBalGo")) { if (window.spTopup) { window.spTopup(500); return; } var tb = document.querySelector('#tabs [data-tab="bal"]'); if (tb) tb.click(); setTimeout(function () { var f = $("#blForm"), ad = $("#blAdd"); if (f && f.hidden && ad) ad.click(); }, 60); return; }
+    if (t.closest("#blAdd") && window.spTopup) { window.spTopup(500); return; }
     if (t.closest("#blAdd")) { var f = $("#blForm"); if (f.hidden) { form(); f.hidden = false; f.scrollIntoView({ behavior: "smooth", block: "nearest" }); } else f.hidden = true; return; }
     var c = t.closest(".bl-chip"); if (c) { $("#blA").value = c.dataset.amt; document.querySelectorAll(".bl-chip").forEach(function (x) { x.classList.toggle("on", x === c); }); return; }
     var m = t.closest("[data-mode]"); if (m && m.closest("#blForm")) { var keep = $("#blA") ? $("#blA").value : ""; state.mode = m.dataset.mode; form(); $("#blA").value = keep; return; }
