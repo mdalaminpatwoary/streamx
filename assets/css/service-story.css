@@ -671,3 +671,17 @@ html.nfs-lock{overflow:hidden}
 .nf .nfc-seg button.on{background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.04));border-color:rgba(255,255,255,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 0 0 3px rgba(237,49,36,.1)}
 .nf .nfc-seg button.on::before{border-color:#ff5a4e;box-shadow:0 0 8px rgba(255,70,60,.5)}
 .nf .nfc-go{box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 12px 24px -16px rgba(237,49,36,.5)}
+
+/* Netflix page polish: neutral why-cards, calmer plan cards, shorter scroll story */
+.nfw-c{background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.022))}
+.nfw-i{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.18);color:#fff}
+.nfp-card::before{background:linear-gradient(90deg,transparent,rgba(255,255,255,.3),transparent)}
+.nfp-tag{color:#c9d0ea;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14)}
+.nf .nfp-card .nfc-dev .dv{background:none}
+.nf .nfp-card .nfc-dev .dv::after{color:#8f9abb}
+.nf .nfp-card .nfc-dev .dv i{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.14);color:#fff}
+.nfp-more summary{color:#aeb8d6}
+.nj.nj-on{height:calc(var(--nvh,100svh)*3.6)}
+@media(max-width:860px){.nj.nj-on{height:calc(var(--nvh,100svh)*2.8)}}
+.nf .nfw{padding:64px 0}
+.nfp-all{color:#aeb8d6}.nfp-all:hover{color:#fff}
