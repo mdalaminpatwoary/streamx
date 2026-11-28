@@ -21,6 +21,7 @@
   function paintChip(animate) {
     var v = $("#acBalV"), eye = $("#acBalEye"); if (!v || !eye) return;
     eye.setAttribute("aria-pressed", shown ? "true" : "false"); eye.setAttribute("aria-label", shown ? "Hide balance" : "Show balance"); eye.classList.toggle("on", shown);
+    var hn = $("#acBalH"); if (hn) hn.hidden = !(shown && (state.balance || 0) === 0);
     cancelAnimationFrame(cuT);
     if (!shown) { v.classList.add("mask"); setTimeout(function () { if (!shown) v.textContent = "৳ ••••"; }, reduce || !animate ? 0 : 180); return; }
     var to = state.balance || 0;

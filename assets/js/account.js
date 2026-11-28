@@ -295,7 +295,7 @@
     try { var act = rows.filter(function (s) { return s._left >= 0; }), nx = act.length ? Math.min.apply(null, act.map(function (s) { return s._left; })) : null; document.dispatchEvent(new CustomEvent("ac:data", { detail: { live: live.length, next: nx, hasOrders: (d.orders || []).length } })); } catch (e) {}
     PENDING = []; paintLater = null; ANN = Array.isArray(d.notices) ? d.notices : [];
     var idx = 0, html;
-    if (!rows.length) html = '<div class="ac-card ac-empty">Welcome to StreamX. You have no subscriptions yet.<br><a class="ac-btn ac-sm" style="margin-top:14px" href="/#pricing">Browse plans</a></div>';
+    if (!rows.length) html = '<div class="ac-card ac-empty">Welcome to StreamX. You have no subscriptions yet.<br><small class="ac-empty-s">Netflix, Spotify, YouTube Premium, ChatGPT and more, at fixed prices in BDT.</small><br><a class="ac-btn ac-sm" style="margin-top:14px" href="/#pricing">Browse plans</a></div>';
     else html = live.concat(gone).map(function (s) {
       var secH = function (t, n) { return '<h3 class="ac-sech"><span>' + t + '</span><em>' + n + '</em></h3>'; }, pre = idx === 0 && live.length ? secH("Active", live.length) : idx === live.length && gone.length ? secH("Expired", gone.length) : "";
       var st = s._left < 0 ? ["Expired", "#ef4444"] : s._left <= 7 ? ["Expires soon", "#f59e0b"] : ["Active", "#22c55e"];
@@ -318,7 +318,7 @@
         var ag = -s._left, ref = s.order_ref ? "Order #" + esc(String(s.order_ref).slice(-8).toUpperCase()) : "";
         return '<li>' + tile(s) + '<div class="ac-archn"><b>' + esc(s.service) + '</b><small>' + esc(s.plan) + (ref ? " · " + ref : "") + '</small></div><div class="ac-archd"><span>Ended ' + fmt(s.end_date) + '</span><small>' + (ag >= 60 ? Math.floor(ag / 30) + " months ago" : ag + " days ago") + "</small></div></li>";
       }).join("") + "</ul></details>";
-    if (!html) html = '<div class="ac-card ac-empty">Welcome to StreamX. You have no subscriptions yet.<br><a class="ac-btn ac-sm" style="margin-top:14px" href="/#pricing">Browse plans</a></div>';
+    if (!html) html = '<div class="ac-card ac-empty">Welcome to StreamX. You have no subscriptions yet.<br><small class="ac-empty-s">Netflix, Spotify, YouTube Premium, ChatGPT and more, at fixed prices in BDT.</small><br><a class="ac-btn ac-sm" style="margin-top:14px" href="/#pricing">Browse plans</a></div>';
     var paint = function () { renderOrders(d.orders || []); $("#list").innerHTML = html; animateIn(); };
     setBell();
     if (PENDING.length) { $("#list").innerHTML = ""; $("#hist").hidden = true; paintLater = paint; openNotice(); } else paint();

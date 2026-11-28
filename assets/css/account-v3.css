@@ -49,3 +49,47 @@ button.ac-stat:hover{background:rgba(255,255,255,.07);transform:none}
 @media(max-width:560px){.ac-bal{gap:9px;padding:10px 10px 10px 12px}.ac-bal-i{width:34px;height:34px}.ac-bal-t b{font-size:21px}.ac-bal-eye{width:32px;height:32px}.ac-bal-add{padding:9px 13px}}
 @media(max-width:360px){.ac-bal-i{display:none}}
 .bl-intro{margin:0 0 18px;padding:0 4px;color:#98a1bc;font-size:14px;line-height:1.55}
+
+/* tidy-ups */
+#subl{display:none}
+.ac-bal-h{display:block;margin-top:3px;color:#98a1bc;font-size:12.5px;line-height:1.35}
+.ac-bal-h[hidden]{display:none}
+.ac-empty-s{display:inline-block;margin-top:6px;color:#8a93b0;font-size:14px}
+@media(min-width:900px){
+  .ac-stats{flex:1 1 56%;min-width:0}
+  .ac-bal{flex:1 1 38%;min-width:0;order:2}
+  .ac-pi{flex:1 1 60%}
+}
+
+/* layout polish: bell pinned top-right, name on one row, stats + balance on the row below */
+.ac-prof .ac-bell{position:absolute;top:16px;right:16px;width:40px;height:40px;z-index:2}
+.ac-pi{flex:1 1 calc(100% - 110px);min-width:0}
+.ac-prof .ac-hi{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(18px,5.4vw,26px);max-width:100%}
+.ac-gr{padding-right:52px}
+.ac-meta{padding-right:0}
+@media(min-width:900px){.ac-pi{flex:1 1 calc(100% - 110px)}}
+@media(max-width:700px){
+  .ac-prof .ac-bell{top:12px;right:12px;width:36px;height:36px}
+  .ac-bal{padding:8px 10px 8px 12px;gap:9px;border-radius:16px}
+  .ac-bal-i{width:32px;height:32px}.ac-bal-i svg{width:16px;height:16px}
+  .ac-bal-t small{font-size:10px}
+  .ac-bal-t b{font-size:19px;margin-top:0}
+  .ac-bal-h{display:none!important}
+  .ac-bal-eye{width:30px;height:30px}.ac-bal-eye svg{width:15px;height:15px}
+  .ac-bal-add{padding:8px 13px;font-size:12.5px}
+}
+
+@media(max-width:700px){
+  .ac-prof{gap:10px 12px}
+  .ac-prof .ac-av{width:50px;height:50px;font-size:20px}
+  .ac-prof .ac-hi{font-size:17.5px;letter-spacing:-.02em}
+  .ac-prof .ac-bell{top:6px;right:8px;width:30px;height:30px}
+  .ac-pi{flex:1 1 calc(100% - 70px);padding-right:0}
+}
+@media(max-width:360px){.ac-prof .ac-hi{font-size:16px}}
+
+@media(min-width:900px){
+  .ac-stats,.ac-bal{align-self:stretch}
+  .ac-stats .ac-stat{justify-content:center}
+  .ac-bal-h{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
