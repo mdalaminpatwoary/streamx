@@ -68,10 +68,9 @@ function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "
   function balUi() {
     var b = $(".co-bal", m); if (!b) return;
     var tot = cur ? Number(String(cur.price).replace(/[^\d.]/g, "")) || 0 : 0;
-    if (BAL === null || !cur || cur.topup || cur.pre !== "৳" || !tot) { b.hidden = true; return; }
-    b.hidden = false;
-    if (BAL >= tot) { b.disabled = false; b.className = "co-bal"; b.textContent = "Pay with balance · ৳" + fmt(BAL) + " available"; }
-    else { b.disabled = false; b.className = "co-bal low"; b.textContent = "Balance ৳" + fmt(BAL) + " · add balance"; }
+    /* Only offered when the balance covers the whole total. */
+    if (BAL === null || !cur || cur.topup || cur.pre !== "৳" || !tot || BAL < tot) { b.hidden = true; return; }
+    b.hidden = false; b.disabled = false; b.className = "co-bal"; b.textContent = "Pay with balance · ৳" + fmt(BAL) + " available";
   }
   function fmt(n) { return Number(n).toLocaleString("en-US"); }
   function cpToggle(on) { $(".co-cp", m).hidden = !on; $(".co-cpt", m).hidden = on; $(".co-cpt", m).setAttribute("aria-expanded", on ? "true" : "false"); }
