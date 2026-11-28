@@ -722,3 +722,13 @@ html.nfs-lock{overflow:hidden}
   .nf .sp-add:hover,.nf .sp-nav .sp-acct.sp-cartb:hover,.nfp-act .sp-add:hover{background:linear-gradient(160deg,rgba(255,255,255,.22),rgba(255,255,255,.08));border-color:rgba(255,255,255,.42);color:#fff;transform:translateY(-2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 14px 28px -14px rgba(0,0,0,.85),0 0 24px -8px rgba(255,255,255,.28);-webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6)}
 }
 .nf .sp-add:active,.nf .sp-nav .sp-acct.sp-cartb:active{transform:scale(.94);background:linear-gradient(160deg,rgba(255,255,255,.26),rgba(255,255,255,.1));border-color:rgba(255,255,255,.45)}
+
+/* Plan + combo cards: frosted glass with a soft tint on hover */
+.nfp-card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;background:radial-gradient(120% 70% at 100% 0,rgba(237,49,36,.11),transparent 60%),radial-gradient(110% 60% at 0 100%,rgba(79,107,255,.1),transparent 62%),linear-gradient(160deg,rgba(255,255,255,.1),rgba(255,255,255,.02) 55%,rgba(255,255,255,.05));transition:opacity .4s ease}
+@media(hover:hover){
+  .nfp-card:hover{border-color:rgba(255,255,255,.26);-webkit-backdrop-filter:blur(28px) saturate(1.6);backdrop-filter:blur(28px) saturate(1.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 0 0 1px rgba(255,255,255,.04),0 50px 90px -46px rgba(0,0,0,.95),0 0 70px -38px rgba(237,49,36,.4)}
+  .nfp-card:hover::after{opacity:1}
+  .nfp-card:hover::before{background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent)}
+}
+.nfp-card .nfp-acts{position:relative;z-index:1}
+.nfp-hr .sp-sub,.nfc2-hr .sp-sub{text-wrap:balance}
