@@ -11,7 +11,7 @@
     ["Manage account", "/account/", ic('<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/>')],
     ["Subscriptions", "/account/#subs", ic('<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18"/>')],
     ["Wishlist", "/account/#mylist", ic('<path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/>')],
-    ["Orders", "/account/#orders", ic('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>')],
+    ["Billing", "/account/#billing", ic('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>')],
     ["Renew", "/account/#renew", ic('<path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/>'), "renew"]
   ];
   var css = document.createElement("style");

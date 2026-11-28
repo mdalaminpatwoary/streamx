@@ -131,3 +131,6 @@ header.ac-id .ac-acts{align-self:flex-end}
 
 /* Balance on the left, stats on the right */
 .ac-num .ac-bal{order:1}.ac-num .ac-stats{order:2}
+
+/* Billing tab: balance-only blocks stay hidden unless the balance feature is on */
+html:not(.has-bal) .bl-only{display:none}
