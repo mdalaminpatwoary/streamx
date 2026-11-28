@@ -69,3 +69,6 @@ html.hx-js .hb-card.in,html.hx-js .hb-sh.in{opacity:1;transform:none}
   .hb-hero .hb-stats{margin:0;gap:8px!important}
   .hb-bar{padding:6px 0 10px}
 }
+
+/* desktop nav already has categories */
+@media(min-width:641px){.hb-bar{display:none!important}}
