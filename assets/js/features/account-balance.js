@@ -88,8 +88,8 @@
   document.addEventListener("click", function (e) {
     var t = e.target;
     if (t.closest("#acBalEye")) { shown = !shown; try { localStorage.setItem("sx_balshow", shown ? "1" : "0"); } catch (x) {} paintChip(true); return; }
-    if (t.closest("#acBalGo")) { if (window.spTopup) { window.spTopup(500); return; } var tb = document.querySelector('#tabs [data-tab="bal"]'); if (tb) tb.click(); setTimeout(function () { var f = $("#blForm"), ad = $("#blAdd"); if (f && f.hidden && ad) ad.click(); }, 60); return; }
-    if (t.closest("#blAdd") && window.spTopup) { window.spTopup(500); return; }
+    if (t.closest("#acBalGo")) { if (window.spTopup) { window.spTopup(); return; } var tb = document.querySelector('#tabs [data-tab="bal"]'); if (tb) tb.click(); setTimeout(function () { var f = $("#blForm"), ad = $("#blAdd"); if (f && f.hidden && ad) ad.click(); }, 60); return; }
+    if (t.closest("#blAdd") && window.spTopup) { window.spTopup(); return; }
     if (t.closest("#blAdd")) { var f = $("#blForm"); if (f.hidden) { form(); f.hidden = false; f.scrollIntoView({ behavior: "smooth", block: "nearest" }); } else f.hidden = true; return; }
     var c = t.closest(".bl-chip"); if (c) { $("#blA").value = c.dataset.amt; document.querySelectorAll(".bl-chip").forEach(function (x) { x.classList.toggle("on", x === c); }); return; }
     var m = t.closest("[data-mode]"); if (m && m.closest("#blForm")) { var keep = $("#blA") ? $("#blA").value : ""; state.mode = m.dataset.mode; form(); $("#blA").value = keep; return; }
