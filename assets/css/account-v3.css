@@ -35,3 +35,16 @@ button.ac-stat:hover{background:rgba(255,255,255,.07);transform:none}
   .ac-stat:first-child{border-left:0!important}
   .ac-stat b{font-size:20px}.ac-stat span{font-size:10.5px;letter-spacing:0;white-space:nowrap}
 }
+
+/* Balance panel: compact single row, same tone as the stats strip */
+.ac-bal{gap:12px;padding:11px 12px 11px 14px;border-radius:18px;border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.04);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.ac-bal::before{right:-30px;top:-50px;width:150px;height:150px;background:radial-gradient(circle,rgba(237,49,36,.16),transparent 70%)}
+.ac-bal-i{width:36px;height:36px;background:rgba(237,49,36,.1);border-color:rgba(237,49,36,.26)}.ac-bal-i svg{width:18px;height:18px}
+.ac-bal-t small{font-size:10.5px;letter-spacing:.12em;white-space:nowrap}
+.ac-bal-t b{margin-top:1px;font-size:22px}
+.ac-bal-t b.mask{filter:blur(4px);opacity:.7}
+.ac-bal-eye{width:34px;height:34px;background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.1)}.ac-bal-eye svg{width:17px;height:17px}
+.ac-bal-add{padding:9px 15px;font-size:13px;box-shadow:0 8px 18px -10px rgba(237,49,36,.8)}
+.ac-bal-add::before{font-size:16px}
+@media(max-width:560px){.ac-bal{gap:9px;padding:10px 10px 10px 12px}.ac-bal-i{width:34px;height:34px}.ac-bal-t b{font-size:21px}.ac-bal-eye{width:32px;height:32px}.ac-bal-add{padding:9px 13px}}
+@media(max-width:360px){.ac-bal-i{display:none}}
