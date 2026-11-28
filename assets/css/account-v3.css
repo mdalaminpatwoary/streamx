@@ -128,3 +128,6 @@ header.ac-id .ac-acts{align-self:flex-end}
 .ac-arl em{margin-left:auto;font-style:normal;font-weight:500;font-size:12.5px;color:rgba(232,234,243,.6)}
 .ac-arl svg{width:14px;height:14px;flex:none;opacity:.7}
 @media(hover:hover){.ac-arl:hover{border-color:rgba(255,255,255,.2);background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.035))}}
+
+/* Balance on the left, stats on the right */
+.ac-num .ac-bal{order:1}.ac-num .ac-stats{order:2}
