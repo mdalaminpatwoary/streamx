@@ -70,7 +70,7 @@ module.exports.plans = function plans({ p, esc, taka, slug, buy }) {
   const vs = p.variants, mo = vs[0].plans.map(x => x.v), n = mo.length;
   const save = k => Math.max(0, ...vs.map(v => { const a = v.plans[0], b = v.plans[k]; return a && b && a.p > 0 && b.m > 1 ? Math.round((1 - b.p / (a.p * b.m)) * 100) : 0; }));
   const chk = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
-  const dur = `<div class="nfp-dur" role="group" aria-label="Choose duration">${mo.map((m, k) => `<button type="button" class="${k ? "" : "on"}" data-k="${k}" aria-pressed="${k ? "false" : "true"}">${esc(m)}${save(k) ? `<em>Save up to ${save(k)}%</em>` : ""}</button>`).join("")}</div>`;
+  const dur = `<div class="nfp-dur" role="group" aria-label="Choose duration">${mo.map((m, k) => `<button type="button" class="${k ? "" : "on"}" data-k="${k}" aria-pressed="${k ? "false" : "true"}">${esc(m)}${save(k) ? `<em title="Save up to ${save(k)}%">Save ${save(k)}%</em>` : ""}</button>`).join("")}</div>`;
   const card = (v, vi) => {
     const top = v.f.filter(notDev).slice(0, 4);
     return `<article class="nfp-card sp-rv">${shareBtn(esc, p.name + " " + v.n, p.name + " " + v.n + " on StreamX, from " + taka(v.plans[0].p) + ". Fixed price in BDT:", "/assets/img/og/" + slug(p.name) + ".jpg", "#plans")}<header><h3>${esc(v.n)}</h3>${v.tag ? `<span class="nfp-tag">${esc(v.tag)}</span>` : ""}</header>
@@ -94,9 +94,7 @@ module.exports.plans = function plans({ p, esc, taka, slug, buy }) {
     ["Priority service", v => /priority/i.test(feat(v))]
   ].filter(r => vs.some(r[1]));
   const cmp = `<div class="nfp-cmp sp-rv"><h3>Compare plans</h3><div class="nfp-cmpw"><table><thead><tr><th scope="col"><span class="sr">Feature</span></th>${vs.map(v => `<th scope="col">${esc(v.n)}<small>from ${taka(v.plans[0].p)}</small></th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr><th scope="row">${esc(r[0])}</th>${vs.map(v => { const t = r[2] && r[2](v); return `<td>${t ? `<span class="t">${esc(t)}</span>` : r[1](v) ? yes : no}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div></div>`;
-  return `<div class="sp-wrap"><span class="sp-eyebrow sp-rv">Pricing</span><h2 class="sp-rv">${esc(p.name)} plans and prices</h2><p class="sp-sub sp-rv">Every price is fixed in BDT. Pick how long you want it and every plan updates. Longer plans cost less per month.</p>
-   
-   ${dur}<div class="nfp-grid" data-d="0">${vs.map(card).join("")}</div>${cmp}</div>`;
+  return `<div class="sp-wrap"><div class="nfp-head"><div class="nfp-hl"><span class="sp-eyebrow sp-rv">Pricing</span><h2 class="sp-rv">${esc(p.name)} plans and prices</h2></div><div class="nfp-hr"><p class="sp-sub sp-rv">Every price is fixed in BDT. Pick how long you want it and every plan updates. Longer plans cost less per month.</p>${dur}</div></div><div class="nfp-grid" data-d="0">${vs.map(card).join("")}</div>${cmp}</div>`;
 };
 
 
@@ -114,7 +112,7 @@ module.exports.combo = function combo({ p, combo, others, cs, esc, taka, buy, sl
      ${moreBtn(k.f, [], chk, esc)}
      <div class="nfp-acts"><div class="nfp-act"><a class="sp-row" href="/#plan=${cs}&v=0&k=${i}"${buy(combo.name, "", k.n, combo.variants[0].n, k.p)}><span>Buy now</span><i aria-hidden="true">→</i></a></div></div></article>`;
   };
-  return `<section class="sp-sec nfp nfc2" id="combo"><div class="sp-wrap"><div class="nfc2-head"><div>${logos}<span class="sp-eyebrow sp-rv">Save more, together</span><h2 class="sp-rv">${esc(names.join(" + "))} combo packs</h2><p class="sp-sub sp-rv">${esc(names.join(" and "))} in one monthly price, and you save compared with buying each separately.</p></div><a class="nfc2-link sp-rv" href="/services/${cs}/">About the combo <span aria-hidden="true">→</span></a></div>
+  return `<section class="sp-sec nfp nfc2" id="combo"><div class="sp-wrap"><div class="nfc2-head"><div class="nfc2-hl">${logos}<span class="sp-eyebrow sp-rv">Save more, together</span><h2 class="sp-rv">${esc(names.join(" + "))} combo packs</h2></div><div class="nfc2-hr"><p class="sp-sub sp-rv">${esc(names.join(" and "))} in one monthly price, and you save compared with buying each separately.</p><a class="nfc2-link sp-rv" href="/services/${cs}/">About the combo <span aria-hidden="true">→</span></a></div></div>
    <div class="nfp-grid nfc2-grid">${combo.packs.map(card).join("")}</div></div></section>`;
 };
 
