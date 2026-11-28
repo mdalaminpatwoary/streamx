@@ -685,3 +685,10 @@ html.nfs-lock{overflow:hidden}
 @media(max-width:860px){.nj.nj-on{height:calc(var(--nvh,100svh)*2.8)}}
 .nf .nfw{padding:64px 0}
 .nfp-all{color:#aeb8d6}.nfp-all:hover{color:#fff}
+
+/* Combo cards: price, old price and saving on one line */
+.nfc2-unit{display:block;margin:0 0 8px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#7f8aae}
+.nfp-grid .nfc2-line{display:flex;flex-wrap:nowrap;align-items:center;gap:10px}
+.nfc2-line b{font-size:34px;white-space:nowrap}
+.nfc2-line s{font-size:14px;color:#7f8aae;white-space:nowrap}
+.nfc2-line u{margin-left:auto;text-decoration:none;padding:4px 10px;border-radius:99px;font-size:11.5px;font-weight:700;letter-spacing:.02em;white-space:nowrap;color:#7ee0a4;background:rgba(74,222,128,.12);border:1px solid rgba(74,222,128,.3)}

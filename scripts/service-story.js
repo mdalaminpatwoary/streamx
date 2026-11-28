@@ -108,7 +108,7 @@ module.exports.combo = function combo({ p, combo, others, cs, esc, taka, buy, sl
   const card = (k, i) => {
     const top = k.f.filter(notDev).slice(0, 4);
     return `<article class="nfp-card nfc2-card sp-rv">${shareBtn(esc, k.n, k.n + " combo on StreamX, " + taka(k.p) + " per month. Fixed price in BDT:", "/assets/img/og/" + slug(p.name) + ".jpg", "#combo")}<header><h3>${esc(k.n)}</h3><span class="nfp-tag">${esc(k.tag)}</span></header>
-     <div class="nfp-price"><div class="nfp-pr"><b>${taka(k.p)}</b><span>per month, both apps</span></div>${k.old ? `<div class="nfc2-save"><s>${taka(k.old)}</s><u>Save ${taka(k.old - k.p)}</u></div>` : ""}</div>
+     <div class="nfp-price nfc2-price"><small class="nfc2-unit">Per month · both apps</small><div class="nfp-pr nfc2-line"><b>${taka(k.p)}</b>${k.old ? `<s>${taka(k.old)}</s><u>Save ${taka(k.old - k.p)}</u>` : ""}</div></div>
      ${devStrip(!/no TV/i.test([k.sub, k.tag].concat(k.f).join(" ")) && /\bTV\b/.test([k.sub, k.tag].concat(k.f).join(" ")))}
      <ul class="nfp-ft">${top.map(x => `<li>${chk}${esc(x)}</li>`).join("")}</ul>
      ${moreBtn(k.f, [], chk, esc)}
