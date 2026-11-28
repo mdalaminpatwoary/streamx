@@ -73,7 +73,7 @@ module.exports.plans = function plans({ p, esc, taka, slug, buy }) {
   const dur = `<div class="nfp-dur" role="group" aria-label="Choose duration">${mo.map((m, k) => `<button type="button" class="${k ? "" : "on"}" data-k="${k}" aria-pressed="${k ? "false" : "true"}">${esc(m)}${save(k) ? `<em title="Save up to ${save(k)}%">Save ${save(k)}%</em>` : ""}</button>`).join("")}</div>`;
   const card = (v, vi) => {
     const top = v.f.filter(notDev).slice(0, 4);
-    return `<article class="nfp-card sp-rv">${shareBtn(esc, p.name + " " + v.n, p.name + " " + v.n + " on StreamX, from " + taka(v.plans[0].p) + ". Fixed price in BDT:", "/assets/img/og/" + slug(p.name) + ".jpg", "#plans")}<header><h3>${esc(v.n)}</h3>${v.tag ? `<span class="nfp-tag">${esc(v.tag)}</span>` : ""}</header>
+    return `<article class="nfp-card sp-rv"><header><h3>${esc(v.n)}</h3>${v.tag ? `<span class="nfp-tag">${esc(v.tag)}</span>` : ""}</header>
      <div class="nfp-price">${v.plans.map((pl, k) => `<div class="nfp-pr" data-k="${k}"><b>${taka(pl.p)}</b><span>${pl.m > 1 ? `${taka(Math.round(pl.p / pl.m))} / month` : "for 1 month"}</span></div>`).join("")}</div>
      ${devStrip(/\bTV\b/.test(v.f.join(" ")) && !/no TV/i.test(v.f.join(" ")))}
      <ul class="nfp-ft">${top.map(x => `<li>${chk}${esc(x)}</li>`).join("")}</ul>
@@ -105,7 +105,7 @@ module.exports.combo = function combo({ p, combo, others, cs, esc, taka, buy, sl
   const logos = `<span class="nfc2-logos" aria-hidden="true">${names.map(n => `<img src="/assets/img/logos/${slug(n)}.svg" alt="" width="40" height="40" loading="lazy">`).join("")}</span>`;
   const card = (k, i) => {
     const top = k.f.filter(notDev).slice(0, 4);
-    return `<article class="nfp-card nfc2-card sp-rv">${shareBtn(esc, k.n, k.n + " combo on StreamX, " + taka(k.p) + " per month. Fixed price in BDT:", "/assets/img/og/" + slug(p.name) + ".jpg", "#combo")}<header><h3>${esc(k.n)}</h3><span class="nfp-tag">${esc(k.tag)}</span></header>
+    return `<article class="nfp-card nfc2-card sp-rv"><header><h3>${esc(k.n)}</h3><span class="nfp-tag">${esc(k.tag)}</span></header>
      <div class="nfp-price nfc2-price"><small class="nfc2-unit">Per month · both apps</small><div class="nfp-pr nfc2-line"><b>${taka(k.p)}</b>${k.old ? `<s>${taka(k.old)}</s><u>Save ${taka(k.old - k.p)}</u>` : ""}</div></div>
      ${devStrip(!/no TV/i.test([k.sub, k.tag].concat(k.f).join(" ")) && /\bTV\b/.test([k.sub, k.tag].concat(k.f).join(" ")))}
      <ul class="nfp-ft">${top.map(x => `<li>${chk}${esc(x)}</li>`).join("")}</ul>

@@ -749,3 +749,10 @@ html.nfs-lock{overflow:hidden}
 .nf .nfc-go{background:linear-gradient(135deg,#ed3124,#ff4f3f)!important;color:#fff!important;border:1px solid rgba(255,130,112,.25);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 18px 36px -18px rgba(237,49,36,.9)}
 .nf .nfc-go span{background:rgba(255,255,255,.2)}
 .nf .nfc-go:hover{transform:translateY(-2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 22px 40px -18px rgba(237,49,36,1)}
+
+/* Plan cards: faint warm glow like the hero + CTA panel; Best value leads, the rest are quieter */
+.nfp-card{background:radial-gradient(90% 55% at 0 0,rgba(237,49,36,.07),transparent 62%),linear-gradient(160deg,rgba(255,255,255,.075),rgba(255,255,255,.02) 55%,rgba(255,255,255,.04))}
+#plans .nfp-grid .nfp-card:nth-child(2){border-color:rgba(255,255,255,.24);background:radial-gradient(90% 60% at 0 0,rgba(237,49,36,.2),transparent 62%),radial-gradient(70% 45% at 100% 100%,rgba(237,49,36,.08),transparent 65%),linear-gradient(160deg,rgba(255,255,255,.1),rgba(255,255,255,.03) 55%,rgba(255,255,255,.06));box-shadow:inset 0 1px 0 rgba(255,255,255,.24),0 46px 80px -44px rgba(0,0,0,.95),0 0 70px -36px rgba(237,49,36,.55)}
+#plans .nfp-grid .nfp-card:nth-child(2) .nfp-tag{color:#fff;background:rgba(237,49,36,.28);border-color:rgba(255,120,104,.5)}
+#plans .nfp-grid .nfp-card:not(:nth-child(2)) .nfp-act a.sp-row{background:rgba(237,49,36,.13)!important;border:1px solid rgba(255,96,80,.45)!important;box-shadow:none!important;color:#fff}
+#plans .nfp-grid .nfp-card:not(:nth-child(2)) .nfp-act a.sp-row:hover{background:rgba(237,49,36,.24)!important;box-shadow:0 14px 28px -16px rgba(237,49,36,.7)!important}
