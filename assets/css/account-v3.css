@@ -93,3 +93,38 @@ button.ac-stat:hover{background:rgba(255,255,255,.07);transform:none}
   .ac-stats .ac-stat{justify-content:center}
   .ac-bal-h{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
+
+/* Two boxes: profile (identity + actions) and numbers (stats + balance) */
+header.ac-id{display:flex;flex-wrap:nowrap;align-items:center;gap:18px;margin-bottom:14px;padding:22px 24px;background:radial-gradient(70% 140% at 0 0,rgba(237,49,36,.16),transparent 62%),linear-gradient(160deg,rgba(255,255,255,.075),rgba(255,255,255,.025))}
+header.ac-id .ac-pi{flex:1 1 0;min-width:0;padding:0}
+header.ac-id .ac-gr{padding-right:0}
+.ac-acts{margin-left:auto;display:flex;align-items:center;gap:10px;flex:none}
+header.ac-id .ac-acts .ac-bell{position:absolute;top:16px;right:16px;width:40px;height:40px;z-index:2}
+header.ac-id{min-height:112px}
+header.ac-id .ac-acts{align-self:flex-end}
+.ac-acts .ac-out{padding:10px 16px;font-size:13.5px;background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14)}
+.ac-acts .ac-fedit:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.35)}
+.ac-acts [hidden]{display:none}
+.ac-num{display:flex;flex-wrap:wrap;gap:14px;padding:16px;margin-bottom:22px;border-radius:26px}
+.ac-num .ac-stats,.ac-num .ac-bal{margin:0}
+@media(max-width:900px){
+  header.ac-id{flex-wrap:wrap;gap:14px 12px;padding:18px 16px 16px}
+  header.ac-id .ac-pi{flex:1 1 calc(100% - 70px)}
+  header.ac-id .ac-pi{padding-right:46px}
+  header.ac-id .ac-acts{align-self:auto;flex:1 1 100%;margin-left:0;padding-top:14px;border-top:1px solid rgba(255,255,255,.09)}
+  .ac-acts .ac-out{flex:1;justify-content:center}
+  header.ac-id .ac-acts .ac-bell{top:12px;right:12px;width:38px;height:38px}
+}
+@media(max-width:700px){
+  header.ac-id{padding:16px 14px 14px;margin-bottom:12px}
+  header.ac-id .ac-acts .ac-bell{top:10px;right:10px;width:34px;height:34px}
+  .ac-acts .ac-out{padding:9px 10px;font-size:13px}
+  .ac-num{padding:12px;gap:10px;margin-bottom:18px;border-radius:22px}
+}
+
+/* Auto-renew shortcut on each active subscription (only when the balance feature is on) */
+.ac-arl{display:none;width:100%;align-items:center;gap:10px;margin:10px 0 0;padding:11px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.1);background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.02));color:#e8eaf3;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;text-align:left}
+.has-bal .ac-arl{display:flex}
+.ac-arl em{margin-left:auto;font-style:normal;font-weight:500;font-size:12.5px;color:rgba(232,234,243,.6)}
+.ac-arl svg{width:14px;height:14px;flex:none;opacity:.7}
+@media(hover:hover){.ac-arl:hover{border-color:rgba(255,255,255,.2);background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.035))}}

@@ -40,7 +40,7 @@
     if (!tok()) return;
     fetch("/api/account?a=wallet", { headers: H(), cache: "no-store" }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); }).then(function (o) {
       if (!o.ok || o.j.enabled === false) return;
-      var t = $("#tabBal"); if (t) t.hidden = false;
+      var t = $("#tabBal"); if (t) t.hidden = false; document.documentElement.classList.add("has-bal");
       state.balance = o.j.balance || 0; var ba = $("#blAmt"); if (ba) ba.textContent = tk(state.balance);
       chip();
       try { localStorage.setItem("sx_bal", String(state.balance)); } catch (e) {}
@@ -51,7 +51,7 @@
       if (ab) ab.innerHTML = rn && rn.length ? '<div class="ac-card bl-auto"><h3 class="bl-h">Auto-renew</h3><p class="ac-note" style="margin:0 0 6px">Keep a plan running without doing anything. On its last day we renew it from your balance, if the balance covers the price. If it does not, nothing is charged and we email you. Turn it on only when your balance covers the renewal.</p>' + rn.map(function (r) {
         return '<div class="bl-ar"><div><b>' + esc(r.service) + "</b><small>" + esc(r.plan) + " · ends " + fd(r.end) + (r.locked ? " · prepaid, already paid" : " · renews for " + tk(r.price)) + '</small></div>' +
           (r.locked ? '<span class="bl-lock">Prepaid</span>' : '<button type="button" class="bl-sw' + (r.on ? " on" : "") + '" role="switch" aria-checked="' + (r.on ? "true" : "false") + '" data-ar="' + r.id + '" data-on="' + (r.on ? "1" : "0") + '" aria-label="Auto-renew ' + esc(r.service) + '"><i></i></button>') + "</div>";
-      }).join("") + '<p class="ac-msg" id="blArM" role="alert"></p></div>' : "";
+      }).join("") + '<p class="ac-msg" id="blArM" role="alert"></p></div>' : '<div class="ac-card bl-auto"><h3 class="bl-h">Auto-renew</h3><p class="ac-note" style="margin:0">Active plans appear here so you can switch on auto-renew from your balance.</p></div>';
       var pp = o.j.prepaid || [], box = $("#blPre");
       if (box) box.innerHTML = pp.map(function (x) {
         var rows = "", i;
