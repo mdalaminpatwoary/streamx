@@ -93,7 +93,7 @@ function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "
     m.classList.remove("is-top"); $("#co-amt").hidden = true; $("#co-t").textContent = "Pay online";
     cp = null; $("#co-cpi").value = ""; $(".co-cpm", m).textContent = ""; $(".co-cpm", m).className = "co-cpm"; cpToggle(false);
     paintSum();
-    var s = {}; try { s = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
+    var s = {}; try { s = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) {}
     $("#co-n").value = s.n || ""; $("#co-p").value = splitPhone(s.p); $("#co-e").value = s.e || "";
     lockEmail(); balLoad(); er.textContent = ""; go.disabled = false; go.textContent = "Pay " + totalTxt + " securely";
     f.hidden = false; mb.hidden = true; m.hidden = false; document.documentElement.style.overflow = "hidden"; setTimeout(function () { ($("#co-n").value ? $("#co-p") : $("#co-n")).focus(); }, 50); return true;
@@ -109,12 +109,18 @@ function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "
   }
   function topup(start) {
     cur = { topup: true, items: [], rows: [], pre: "৳", suf: "", price: "৳0", baseTxt: "৳0", base: 0, label: "Balance top-up" };
-    cp = null; cpToggle(false); m.classList.add("is-top"); $("#co-amt").hidden = false; $("#co-t").textContent = "Add balance";
-    var s = {}; try { s = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
-    $("#co-n").value = s.n || ""; $("#co-p").value = splitPhone(s.p || localStorage.getItem("sx_tp")); lockEmail(); er.textContent = "";
-    var ai = $("#co-amti"); ai.value = start || ""; topSet(start || 0);
+    /* open first, then fill in: a problem with saved details must never leave the button doing nothing */
+    cp = null; m.classList.add("is-top"); $("#co-amt").hidden = false; $("#co-t").textContent = "Add balance";
     f.hidden = false; mb.hidden = true; m.hidden = false; document.documentElement.style.overflow = "hidden";
-    setTimeout(function () { (ai.value ? $("#co-n") : ai).focus(); }, 50); return true;
+    try { cpToggle(false); } catch (x) {}
+    try {
+      var s = {}; try { s = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) {}
+      var tp = ""; try { tp = localStorage.getItem("sx_tp") || ""; } catch (e) {}
+      $("#co-n").value = s.n || ""; $("#co-p").value = splitPhone(s.p || tp); lockEmail(); er.textContent = "";
+    } catch (x) { if (window.console) console.error(x); }
+    var ai = $("#co-amti"); ai.value = start || "";
+    try { topSet(start || 0); } catch (x) { if (window.console) console.error(x); }
+    setTimeout(function () { try { (ai.value ? $("#co-n") : ai).focus(); } catch (x) {} }, 50); return true;
   }
   window.spTopup = topup;
   m.addEventListener("click", function (e) { var c = e.target.closest && e.target.closest(".co-chip"); if (c) { $("#co-amti").value = c.dataset.amt; topSet(c.dataset.amt); } });
