@@ -94,7 +94,7 @@ module.exports.plans = function plans({ p, esc, taka, slug, buy }) {
     ["Priority service", v => /priority/i.test(feat(v))]
   ].filter(r => vs.some(r[1]));
   const cmp = `<div class="nfp-cmp sp-rv"><h3>Compare plans</h3><div class="nfp-cmpw"><table><thead><tr><th scope="col"><span class="sr">Feature</span></th>${vs.map(v => `<th scope="col">${esc(v.n)}<small>from ${taka(v.plans[0].p)}</small></th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr><th scope="row">${esc(r[0])}</th>${vs.map(v => { const t = r[2] && r[2](v); return `<td>${t ? `<span class="t">${esc(t)}</span>` : r[1](v) ? yes : no}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div></div>`;
-  return `<div class="sp-wrap"><div class="nfp-head"><div class="nfp-hl"><span class="sp-eyebrow sp-rv">Pricing</span><h2 class="sp-rv">${esc(p.name)} plans and prices</h2></div><div class="nfp-hr"><p class="sp-sub sp-rv">Every price is fixed in BDT. Pick how long you want it and every plan updates. Longer plans cost less per month.</p>${dur}</div></div><div class="nfp-grid" data-d="0">${vs.map(card).join("")}</div>${cmp}</div>`;
+  return `<div class="sp-wrap"><div class="nfp-head"><div class="nfp-hl"><span class="sp-eyebrow sp-rv">Pricing</span><h2 class="sp-rv">${esc(p.name)} plans and prices</h2></div><div class="nfp-hr"><p class="sp-sub sp-rv">Pick a duration, then add to cart or pay. Longer plans cost less.</p>${dur}</div></div><div class="nfp-grid" data-d="0">${vs.map(card).join("")}</div>${cmp}</div>`;
 };
 
 
