@@ -752,3 +752,11 @@ html.nfs-lock{overflow:hidden}
 
 /* Plan cards: faint warm glow like the hero + CTA panel; same design for every card */
 .nfp-card{background:radial-gradient(90% 55% at 0 0,rgba(237,49,36,.07),transparent 62%),linear-gradient(160deg,rgba(255,255,255,.075),rgba(255,255,255,.02) 55%,rgba(255,255,255,.04))}
+
+/* Netflix page: the hub's left-side red glow, spread over the whole top of the page */
+.nf{position:relative;isolation:isolate}
+.nf::before{content:"";position:absolute;left:0;right:0;top:0;height:1150px;z-index:-1;pointer-events:none;background:radial-gradient(1100px 760px at -4% 26%,rgba(237,49,36,.30),transparent 68%),linear-gradient(100deg,rgba(130,28,28,.26) 0,rgba(130,28,28,.10) 34%,transparent 62%);-webkit-mask-image:linear-gradient(180deg,#000 0,#000 55%,transparent 100%);mask-image:linear-gradient(180deg,#000 0,#000 55%,transparent 100%)}
+/* the hero keeps only a faint glow of its own so the two do not stack */
+.nf .sp-hero::before{background:radial-gradient(560px circle at var(--mx) var(--my),color-mix(in srgb,var(--c) 7%,transparent),transparent 70%)}
+.nf .sp-hcard{box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 50px 90px -40px rgba(0,0,0,.95),0 0 70px -36px rgba(237,49,36,.2)}
+@media(max-width:700px){.nf::before{height:820px;background:radial-gradient(700px 520px at -10% 22%,rgba(237,49,36,.26),transparent 68%),linear-gradient(100deg,rgba(130,28,28,.2) 0,transparent 60%)}}
