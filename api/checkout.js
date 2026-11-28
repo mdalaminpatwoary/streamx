@@ -22,19 +22,54 @@ module.exports = async (req, res) => {
     if (!b.check && !PHONE.test(phone)) return res.status(400).json({ error: "Please enter a valid mobile number (01XXXXXXXXX, or with country code like +358442354993)." });
 
     // Pay page (shared link): a plain amount instead of a cart. Creates no subscription by itself, so the order is delivered by hand after you match it on WhatsApp.
-    const lines = priceCart(b.items);
+    // Balance top-up (online): a single "Balance top-up" line for the amount the signed-in customer chose. A confirmed payment adds it to their balance (see _subs.activateOrder).
+    const topup = b.topup ? Math.floor(Number(b.topup)) : 0;
+    if (b.topup) {
+      if (!sess) return res.status(401).json({ error: "Please sign in again." });
+      if (!(topup >= 50 && topup <= 20000)) return res.status(400).json({ error: "Enter an amount between ৳50 and ৳20,000." });
+    }
+    const lines = topup ? [{ name: "Balance top-up", plan: "৳" + topup, price: topup, q: 1, months: null }] : priceCart(b.items);
     // Coupon: re-checked here every time. {check:true} only previews the discount (no order is created).
     let cp = null;
-    if (b.coupon) {
+    if (b.coupon && !topup) {
       try { cp = await coupons.apply(b.coupon, lines, email); }
       catch (e) { if (e instanceof coupons.CouponError) return res.status(400).json({ error: e.message, coupon: true }); throw e; }
     }
     if (b.check) { if (!cp) return res.status(400).json({ error: "Enter a coupon code.", coupon: true }); const st = lines.reduce((s, l) => s + l.price * l.q, 0); return res.status(200).json({ coupon: cp.code, label: cp.label, discount: cp.discount, subtotal: st, total: st - cp.discount }); }
-    const tip = Math.max(0, Math.min(5000, Math.floor(Number(b.tip) || 0)));
+    const tip = topup ? 0 : Math.max(0, Math.min(5000, Math.floor(Number(b.tip) || 0)));
     const comment = clean(b.comment, 300);
     const subtotal = lines.reduce((s, l) => s + l.price * l.q, 0);
     const discount = cp ? cp.discount : 0, total = subtotal - discount + tip;
     if (!(total >= 1)) return res.status(400).json({ error: "Invalid total." });
+
+    // Pay with balance: the amount is taken from the customer's balance in one safe step, then the order is saved as paid and the subscription is created.
+    if (b.wallet && !topup) {
+      if (!sess) return res.status(401).json({ error: "Please sign in again." });
+      const wallet = require("./_wallet"), subs = require("./_subs");
+      const wm = Date.now().toString() + Math.floor(1000 + Math.random() * 9000);
+      const wsum = lines.map((l) => `${l.name} (${l.plan}) x${l.q}`).join("; ") + (cp ? ` | Coupon ${cp.code} -৳${cp.discount}` : "");
+      let sp;
+      try { sp = await wallet.post(email, -total, "spend", wm, wsum.slice(0, 120)); }
+      catch (e) { console.error("wallet spend failed", e && e.message); return res.status(503).json({ error: "Balance is not available right now. Please pay another way." }); }
+      if (!sp.ok) return res.status(402).json({ error: "Your balance is ৳" + sp.balance + ", and this order is ৳" + total + ". Add balance or pay another way.", balance: sp.balance });
+      const wrow = { mtid: wm, email: email.toLowerCase(), name, phone, lines: lines.map((l) => ({ name: l.name, plan: l.plan, months: l.months, q: l.q, price: l.price })), paid: true, paid_at: new Date().toISOString(), paid_with: "balance" };
+      try { await db.rest("POST", "orders?on_conflict=mtid", [cp ? { ...wrow, coupon: cp.code, discount: cp.discount } : wrow], "resolution=ignore-duplicates"); }
+      catch (e) {
+        console.error("wallet order save failed, refunding", e && e.message);
+        try { await wallet.post(email, total, "refund", wm, "Order could not be saved"); } catch (e2) { console.error("refund failed", e2 && e2.message); }
+        return res.status(500).json({ error: "Something went wrong and nothing was charged. Please try again." });
+      }
+      try { await subs.activateOrder(wm); } catch (e) { console.error("activate failed (retried on the result page)", e && e.message); }
+      try {
+        const mail = require("./_mail");
+        if (process.env.RESEND_API_KEY) {
+          const m = mail.orderCopy(req, { ref: wm, paid: true, amount: total, method: "StreamX balance", name, phone, email, items: wsum, note: comment, tip: tip ? "৳" + tip : "", env: "", date: new Date(Date.now() + 6 * 3600000).toISOString().replace("T", " ").slice(0, 16) });
+          await mail.send({ to: process.env.ORDER_EMAIL_TO || "streamx.com.bd@gmail.com", subject: m.subject, html: m.html, text: m.text, replyTo: email, idem: "order-" + wm });
+        }
+      } catch (e) { console.error("order email failed", e && e.message); }
+      const wsite = (process.env.SITE_URL || "https://" + (req.headers["x-forwarded-host"] || req.headers.host)).replace(/\/$/, "");
+      return res.status(200).json({ paid: true, balance: sp.balance, redirectUrl: `${wsite}/payment-result.html?s=success&t=${wm}` });
+    }
 
     const c = config();
     const site = (process.env.SITE_URL || "https://" + (req.headers["x-forwarded-host"] || req.headers.host)).replace(/\/$/, "");

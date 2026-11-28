@@ -5,6 +5,8 @@
    GET  /api/account?a=me                -> the signed-in customer's subscriptions   (Authorization: Bearer <session>)
    GET  /api/account?a=list              -> the customer's wishlist and watched titles
    POST /api/account?a=list {k,id,s,t,p,y,v} -> sets one title's status: s = "wish" | "watched" | "" (remove)
+   GET  /api/account?a=wallet            -> the customer's balance, recent history and manual top-up requests
+   POST /api/account?a=topup {amount,method,trx,from} -> a manual top-up request ("I paid you"); it waits for approval in Admin, no balance is added yet
    POST /api/account?a=profile {name,picture} -> saves the customer's display name and profile photo (picture: small image data URL, or "" to remove) */
 const crypto = require("crypto");
 const db = require("./_db");
@@ -134,6 +136,34 @@ module.exports = async (req, res) => {
         } catch (e) { console.error("watchlist write", e && e.message); return res.status(424).json({ error: "Lists are not available yet. Please try again later." }); }
       }
     }
+    if (a === "wallet" || a === "topup") {
+      const o = verify(bearer(req), "sess");
+      if (!o) return res.status(401).json({ error: "Please sign in again." });
+      const wallet = require("./_wallet");
+      try {
+        if (a === "wallet" && req.method === "GET") {
+          const [bal, led, reqs] = await Promise.all([wallet.balance(o.e), wallet.ledger(o.e, 30), db.rest("GET", `wallet_requests?email=eq.${db.q(o.e)}&select=id,amount,method,status,created_at&order=id.desc&limit=10`).catch(() => [])]);
+          return res.status(200).json({ enabled: true, balance: bal, ledger: led, requests: reqs || [] });
+        }
+        if (a === "topup" && req.method === "POST") {
+          const amount = Math.floor(Number(body.amount)), method = String(body.method || "").toLowerCase(), trx = String(body.trx || "").trim().toUpperCase();
+          if (!(amount >= 50 && amount <= 50000)) return res.status(400).json({ error: "Enter an amount between ৳50 and ৳50,000." });
+          if (!["bkash", "nagad", "rocket", "upay"].includes(method)) return res.status(400).json({ error: "Choose how you paid." });
+          if (!/^[A-Z0-9]{6,20}$/.test(trx)) return res.status(400).json({ error: "Enter the Transaction ID from your payment message (letters and numbers only)." });
+          const from = cleanPhone(body.from);
+          if (!from) return res.status(400).json({ error: "Enter the mobile number you paid from." });
+          const open = await db.rest("GET", `wallet_requests?email=eq.${db.q(o.e)}&status=eq.pending&select=id`);
+          if ((open || []).length >= 3) return res.status(429).json({ error: "You already have 3 requests waiting. We will approve them soon." });
+          try { await db.rest("POST", "wallet_requests", [{ email: o.e, amount, method, trx_id: trx, from_number: from }], "return=minimal"); }
+          catch (e) { if (/duplicate|unique|23505/i.test(e.message || "")) return res.status(409).json({ error: "That Transaction ID was already sent. If it is yours, message us on WhatsApp." }); throw e; }
+          return res.status(200).json({ ok: true });
+        }
+      } catch (e) {
+        console.error("wallet error", e && e.message);
+        return res.status(503).json({ error: "Balance is not available yet.", enabled: false });
+      }
+    }
+
     if (a === "me" && req.method === "GET") {
       const o = verify(bearer(req), "sess");
       if (!o) return res.status(401).json({ error: "Please sign in again." });

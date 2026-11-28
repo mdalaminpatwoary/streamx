@@ -157,7 +157,7 @@
   }
   function list() {
     api("?q=" + encodeURIComponent($("#q").value.trim())).then(function (d) {
-      $("#gate").hidden = true; $("#panel").hidden = false; orders(); notices(); reviews(); coupons(); custs();
+      $("#gate").hidden = true; $("#panel").hidden = false; orders(); notices(); reviews(); coupons(); balance(); custs();
       var by = $("#sortby").value, cmp = {
         soon: function (a, b) { return String(a.end_date).localeCompare(String(b.end_date)) || a.id - b.id; },
         late: function (a, b) { return String(b.end_date).localeCompare(String(a.end_date)) || b.id - a.id; },
@@ -293,6 +293,38 @@
     var names = PROD.filter(function (p) { return p.cat !== "18+" && p.cat !== "Bundle"; }).map(function (p) { return p.name; });
     $("#csv").innerHTML = names.map(function (n) { return '<label class="ad-chip"><input type="checkbox" value="' + esc(n) + '"><span>' + esc(n) + "</span></label>"; }).join("");
   })();
+  /* Balance: manual top-up requests wait here until you check the payment and press Approve. */
+  var KD = { topup: "Top-up", spend: "Spent", refund: "Refund", adjust: "Adjusted" };
+  function taka(n) { return (n < 0 ? "−" : "+") + "৳" + Math.abs(n).toLocaleString("en-US"); }
+  function led(r, who) { return '<div class="ad-rr"><span class="ad-av ad-cd">৳</span><div><b>' + taka(r.amount) + "</b> <span class=\"ad-pill " + (r.amount < 0 ? "warn" : "ok") + '">' + esc(KD[r.kind] || r.kind) + "</span><p>" + (who ? esc(r.email) + " · " : "") + esc(r.note || "") + " · " + esc(String(r.created_at || "").slice(0, 16).replace("T", " ")) + "</p></div></div>"; }
+  function balance(q) {
+    api("?view=wallet" + (q ? "&q=" + encodeURIComponent(q) : "")).then(function (j) {
+      var p = j.pending || []; $("#tc7").textContent = p.length;
+      $("#wpend").innerHTML = p.length ? p.map(function (r) {
+        return '<div class="ad-rr"><span class="ad-av ad-cd">৳</span><div><b>' + esc(r.email) + '</b> <span class="ad-pill warn">' + esc(r.method) + "</span><p>Says they paid <b>৳" + r.amount + "</b> · Transaction ID <b>" + esc(r.trx_id) + "</b> · from " + esc(r.from_number) + " · " + esc(String(r.created_at).slice(0, 16).replace("T", " ")) + "</p>" +
+          '<label style="font-size:13px">Amount you received (৳)</label><input class="ac-in" data-wamt="' + r.id + '" type="number" inputmode="numeric" value="' + r.amount + '" style="max-width:160px"></div>' +
+          '<div class="ad-ra"><button type="button" class="ac-btn ac-sm" data-wok="' + r.id + '">Approve</button><button type="button" class="ac-btn ac-ghost ac-sm" data-wno="' + r.id + '">Reject</button></div></div>';
+      }).join("") : '<p class="ac-note">No requests waiting.</p>';
+      $("#wled").innerHTML = (j.ledger || []).length ? j.ledger.map(function (r) { return led(r, true); }).join("") : '<p class="ac-note">Nothing yet.</p>';
+      if (j.look) $("#wlook-out").innerHTML = '<div class="ad-rr" style="margin-top:12px"><span class="ad-av ad-cd">৳</span><div><b>' + esc(j.look.email) + "</b><p>Balance: <b>৳" + j.look.balance.toLocaleString("en-US") + "</b></p></div></div>" + (j.look.ledger || []).map(function (r) { return led(r, false); }).join("");
+    }).catch(function (e) { $("#wpend").innerHTML = '<p class="ac-msg err" style="display:block">' + esc(e.message) + "</p>"; });
+  }
+  document.addEventListener("click", function (e) {
+    var ok = e.target.closest("[data-wok]"), no = e.target.closest("[data-wno]");
+    if (ok) { var id = ok.dataset.wok, inp = document.querySelector('[data-wamt="' + id + '"]'); if (!confirm("Approve and add ৳" + (inp ? inp.value : "") + " to this customer's balance? Make sure you received the payment.")) return; ok.disabled = true; api("?wallet_req=" + id, { method: "PATCH", body: JSON.stringify({ action: "approve", amount: inp ? inp.value : "" }) }).then(function () { toast("Balance added"); balance(); }).catch(function (er) { ok.disabled = false; toast(er.message, true); }); }
+    if (no) { if (!confirm("Reject this request? No balance is added.")) return; no.disabled = true; api("?wallet_req=" + no.dataset.wno, { method: "PATCH", body: JSON.stringify({ action: "reject" }) }).then(function () { toast("Request rejected"); balance(); }).catch(function (er) { no.disabled = false; toast(er.message, true); }); }
+    if (e.target.id === "wlook") { var f = $("#wf"); if (f.email.value.trim()) balance(f.email.value.trim()); }
+  });
+  document.addEventListener("submit", function (e) {
+    if (e.target.id !== "wf") return; e.preventDefault();
+    var f = e.target, m = $("#wm"), b = e.submitter || f.querySelector("button[type=submit]"), sg = b.dataset.sign === "-1" ? -1 : 1, am = Math.abs(Math.round(Number(f.amount.value))); m.className = "ac-msg"; m.textContent = "";
+    if (!am) { m.className = "ac-msg err"; m.textContent = "Enter an amount."; return; }
+    if (!confirm((sg > 0 ? "Add ৳" : "Take away ৳") + am + (sg > 0 ? " to " : " from ") + f.email.value + "'s balance?")) return;
+    b.disabled = true;
+    api("?wallet=adjust", { method: "POST", body: JSON.stringify({ email: f.email.value, amount: sg * am, note: f.note.value }) })
+      .then(function (j) { m.className = "ac-msg ok"; m.textContent = "Done. New balance: ৳" + j.balance; var em = f.email.value; f.amount.value = ""; f.note.value = ""; balance(em); })
+      .catch(function (er) { m.className = "ac-msg err"; m.textContent = er.message; }).then(function () { b.disabled = false; });
+  });
   function coupons() {
     api("?view=coupons").then(function (j) {
       var r = j.rows || []; $("#tc6").textContent = r.filter(function (c) { return c.active; }).length;

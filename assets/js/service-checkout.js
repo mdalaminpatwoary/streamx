@@ -13,7 +13,7 @@
     '<label><span class="co-l">Your name</span><input id="co-n" type="text" autocomplete="name" placeholder="e.g. Rafiq Ahmed" maxlength="60"></label>' +
     '<div class="co-fld"><label for="co-p" class="co-l">Mobile number</label><div class="co-ph"><span class="co-cc"><span class="co-ccv" id="co-ccv" aria-hidden="true"></span><select id="co-cc" aria-label="Country code">' + CC.map(function (c, i) { return '<option value="' + i + '">' + c[1] + " " + c[2] + " +" + c[3] + "</option>"; }).join("") + '</select></span><input id="co-p" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="01XXXXXXXXX" maxlength="20"></div></div>' +
     '<label><span class="co-l">Email</span><input id="co-e" type="email" autocomplete="email" placeholder="you@example.com" maxlength="100"></label>' +
-    '<p class="co-er" role="alert"></p><button class="co-go" type="submit"></button>' +
+    '<p class="co-er" role="alert"></p><button class="co-go" type="submit"></button><button class="co-bal" type="button" hidden></button>' +
     '<img class="co-eps" src="/assets/img/pay/eps-dark.webp?v=2" alt="Pay with EPS: Visa, Mastercard, American Express, bKash, Nagad, Rocket and more" loading="lazy" width="1012" height="162">' +
     '<small class="co-fine co-agree">By paying, you agree to our <a href="https://streamx.bd/terms/" target="_blank" rel="noopener">Terms &amp; Conditions</a> and <a href="https://streamx.bd/refund-policy/" target="_blank" rel="noopener">Refund Policy</a>.</small>' +
     '<small class="co-fine co-wa">Prefer to pay directly? <button type="button" class="co-man">Pay manually</button></small></form>' +
@@ -54,8 +54,24 @@ function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "
       (d ? '<div class="co-disc"><span>Coupon ' + esc(cp.code) + '</span><b>−' + esc(cur.pre + fmt(d)) + '</b></div>' : "") +
       '<div class="co-tot"><span>Total</span><b>' + esc(tot) + "</b></div>";
     go.textContent = "Pay " + tot + " securely";
+    balUi();
     var gb = $(".co-cpgo", m), gi = $("#co-cpi"); gi.readOnly = !!cp; gb.textContent = cp ? "Remove" : "Apply"; gb.classList.toggle("on", !!cp);
     if (!mb.hidden) { $("#co-ms").innerHTML = $("#co-s").innerHTML; if (PM) PM.refresh(); }
+  }
+  /* Pay with balance: only for signed-in customers, when the balance feature is on and the total is in taka. */
+  var BAL = null;
+  function balLoad() {
+    BAL = null; var se = sessEmail(); if (!se) return balUi();
+    fetch("/api/account?a=wallet", { headers: { Authorization: "Bearer " + localStorage.getItem("sx_session") }, cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { BAL = j && j.enabled !== false && typeof j.balance === "number" ? j.balance : null; balUi(); }).catch(function () { BAL = null; balUi(); });
+  }
+  function balUi() {
+    var b = $(".co-bal", m); if (!b) return;
+    var tot = cur ? Number(String(cur.price).replace(/[^\d.]/g, "")) || 0 : 0;
+    if (BAL === null || !cur || cur.pre !== "৳" || !tot) { b.hidden = true; return; }
+    b.hidden = false;
+    if (BAL >= tot) { b.disabled = false; b.className = "co-bal"; b.textContent = "Pay with balance · ৳" + fmt(BAL) + " available"; }
+    else { b.disabled = false; b.className = "co-bal low"; b.textContent = "Balance ৳" + fmt(BAL) + " · add balance"; }
   }
   function fmt(n) { return Number(n).toLocaleString("en-US"); }
   function cpToggle(on) { $(".co-cp", m).hidden = !on; $(".co-cpt", m).hidden = on; $(".co-cpt", m).setAttribute("aria-expanded", on ? "true" : "false"); }
@@ -78,7 +94,7 @@ function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "
     paintSum();
     var s = {}; try { s = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
     $("#co-n").value = s.n || ""; $("#co-p").value = splitPhone(s.p); $("#co-e").value = s.e || "";
-    lockEmail(); er.textContent = ""; go.disabled = false; go.textContent = "Pay " + totalTxt + " securely";
+    lockEmail(); balLoad(); er.textContent = ""; go.disabled = false; go.textContent = "Pay " + totalTxt + " securely";
     f.hidden = false; mb.hidden = true; m.hidden = false; document.documentElement.style.overflow = "hidden"; setTimeout(function () { ($("#co-n").value ? $("#co-p") : $("#co-n")).focus(); }, 50); return true;
   }
   function open(a) {
@@ -122,6 +138,19 @@ function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "
     else if (e.target === m || (e.target.closest && e.target.closest("[data-x]"))) close();
   });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !m.hidden) close(); });
+  $(".co-bal", m).addEventListener("click", function () {
+    if (!cur) return; var b = this, tot = Number(String(cur.price).replace(/[^\d.]/g, "")) || 0;
+    if (BAL !== null && BAL < tot) { location.href = "/account/#balance"; return; }
+    var name = $("#co-n").value.trim(), phone = fullPhone(), se = sessEmail(), email = se || $("#co-e").value.trim();
+    if (name.length < 2) { er.textContent = "Please enter your name."; return; }
+    if (!PHONE.test(phone)) { er.textContent = "Enter a valid mobile number for the selected country."; return; }
+    if (!se) { er.textContent = "Please sign in to pay with balance."; return; }
+    er.textContent = ""; b.disabled = true; var old = b.textContent; b.textContent = "Paying…";
+    try { localStorage.setItem(KEY, JSON.stringify({ n: name, p: phone, e: "" })); } catch (x) {}
+    fetch("/api/checkout", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + localStorage.getItem("sx_session") }, body: JSON.stringify({ name: name, phone: phone, email: email, tip: 0, coupon: cp ? cp.code : "", comment: "", wallet: true, items: cur.items }) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.redirectUrl) { if (typeof j.balance === "number") { BAL = j.balance; } throw new Error(j.error || "Could not pay with balance. Please try again."); } location.href = j.redirectUrl; }); })
+      .catch(function (x) { er.textContent = x.message; b.disabled = false; b.textContent = old; balUi(); });
+  });
   f.addEventListener("submit", function (e) {
     e.preventDefault(); if (!cur) return;
     var name = $("#co-n").value.trim(), phone = fullPhone(), se = sessEmail(), email = se || $("#co-e").value.trim();

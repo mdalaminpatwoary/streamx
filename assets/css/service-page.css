@@ -462,3 +462,5 @@ body.sp-adult:not(.ok) .sp-age{display:grid}
 .sp-rmsg{flex:0 0 100%;order:-3;margin:0 0 4px;font-size:14px;line-height:1.5;color:#7dd3a8}
 .sp-rmsg.bad{color:#ff8a7e}
 .sp-ract a.sp-rwa{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.co-bal{display:block;width:100%;margin:10px 0 0;padding:14px 18px;border-radius:99px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.co-bal:hover{background:rgba(255,255,255,.1)}.co-bal.low{font-weight:500;color:#c9d0e8}.co-bal:disabled{opacity:.6;cursor:default}

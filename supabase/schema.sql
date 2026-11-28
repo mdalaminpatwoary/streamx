@@ -246,3 +246,60 @@ alter table public.reviews add column if not exists source   text    not null de
 alter table public.reviews add column if not exists approved boolean not null default true;      -- visitor reviews are saved as false until you approve them
 alter table public.reviews add column if not exists contact  text    not null default '';        -- optional phone / email, private, only for you to check the purchase
 notify pgrst, 'reload schema';
+
+-- ── Balance (store credit) ───────────────────────────────────────────────────────────────────────────
+-- Run this block once in the Supabase SQL Editor. Balance can only be spent on StreamX; every change is one row in wallet_ledger.
+create table if not exists public.wallet_ledger (
+  id         bigserial primary key,
+  email      text not null,
+  amount     integer not null,                 -- whole taka: + added, - spent
+  kind       text not null,                    -- topup | spend | refund | adjust
+  ref        text not null default '',         -- order number or request id, so the same payment can never be counted twice
+  note       text not null default '',
+  created_at timestamptz not null default now()
+);
+create unique index if not exists wallet_ledger_ref on public.wallet_ledger (kind, ref) where ref <> '';
+create index if not exists wallet_ledger_email on public.wallet_ledger (email, id desc);
+
+create table if not exists public.wallet_requests (   -- "I paid you manually" requests, waiting for your approval in Admin → Balance
+  id          bigserial primary key,
+  email       text not null,
+  amount      integer not null,
+  method      text not null default '',
+  trx_id      text not null,
+  from_number text not null default '',
+  status      text not null default 'pending',        -- pending | approved | rejected
+  note        text not null default '',
+  created_at  timestamptz not null default now(),
+  decided_at  timestamptz
+);
+create unique index if not exists wallet_requests_trx on public.wallet_requests (lower(trx_id)) where status <> 'rejected';
+alter table public.wallet_ledger   enable row level security;   -- no policies: only the server (service key) can read or write
+alter table public.wallet_requests enable row level security;
+grant select, insert, update, delete on public.wallet_ledger, public.wallet_requests to service_role;
+grant usage, select on sequence public.wallet_ledger_id_seq, public.wallet_requests_id_seq to service_role;
+
+create or replace function public.wallet_balance(p_email text) returns integer
+language sql stable as $$ select coalesce(sum(amount), 0)::integer from public.wallet_ledger where email = lower(p_email) $$;
+
+-- Adds or spends in one safe step: locks the customer's balance, refuses to go below zero, and ignores a repeated ref.
+create or replace function public.wallet_post(p_email text, p_amount integer, p_kind text, p_ref text, p_note text) returns jsonb
+language plpgsql as $$
+declare e text := lower(p_email); bal integer;
+begin
+  perform pg_advisory_xact_lock(hashtext('wallet:' || e));
+  bal := public.wallet_balance(e);
+  if p_ref <> '' and exists (select 1 from public.wallet_ledger where kind = p_kind and ref = p_ref) then
+    return jsonb_build_object('ok', true, 'dup', true, 'balance', bal);
+  end if;
+  if p_amount < 0 and bal + p_amount < 0 then
+    return jsonb_build_object('ok', false, 'balance', bal);
+  end if;
+  insert into public.wallet_ledger (email, amount, kind, ref, note) values (e, p_amount, p_kind, coalesce(p_ref, ''), coalesce(p_note, ''));
+  return jsonb_build_object('ok', true, 'balance', bal + p_amount);
+end $$;
+revoke execute on function public.wallet_balance(text), public.wallet_post(text, integer, text, text, text) from public, anon, authenticated;
+grant execute on function public.wallet_balance(text), public.wallet_post(text, integer, text, text, text) to service_role;
+
+alter table public.orders add column if not exists paid_with text;   -- 'balance' when the customer paid from their balance
+notify pgrst, 'reload schema';

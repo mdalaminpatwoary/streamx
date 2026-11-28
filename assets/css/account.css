@@ -446,3 +446,23 @@ h1{margin:10px 0 8px;font-size:clamp(30px,5vw,46px);line-height:1.1;letter-spaci
 .ac-stk i:first-child{left:0;top:0}
 .ac-stk i:last-child{right:0;bottom:0}
 .ac-stk svg{width:62%;height:62%;fill:var(--f,#fff)}
+/* Balance tab */
+.bl-top{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.bl-top small{display:block;color:#9aa3c7;font-size:13px;letter-spacing:.04em;text-transform:uppercase}
+.bl-top b{display:block;font-size:clamp(34px,8vw,46px);line-height:1.1;margin-top:4px}
+.bl-form{margin-top:14px}.bl-h{margin:0 0 14px;font-size:18px}
+.bl-l{display:block;margin:14px 0 6px;font-size:14px;color:#c9d0e8}
+.bl-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.bl-chip{padding:9px 14px;border-radius:99px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:inherit;font:inherit;cursor:pointer}
+.bl-chip.on{border-color:#ed3124;background:rgba(237,49,36,.14)}
+.bl-seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:16px 0 4px;padding:5px;border-radius:14px;background:rgba(255,255,255,.05)}
+.bl-seg button{padding:10px;border-radius:10px;border:0;background:none;color:#9aa3c7;font:inherit;cursor:pointer}
+.bl-seg button.on{background:rgba(255,255,255,.12);color:#fff}
+.bl-ways{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.bl-way{padding:8px 14px;border-radius:99px;border:1px solid var(--line);background:none;color:inherit;font:inherit;cursor:pointer}
+.bl-way.on{border-color:var(--c);box-shadow:0 0 0 1px var(--c) inset}
+.bl-num{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.05)}
+.bl-num span{flex:1 1 100%;font-size:13px;color:#9aa3c7}.bl-num b{font-size:19px;letter-spacing:.04em;flex:1}
+.bl-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px}
+.bl-row small{display:block;color:#9aa3c7;margin-top:2px}.bl-in{color:#7dd3a8;font-weight:700}.bl-out{color:#ffb4ab;font-weight:700}
+.bl-wait{margin-top:14px;border-color:rgba(255,194,71,.4)}.bl-wait small{display:block;color:#c9d0e8;margin-top:4px;line-height:1.5}

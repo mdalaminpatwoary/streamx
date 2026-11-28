@@ -47,6 +47,12 @@ async function activateOrder(mtid) {
   if (!ord.paid) { try { await rest("PATCH", `orders?mtid=eq.${q(mtid)}`, { paid: true, paid_at: new Date().toISOString() }); } catch (e) { console.error("mark paid failed", e && e.message); } }
   let n = 0;
   const lines = Array.isArray(ord.lines) ? ord.lines : [];
+  // "Balance top-up" lines add to the customer's balance (the ledger ignores a repeated order number, so refreshing the result page never credits twice).
+  for (const l of lines) {
+    if (l && l.name === "Balance top-up" && l.price > 0) {
+      try { await require("./_wallet").post(ord.email, l.price * (l.q || 1), "topup", "order-" + mtid, "Online top-up"); } catch (e) { console.error("balance not added", e && e.message); }
+    }
+  }
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i];
     if (!l) continue;

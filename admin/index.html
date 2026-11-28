@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="/favicon.ico">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="/assets/css/account.css?v=37">
+<link rel="stylesheet" href="/assets/css/account.css?v=38">
 <link rel="stylesheet" href="/assets/css/admin.css?v=14">
 </head>
 <body>
@@ -35,6 +35,7 @@
       <button class="ad-tab" role="tab" aria-selected="false" data-t="board">Announcements<i id="tc3">0</i></button>
       <button class="ad-tab" role="tab" aria-selected="false" data-t="rev">Reviews<i id="tc5">0</i></button>
       <button class="ad-tab" role="tab" aria-selected="false" data-t="cpn">Coupons<i id="tc6">0</i></button>
+      <button class="ad-tab" role="tab" aria-selected="false" data-t="bal">Balance<i id="tc7">0</i></button>
     </div>
 
     <section class="ad-pane ad-card" data-p="orders">
@@ -150,6 +151,22 @@
       <p class="ac-msg" id="cm"></p>
       <div id="clist" class="ad-rl"></div>
     </section>
+    <section class="ad-pane ad-card" data-p="bal" hidden>
+      <b class="ad-h">Balance</b><span class="ac-note" style="display:block;margin:6px 0 14px">Customers can add balance online (it is credited automatically) or send a payment and enter the Transaction ID. Manual requests wait here: check the payment in your bKash / Nagad / Rocket / Upay history, then press Approve.</span>
+      <div class="ad-lab">Waiting for approval</div>
+      <div id="wpend" class="ad-rl"></div>
+      <div class="ad-sec" style="margin-top:22px"><div class="ad-lab">Add balance by hand</div>
+        <form id="wf" novalidate><div class="ad-grid2">
+          <div><label>Customer email *</label><input class="ac-in" name="email" type="email" autocomplete="off" placeholder="name@example.com"></div>
+          <div><label>Amount (৳) *</label><input class="ac-in" name="amount" type="number" min="1" inputmode="numeric" placeholder="e.g. 100"></div>
+          <div style="grid-column:1/-1"><label>Note *</label><input class="ac-in" name="note" maxlength="120" placeholder="e.g. Cash received, bonus, or refund for a failed delivery" autocomplete="off"></div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button class="ac-btn" type="submit" data-sign="1">Add balance</button><button class="ac-btn ac-ghost" type="submit" data-sign="-1">Take away</button><button class="ac-btn ac-ghost" type="button" id="wlook">Look up balance</button></div></form>
+        <p class="ac-msg" id="wm"></p><div id="wlook-out"></div>
+      </div>
+      <div class="ad-lab" style="margin-top:22px">Recent balance history</div>
+      <div id="wled" class="ad-rl"></div>
+    </section>
   </div>
 </main>
 <dialog id="deldlg" class="ad-dlg" style="width:min(460px,calc(100% - 24px))"><div class="ad-dh"><div><b>Delete this user?</b><span id="delsub"></span></div><button class="ad-x" id="delx" type="button" aria-label="Close">✕</button></div>
@@ -192,6 +209,6 @@
 <div class="ad-toast" id="toast" role="status"></div>
 <script src="/assets/js/data/catalog.js"></script>
 <script src="/assets/js/data/countries.js?v=2"></script>
-<script src="/assets/js/admin.js?v=45"></script>
+<script src="/assets/js/admin.js?v=47"></script>
 </body>
 </html>

@@ -12,6 +12,9 @@
    GET    /api/admin?view=customers&q=<text>   list customers (profiles + purchase history)
    GET/POST/PATCH/DELETE /api/admin?view=coupons | ?coupon=new | ?coupon=<id>   coupon codes
    GET/POST/DELETE /api/admin?view=reviews | ?review=new | ?review=<id>   customer reviews
+   GET    /api/admin?view=wallet[&q=<email>]  waiting top-up requests, recent balance history, and one customer's balance
+   PATCH  /api/admin?wallet_req=<id> {action:"approve"|"reject", amount?}   approve adds the balance (once); reject frees the transaction ID
+   POST   /api/admin?wallet=adjust {email, amount, note}   add (+) or take away (-) balance by hand
    PATCH  /api/admin?customer=<email>          change name / mobile / remove photo {name, phone, remove_photo, notify}. The email can never be changed. */
 const crypto = require("crypto");
 const db = require("./_db");
@@ -160,6 +163,45 @@ module.exports = async (req, res) => {
       if (!(cid > 0)) return res.status(400).json({ error: "Invalid coupon." });
       if (req.method === "PATCH") { await db.rest("PATCH", `coupons?id=eq.${cid}`, { active: !!body.active }); return res.status(200).json({ ok: true }); }
       if (req.method === "DELETE") { await db.rest("DELETE", `coupons?id=eq.${cid}`); return res.status(200).json({ ok: true }); }
+    }
+    // Balance (store credit): approve manual top-up requests, adjust by hand, look a customer up.
+    if (req.query && (req.query.view === "wallet" || req.query.wallet_req || req.query.wallet)) {
+      const wallet = require("./_wallet");
+      try {
+        if (req.method === "GET") {
+          const em = normEmail(req.query.q);
+          const [pend, led] = await Promise.all([
+            db.rest("GET", "wallet_requests?status=eq.pending&select=*&order=id.asc&limit=100"),
+            db.rest("GET", "wallet_ledger?select=id,email,amount,kind,note,created_at&order=id.desc&limit=40"),
+          ]);
+          let look = null; if (/^[^\s@]+@[^\s@]+$/.test(em)) look = { email: em, balance: await wallet.balance(em), ledger: await wallet.ledger(em, 15) };
+          return res.status(200).json({ pending: pend || [], ledger: led || [], look });
+        }
+        if (req.method === "PATCH" && req.query.wallet_req) {
+          const rid = parseInt(req.query.wallet_req, 10);
+          const r = (await db.rest("GET", `wallet_requests?id=eq.${rid}&select=*`))[0];
+          if (!r) return res.status(404).json({ error: "Request not found." });
+          if (r.status !== "pending") return res.status(409).json({ error: "This request was already " + r.status + "." });
+          if (body.action === "reject") { await db.rest("PATCH", `wallet_requests?id=eq.${rid}&status=eq.pending`, { status: "rejected", note: clean(body.note, 120), decided_at: new Date().toISOString() }); return res.status(200).json({ ok: true }); }
+          const amt = Math.floor(Number(body.amount) || r.amount);
+          if (!(amt >= 1 && amt <= 100000)) return res.status(400).json({ error: "Enter the amount you received." });
+          const out = await wallet.post(r.email, amt, "topup", "req-" + rid, r.method + " " + r.trx_id);
+          await db.rest("PATCH", `wallet_requests?id=eq.${rid}`, { status: "approved", amount: amt, decided_at: new Date().toISOString() });
+          return res.status(200).json({ ok: true, balance: out.balance });
+        }
+        if (req.method === "POST" && req.query.wallet === "adjust") {
+          const em = normEmail(body.email), amt = Math.round(Number(body.amount));
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) return res.status(400).json({ error: "Enter the customer's email." });
+          if (!amt || Math.abs(amt) > 100000) return res.status(400).json({ error: "Enter an amount (use a minus sign to take balance away)." });
+          const note = clean(body.note, 120); if (!note) return res.status(400).json({ error: "Add a short note so the history makes sense." });
+          const out = await wallet.post(em, amt, "adjust", "", note);
+          if (!out.ok) return res.status(400).json({ error: "That would take the balance below zero (it is ৳" + out.balance + ")." });
+          return res.status(200).json({ ok: true, balance: out.balance });
+        }
+      } catch (e) {
+        if (/wallet|rpc|relation|DB 404|function/i.test(e.message || "")) return res.status(503).json({ error: "Balance is not set up yet. Run the new SQL block in Supabase." });
+        throw e;
+      }
     }
     // Customers: look one up and correct their name or mobile number (never the email). The customer is told in My account and by email.
     if (req.query && (req.query.view === "customers" || req.query.customer)) {
