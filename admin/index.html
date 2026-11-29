@@ -187,7 +187,10 @@
 <dialog id="xdlg" class="ad-dlg" style="width:min(460px,calc(100% - 24px))"><div class="ad-dh"><div><b>Extend subscription</b><span id="xsub"></span></div><button class="ad-x" id="xx" type="button" aria-label="Close">✕</button></div>
   <div class="ad-cb"><div class="ad-sec"><div class="ad-grid ad-grid2">
     <div><label for="xmo">Extend by</label><select class="ac-in" id="xmo"></select></div>
-    <div><label for="xamt">Amount received (৳) <small>(optional)</small></label><input class="ac-in" id="xamt" inputmode="decimal" placeholder="e.g. 900"></div>
+    <div><label for="xamt">Amount received (৳)</label><input class="ac-in" id="xamt" inputmode="decimal" placeholder="e.g. 900"></div>
+    <div><label for="xpm">Paid with</label><select class="ac-in" id="xpm"></select></div>
+    <div><label for="xtx">Transaction ID</label><input class="ac-in" id="xtx" maxlength="60" placeholder="e.g. bKash TrxID"></div>
+    <div style="grid-column:1/-1"><label for="xch">Sold through</label><select class="ac-in" id="xch"></select></div>
   </div>
   <p class="ac-note" id="xprev" style="margin:12px 0 0"></p>
   <p class="ac-note" id="xerr" style="margin:8px 0 0;color:#f87171" hidden></p></div></div>
@@ -232,6 +235,6 @@
 <div class="ad-toast" id="toast" role="status"></div>
 <script src="/assets/js/data/catalog.js"></script>
 <script src="/assets/js/data/countries.js?v=3"></script>
-<script src="/assets/js/admin.js?v=20261129b"></script>
+<script src="/assets/js/admin.js?v=20261129d"></script>
 </body>
 </html>

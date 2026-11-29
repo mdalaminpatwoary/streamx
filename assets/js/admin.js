@@ -553,7 +553,7 @@
   var dlg = $("#dlg"), cur = null;
   $("#rows").addEventListener("click", function (e) {
     var b = e.target.closest("[data-edit]"), d = e.target.closest("[data-del]"), x = e.target.closest("[data-ext]");
-    if (x) { xs = SUBS[+x.dataset.ext]; $("#xsub").textContent = (xs.name ? xs.name + " \u00b7 " : "") + xs.email + " \u00b7 " + xs.service + " " + (xs.plan || ""); $("#xmo").value = "1"; $("#xamt").value = ""; $("#xerr").hidden = true; xPrev(); if (xdlg.showModal) xdlg.showModal(); else xdlg.setAttribute("open", ""); }
+    if (x) { xs = SUBS[+x.dataset.ext]; $("#xsub").textContent = (xs.name ? xs.name + " \u00b7 " : "") + xs.email + " \u00b7 " + xs.service + " " + (xs.plan || ""); $("#xmo").value = "1"; $("#xamt").value = ""; $("#xtx").value = ""; $("#xpm").value = ""; $("#xch").value = ""; $("#xerr").hidden = true; xPrev(); if (xdlg.showModal) xdlg.showModal(); else xdlg.setAttribute("open", ""); }
     if (b) { cur = SUBS[+b.dataset.edit]; $("#dt").textContent = (cur.manual_id ? "Manual ID " + cur.manual_id + " · " : "") + cur.service + " · " + cur.plan; $("#ds").textContent = cur.email; $("#dbody").innerHTML = detailsHTML(cur) + accessHTML(cur.access, cur.service); syncAccess($("#ddet").nextSibling); if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); }
     if (d) { var s = SUBS.filter(function (x) { return String(x.id) === d.dataset.del; })[0] || {}; delId = d.dataset.del; $("#delsub").textContent = (s.name ? s.name + " · " : "") + (s.email || "") + (s.service ? " · " + s.service + " " + (s.plan || "") : ""); $("#delpw").value = ""; $("#delerr").hidden = true; if (deldlg.showModal) deldlg.showModal(); else deldlg.setAttribute("open", ""); setTimeout(function () { $("#delpw").focus(); }, 50); }
   });
@@ -572,12 +572,14 @@
   var xBase = function () { return xs.end_date > today ? xs.end_date : today; };
   var xPrev = function () { var n = +$("#xmo").value; $("#xprev").innerHTML = "Now expires <b>" + xs.end_date + "</b> \u2192 will expire <b>" + addMo(xBase(), n) + "</b>" + (xs.end_date < today ? " (counted from today, because it already ended)" : "") + "."; };
   $("#xmo").innerHTML = Array.apply(null, Array(12)).map(function (_, i) { return '<option value="' + (i + 1) + '">' + (i + 1) + " month" + (i ? "s" : "") + "</option>"; }).join("");
+  $("#xpm").innerHTML = opts(PAYM, ""); $("#xch").innerHTML = opts(CHAN, "");
   $("#xmo").addEventListener("change", function () { if (xs) xPrev(); });
   $("#xx").addEventListener("click", closeX); $("#xno").addEventListener("click", closeX);
   $("#xgo").addEventListener("click", function () {
-    if (!xs) return; var n = +$("#xmo").value, amt = $("#xamt").value.trim(), b = $("#xgo");
+    if (!xs) return; var n = +$("#xmo").value, amt = $("#xamt").value.trim(), pm = $("#xpm").value, tx = $("#xtx").value.trim(), ch = $("#xch").value, b = $("#xgo");
     if (amt && !(Number(amt.replace(/[^0-9.]/g, "")) >= 0)) { $("#xerr").textContent = "Enter a valid amount, or leave it empty."; $("#xerr").hidden = false; return; }
-    var add = amt ? Number(amt.replace(/[^0-9.]/g, "")) : 0, body = { end_date: addMo(xBase(), n), months: Math.min(60, (parseInt(xs.months, 10) || 0) + n), notes: ((xs.notes ? xs.notes + " | " : "") + "Extended +" + n + " month" + (n > 1 ? "s" : "") + " on " + today).slice(-200) };
+    var add = amt ? Number(amt.replace(/[^0-9.]/g, "")) : 0, body = { end_date: addMo(xBase(), n), months: Math.min(60, (parseInt(xs.months, 10) || 0) + n), notes: ((xs.notes ? xs.notes + " | " : "") + "Extended +" + n + " month" + (n > 1 ? "s" : "") + " on " + today + (pm ? " \u00b7 " + pm : "") + (tx ? " \u00b7 " + tx : "") + (ch ? " \u00b7 " + ch : "")).slice(-200) };
+    if (pm) body.pay_method = pm; if (tx) body.txn_id = tx; if (ch) body.channel = ch;
     if (add > 0) body.price = String(Math.round(((Number(xs.price) || 0) + add) * 100) / 100);
     b.disabled = true;
     api("?id=" + xs.id, { method: "PATCH", body: JSON.stringify(body) }).then(function () { closeX(); toast("Extended until " + body.end_date + "."); list(); })
