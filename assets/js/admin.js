@@ -91,7 +91,7 @@
   $("#svc").innerHTML = P.map(function (p) { return "<option>" + esc(p.name) + "</option>"; }).join("");
   function plans() {
     var name = $("#svc").value, p = P.filter(function (x) { return x.name === name; })[0], o = [], gift = isGift(name);
-    $("#pwrap").hidden = gift;
+    $("#pwrap").hidden = gift; $("#mwrap").hidden = gift;
     if (!gift) { p.variants.forEach(function (v) { v.plans.forEach(function (pl) { o.push({ t: (p.variants.length > 1 ? v.n + " · " : "") + pl.v, m: pl.m }); }); }); $("#pln").innerHTML = o.map(function (x) { return '<option data-m="' + x.m + '">' + esc(x.t) + "</option>"; }).join(""); }
     var box = $("#accbox");
     if (isCombo(name)) { /* the combo is two separate accounts: Netflix + Prime Video, each with its own login */
@@ -99,7 +99,8 @@
     } else box.innerHTML = accessHTML({ mode: "email_pass" }, name, true);
     [].forEach.call(box.querySelectorAll(".ad-acc"), syncAccess);
   }
-  $("#svc").addEventListener("change", plans); plans();
+  var setMon = function () { var o = $("#pln").selectedOptions[0]; if (o && o.dataset.m) $("#mon").value = o.dataset.m; };
+  $("#svc").addEventListener("change", function () { plans(); setMon(); }); $("#pln").addEventListener("change", setMon); plans(); setMon();
 
   /* ---------- Returning customer lookup (Add form) ---------- */
   var addF = $("#af"), emIn = addF.email, sugBox = $("#sug"), retBox = $("#ret"), sugT = 0, sugSeq = 0, SUG = [], RET = null;
@@ -169,7 +170,7 @@
       SUBS = d.rows;
       $("#rows").innerHTML = d.rows.map(function (s, i) {
         var left = days(today, s.end_date), c = left < 0 ? "#ef4444" : left <= 7 ? "#f59e0b" : "#22c55e";
-        return '<tr><td data-l="Customer"><div><b>' + esc(s.name || "") + "</b><br>" + esc(s.email) + "<br>" + esc(s.phone || "") + (s.manual_id ? '<br><small class="ad-who">Manual ID ' + esc(s.manual_id) + "</small>" : "") + '</div></td><td data-l="Service"><div><b>' + esc(s.service) + "</b><br>" + esc(s.plan) + "<br><small>" + esc(s.source) + '</small>' + (Number(s.refund_amount) > 0 ? '<br><small class="ad-who" style="color:#f59e0b">Refunded ৳' + esc(s.refund_amount) + "</small>" : "") + '</div></td><td data-l="Access"><div class="ad-accs">' + accSummary(s) + '</div></td><td data-l="Expires"><input class="ac-in" type="date" value="' + esc(s.end_date) + '" data-end="' + s.id + '" style="padding:6px 8px;width:150px"></td><td data-l="Left"><span class="ad-chip" style="color:' + c + '">' + (left < 0 ? "Expired" : left + " days") + '</span></td><td data-l=""><div class="ad-btns"><button class="ac-btn ac-sm" data-edit="' + i + '">Edit</button><button class="ad-x" data-del="' + s.id + '">Delete</button></div></td></tr>';
+        return '<tr><td data-l="Customer"><div><b>' + esc(s.name || "") + "</b><br>" + esc(s.email) + "<br>" + esc(s.phone || "") + (s.manual_id ? '<br><small class="ad-who">Manual ID ' + esc(s.manual_id) + "</small>" : "") + '</div></td><td data-l="Service"><div><b>' + esc(s.service) + "</b><br>" + esc(s.plan) + "<br><small>" + esc(s.source) + '</small>' + (Number(s.refund_amount) > 0 ? '<br><small class="ad-who" style="color:#f59e0b">Refunded ৳' + esc(s.refund_amount) + "</small>" : "") + '</div></td><td data-l="Access"><div class="ad-accs">' + accSummary(s) + '</div></td><td data-l="Expires"><input class="ac-in" type="date" value="' + esc(s.end_date) + '" data-end="' + s.id + '" style="padding:6px 8px;width:150px"></td><td data-l="Left"><span class="ad-chip" style="color:' + c + '">' + (left < 0 ? "Expired" : left + " days") + '</span></td><td data-l=""><div class="ad-btns"><button class="ac-btn ac-sm" data-edit="' + i + '">Edit</button><button class="ac-btn ac-sm ac-ghost" data-ext="' + i + '">Extend</button><button class="ad-x" data-del="' + s.id + '">Delete</button></div></td></tr>';
       }).join("");
       stats(); $("#cnt").textContent = d.rows.length + " shown (latest 300). Change a date and click away to save.";
     }).catch(function (e) { if (e.status === 401) { key = ""; try { sessionStorage.removeItem("sx_admin"); } catch (x) {} $("#panel").hidden = true; $("#gate").hidden = false; $("#gm").textContent = e.message; } else { $("#cnt").textContent = e.message; $("#gm").textContent = e.message; } });
@@ -497,15 +498,16 @@
   var t; $("#q").addEventListener("input", function () { clearTimeout(t); t = setTimeout(list, 300); });
 
   $("#af").addEventListener("submit", function (e) {
-    e.preventDefault(); var f = e.target, m = $("#am"), name = f.service.value, gift = isGift(name), o = f.plan.selectedOptions[0], roots = [].slice.call($("#accbox").querySelectorAll(".ad-acc")), box = roots[0], er = "";
+    e.preventDefault(); var f = e.target, m = $("#am"), name = f.service.value, gift = isGift(name), o = f.plan.selectedOptions[0], mo = Math.floor(Number(f.months.value)) || (o ? +o.dataset.m : 1), roots = [].slice.call($("#accbox").querySelectorAll(".ad-acc")), box = roots[0], er = "";
     roots.forEach(function (r, i) { var x = accessError(r); if (x && !er) er = (roots.length > 1 ? COMBO_PARTS[i] + ": " : "") + x; });
     if (er) { m.className = "ac-msg"; m.textContent = er; return; }
+    if (!gift && !(mo >= 1 && mo <= 12)) { m.className = "ac-msg"; m.textContent = "Months must be between 1 and 12."; return; }
     var acc = readAccess(box);
     if (isCombo(name) && roots.length === 2) acc = { parts: roots.map(readAccess) };
     if (gift && !acc.gifts.length) { m.className = "ac-msg"; m.textContent = "Add at least one gift card with an amount."; return; }
-    var body = Object.assign({ email: f.email.value, name: f.name.value, phone: f.phone.value, service: name, plan: gift ? "Gift card" : o.value, months: gift ? 6 : +o.dataset.m, start: f.start.value || null, notes: f.notes.value, price: f.price.value, pay_method: f.pay_method.value, txn_id: f.txn_id.value, channel: f.channel.value }, acc);
+    var body = Object.assign({ email: f.email.value, name: f.name.value, phone: f.phone.value, service: name, plan: gift ? "Gift card" : planLabel(o.value, +o.dataset.m, mo), months: gift ? 6 : mo, start: f.start.value || null, notes: f.notes.value, price: f.price.value, pay_method: f.pay_method.value, txn_id: f.txn_id.value, channel: f.channel.value }, acc);
     api("", { method: "POST", body: JSON.stringify(body) })
-      .then(function (d) { var n = (d.rows || [d.row]).length; m.className = "ac-msg ok"; m.textContent = d.warn ? "Added, but account details were not saved: " + d.warn : (gift && n > 1 ? n + " gift cards added. " : "Added. ") + "Expires " + d.row.end_date + "."; toast(d.warn ? "Added, but account details were not saved." : gift && n > 1 ? n + " gift cards added." : "Subscription added."); f.email.value = f.name.value = f.phone.value = f.start.value = f.notes.value = f.price.value = f.txn_id.value = ""; f.pay_method.value = ""; f.channel.value = ""; plans(); list(); })
+      .then(function (d) { var n = (d.rows || [d.row]).length; m.className = "ac-msg ok"; m.textContent = d.warn ? "Added, but account details were not saved: " + d.warn : (gift && n > 1 ? n + " gift cards added. " : "Added. ") + "Expires " + d.row.end_date + "."; toast(d.warn ? "Added, but account details were not saved." : gift && n > 1 ? n + " gift cards added." : "Subscription added."); f.email.value = f.name.value = f.phone.value = f.start.value = f.notes.value = f.price.value = f.txn_id.value = ""; f.pay_method.value = ""; f.channel.value = ""; plans(); setMon(); list(); })
       .catch(function (er) { m.className = "ac-msg"; m.textContent = er.message; });
   });
 
@@ -550,9 +552,36 @@
   /* Edit access dialog */
   var dlg = $("#dlg"), cur = null;
   $("#rows").addEventListener("click", function (e) {
-    var b = e.target.closest("[data-edit]"), d = e.target.closest("[data-del]");
+    var b = e.target.closest("[data-edit]"), d = e.target.closest("[data-del]"), x = e.target.closest("[data-ext]");
+    if (x) { xs = SUBS[+x.dataset.ext]; $("#xsub").textContent = (xs.name ? xs.name + " \u00b7 " : "") + xs.email + " \u00b7 " + xs.service + " " + (xs.plan || ""); $("#xmo").value = "1"; $("#xamt").value = ""; $("#xerr").hidden = true; xPrev(); if (xdlg.showModal) xdlg.showModal(); else xdlg.setAttribute("open", ""); }
     if (b) { cur = SUBS[+b.dataset.edit]; $("#dt").textContent = (cur.manual_id ? "Manual ID " + cur.manual_id + " · " : "") + cur.service + " · " + cur.plan; $("#ds").textContent = cur.email; $("#dbody").innerHTML = detailsHTML(cur) + accessHTML(cur.access, cur.service); syncAccess($("#ddet").nextSibling); if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); }
     if (d) { var s = SUBS.filter(function (x) { return String(x.id) === d.dataset.del; })[0] || {}; delId = d.dataset.del; $("#delsub").textContent = (s.name ? s.name + " · " : "") + (s.email || "") + (s.service ? " · " + s.service + " " + (s.plan || "") : ""); $("#delpw").value = ""; $("#delerr").hidden = true; if (deldlg.showModal) deldlg.showModal(); else deldlg.setAttribute("open", ""); setTimeout(function () { $("#delpw").focus(); }, 50); }
+  });
+  /* Offline purchases of any length: the plan label follows the months typed ("1 Month" -> "3 Months"). */
+  function planLabel(plan, pm, mo) {
+    if (!pm || mo === pm) return plan;
+    var n = mo + " Month" + (mo > 1 ? "s" : "");
+    return /\b\d+ Months?$/i.test(plan) ? plan.replace(/\d+ Months?$/i, n) : plan + " \u00b7 " + n;
+  }
+  function addMo(iso, m) {
+    var a = iso.split("-").map(Number), t = new Date(Date.UTC(a[0], a[1] - 1 + m, 1)), last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
+    t.setUTCDate(Math.min(a[2], last)); return t.toISOString().slice(0, 10);
+  }
+  /* Extend: adds 1-12 months after the current expiry (or after today if it already ended), optionally records the amount received. */
+  var xdlg = $("#xdlg"), xs = null, closeX = function () { xs = null; if (xdlg.close) xdlg.close(); else xdlg.removeAttribute("open"); };
+  var xBase = function () { return xs.end_date > today ? xs.end_date : today; };
+  var xPrev = function () { var n = +$("#xmo").value; $("#xprev").innerHTML = "Now expires <b>" + xs.end_date + "</b> \u2192 will expire <b>" + addMo(xBase(), n) + "</b>" + (xs.end_date < today ? " (counted from today, because it already ended)" : "") + "."; };
+  $("#xmo").innerHTML = Array.apply(null, Array(12)).map(function (_, i) { return '<option value="' + (i + 1) + '">' + (i + 1) + " month" + (i ? "s" : "") + "</option>"; }).join("");
+  $("#xmo").addEventListener("change", function () { if (xs) xPrev(); });
+  $("#xx").addEventListener("click", closeX); $("#xno").addEventListener("click", closeX);
+  $("#xgo").addEventListener("click", function () {
+    if (!xs) return; var n = +$("#xmo").value, amt = $("#xamt").value.trim(), b = $("#xgo");
+    if (amt && !(Number(amt.replace(/[^0-9.]/g, "")) >= 0)) { $("#xerr").textContent = "Enter a valid amount, or leave it empty."; $("#xerr").hidden = false; return; }
+    var add = amt ? Number(amt.replace(/[^0-9.]/g, "")) : 0, body = { end_date: addMo(xBase(), n), months: Math.min(60, (parseInt(xs.months, 10) || 0) + n), notes: ((xs.notes ? xs.notes + " | " : "") + "Extended +" + n + " month" + (n > 1 ? "s" : "") + " on " + today).slice(-200) };
+    if (add > 0) body.price = String(Math.round(((Number(xs.price) || 0) + add) * 100) / 100);
+    b.disabled = true;
+    api("?id=" + xs.id, { method: "PATCH", body: JSON.stringify(body) }).then(function () { closeX(); toast("Extended until " + body.end_date + "."); list(); })
+      .catch(function (er) { $("#xerr").textContent = er.message; $("#xerr").hidden = false; }).then(function () { b.disabled = false; });
   });
   /* Delete confirmation: warning + admin password, checked again by the server */
   var deldlg = $("#deldlg"), delId = null, closeDel = function () { delId = null; if (deldlg.close) deldlg.close(); else deldlg.removeAttribute("open"); };
