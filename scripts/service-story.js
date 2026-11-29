@@ -69,7 +69,7 @@ module.exports.card = function card({ p, esc, taka, logo, ic }) {
    <div class="nfc-art${watch ? "" : " nfc-art-plain"}" aria-hidden="true"><div class="nfc-posters"><i></i><i></i><i></i><i></i></div><span class="nfc-logo">${logo(p)}</span><span class="nfc-tag">${esc(p.name)}</span></div>
    <div class="nfc-price"><small>${p.ask ? "Price" : "Starting from"}</small><div><b data-nfp>${pr(first.p)}</b><span>${esc(first.f)}</span></div></div>
    ${tiles.length > 1 ? `<div class="nfc-seg" role="group" aria-label="Plan types">${tiles.map((t, i) => `<button type="button" class="${i ? "" : "on"}" data-tv="${t.tv}" data-p="${pr(t.p)}" data-f="${esc(t.f)}" aria-pressed="${i ? "false" : "true"}">${esc(String(t.n).replace(/\s+Edition$/i, ""))}${/\s+Edition$/i.test(String(t.n)) ? '<span class="ed"> Edition</span>' : ""}</button>`).join("")}</div>` : ""}
-   ${watch ? `<div class="nfc-dev" data-tv="${first.tv}" aria-label="Where you can watch"><span class="dv"><i><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></i>Phone</span><span class="dv"><i><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M3 9h18M6.6 6.8h.01M9.2 6.8h.01"/></svg></i>Web</span><span class="dv dv-tv"><i><svg viewBox="0 0 24 24"><rect x="2.5" y="7.5" width="19" height="12" rx="2.5"/><path d="m8.5 3 3.5 4.5L15.5 3M7.5 19.5v1.5M16.5 19.5v1.5"/></svg></i>TV</span></div>` : ""}
+   ${p.name === "Netflix" ? `<div class="nfc-dev" data-tv="${first.tv}" aria-label="Where you can watch"><span class="dv"><i><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></i>Phone</span><span class="dv"><i><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M3 9h18M6.6 6.8h.01M9.2 6.8h.01"/></svg></i>Web</span><span class="dv dv-tv"><i><svg viewBox="0 0 24 24"><rect x="2.5" y="7.5" width="19" height="12" rx="2.5"/><path d="m8.5 3 3.5 4.5L15.5 3M7.5 19.5v1.5M16.5 19.5v1.5"/></svg></i>TV</span></div>` : ""}
    <a class="sp-btn nfc-go" href="#plans">${p.ask ? "See what we offer" : "Choose this plan"} <span aria-hidden="true">→</span></a></aside>`;
 };
 
@@ -83,11 +83,11 @@ const notDev = x => !/^(watch on )?mobile, tablet/i.test(x);
 const devStrip = tv => `<div class="nfc-dev" data-tv="${tv ? 1 : 0}" aria-label="Where you can watch"><span class="dv"><i><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></i>Phone</span><span class="dv"><i><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M3 9h18M6.6 6.8h.01M9.2 6.8h.01"/></svg></i>Web</span><span class="dv dv-tv"><i><svg viewBox="0 0 24 24"><rect x="2.5" y="7.5" width="19" height="12" rx="2.5"/><path d="m8.5 3 3.5 4.5L15.5 3M7.5 19.5v1.5M16.5 19.5v1.5"/></svg></i>TV</span></div>`;
 /* Feature check mark and the card for a combo/pack, shared by the pack pages and the combo section. */
 const CHK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
-const packCard = ({ k, i, p, s, buy, esc, taka, unit, watch }) => {
-  const top = k.f.filter(notDev).slice(0, 4), txt = [k.sub, k.tag].concat(k.f).join(" ");
+const packCard = ({ k, i, p, s, buy, esc, taka, unit, dev }) => {
+  const top = (dev ? k.f.filter(notDev) : k.f).slice(0, 4), txt = [k.sub, k.tag].concat(k.f).join(" ");
   return `<article class="nfp-card nfc2-card sp-rv"><header><h3>${esc(k.n)}</h3><span class="nfp-tag">${esc(k.tag)}</span></header>
      <div class="nfp-price nfc2-price"><small class="nfc2-unit">${esc(unit)}</small><div class="nfp-pr nfc2-line"><b>${taka(k.p)}</b>${k.old ? `<s>${taka(k.old)}</s><u>Save ${taka(k.old - k.p)}</u>` : ""}</div></div>
-     ${watch ? devStrip(!/no TV/i.test(txt) && /\bTV\b/.test(txt)) : ""}
+     ${dev ? devStrip(!/no TV/i.test(txt) && /\bTV\b/.test(txt)) : ""}
      <ul class="nfp-ft">${top.map(x => `<li>${CHK}${esc(x)}</li>`).join("")}</ul>
      ${moreBtn(k.f, [], CHK, esc)}
      <div class="nfp-acts"><div class="nfp-act"><a class="sp-row" href="/#plan=${s}&v=0&k=${i}"${buy(p.name, "", k.n, p.variants[0].n, k.p)}><span>Buy now</span><i aria-hidden="true">→</i></a></div></div></article>`;
@@ -105,7 +105,7 @@ module.exports.plans = function plans({ p, esc, taka, slug, buy, wa }) {
      <div class="nfp-acts nfg-rows">${rows}</div><p class="nfg-note">Price = dollars × ৳130. Need another amount? Message us on WhatsApp.</p></article>`, "g");
   }
   /* bundles: one card per pack */
-  if (p.packs) return shell("Each pack is one monthly price. Cheaper than buying the services separately.", "", p.packs.map((k, i) => packCard({ k, i, p, s, buy, esc, taka, unit: "Per month", watch })).join(""), p.packs.length);
+  if (p.packs) return shell("Each pack is one monthly price. Cheaper than buying the services separately.", "", p.packs.map((k, i) => packCard({ k, i, p, s, buy, esc, taka, unit: "Per month", dev: false })).join(""), p.packs.length);
   const vs = p.variants;
   /* durations: the longest list of plans is the switch; a plan that exists only for another period stays visible in every state */
   const lab = v => v.plans.map(x => x.v);
@@ -116,10 +116,10 @@ module.exports.plans = function plans({ p, esc, taka, slug, buy, wa }) {
   const dur = multi ? `<div class="nfp-dur" data-n="${main.length}" role="group" aria-label="Choose duration">${main.map((m, k) => `<button type="button" class="${k ? "" : "on"}" data-k="${k}" aria-pressed="${k ? "false" : "true"}">${esc(m)}${save(k) ? `<em title="Save up to ${save(k)}%">Save ${save(k)}%</em>` : ""}</button>`).join("")}</div>` : "";
   const per = pl => pl.ask ? "Price on WhatsApp" : pl.m > 1 ? `${taka(Math.round(pl.p / pl.m))} / month` : pl.once ? "one-time" : /^\d/.test(pl.v) ? "for " + pl.v.toLowerCase() : esc(pl.v);
   const card = (v, vi) => {
-    const top = v.f.filter(notDev).slice(0, 4), ks = main.map((_, k) => k).filter(k => planAt(v, k));
+    const top = (p.name === "Netflix" ? v.f.filter(notDev) : v.f).slice(0, 4), ks = main.map((_, k) => k).filter(k => planAt(v, k));
     return `<article class="nfp-card sp-rv"><header><h3>${esc(v.n)}</h3>${v.tag ? `<span class="nfp-tag">${esc(v.tag)}</span>` : ""}</header>
      <div class="nfp-price">${ks.map(k => { const pl = planAt(v, k); return `<div class="nfp-pr${pl.ask ? " nfp-ask" : ""}" data-k="${k}"><b>${pl.ask ? "On request" : taka(pl.p)}</b><span>${per(pl)}</span></div>`; }).join("")}</div>
-     ${watch ? devStrip(hasTV(v)) : ""}
+     ${p.name === "Netflix" ? devStrip(hasTV(v)) : ""}
      <ul class="nfp-ft">${top.map(x => `<li>${chk}${esc(x)}</li>`).join("")}</ul>
      ${moreBtn(v.f, v.notes, chk, esc)}
      <div class="nfp-acts">${ks.map(k => { const pl = planAt(v, k); return pl.ask
@@ -155,7 +155,7 @@ module.exports.combo = function combo({ p, combo, others, cs, esc, taka, buy, sl
   const logos = `<span class="nfc2-logos" aria-hidden="true">${names.map(n => `<img src="${lg(n)}" alt="" width="40" height="40" loading="lazy">`).join("")}</span>`;
   const unit = names.length > 2 ? "Per month · all apps" : "Per month · both apps";
   return `<section class="sp-sec nfp nfc2" id="combo"><div class="sp-wrap"><div class="nfc2-head"><div class="nfc2-hl">${logos}<span class="sp-eyebrow sp-rv">Save more, together</span><h2 class="sp-rv">${esc(names.join(" + "))} combo packs</h2></div><div class="nfc2-hr"><p class="sp-sub sp-rv">${esc(names.join(" and "))} in one monthly price. Cheaper than buying them separately.</p></div></div>
-   <div class="nfp-grid nfc2-grid">${combo.packs.map((k, i) => packCard({ k, i, p: combo, s: cs, buy, esc, taka, unit, watch: true })).join("")}</div><p class="nfc2-more sp-rv"><a href="/services/${cs}/">About the combo <span aria-hidden="true">→</span></a></p></div></section>`;
+   <div class="nfp-grid nfc2-grid">${combo.packs.map((k, i) => packCard({ k, i, p: combo, s: cs, buy, esc, taka, unit, dev: p.name === "Netflix" })).join("")}</div><p class="nfc2-more sp-rv"><a href="/services/${cs}/">About the combo <span aria-hidden="true">→</span></a></p></div></section>`;
 };
 
 /* "Why buy from StreamX": four glass cards, each with a small picture of what it promises. */
