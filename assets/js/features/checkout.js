@@ -3,7 +3,7 @@
    No keys or secrets exist in this file. */
 (function () {
   const m = $("#paymodal"), f = $("#payForm"), err = $("#payErr"), go = $("#payGo");
-  const DIAL = [["BD","Bangladesh","880"],["CA","Canada","1"],["CN","China","86"],["CY","Cyprus","357"],["FI","Finland","358"],["FR","France","33"],["DE","Germany","49"],["HU","Hungary","36"],["IN","India","91"],["IT","Italy","39"],["KW","Kuwait","965"],["MY","Malaysia","60"],["MV","Maldives","960"],["NP","Nepal","977"],["OM","Oman","968"],["PK","Pakistan","92"],["QA","Qatar","974"],["SA","Saudi Arabia","966"],["SG","Singapore","65"],["KR","South Korea","82"],["ES","Spain","34"],["SE","Sweden","46"],["CH","Switzerland","41"],["TH","Thailand","66"],["AE","United Arab Emirates","971"],["GB","United Kingdom","44"],["US","United States","1"]];
+  const DIAL = [["BD","Bangladesh","880"],["CA","Canada","1"],["CN","China","86"],["CY","Cyprus","357"],["DK","Denmark","45"],["FI","Finland","358"],["FR","France","33"],["DE","Germany","49"],["HU","Hungary","36"],["IN","India","91"],["IT","Italy","39"],["KW","Kuwait","965"],["MY","Malaysia","60"],["MV","Maldives","960"],["NP","Nepal","977"],["OM","Oman","968"],["PK","Pakistan","92"],["QA","Qatar","974"],["SA","Saudi Arabia","966"],["SG","Singapore","65"],["KR","South Korea","82"],["ES","Spain","34"],["SE","Sweden","46"],["CH","Switzerland","41"],["TH","Thailand","66"],["AE","United Arab Emirates","971"],["GB","United Kingdom","44"],["US","United States","1"]];
   const ccSel = $("#payCc");
   ccSel.innerHTML = DIAL.map((d) => `<option value="${d[0]}">${d[1]} (+${d[2]})</option>`).join("");
   const dialOf = (c) => (DIAL.find((d) => d[0] === c) || DIAL[0])[2];

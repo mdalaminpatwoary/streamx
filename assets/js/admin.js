@@ -211,7 +211,7 @@
     var names = PROD.filter(function (p) { return p.cat !== "18+"; }).map(function (p) { return p.name; });
     $("#rsv").innerHTML = names.map(function (n) { return '<label class="ad-chip"><input type="checkbox" value="' + esc(n) + '"><span>' + esc(n) + "</span></label>"; }).join("");
   })();
-  var CTRY = [["BD", "Bangladesh"], ["AE", "United Arab Emirates"], ["SA", "Saudi Arabia"], ["QA", "Qatar"], ["KW", "Kuwait"], ["OM", "Oman"], ["MY", "Malaysia"], ["SG", "Singapore"], ["GB", "United Kingdom"], ["US", "United States"], ["CA", "Canada"], ["IT", "Italy"], ["DE", "Germany"], ["FR", "France"], ["ES", "Spain"], ["SE", "Sweden"], ["FI", "Finland"], ["KR", "South Korea"], ["CN", "China"], ["CY", "Cyprus"], ["HU", "Hungary"], ["CH", "Switzerland"], ["IN", "India"], ["NP", "Nepal"], ["PK", "Pakistan"], ["TH", "Thailand"], ["MV", "Maldives"]];
+  var CTRY = [["BD", "Bangladesh"], ["AE", "United Arab Emirates"], ["SA", "Saudi Arabia"], ["QA", "Qatar"], ["KW", "Kuwait"], ["OM", "Oman"], ["MY", "Malaysia"], ["SG", "Singapore"], ["GB", "United Kingdom"], ["US", "United States"], ["CA", "Canada"], ["IT", "Italy"], ["DE", "Germany"], ["FR", "France"], ["ES", "Spain"], ["SE", "Sweden"], ["DK", "Denmark"], ["FI", "Finland"], ["KR", "South Korea"], ["CN", "China"], ["CY", "Cyprus"], ["HU", "Hungary"], ["CH", "Switzerland"], ["IN", "India"], ["NP", "Nepal"], ["PK", "Pakistan"], ["TH", "Thailand"], ["MV", "Maldives"]];
   var RPHOTO = "";
   (function () {
     $("#rcc").innerHTML = '<option value="">Not specified</option>' + CTRY.map(function (c) { return '<option value="' + c[0] + '"' + (c[0] === "BD" ? " selected" : "") + ">" + esc(c[1]) + "</option>"; }).join("");
