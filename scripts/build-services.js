@@ -13,7 +13,7 @@ const run = s => vm.runInContext(s, ctx);
 const PRODUCTS = run("PRODUCTS"), LOGOS = run("LOGOS"), LOGO_OF = run("LOGO_OF"), WA = run("WA_NUMBER"), slug = run("slug"), PARTS = run("PARTS");
 const CONTENT = require("./service-content.js");
 const story = require("./service-story.js");
-const STORY = new Set(["Netflix"]);   // pages that get the scroll story
+const STORY = new Set(PRODUCTS.filter(p => p.cat !== "18+").map(p => p.name));   // every public service page uses the story layout
 const REVIEWS = run("REVIEWS");
 const TREND = { "Netflix": ["netflix"], "Amazon Prime Video": ["prime"], "Disney+": ["disney"], "HBO Max": ["hbomax"], "Hulu": ["hulu"], "Paramount+": ["paramount"], "Crunchyroll": ["crunchyroll"], "JioHotstar": ["hotstar"], "ZEE5": ["zee5"], "Entertainment Combo": ["netflix", "prime"] };
 const TNAME = { netflix: "Netflix", prime: "Prime Video", disney: "Disney+", hbomax: "HBO Max", hulu: "Hulu", paramount: "Paramount+", crunchyroll: "Crunchyroll", hotstar: "JioHotstar", zee5: "ZEE5" };
@@ -83,6 +83,13 @@ ${bundle ? `<link rel="stylesheet" href="${bundle}">` : `<link rel="stylesheet" 
 
 /* glow colour that matches the logo, where the brand colour in the catalog is a different hue */
 const GLOW = { ChatGPT: "#5f3fd0", "Gemini Plus": "#8e75b2", Chorki: "#f0463a", Ullu: "#f2b01a", ALTT: "#f0307a", "Gamma AI": "#2f5fd0" };
+/* Glow colour for a page's left-side wash: the service's own colour, lifted when it is too dark to show as a glow */
+const glowHex = c => {
+  let n = parseInt(String(c).replace("#", ""), 16); if (isNaN(n)) return "#ed3124";
+  let r = n >> 16, g = (n >> 8) & 255, bl = n & 255; const L = (r, g, b) => (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  for (let i = 0; i < 12 && L(r, g, bl) < 0.34; i++) { r += (255 - r) * 0.12; g += (255 - g) * 0.12; bl += (255 - bl) * 0.12; }
+  return "#" + [r, g, bl].map(x => Math.round(x).toString(16).padStart(2, "0")).join("");
+};
 const NAVIC = { Home: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/>', Pricing: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.2"/>', Combo: '<path d="M12 3 3 8l9 5 9-5-9-5z"/><path d="m3 13 9 5 9-5"/>', Trending: '<path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/>', About: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', Reviews: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>', FAQ: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/>', Contact: '<path d="M4 13v-1a8 8 0 0 1 16 0v1"/><rect x="3" y="13" width="4" height="6" rx="1.5"/><rect x="17" y="13" width="4" height="6" rx="1.5"/>' };
 const navIc = l => !NAVIC[l] ? "" : `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAVIC[l]}</svg>`;
 const nav = (items) => `<header class="sp-nav" id="spNav"><script>if(matchMedia("(max-width:640px)").matches)document.getElementById("spNav").classList.add("sp-compact")</script><div class="sp-wrap sp-navin"><a class="sp-brand" href="/" aria-label="StreamX home"><img src="/assets/img/brand/logo-80.webp" alt="StreamX" width="40" height="40"></a><nav aria-label="Page sections">${items.map(([l, h]) => `<a href="${h}"${h === "#trending" ? " hidden" : ""}>${navIc(l)}<span>${l}</span></a>`).join("")}</nav><div class="sp-nr"><button type="button" class="sp-acct sp-cartb" id="spCart" aria-label="Open cart" title="Cart"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg><em id="spCartN" hidden>0</em></button><a class="sp-acct" href="/account/" aria-label="My subscriptions" title="My subscriptions"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg></a></div></div></header>`;
@@ -143,7 +150,7 @@ function servicePage(p) {
   const faqs = [
     [`How much is ${p.name} in Bangladesh?`, p.ask ? `Prices depend on the service and quantity. Message us on WhatsApp with what you need and we reply with a price.` : `${p.name} on StreamX starts from ${taka(from)}${unit}${p.gift ? " (for a $5 card)" : ""}. Prices are fixed in BDT, so the amount you see is the amount you pay. Plans for longer periods cost less per month.`],
     [`How do I pay for ${p.name}?`, `Pay online with bKash, Nagad, Rocket, Upay or a card through EPS's secure payment page, or order on WhatsApp and send the payment yourself.`],
-    [`How is ${p.name} delivered?`, STORY.has(p.name) ? `Most ${p.name} plans are delivered instantly after payment is confirmed. Single Slot is delivered within minutes to a few hours. Each plan lists its delivery type.` : `Many plans are delivered instantly after payment is confirmed. Plans activated on your own email or marked as depending on stock can take longer. Each plan lists its delivery type.`],
+    [`How is ${p.name} delivered?`, p.name === "Netflix" ? `Most ${p.name} plans are delivered instantly after payment is confirmed. Single Slot is delivered within minutes to a few hours. Each plan lists its delivery type.` : `Many plans are delivered instantly after payment is confirmed. Plans activated on your own email or marked as depending on stock can take longer. Each plan lists its delivery type.`],
     ...(c.faq || []),
     [`What if my ${p.name} stops working?`, `Message us on WhatsApp. If it is an eligible subscription within its stated period, we will fix or replace it.`]
   ];
@@ -166,7 +173,7 @@ function servicePage(p) {
 
 ${reviewsHtml(p)}`;
   return head({ title, desc, url, img, noindex: isAdult(p), bundle: STORY.has(p.name) ? STORY_CSS : "", extra: (isAdult(p) ? "" : `<script type="application/ld+json">${JSON.stringify(ld)}</script>`) + "" }) + `
-<body style="--c:${GLOW[p.name] || p.color}"${isAdult(p) ? ' class="sp-adult"' : STORY.has(p.name) ? ' class="nf"' : ""}>${isAdult(p) ? AGE : ""}
+<body style="--c:${GLOW[p.name] || p.color};--gl:${glowHex(GLOW[p.name] || p.color)}"${isAdult(p) ? ' class="sp-adult"' : STORY.has(p.name) ? ' class="nf"' : ""}>${isAdult(p) ? AGE : ""}
 ${nav([["Home", "/"], ["Pricing", "#plans"], ...(combo ? [["Combo", "#combo"]] : []), ...(TREND[p.name] ? [["Trending", "#trending"]] : []), ["About", "#about"], ["Reviews", "#reviews"], ["FAQ", "#faq"], ["Contact", "#contact"]])}
 <main>
 <section class="sp-hero"><div class="sp-grid" aria-hidden="true"></div><div class="hx-fx" aria-hidden="true"><i class="hx-b1"></i><i class="hx-b2"></i></div>
@@ -184,7 +191,7 @@ ${nav([["Home", "/"], ["Pricing", "#plans"], ...(combo ? [["Combo", "#combo"]] :
  </div></section>
 
 ${STORY.has(p.name) ? story.pay() : ""}
-${STORY.has(p.name) ? `<section class="sp-sec nfp" id="plans">${story.plans({ p, esc, taka, slug, buy })}</section>` : `<section class="sp-sec" id="plans"><div class="sp-wrap"><h2 class="sp-rv">${esc(p.name)} plans and prices</h2><p class="sp-sub sp-rv">Every price is fixed in BDT. Choose a plan type, then the duration. Longer plans cost less per month.</p><div class="sp-vgrid">${plansHtml(p).replace(/<div class="sp-vcard">/g, '<div class="sp-vcard sp-rv">')}</div></div></section>`}
+${STORY.has(p.name) ? `<section class="sp-sec nfp" id="plans">${story.plans({ p, esc, taka, slug, buy, wa })}</section>` : `<section class="sp-sec" id="plans"><div class="sp-wrap"><h2 class="sp-rv">${esc(p.name)} plans and prices</h2><p class="sp-sub sp-rv">Every price is fixed in BDT. Choose a plan type, then the duration. Longer plans cost less per month.</p><div class="sp-vgrid">${plansHtml(p).replace(/<div class="sp-vcard">/g, '<div class="sp-vcard sp-rv">')}</div></div></section>`}
 ${comboHtml(p)}
 ${STORY.has(p.name) ? WHYREV + "\n" + story({ p, qp, esc, taka, logo, ic }) : ""}
 ${trendHtml(p)}

@@ -755,8 +755,44 @@ html.nfs-lock{overflow:hidden}
 
 /* Netflix page: the hub's left-side red glow, spread over the whole top of the page */
 .nf{position:relative;isolation:isolate}
-.nf::before{content:"";position:absolute;left:0;right:0;top:0;height:1150px;z-index:-1;pointer-events:none;background:radial-gradient(1100px 760px at -4% 26%,rgba(237,49,36,.30),transparent 68%),linear-gradient(100deg,rgba(130,28,28,.26) 0,rgba(130,28,28,.10) 34%,transparent 62%);-webkit-mask-image:linear-gradient(180deg,#000 0,#000 55%,transparent 100%);mask-image:linear-gradient(180deg,#000 0,#000 55%,transparent 100%)}
+.nf::before{content:"";position:absolute;left:0;right:0;top:0;height:1150px;z-index:-1;pointer-events:none;background:radial-gradient(1100px 760px at -4% 26%,color-mix(in srgb,var(--gl,#ed3124) 30%,transparent),transparent 68%),linear-gradient(100deg,color-mix(in srgb,var(--gl,#ed3124) 22%,transparent) 0,color-mix(in srgb,var(--gl,#ed3124) 8%,transparent) 34%,transparent 62%);-webkit-mask-image:linear-gradient(180deg,#000 0,#000 55%,transparent 100%);mask-image:linear-gradient(180deg,#000 0,#000 55%,transparent 100%)}
 /* the hero keeps only a faint glow of its own so the two do not stack */
-.nf .sp-hero::before{background:radial-gradient(560px circle at var(--mx) var(--my),color-mix(in srgb,var(--c) 7%,transparent),transparent 70%)}
-.nf .sp-hcard{box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 50px 90px -40px rgba(0,0,0,.95),0 0 70px -36px rgba(237,49,36,.2)}
-@media(max-width:700px){.nf::before{height:820px;background:radial-gradient(700px 520px at -10% 22%,rgba(237,49,36,.26),transparent 68%),linear-gradient(100deg,rgba(130,28,28,.2) 0,transparent 60%)}}
+.nf .sp-hero::before{background:radial-gradient(560px circle at var(--mx) var(--my),color-mix(in srgb,var(--gl,#ed3124) 7%,transparent),transparent 70%)}
+.nf .sp-hcard{box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 50px 90px -40px rgba(0,0,0,.95),0 0 70px -36px color-mix(in srgb,var(--gl,#ed3124) 20%,transparent)}
+@media(max-width:700px){.nf::before{height:820px;background:radial-gradient(700px 520px at -10% 22%,color-mix(in srgb,var(--gl,#ed3124) 26%,transparent),transparent 68%),linear-gradient(100deg,color-mix(in srgb,var(--gl,#ed3124) 16%,transparent) 0,transparent 60%)}}
+
+/* ---- Story layout for every service: plan grid sizes, duration states, gift/pack/ask cards, neutral story art ---- */
+.nfp-grid[data-d="3"] .nfp-pr:not([data-k="3"]),.nfp-grid[data-d="3"] .nfp-act:not([data-k="3"]),
+.nfp-grid[data-d="4"] .nfp-pr:not([data-k="4"]),.nfp-grid[data-d="4"] .nfp-act:not([data-k="4"]){display:none}
+.nfp-grid[data-n="1"]{grid-template-columns:minmax(0,480px);justify-content:center}
+.nfp-grid[data-n="2"]{grid-template-columns:repeat(2,minmax(0,1fr));max-width:820px;margin-inline:auto}
+.nfp-grid[data-n="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+.nfp-grid[data-n="5"],.nfp-grid[data-n="6"],.nfp-grid[data-n="7"],.nfp-grid[data-n="8"],.nfp-grid[data-n="9"],.nfp-grid[data-n="10"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:1180px){.nfp-grid[data-n]{grid-template-columns:repeat(2,minmax(0,1fr))}.nfp-grid[data-n="1"]{grid-template-columns:minmax(0,480px)}}
+@media(max-width:640px){.nfp-grid[data-n],.nfp-grid[data-n="1"],.nfp-grid[data-n="2"]{grid-template-columns:1fr;max-width:none}}
+.nfp-dur{flex-wrap:wrap;justify-content:center}
+.nfg-rows{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+.nfg-rows .nfp-act .sp-row{padding:12px 14px 12px 18px}
+.nfg-rows .nfp-act .sp-row i{font-size:12.5px}
+.nfg-note{margin:14px 0 0;font-size:12.5px;line-height:1.5;color:#7f8aae}
+.nfc-art-plain .nfc-posters{display:none}
+.nfc-art-plain .nfc-logo{top:50%;left:50%;right:auto;bottom:auto;transform:translate(-50%,-50%) scale(1.5)}
+.nfc-price b+span:empty{display:none}
+.nj.nj-plain .s6 .ps{display:none}
+.s4 .ck{list-style:none;padding:0;display:grid;gap:calc(var(--u)*2.2);margin-top:calc(var(--u)*4)}
+.s4 .ck li{--a:clamp(0,(var(--t) - .2 - var(--k)*.14)*8,1);display:flex;align-items:center;gap:calc(var(--u)*1.6);font-size:calc(var(--u)*2.6);font-weight:700;opacity:var(--a);transform:translateX(calc((1 - var(--a))*var(--u)*-3))}
+.s4 .ck svg{flex:none;width:calc(var(--u)*3.4);height:calc(var(--u)*3.4);padding:calc(var(--u)*.6);box-sizing:border-box;border-radius:50%;background:rgba(34,197,94,.2);fill:none;stroke:#7ee0a4;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.nfp-grid .nfp-ask b{font-size:26px;letter-spacing:-.03em}
+.nfp-dur[data-n="5"]{flex-wrap:nowrap}
+.nfp-dur[data-n="5"] button{padding:9px 11px;font-size:13px}
+.nfp-dur[data-n="5"] button em{font-size:9px;letter-spacing:.03em}
+.nfc-price+.nfc-go{margin-top:18px}
+.nfp-grid[data-n="g"]{grid-template-columns:minmax(0,600px);justify-content:center}
+.nfg-rows{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.nfg-rows .nfp-act .sp-row{padding:12px 12px 12px 16px;gap:6px;font-size:14px}
+.nfg-rows .nfp-act .sp-row i{padding:4px 9px;font-size:12px}
+@media(max-width:1180px){.nfp-grid[data-n="g"]{grid-template-columns:minmax(0,600px)}}
+@media(max-width:640px){.nfp-grid[data-n="g"]{grid-template-columns:1fr}}
+.nfg-rows .nfp-act .sp-row i{display:inline-block;width:auto;height:auto;min-width:0;border-radius:99px;white-space:nowrap}
+.nf .sp-hero .hx-b2{background:radial-gradient(closest-side,color-mix(in srgb,var(--gl,#ed3124) 20%,transparent),transparent)}
+.nf .sp-herogrid>aside.sp-hcard,.nf .sp-hcard.nf-card{background:radial-gradient(80% 60% at 0 0,color-mix(in srgb,var(--gl,#ed3124) 26%,transparent),transparent 62%),radial-gradient(70% 50% at 100% 100%,color-mix(in srgb,var(--gl,#ed3124) 11%,transparent),transparent 65%),linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.025))!important}

@@ -1,16 +1,21 @@
 /* The scroll story on a service page ("From tap to <service>, step by step"). Pure markup: assets/js/service-story.js drives it, assets/css/service-story.css styles it.
    Used by scripts/build-services.js for the services listed in STORY. */
+const fs = require("fs"), path = require("path");
+/* Streaming pages keep the profile / PIN / "watch" story; every other category gets neutral wording. */
+const kind = p => (p.cat === "Streaming" || p.cat === "Bundle" ? "watch" : "use");
+const hasTV = v => /\bTV\b/.test(v.f.join(" ")) && !/no TV/i.test(v.f.join(" "));
+const END = { "Music & Audio": ["Start listening", "Listen"], "Learning": ["Start learning", "Learn"], "Gift Cards": ["Redeem your code", "Redeem"], "Virtual Cards": ["Start spending", "Spend"] };
 module.exports = function story({ p, qp, esc, taka, logo, ic }) {
-  const name = esc(p.name), tile = logo(p);
+  const name = esc(p.name), tile = logo(p), watch = kind(p) === "watch", e6 = END[p.cat] || ["Start using it", "Use"];
   const steps = [
     ["Pick your plan", `Choose the plan type and how long you want ${name}. Every price is fixed in BDT.`],
     ["Pay the way you like", "bKash, Nagad, Rocket, Upay or a card on a secure payment page. Or just order on WhatsApp."],
     ["We confirm it", "Your payment is checked and your order is locked in, usually within moments."],
-    ["Your profile is prepared", "A profile on the plan you picked is set up for you, with a PIN where the plan includes one."],
-    ["Delivered to you", "Your login details reach you on WhatsApp or email. Many plans are delivered within minutes."],
-    ["Start watching", "Sign in on your phone, tablet or web. Replacement warranty and live WhatsApp support if anything goes wrong."]
+    watch ? ["Your profile is prepared", "A profile on the plan you picked is set up for you, with a PIN where the plan includes one."] : ["Your order is prepared", "We set up the plan you picked and check it before it reaches you."],
+    ["Delivered to you", p.gift ? "Your redeem code reaches you on WhatsApp or email. Many orders are delivered within minutes." : "Your details reach you on WhatsApp or email. Many plans are delivered within minutes."],
+    watch ? ["Start watching", "Sign in on your phone, tablet or web. Replacement warranty and live WhatsApp support if anything goes wrong."] : [e6[0], "Replacement warranty and live WhatsApp support are there if anything goes wrong."]
   ];
-  const labels = ["Choose", "Pay", "Confirm", "Prepare", "Deliver", "Watch"];
+  const labels = ["Choose", "Pay", "Confirm", "Prepare", "Deliver", watch ? "Watch" : e6[1]];
   const tiles = (qp || []).slice(0, 4);
   const first = tiles[0] || [p.name, 0];
   const price = first[1] > 0 ? taka(first[1]) : "";
@@ -26,6 +31,7 @@ module.exports = function story({ p, qp, esc, taka, logo, ic }) {
     `<div class="hd"><i>3</i>Confirm</div><div class="cf"><div class="rg"><span>${ic("shield")}</span></div>
      <ul><li style="--k:0"><svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg>Payment received</li><li style="--k:1"><svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg>Order verified</li><li style="--k:2"><svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg>Plan reserved</li></ul></div>`,
     /* 4 prepare */
+    !watch ? `<div class="hd"><i>4</i>Prepare</div><ul class="ck"><li style="--k:0"><svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg>Plan matched to your order</li><li style="--k:1"><svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg>Everything checked</li><li style="--k:2"><svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg>Ready to deliver</li></ul>` :
     `<div class="hd"><i>4</i>Prepare</div><div class="pf2"><div class="av2"><i class="al a1"></i><i class="al a2"></i><i class="al a3"></i><i class="al a4"></i><span class="fc"></span><u class="pe"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/></svg></u></div>
      <div class="tx2"><small>Profile name</small><div class="nm"><span class="ty">StreamX</span><i class="cr"></i></div><span class="pl">${esc(first[0])} · ${name}</span></div></div>
      <div class="cl"><small>Avatar</small><i class="c c1"></i><i class="c c2"></i><i class="c c3"></i><i class="c c4"></i></div>
@@ -33,29 +39,38 @@ module.exports = function story({ p, qp, esc, taka, logo, ic }) {
     /* 5 deliver */
     `<div class="hd"><i>5</i>Deliver</div><div class="em"><div class="emm"><img src="/assets/img/brand/logo-128.png" alt="" width="64" height="64"><span><b>StreamX</b><small>no-reply@streamx.bd</small></span><time>Just now</time></div>
      <div class="emc"><i class="emg"></i><div class="emi"><span class="eme">Order delivered</span><b class="emh">Your ${name} is ready</b>
-      <div class="emr"><div><small>Login email</small><b>name@example.com</b></div><div><small>Password</small><b>••••••••••</b></div><div><small>Plan</small><b>${esc(first[0])} · 1 month</b></div></div>
+      <div class="emr">${p.gift ? `<div><small>Redeem code</small><b>XXXX-XXXX-XXXX</b></div>` : `<div><small>Login email</small><b>name@example.com</b></div><div><small>Password</small><b>••••••••••</b></div>`}<div><small>Plan</small><b>${esc(first[0])}</b></div></div>
       <span class="emb">View my subscriptions</span></div></div></div>`,
     /* 6 watch */
-    `<div class="hd"><i>6</i>Watch</div><div class="tv"><div class="sp1">${tile}</div><div class="ps"><i></i><i></i><i></i><i></i></div></div>
+    `<div class="hd"><i>6</i>${esc(labels[5])}</div><div class="tv"><div class="sp1">${tile}</div><div class="ps"><i></i><i></i><i></i><i></i></div></div>
      <div class="bd"><span><svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg>Replacement warranty</span><span><svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg>Live WhatsApp support</span></div>`
   ];
-  return `<section class="nj" id="journey" aria-labelledby="njT"><div class="nj-pin"><div class="sp-wrap nj-in">
+  return `<section class="nj${watch ? "" : " nj-plain"}" id="journey" aria-labelledby="njT"><div class="nj-pin"><div class="sp-wrap nj-in">
  <div class="nj-hd"><span class="sp-eyebrow">How it works</span><h2 id="njT">From tap to ${name}, step by step</h2></div>
  <div class="nj-grid"><ol class="nj-copy">${steps.map((s, i) => `<li data-i="${i}"><b>${i + 1}</b><div><h3>${s[0]}</h3><p>${s[1]}</p></div></li>`).join("")}</ol>
  <div class="nj-stage" aria-hidden="true"><div class="nj-track">${S.map((h, i) => `<div class="ns s${i + 1}" style="--i:${i}"><div class="sc">${h}</div><i class="nd"></i><span class="lb">${labels[i]}</span></div>`).join("")}</div><i class="nj-orb"></i></div></div>
  </div></div></section>`;
 };
 
-/* The price card in the hero of a story page: a poster banner and a plan selector that updates the price. */
-module.exports.card = function card({ p, qp, esc, taka, logo, ic }) {
-  const tiles = (qp || []).slice(0, 4), first = tiles[0] || [p.name, 0];
-  const pr = v => (v > 0 ? taka(v) : "Ask");
+module.exports.kind = kind;
+/* Hero card tiles: one per plan type (or per amount, pack or duration), each with its starting price. */
+const tilesOf = p => {
+  if (p.gift) return [5, 10, 25, 50].map(a => ({ n: "$" + a + " card", p: a * 130, f: "per card", tv: 0 }));
+  if (p.packs) return p.packs.slice(0, 4).map(k => ({ n: k.n, p: k.p, f: "per month", tv: /\bTV\b/.test([k.sub, k.tag].concat(k.f).join(" ")) && !/no TV/i.test(k.f.join(" ")) ? 1 : 0 }));
+  if (p.ask) return [{ n: "Price on request", p: 0, f: "", tv: 0 }];
+  const one = p.variants.length === 1 ? p.variants[0].plans.filter(x => !x.u) : [];
+  if (one.length > 1) return one.slice(0, 5).map(x => ({ n: x.v, p: x.p, f: "", tv: hasTV(p.variants[0]) ? 1 : 0 }));
+  return p.variants.slice(0, 5).map(v => { const pl = v.plans.filter(x => x.p > 0).sort((a, b) => a.p - b.p)[0] || v.plans[0] || { p: 0, v: "" }; return { n: v.n, p: pl.p, f: pl.v ? "for " + (/^\d/.test(pl.v) ? pl.v.toLowerCase() : pl.v) : "", tv: hasTV(v) ? 1 : 0 }; });
+};
+module.exports.card = function card({ p, esc, taka, logo, ic }) {
+  const tiles = tilesOf(p), first = tiles[0] || { n: p.name, p: 0, f: "", tv: 0 }, watch = kind(p) === "watch";
+  const pr = v => (v > 0 ? taka(v) : p.ask ? "On request" : "Ask");
   return `<aside class="sp-hcard nf-card sp-rv" aria-label="${esc(p.name)} pricing summary">
-   <div class="nfc-art" aria-hidden="true"><div class="nfc-posters"><i></i><i></i><i></i><i></i></div><span class="nfc-logo">${logo(p)}</span><span class="nfc-tag">${esc(p.name)}</span></div>
-   <div class="nfc-price"><small>Starting from</small><div><b data-nfp>${pr(first[1])}</b><span>for 1 Month</span></div></div>
-   <div class="nfc-seg" role="group" aria-label="Plan types">${tiles.map((t, i) => `<button type="button" class="${i ? "" : "on"}" data-tv="${/single\s*slot|signature/i.test(String(t[0])) ? 1 : 0}" data-p="${pr(t[1])}" aria-pressed="${i ? "false" : "true"}">${esc(String(t[0]).replace(/\s+Edition$/i, ""))}${/\s+Edition$/i.test(String(t[0])) ? '<span class="ed"> Edition</span>' : ""}</button>`).join("")}</div>
-   <div class="nfc-dev" data-tv="0" aria-label="Where you can watch"><span class="dv"><i><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></i>Phone</span><span class="dv"><i><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M3 9h18M6.6 6.8h.01M9.2 6.8h.01"/></svg></i>Web</span><span class="dv dv-tv"><i><svg viewBox="0 0 24 24"><rect x="2.5" y="7.5" width="19" height="12" rx="2.5"/><path d="m8.5 3 3.5 4.5L15.5 3M7.5 19.5v1.5M16.5 19.5v1.5"/></svg></i>TV</span></div>
-   <a class="sp-btn nfc-go" href="#plans">Choose this plan <span aria-hidden="true">→</span></a></aside>`;
+   <div class="nfc-art${watch ? "" : " nfc-art-plain"}" aria-hidden="true"><div class="nfc-posters"><i></i><i></i><i></i><i></i></div><span class="nfc-logo">${logo(p)}</span><span class="nfc-tag">${esc(p.name)}</span></div>
+   <div class="nfc-price"><small>${p.ask ? "Price" : "Starting from"}</small><div><b data-nfp>${pr(first.p)}</b><span>${esc(first.f)}</span></div></div>
+   ${tiles.length > 1 ? `<div class="nfc-seg" role="group" aria-label="Plan types">${tiles.map((t, i) => `<button type="button" class="${i ? "" : "on"}" data-tv="${t.tv}" data-p="${pr(t.p)}" data-f="${esc(t.f)}" aria-pressed="${i ? "false" : "true"}">${esc(String(t.n).replace(/\s+Edition$/i, ""))}${/\s+Edition$/i.test(String(t.n)) ? '<span class="ed"> Edition</span>' : ""}</button>`).join("")}</div>` : ""}
+   ${watch ? `<div class="nfc-dev" data-tv="${first.tv}" aria-label="Where you can watch"><span class="dv"><i><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></i>Phone</span><span class="dv"><i><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M3 9h18M6.6 6.8h.01M9.2 6.8h.01"/></svg></i>Web</span><span class="dv dv-tv"><i><svg viewBox="0 0 24 24"><rect x="2.5" y="7.5" width="19" height="12" rx="2.5"/><path d="m8.5 3 3.5 4.5L15.5 3M7.5 19.5v1.5M16.5 19.5v1.5"/></svg></i>TV</span></div>` : ""}
+   <a class="sp-btn nfc-go" href="#plans">${p.ask ? "See what we offer" : "Choose this plan"} <span aria-hidden="true">→</span></a></aside>`;
 };
 
 
@@ -66,54 +81,81 @@ const moreBtn = (all, notes, chk, esc) => `<button type="button" class="nfp-all"
 /* device lines are already shown by the Phone / Web / TV strip, so cards skip them (the popup keeps them) */
 const notDev = x => !/^(watch on )?mobile, tablet/i.test(x);
 const devStrip = tv => `<div class="nfc-dev" data-tv="${tv ? 1 : 0}" aria-label="Where you can watch"><span class="dv"><i><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></i>Phone</span><span class="dv"><i><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M3 9h18M6.6 6.8h.01M9.2 6.8h.01"/></svg></i>Web</span><span class="dv dv-tv"><i><svg viewBox="0 0 24 24"><rect x="2.5" y="7.5" width="19" height="12" rx="2.5"/><path d="m8.5 3 3.5 4.5L15.5 3M7.5 19.5v1.5M16.5 19.5v1.5"/></svg></i>TV</span></div>`;
-module.exports.plans = function plans({ p, esc, taka, slug, buy }) {
-  const vs = p.variants, mo = vs[0].plans.map(x => x.v), n = mo.length;
-  const save = k => Math.max(0, ...vs.map(v => { const a = v.plans[0], b = v.plans[k]; return a && b && a.p > 0 && b.m > 1 ? Math.round((1 - b.p / (a.p * b.m)) * 100) : 0; }));
-  const chk = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
-  const dur = `<div class="nfp-dur" role="group" aria-label="Choose duration">${mo.map((m, k) => `<button type="button" class="${k ? "" : "on"}" data-k="${k}" aria-pressed="${k ? "false" : "true"}">${esc(m)}${save(k) ? `<em title="Save up to ${save(k)}%">Save ${save(k)}%</em>` : ""}</button>`).join("")}</div>`;
+/* Feature check mark and the card for a combo/pack, shared by the pack pages and the combo section. */
+const CHK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+const packCard = ({ k, i, p, s, buy, esc, taka, unit, watch }) => {
+  const top = k.f.filter(notDev).slice(0, 4), txt = [k.sub, k.tag].concat(k.f).join(" ");
+  return `<article class="nfp-card nfc2-card sp-rv"><header><h3>${esc(k.n)}</h3><span class="nfp-tag">${esc(k.tag)}</span></header>
+     <div class="nfp-price nfc2-price"><small class="nfc2-unit">${esc(unit)}</small><div class="nfp-pr nfc2-line"><b>${taka(k.p)}</b>${k.old ? `<s>${taka(k.old)}</s><u>Save ${taka(k.old - k.p)}</u>` : ""}</div></div>
+     ${watch ? devStrip(!/no TV/i.test(txt) && /\bTV\b/.test(txt)) : ""}
+     <ul class="nfp-ft">${top.map(x => `<li>${CHK}${esc(x)}</li>`).join("")}</ul>
+     ${moreBtn(k.f, [], CHK, esc)}
+     <div class="nfp-acts"><div class="nfp-act"><a class="sp-row" href="/#plan=${s}&v=0&k=${i}"${buy(p.name, "", k.n, p.variants[0].n, k.p)}><span>Buy now</span><i aria-hidden="true">→</i></a></div></div></article>`;
+};
+module.exports.plans = function plans({ p, esc, taka, slug, buy, wa }) {
+  const s = slug(p.name), watch = kind(p) === "watch", chk = CHK;
+  const shell = (sub, dur, grid, n, after) => `<div class="sp-wrap"><div class="nfp-head"><div class="nfp-hl"><span class="sp-eyebrow sp-rv">Pricing</span><h2 class="sp-rv">${esc(p.name)} plans and prices</h2></div><div class="nfp-hr">${sub ? `<p class="sp-sub sp-rv">${sub}</p>` : ""}${dur || ""}</div></div><div class="nfp-grid" data-d="0" data-n="${n}">${grid}</div>${after || ""}</div>`;
+  /* gift cards: one card, pick an amount */
+  if (p.gift) {
+    const ft = ["US region", p.name === "iTunes Gift Card" ? "For iTunes Store, App Store, Apple Music and more" : "For the App Store, iCloud+, Apple Music and more", "Redeem code provided"];
+    const rows = [5, 10, 25, 50, 100].map(a => `<div class="nfp-act" data-k="0"><a class="sp-row" href="/#plan=${s}"${buy(p.name, "", "$" + a, p.variants[0].n, a * 130)}><span>$${a}</span><i>${taka(a * 130)}</i></a></div>`).join("");
+    return shell("Choose an amount, then pay. Any value from $5 to $500 works, in steps of $5.", "", `<article class="nfp-card nfg-card sp-rv"><header><h3>US ${esc(p.name)}</h3><span class="nfp-tag">$5 to $500</span></header>
+     <div class="nfp-price"><div class="nfp-pr"><b>${taka(650)}</b><span>for a $5 card</span></div></div>
+     <ul class="nfp-ft">${ft.map(x => `<li>${chk}${esc(x)}</li>`).join("")}</ul>
+     <div class="nfp-acts nfg-rows">${rows}</div><p class="nfg-note">Price = dollars × ৳130. Need another amount? Message us on WhatsApp.</p></article>`, "g");
+  }
+  /* bundles: one card per pack */
+  if (p.packs) return shell("Each pack is one monthly price. Cheaper than buying the services separately.", "", p.packs.map((k, i) => packCard({ k, i, p, s, buy, esc, taka, unit: "Per month", watch })).join(""), p.packs.length);
+  const vs = p.variants;
+  /* durations: the longest list of plans is the switch; a plan that exists only for another period stays visible in every state */
+  const lab = v => v.plans.map(x => x.v);
+  const main = vs.reduce((a, v) => (v.plans.length > a.length ? lab(v) : a), lab(vs[0]));
+  const multi = main.length > 1;
+  const planAt = (v, k) => v.plans.find(x => x.v === main[k]) || (v.plans.length === 1 ? v.plans[0] : null);
+  const save = k => Math.max(0, ...vs.map(v => { const a = planAt(v, 0), b = planAt(v, k); return a && b && a.p > 0 && b.m > 1 && v.plans.length > 1 ? Math.round((1 - b.p / (a.p * b.m)) * 100) : 0; }));
+  const dur = multi ? `<div class="nfp-dur" data-n="${main.length}" role="group" aria-label="Choose duration">${main.map((m, k) => `<button type="button" class="${k ? "" : "on"}" data-k="${k}" aria-pressed="${k ? "false" : "true"}">${esc(m)}${save(k) ? `<em title="Save up to ${save(k)}%">Save ${save(k)}%</em>` : ""}</button>`).join("")}</div>` : "";
+  const per = pl => pl.ask ? "Price on WhatsApp" : pl.m > 1 ? `${taka(Math.round(pl.p / pl.m))} / month` : pl.once ? "one-time" : /^\d/.test(pl.v) ? "for " + pl.v.toLowerCase() : esc(pl.v);
   const card = (v, vi) => {
-    const top = v.f.filter(notDev).slice(0, 4);
+    const top = v.f.filter(notDev).slice(0, 4), ks = main.map((_, k) => k).filter(k => planAt(v, k));
     return `<article class="nfp-card sp-rv"><header><h3>${esc(v.n)}</h3>${v.tag ? `<span class="nfp-tag">${esc(v.tag)}</span>` : ""}</header>
-     <div class="nfp-price">${v.plans.map((pl, k) => `<div class="nfp-pr" data-k="${k}"><b>${taka(pl.p)}</b><span>${pl.m > 1 ? `${taka(Math.round(pl.p / pl.m))} / month` : "for 1 month"}</span></div>`).join("")}</div>
-     ${devStrip(/\bTV\b/.test(v.f.join(" ")) && !/no TV/i.test(v.f.join(" ")))}
+     <div class="nfp-price">${ks.map(k => { const pl = planAt(v, k); return `<div class="nfp-pr${pl.ask ? " nfp-ask" : ""}" data-k="${k}"><b>${pl.ask ? "On request" : taka(pl.p)}</b><span>${per(pl)}</span></div>`; }).join("")}</div>
+     ${watch ? devStrip(hasTV(v)) : ""}
      <ul class="nfp-ft">${top.map(x => `<li>${chk}${esc(x)}</li>`).join("")}</ul>
      ${moreBtn(v.f, v.notes, chk, esc)}
-     <div class="nfp-acts">${v.plans.map((pl, k) => `<div class="nfp-act" data-k="${k}"><a class="sp-row" href="/#plan=${slug(p.name)}&v=${vi}&k=${k}"${buy(p.name, vs.length > 1 ? v.n : "", pl.v, v.n, pl.p)}><span>Buy now</span><i aria-hidden="true">→</i></a></div>`).join("")}</div></article>`;
+     <div class="nfp-acts">${ks.map(k => { const pl = planAt(v, k); return pl.ask
+       ? `<div class="nfp-act" data-k="${k}"><a class="sp-row" target="_blank" rel="noopener" href="${wa("Hi StreamX! I want a price for " + p.name + ": " + v.n)}"><span>Ask on WhatsApp</span><i aria-hidden="true">→</i></a></div>`
+       : `<div class="nfp-act" data-k="${k}"><a class="sp-row" href="/#plan=${s}&v=${vi}&k=${v.plans.indexOf(pl)}"${buy(p.name, vs.length > 1 ? v.n : "", pl.v, v.n, pl.p)}><span>Buy now</span><i aria-hidden="true">→</i></a></div>`; }).join("")}</div></article>`;
   };
-  /* Side-by-side comparison, derived from each plan's own feature list */
-  const feat = v => v.f.concat(v.notes || []).join(" | ");
-  const yes = '<svg class="y" viewBox="0 0 24 24" aria-label="Included"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>', no = '<span class="n" aria-label="Not included">\u2013</span>';
-  const rows = [
-    ["Phone, tablet and web", v => /mobile/i.test(feat(v))],
-    ["TV", v => /\bTV\b/.test(feat(v)) && !/no TV/i.test(feat(v))],
-    ["PIN-protected profile", v => /PIN protected/i.test(feat(v))],
-    ["Customizable profile", v => /customizable/i.test(feat(v)) && !/no customization/i.test(feat(v))],
-    ["Multi-device access", v => /multi-device/i.test(feat(v))],
-    ["4K Ultra HD streaming", v => /4K/i.test(feat(v))],
-    ["Instant delivery", v => /instant delivery/i.test(feat(v)), v => /within minutes to a few hours/i.test(feat(v)) ? "Minutes to hours" : null],
-    ["Priority service", v => /priority/i.test(feat(v))]
-  ].filter(r => vs.some(r[1]));
-  const cmp = `<div class="nfp-cmp sp-rv"><h3>Compare plans</h3><div class="nfp-cmpw"><table><thead><tr><th scope="col"><span class="sr">Feature</span></th>${vs.map(v => `<th scope="col">${esc(v.n)}<small>from ${taka(v.plans[0].p)}</small></th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr><th scope="row">${esc(r[0])}</th>${vs.map(v => { const t = r[2] && r[2](v); return `<td>${t ? `<span class="t">${esc(t)}</span>` : r[1](v) ? yes : no}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div></div>`;
-  return `<div class="sp-wrap"><div class="nfp-head"><div class="nfp-hl"><span class="sp-eyebrow sp-rv">Pricing</span><h2 class="sp-rv">${esc(p.name)} plans and prices</h2></div><div class="nfp-hr"><p class="sp-sub sp-rv">Pick a duration, then add to cart or pay. Longer plans cost less.</p>${dur}</div></div><div class="nfp-grid" data-d="0">${vs.map(card).join("")}</div>${cmp}</div>`;
+  /* Side-by-side comparison for streaming plans, derived from each plan's own feature list */
+  let cmp = "";
+  if (watch && vs.length > 1) {
+    const feat = v => v.f.concat(v.notes || []).join(" | ");
+    const yes = '<svg class="y" viewBox="0 0 24 24" aria-label="Included"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>', no = '<span class="n" aria-label="Not included">\u2013</span>';
+    const rows = [
+      ["Phone, tablet and web", v => /mobile/i.test(feat(v))],
+      ["TV", v => /\bTV\b/.test(feat(v)) && !/no TV/i.test(feat(v))],
+      ["PIN-protected profile", v => /PIN protected/i.test(feat(v))],
+      ["Customizable profile", v => /customizable/i.test(feat(v)) && !/no customization/i.test(feat(v))],
+      ["Multi-device access", v => /multi-device/i.test(feat(v))],
+      ["4K Ultra HD streaming", v => /4K/i.test(feat(v))],
+      ["Instant delivery", v => /instant delivery/i.test(feat(v)), v => /within minutes to a few hours/i.test(feat(v)) ? "Minutes to hours" : null],
+      ["Priority service", v => /priority/i.test(feat(v))]
+    ].filter(r => vs.some(r[1]));
+    if (rows.length) cmp = `<div class="nfp-cmp sp-rv"><h3>Compare plans</h3><div class="nfp-cmpw"><table><thead><tr><th scope="col"><span class="sr">Feature</span></th>${vs.map(v => `<th scope="col">${esc(v.n)}<small>from ${taka(v.plans[0].p)}</small></th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr><th scope="row">${esc(r[0])}</th>${vs.map(v => { const t = r[2] && r[2](v); return `<td>${t ? `<span class="t">${esc(t)}</span>` : r[1](v) ? yes : no}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div></div>`;
+  }
+  const sub = p.ask ? "Tell us what you need and we reply on WhatsApp with a price." : multi ? "Pick a duration, then add to cart or pay. Longer plans cost less." : "Add to cart or pay. Every price is fixed in BDT.";
+  return shell(sub, dur, vs.map(card).join(""), vs.length, cmp);
 };
 
 
 /* The combo packs section of a story page, in the same glass-card style as the plans. */
 module.exports.combo = function combo({ p, combo, others, cs, esc, taka, buy, slug }) {
-  const chk = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
   const names = [p.name].concat(others);
-  const logos = `<span class="nfc2-logos" aria-hidden="true">${names.map(n => `<img src="/assets/img/logos/${slug(n)}.svg" alt="" width="40" height="40" loading="lazy">`).join("")}</span>`;
-  const card = (k, i) => {
-    const top = k.f.filter(notDev).slice(0, 4);
-    return `<article class="nfp-card nfc2-card sp-rv"><header><h3>${esc(k.n)}</h3><span class="nfp-tag">${esc(k.tag)}</span></header>
-     <div class="nfp-price nfc2-price"><small class="nfc2-unit">Per month · both apps</small><div class="nfp-pr nfc2-line"><b>${taka(k.p)}</b>${k.old ? `<s>${taka(k.old)}</s><u>Save ${taka(k.old - k.p)}</u>` : ""}</div></div>
-     ${devStrip(!/no TV/i.test([k.sub, k.tag].concat(k.f).join(" ")) && /\bTV\b/.test([k.sub, k.tag].concat(k.f).join(" ")))}
-     <ul class="nfp-ft">${top.map(x => `<li>${chk}${esc(x)}</li>`).join("")}</ul>
-     ${moreBtn(k.f, [], chk, esc)}
-     <div class="nfp-acts"><div class="nfp-act"><a class="sp-row" href="/#plan=${cs}&v=0&k=${i}"${buy(combo.name, "", k.n, combo.variants[0].n, k.p)}><span>Buy now</span><i aria-hidden="true">→</i></a></div></div></article>`;
-  };
+  const lg = n => { const f = slug(n), svg = path.join(__dirname, "..", "assets/img/logos", f + ".svg"); return "/assets/img/logos/" + f + (fs.existsSync(svg) ? ".svg" : ".png"); };
+  const logos = `<span class="nfc2-logos" aria-hidden="true">${names.map(n => `<img src="${lg(n)}" alt="" width="40" height="40" loading="lazy">`).join("")}</span>`;
+  const unit = names.length > 2 ? "Per month · all apps" : "Per month · both apps";
   return `<section class="sp-sec nfp nfc2" id="combo"><div class="sp-wrap"><div class="nfc2-head"><div class="nfc2-hl">${logos}<span class="sp-eyebrow sp-rv">Save more, together</span><h2 class="sp-rv">${esc(names.join(" + "))} combo packs</h2></div><div class="nfc2-hr"><p class="sp-sub sp-rv">${esc(names.join(" and "))} in one monthly price. Cheaper than buying them separately.</p></div></div>
-   <div class="nfp-grid nfc2-grid">${combo.packs.map(card).join("")}</div><p class="nfc2-more sp-rv"><a href="/services/${cs}/">About the combo <span aria-hidden="true">→</span></a></p></div></section>`;
+   <div class="nfp-grid nfc2-grid">${combo.packs.map((k, i) => packCard({ k, i, p: combo, s: cs, buy, esc, taka, unit, watch: true })).join("")}</div><p class="nfc2-more sp-rv"><a href="/services/${cs}/">About the combo <span aria-hidden="true">→</span></a></p></div></section>`;
 };
 
 /* "Why buy from StreamX": four glass cards, each with a small picture of what it promises. */
@@ -137,14 +179,14 @@ module.exports.why = function why({ p, esc, ic, taka }) {
 module.exports.related = function related({ related, esc, taka, lo, logo, slug, GLOW }) {
   const arrow = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>';
   return `<div class="sp-wrap"><span class="sp-eyebrow sp-rv">Keep exploring</span><h2 class="sp-rv">You may also like</h2>
-  <div class="nfr-grid">${related.map(x => `<a class="nfr-c sp-rv" href="/services/${slug(x.name)}/" style="--c:${GLOW[x.name] || x.color}"><span class="nfr-top">${logo(x)}<i class="nfr-go">${arrow}</i></span><b>${esc(x.name)}</b><small>${esc(x.cat || "")}</small><span class="nfr-pr">From <em>${taka(lo(x))}</em></span></a>`).join("")}</div></div>`;
+  <div class="nfr-grid">${related.map(x => `<a class="nfr-c sp-rv" href="/services/${slug(x.name)}/" style="--c:${GLOW[x.name] || x.color}"><span class="nfr-top">${logo(x)}<i class="nfr-go">${arrow}</i></span><b>${esc(x.name)}</b><small>${esc(x.cat || "")}</small><span class="nfr-pr">${lo(x) > 0 ? `From <em>${taka(lo(x))}</em>` : "<em>On request</em>"}</span></a>`).join("")}</div></div>`;
 };
 
 /* The closing call to action. Keeps the sp-end class: the sticky buy bar hides when it is on screen. */
 module.exports.end = function end({ p, esc, taka, from, plan, chat }) {
   return `<div class="sp-end nfe sp-rv"><div class="nfe-t"><span class="sp-eyebrow">Ready when you are</span><h2>Ready to get ${esc(p.name)}?</h2><p>Pick your plan, pay online in seconds or order on WhatsApp.</p>
    <div class="nfe-cta"><a class="nfe-go" href="${plan}"><span>Choose your plan</span><i aria-hidden="true">\u2192</i></a><a class="nfe-wa" href="${chat}" rel="noopener">Chat on WhatsApp</a></div></div>
-   <div class="nfe-v" aria-hidden="true"><span class="nfe-from">Plans from</span><b>${taka(from)}</b><ul><li>Fixed prices in BDT</li><li>Fast delivery</li><li>Replacement warranty</li></ul></div></div>`;
+   <div class="nfe-v" aria-hidden="true"><span class="nfe-from">${from > 0 ? "Plans from" : "Price"}</span><b>${from > 0 ? taka(from) : "On request"}</b><ul><li>Fixed prices in BDT</li><li>Fast delivery</li><li>Replacement warranty</li></ul></div></div>`;
 };
 
 
