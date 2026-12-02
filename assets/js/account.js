@@ -280,7 +280,7 @@
       calm: ["Renew anytime", "Keep your plan going", "Renew early whenever you like." + cost],
       soon: [dd(L) + " left", "Renew before it ends", "Ends in " + dd(L) + "." + cost],
       today: ["Last day", "Your plan ends today", "Renew now to keep access." + cost],
-      late: ["Expired " + dd(-L) + " ago", "Your plan has ended", "Renewal closes in " + (7 + L === 0 ? "less than a day" : dd(7 + L)) + "." + cost]
+      late: ["Expired " + dd(-L) + " ago", "Your plan has ended", cost ? cost.trim() : "Renew to keep your plan going."]
     }[tier];
     var main = pl ? '<button type="button" class="ac-rp" data-renew="' + s.id + '"><span>Pay online</span>' + ARW + "</button>" : '<a class="ac-rp" href="' + renewLink(s) + '"><span>Pay online</span>' + ARW + "</a>";
     return '<div class="ac-rn t-' + tier + '"><div class="ac-rni"><span class="ac-rnt">' + T[0] + "</span><b>" + T[1] + "</b><small>" + T[2] + '</small></div><div class="ac-rnb">' + main +
@@ -546,7 +546,7 @@
     er.textContent = ""; go.disabled = true; go.textContent = "Opening secure payment…";
     fetch("/api/checkout", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + get() }, body: JSON.stringify({ renew: true, name: name, phone: phone, items: multi ? mi.map(function (x) { return { name: x.pl.name, vr: x.pl.vr, v: x.pl.v, q: 1 }; }) : [{ name: pl.name, vr: pl.vr, v: pl.v, q: 1 }] }) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (r.status === 401) { set(null); closeRenew(); showLogin("Your session ended. Please sign in again."); throw new Error("signed out"); } if (!r.ok || !j.redirectUrl) throw new Error(j.error || "Online payment is unavailable right now. Please renew on WhatsApp."); location.href = j.redirectUrl; }); })
-      .catch(function (x) { if (x.message === "signed out") return; er.textContent = x.message; go.disabled = false; go.textContent = label; });
+      .catch(function (x) { if (x.message === "signed out") return; er.textContent = /failed to fetch|load failed|networkerror|network request failed/i.test(x.message || "") ? "Connection problem. Please check your internet and try again, or renew on WhatsApp." : x.message; go.disabled = false; go.textContent = label; });
   });
 
   var ICO = {
