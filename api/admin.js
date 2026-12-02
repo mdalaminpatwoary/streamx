@@ -101,6 +101,22 @@ module.exports = async (req, res) => {
     }
     if (req.headers["x-admin-key"]) throttle.clear(ip).catch(() => {});
     const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
+    // Products: price / on-off / badge overrides on top of the catalog file (signed in)
+    if (req.query && req.query.ovr !== undefined) {
+      const ov = require("./_overrides");
+      if (req.method === "GET") { try { return res.status(200).json({ rows: (await db.rest("GET", "catalog_overrides?select=key,price,off,badge,updated_at&limit=2000")) || [] }); } catch (e) { return res.status(400).json({ error: /42P01|does not exist|schema cache|404/.test(String(e.message)) ? "One-time setup: run the newest SQL (catalog_overrides) in Supabase." : String(e.message).slice(0, 160) }); } }
+      if (req.method === "POST") {
+        const b = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {}, key = String(b.key || "").slice(0, 200);
+        if (key.split("|").length !== 3) return res.status(400).json({ error: "Unknown plan." });
+        if (b.reset) { await db.rest("DELETE", `catalog_overrides?key=eq.${db.q(key)}`); ov.bust(); return res.status(200).json({ ok: true }); }
+        const price = b.price == null || b.price === "" ? null : Math.round(Number(b.price));
+        if (price != null && !(price >= 1 && price <= 1000000)) return res.status(400).json({ error: "Enter a price between 1 and 1,000,000." });
+        const row = { key, price, off: !!b.off, badge: String(b.badge || "").replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, 30) || null, updated_at: new Date().toISOString() };
+        if (row.price == null && !row.off && !row.badge) { await db.rest("DELETE", `catalog_overrides?key=eq.${db.q(key)}`); ov.bust(); return res.status(200).json({ ok: true, cleared: true }); }
+        try { await db.rest("POST", "catalog_overrides?on_conflict=key", [row], "resolution=merge-duplicates"); } catch (e) { return res.status(400).json({ error: /42P01|does not exist|schema cache/.test(String(e.message)) ? "One-time setup: run the newest SQL (catalog_overrides) in Supabase." : String(e.message).slice(0, 160) }); }
+        ov.bust(); return res.status(200).json({ ok: true });
+      }
+    }
     // Forwarder key + preview of who is forwarded (signed in)
     if (req.query && req.query.forwarder !== undefined) {
       const fw = require("./_forwarder");
@@ -240,7 +256,7 @@ module.exports = async (req, res) => {
           const em = normEmail(body.email), months = Math.floor(Number(body.months));
           if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) return res.status(400).json({ error: "Enter the customer's email." });
           if (!(months >= 1 && months <= 12)) return res.status(400).json({ error: "Months must be between 1 and 12." });
-          let line; try { line = require("./_eps").priceCart([{ name: body.service, vr: body.vr || undefined, v: body.v, q: 1 }])[0]; } catch (e) { return res.status(400).json({ error: "Choose a plan." }); }
+          let line; try { line = require("./_eps").priceCart([{ name: body.service, vr: body.vr || undefined, v: body.v, q: 1 }], { ignoreOff: true })[0]; } catch (e) { return res.status(400).json({ error: "Choose a plan." }); }
           if (line.months !== 1) return res.status(400).json({ error: "Choose the 1-month plan; the months are set separately." });
           const amt = Math.round(Number(body.amount) || line.price * months);
           if (!(amt >= 1 && amt <= 1000000)) return res.status(400).json({ error: "Enter the amount received." });

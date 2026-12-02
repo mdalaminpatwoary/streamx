@@ -15,9 +15,9 @@ const ASKN="Price on request, we reply on WhatsApp";
 const GEMB=["400 GB storage shared across Google Photos, Drive and Gmail","Gemini app with 2x the usage limits of a non-AI plan, plus Hydrogen models","Google Flow with higher access to Google's creative models, 200 Flow credits a month","Gemini in Gmail, Calendar and Meet","Gemini Notebook with higher limits and up to 100 sources per notebook","Share your storage with up to 5 others","No login access needed"];
 const GEMI=[...GEMB,"Redeem link provided","No card required to activate"],GEMFM=[...GEMB,"Invite sent to your email address"];
 const GEMV=()=>[
- V("Family Invite + Full warranty","Full warranty","Family invite sent to your email address, with a full 6-month warranty.",[...GEMFM,"Full warranty"],[],{6:400}),
+ V("Family Invite + Full warranty","Full warranty","Family invite sent to your email address, with a full 6-month warranty.",[...GEMFM,"Full warranty"],[],{6:800}),
  V("Family Invite + Activation warranty","Activation warranty","Family invite sent to your email address, with an activation warranty.",[...GEMFM,"Activation warranty"],["Activation warranty only"],{6:250}),
- V("Individual + Full warranty","Full warranty","Individual account activated with a redeem link, with a full 6-month warranty.",[...GEMI,"Full warranty"],[],{6:1000}),
+ V("Individual + Full warranty","Full warranty","Individual account activated with a redeem link, with a full 6-month warranty.",[...GEMI,"Full warranty"],[],{6:1500}),
  V("Individual + Activation warranty","Activation warranty","Individual account activated with a redeem link, with an activation warranty.",[...GEMI,"Activation warranty"],["Activation warranty only"],{6:500})];
 // 18+ services that also get their own (age-gated, not search-indexed) page under /services/.
 const ADULT_PAGES=[]; // 18+ services have no pages under /services/: they are sold from their own separate page
@@ -154,3 +154,8 @@ const PACKS=[
  {n:"Pack 4",sub:"Private profile on TV, with instant delivery and priority service.",p:450,old:500,tag:"Premium",f:["Netflix: Signature private profile, customizable","Prime Video: private PIN-protected profile","Watch on mobile, tablet, web and TV","Netflix login by secure OTP","Instant delivery and priority service"]}
 ];
 PRODUCTS.forEach(p=>{if(p.variants.every(v=>v.plans.every(x=>x.ask)))p.ask=true;if(p.name==="Apple Gift Card"||p.name==="iTunes Gift Card")p.gift=true;if(p.name==="Entertainment Combo"){p.packs=PACKS;p.variants[0].plans=PACKS.map(k=>({m:1,v:k.n,p:k.p}))}});
+// Admin > Products changes (window.__OVR comes from /api/catalog?a=ovr, loaded just before this file). A switched-off plan becomes "ask on WhatsApp", which every page already knows how to show.
+(function(o){if(!o)return;const K=(a,b,c)=>[a,b,c].join("|");
+PRODUCTS.forEach(p=>p.variants.forEach(v=>{const t=o[K(p.name,v.n,"*")];if(t&&t.b)v.tag=t.b;v.plans.forEach(x=>{const k=o[K(p.name,v.n,x.v)];if(!k)return;if(k.p>0){if(x.m>1&&x.old)x.old=0;x.p=k.p}if(k.off){x.p=0;x.ask=true;x.off=true}})}));
+if(typeof PACKS!=="undefined")PACKS.forEach(k=>{const r=o[K("Entertainment Combo","Packs",k.n)];if(!r)return;if(r.p>0)k.p=r.p;if(r.off)k.off=true});
+})(typeof window!=="undefined"?window.__OVR:null);

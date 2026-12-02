@@ -8,7 +8,7 @@
 <link rel="icon" href="/favicon.ico">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet"></noscript>
 <link rel="stylesheet" href="/assets/css/account.css?v=44">
-<link rel="stylesheet" href="/assets/css/admin.css?v=19">
+<link rel="stylesheet" href="/assets/css/admin.css?v=21">
 </head>
 <body>
 <div class="ac-top"><a href="/"><img src="/assets/img/brand/logo.png" alt="StreamX" width="40" height="40"></a><a class="back" href="/">Open site</a></div>
@@ -36,6 +36,7 @@
       <button class="ad-tab" role="tab" aria-selected="false" data-t="rev">Reviews<i id="tc5">0</i></button>
       <button class="ad-tab" role="tab" aria-selected="false" data-t="cpn">Coupons<i id="tc6">0</i></button>
       <button class="ad-tab" role="tab" aria-selected="false" data-t="bal">Balance<i id="tc7">0</i></button>
+      <button class="ad-tab" role="tab" aria-selected="false" data-t="prod">Products</button>
       <button class="ad-tab" role="tab" aria-selected="false" data-t="sec">Security</button>
     </div>
 
@@ -183,6 +184,12 @@
       <div class="ad-lab" style="margin-top:22px">Recent balance history</div>
       <div id="wled" class="ad-rl"></div>
     </section>
+    <section class="ad-pane ad-card" data-p="prod" hidden>
+      <b class="ad-h">Products</b><span class="ac-note" style="display:block;margin:6px 0 14px">Change a price, switch a plan off (customers see "Sold out, ask on WhatsApp") or give a plan type a badge. Changes reach the website, checkout and renewals within about a minute. Leave a price empty to use the catalog price.</span>
+      <input class="ac-in" id="pq" placeholder="Search a product, e.g. Netflix" autocomplete="off" style="max-width:340px;margin-bottom:14px">
+      <p class="ac-msg" id="pm" role="status"></p>
+      <div id="plist" class="pv-list"></div>
+    </section>
     <section class="ad-pane ad-card" data-p="sec" hidden>
       <b class="ad-h">Fingerprint sign-in</b><span class="ac-note" style="display:block;margin:6px 0 14px">Sign in to this panel with your fingerprint or face unlock (Touch ID, phone, Windows Hello). Your fingerprint never leaves the device. The admin key keeps working as a backup.</span>
       <div class="ad-lab">Your devices</div>
@@ -260,6 +267,6 @@
 <div class="ad-toast" id="toast" role="status"></div>
 <script src="/assets/js/data/catalog.js"></script>
 <script src="/assets/js/data/countries.js?v=3"></script>
-<script src="/assets/js/admin.js?v=20261202j"></script>
+<script src="/assets/js/admin.js?v=20261202l"></script>
 </body>
 </html>

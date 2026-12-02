@@ -16,7 +16,7 @@ function priceOf(s) {
     if (p.packs) { const pk = (label || String(s.plan)).trim(); vr = p.variants[0]; pl = vr.plans.find((x) => x.v === pk) || pl; }
     if (!pl) return null;
     const item = { name: p.name, vr: p.variants.length > 1 && vr ? vr.n : undefined, v: pl.v, q: 1 };
-    const line = eps.priceCart([item])[0];
+    const line = eps.priceCart([item], { ignoreOff: true })[0];
     return line && line.months ? { item, line } : null;
   } catch (e) { return null; }
 }
@@ -34,6 +34,7 @@ async function mailTo(req, to, subject, o) {
 
 /* Renews one subscription from the customer's balance. Returns "renewed" | "low" | "skip" | "failed". */
 async function renewOne(s, req, today) {
+  await require("./_overrides").load();
   if (isSecond(s)) return "skip";
   const pr = priceOf(s); if (!pr) return "skip";
   // already renewed by hand (or by an earlier run): a later period exists for this service

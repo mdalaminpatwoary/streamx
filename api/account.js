@@ -157,7 +157,7 @@ module.exports = async (req, res) => {
           // Auto-renew: the customer's running plans that can renew from balance (null when the auto_renew column is not added yet).
           let renewals = null;
           try {
-            const rn = require("./_renew"), today = dhakaToday();
+            const rn = require("./_renew"), today = dhakaToday(); await require("./_overrides").load();
             const rows = (await db.rest("GET", `subscriptions?email=eq.${db.q(o.e)}&end_date=gte.${today}&select=id,service,plan,months,end_date,order_ref,auto_renew&order=end_date.asc`)) || [];
             const ppo = new Set(((await db.rest("GET", `orders?email=eq.${db.q(o.e)}&paid_with=eq.prepaid&select=mtid`).catch(() => [])) || []).map((x) => x.mtid));
             renewals = [];
@@ -174,6 +174,7 @@ module.exports = async (req, res) => {
           const s = ((await db.rest("GET", `subscriptions?id=eq.${id}&email=eq.${db.q(o.e)}&select=id,service,plan,months,end_date,order_ref`)) || [])[0];
           if (!s) return res.status(404).json({ error: "Subscription not found." });
           if (on) {
+            await require("./_overrides").load();
             const pr = rn.priceOf(s); if (!pr) return res.status(400).json({ error: "This plan cannot renew automatically." });
             const pp = (await db.rest("GET", `orders?mtid=eq.${db.q(s.order_ref || "-")}&paid_with=eq.prepaid&select=mtid`).catch(() => [])) || [];
             if (pp.length) return res.status(409).json({ error: "This plan is prepaid, so it is already paid until it ends." });

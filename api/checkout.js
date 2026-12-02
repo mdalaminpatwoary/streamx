@@ -28,7 +28,7 @@ module.exports = async (req, res) => {
       if (!sess) return res.status(401).json({ error: "Please sign in again." });
       if (!(topup >= 50 && topup <= 20000)) return res.status(400).json({ error: "Enter an amount between ৳50 and ৳20,000." });
     }
-    const lines = topup ? [{ name: "Balance top-up", plan: "৳" + topup, price: topup, q: 1, months: null }] : priceCart(b.items);
+    const lines = topup ? [{ name: "Balance top-up", plan: "৳" + topup, price: topup, q: 1, months: null }] : (await require("./_overrides").load(), priceCart(b.items));
     // Coupon: re-checked here every time. {check:true} only previews the discount (no order is created).
     let cp = null;
     if (b.coupon && !topup) {

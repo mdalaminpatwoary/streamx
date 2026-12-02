@@ -349,6 +349,13 @@ async function submitReview(req, res) {
 module.exports = async (req, res) => {
   res.setHeader("Content-Type", "application/json; charset=utf-8");
   try {
+    // Admin > Products changes, as a tiny script that runs before catalog.js: window.__OVR = { "Product|Variant|Plan": {p, off, b} }
+    if (req.query.a === "ovr") {
+      const o = await require("./_overrides").load();
+      res.setHeader("Content-Type", "application/javascript; charset=utf-8");
+      res.setHeader("Cache-Control", "public, max-age=0, s-maxage=30, stale-while-revalidate=300");
+      return res.status(200).send("window.__OVR=" + JSON.stringify(o).replace(/</g, "\\u003c") + ";");
+    }
     if (req.method === "POST" && req.query.a === "review") return await submitReview(req, res);
     if (req.method !== "GET") return res.status(405).json({ error: "Method not allowed" });
     const k = req.query.k === "tv" ? "tv" : "movie";

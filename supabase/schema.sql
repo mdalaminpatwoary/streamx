@@ -319,3 +319,16 @@ alter table public.admin_passkeys enable row level security;
 revoke all on public.admin_passkeys from anon, authenticated;
 grant all on public.admin_passkeys to service_role;
 notify pgrst, 'reload schema';
+
+-- Product overrides edited from Admin > Products (price, on/off, badge). The catalog file stays the default.
+create table if not exists public.catalog_overrides (
+  key text primary key,            -- "Product|Variant|Plan" for a plan, "Product|Variant|*" for a variant badge
+  price integer,                   -- BDT, null = use the catalog price
+  off boolean not null default false,
+  badge text,
+  updated_at timestamptz not null default now()
+);
+alter table public.catalog_overrides enable row level security;
+revoke all on public.catalog_overrides from anon, authenticated;
+grant all on public.catalog_overrides to service_role;
+notify pgrst, 'reload schema';

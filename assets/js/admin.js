@@ -185,7 +185,7 @@
   }
   function list() {
     api("?q=" + encodeURIComponent($("#q").value.trim())).then(function (d) {
-      $("#gate").hidden = true; $("#panel").hidden = false; orders(); notices(); reviews(); coupons(); balance(); custs();
+      $("#gate").hidden = true; $("#panel").hidden = false; orders(); notices(); reviews(); coupons(); balance(); custs(); prodPrefetch();
       var by = $("#sortby").value, cmp = {
         soon: function (a, b) { return String(a.end_date).localeCompare(String(b.end_date)) || a.id - b.id; },
         late: function (a, b) { return String(b.end_date).localeCompare(String(a.end_date)) || b.id - a.id; },
@@ -761,6 +761,47 @@
       $("#pklist").innerHTML = (d.rows || []).length ? d.rows.map(function (r) { return '<div class="ad-rr"><span class="ad-av ad-cd ad-os"><svg viewBox="0 0 24 24" aria-hidden="true">' + OSI[osOf(r.name)] + '</svg></span><div><b>' + esc(r.name) + "</b><p>Added " + esc(String(r.created_at || "").slice(0, 10)) + '</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ac-btn ac-sm ac-ghost" type="button" data-pkren="' + esc(r.id) + '" data-n="' + esc(r.name) + '">Rename</button><button class="ac-btn ac-sm ac-ghost" type="button" data-pkdel="' + esc(r.id) + '">Remove</button></div></div>'; }).join("") : '<p class="ac-note">No device yet.</p>';
     }).catch(function (er) { $("#pklist").innerHTML = '<p class="ac-note">' + esc(er.message) + "</p>"; });
   }
+  /* Products: price / on-off / badge on top of the catalog file */
+  var OV = {}, PLOADED = 0;
+  function pkey(a, b, c) { return [a, b, c].join("|"); }
+  /* The Add user form quotes catalog prices: keep them in step with Products (the catalog price is kept as p0) */
+  function prodApply() {
+    PROD.forEach(function (p) { p.variants.forEach(function (v) { v.plans.forEach(function (x) { var o = OV[pkey(p.name, v.n, x.v)]; if (x.p0 == null) x.p0 = x.p; x.p = o && o.price > 0 ? +o.price : x.p0; }); }); });
+  }
+  function prodPrefetch() { api("?ovr=1").then(function (d) { OV = {}; (d.rows || []).forEach(function (r) { OV[r.key] = r; }); prodApply(); if (typeof paintHint === "function") try { paintHint(); } catch (e) {} }).catch(function () {}); }
+  function prodLoad() {
+    api("?ovr=1").then(function (d) { OV = {}; (d.rows || []).forEach(function (r) { OV[r.key] = r; }); prodApply(); PLOADED = 1; prodDraw(); $("#pm").textContent = ""; })
+      .catch(function (e) { $("#pm").textContent = e.message; $("#pm").className = "ac-msg err"; });
+  }
+  function prodDraw() {
+    var q = ($("#pq").value || "").toLowerCase().trim(), open = {};
+    [].slice.call(document.querySelectorAll("#plist details[open]")).forEach(function (x) { open[x.dataset.n] = 1; });
+    $("#plist").innerHTML = PROD.filter(function (p) { return !p.gift && !p.ask && (!q || p.name.toLowerCase().indexOf(q) > -1); }).map(function (p) {
+      var edits = 0, vs = p.variants.map(function (v) {
+        var bk = pkey(p.name, v.n, "*"), bo = OV[bk] || {}; if (bo.badge) edits++;
+        var rows = v.plans.filter(function (x) { return (x.p0 == null ? x.p : x.p0) > 0; }).map(function (x) {
+          var k = pkey(p.name, v.n, x.v), o = OV[k] || {}, ch = o.price != null || o.off; if (ch) edits++;
+          return '<div class="pv-row' + (ch ? " chg" : "") + '" data-k="' + esc(k) + '"><span class="lb">' + esc(x.v) + '</span><span class="def">Catalog \u09f3' + esc(x.p0 == null ? x.p : x.p0) + '</span><input class="ac-in" type="number" min="1" step="1" placeholder="' + esc(x.p0 == null ? x.p : x.p0) + '" value="' + (o.price != null ? esc(o.price) : "") + '" aria-label="Price"><label class="pv-sw"><input type="checkbox" ' + (o.off ? "checked" : "") + '> Sold out</label></div>';
+        }).join("");
+        return '<div class="pv-var"><h4>' + esc(v.n) + ' <input class="ac-in" data-bk="' + esc(bk) + '" maxlength="30" placeholder="' + esc(v.tag || "Badge") + '" value="' + esc(bo.badge || "") + '" aria-label="Badge"></h4>' + rows + "</div>";
+      }).join("");
+      return '<details data-n="' + esc(p.name) + '"' + (open[p.name] || q ? " open" : "") + "><summary>" + esc(p.name) + " <small>" + esc(p.cat) + '</small>' + (edits ? '<span class="n">' + edits + " edited</span>" : "") + "</summary>" + vs + "</details>";
+    }).join("") || '<p class="ac-note">No match.</p>';
+  }
+  function prodSave(key, price, off, badge, row) {
+    api("?ovr=1", { method: "POST", body: JSON.stringify({ key: key, price: price, off: off, badge: badge }) }).then(function (d) {
+      if (d.cleared) delete OV[key]; else OV[key] = { key: key, price: price === "" ? null : +price, off: off, badge: badge || "" };
+      prodDraw(); toast("Saved. Live on the site within a minute.");
+    }).catch(function (e) { toast(e.message, 1); });
+  }
+  $("#pq").addEventListener("input", function () { if (PLOADED) prodDraw(); });
+  $("#plist").addEventListener("change", function (e) {
+    var row = e.target.closest(".pv-row"), bk = e.target.dataset && e.target.dataset.bk;
+    if (row) { var pr = row.querySelector('input[type=number]').value.trim(), off = row.querySelector('input[type=checkbox]').checked; prodSave(row.dataset.k, pr, off, "", row); }
+    else if (bk) prodSave(bk, "", false, e.target.value.trim(), null);
+  });
+  document.querySelectorAll('.ad-tab[data-t="prod"]').forEach(function (b) { b.addEventListener("click", prodLoad); });
+
   /* Netflix mail forwarder: key + who is forwarded (needs a device when several customers share one profile) */
   var FWK = "";
   function fwList() {
