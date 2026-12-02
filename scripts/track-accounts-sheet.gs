@@ -15,7 +15,7 @@ var SHEET_ID = "1lXyphwS1UaQkDFYOYdtIZBiIsAD2ZSf0V7QfCanRJ6I";
 var F9 = ["name", "pin", "phone", "channel", "plan", "start", "end", "email", "dev"];
 var TABS = {
   "Netflix":             { blocks: 20,  size: 10, cols: 15, type: 2, first: 3, fields: F9,                id: 14 },                 // A..O, device in L
-  "Netflix Single Slot": { blocks: 100, size: 1,  cols: 12, type: 1, first: 2, fields: F9.slice(0, 7),    id: 11 },                 // A..L: no slot, customer mail or device columns; one profile per account
+  "Netflix Single Slot": { blocks: 100, size: 1,  cols: 13, type: 1, first: 2, fields: F9.slice(0, 8),    id: 12 },                 // A..M: no slot or device columns; one profile per account
   "Prime Video":         { blocks: 20,  size: 6,  cols: 14, type: 2, first: 3, fields: F9.slice(0, 8),    id: 13 }                  // A..N: no device column
 };
 var SHEET_NAME = "Netflix", BLOCKS = 20, BLOCK_SIZE = 10, T = TABS["Netflix"];   // set by use_() for the tab being worked on
