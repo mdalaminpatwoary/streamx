@@ -747,5 +747,27 @@
       .catch(function (er) { pkMsg(m, er && er.name === "NotAllowedError" ? "Fingerprint was cancelled or timed out." : er && er.name === "InvalidStateError" ? "This device is already registered." : (er.message || "Could not enable fingerprint.")); })
       .then(function () { b.disabled = false; });
   });
+
+  /* Tab bar: line icons, dimmed zero counts, and the active tab always scrolled into view */
+  (function () {
+    var I = {
+      orders: '<path d="M6 3h12l1 4H5z"/><path d="M5 7v13h14V7"/><path d="M9 11h6"/>',
+      subs: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.8c1.8.7 3 2.4 3 5.2"/>',
+      add: '<circle cx="10" cy="8" r="3.4"/><path d="M3.5 20c0-3.4 2.9-5.6 6.5-5.6"/><path d="M18 14v6M15 17h6"/>',
+      cust: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16c.6-1.5 1.8-2.2 3.2-2.2s2.6.7 3.2 2.2M14.5 10h4M14.5 13.5h3"/>',
+      board: '<path d="M4 10v4a1 1 0 0 0 1 1h2l6 4V5L7 9H5a1 1 0 0 0-1 1z"/><path d="M17 9.5a3.5 3.5 0 0 1 0 5"/>',
+      rev: '<path d="m12 3.5 2.6 5.3 5.9.9-4.2 4.1 1 5.8L12 16.8l-5.3 2.8 1-5.8-4.2-4.1 5.9-.9z"/>',
+      cpn: '<path d="M3 12V5a1 1 0 0 1 1-1h7l9 9-7 7z"/><circle cx="8" cy="8.5" r="1.3"/>',
+      bal: '<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18"/><path d="M16 14.5h2"/>',
+      sec: '<path d="M12 3 5 6v5.5c0 4.2 2.8 7.6 7 9.5 4.2-1.9 7-5.3 7-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>'
+    }, bar = document.querySelector(".ad-tabs");
+    if (!bar) return;
+    bar.querySelectorAll(".ad-tab").forEach(function (b) { var d = I[b.dataset.t]; if (d) b.insertAdjacentHTML("afterbegin", '<svg viewBox="0 0 24 24" aria-hidden="true">' + d + "</svg>"); });
+    function fade() { var more = bar.scrollWidth - bar.clientWidth > 4; bar.classList.toggle("sc", more); bar.classList.toggle("s0", more && bar.scrollLeft < 6); bar.classList.toggle("s1", more && bar.scrollLeft > bar.scrollWidth - bar.clientWidth - 6); }
+    function zeros() { bar.querySelectorAll(".ad-tab i").forEach(function (i) { i.classList.toggle("z", i.textContent.trim() === "0"); }); }
+    bar.addEventListener("scroll", fade); window.addEventListener("resize", fade); fade(); zeros();
+    new MutationObserver(zeros).observe(bar, { childList: true, subtree: true, characterData: true });
+    bar.addEventListener("click", function (e) { var t = e.target.closest(".ad-tab"); if (t && t.scrollIntoView) t.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" }); });
+  })();
   if (key || tok) list();
 })();
