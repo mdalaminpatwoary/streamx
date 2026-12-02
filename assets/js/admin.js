@@ -170,7 +170,7 @@
       SUBS = d.rows;
       $("#rows").innerHTML = d.rows.map(function (s, i) {
         var left = days(today, s.end_date), c = left < 0 ? "#ef4444" : left <= 7 ? "#f59e0b" : "#22c55e";
-        return '<tr><td data-l="Customer"><div><b>' + esc(s.name || "") + "</b><br>" + esc(s.email) + "<br>" + esc(s.phone || "") + (s.manual_id ? '<br><small class="ad-who">Manual ID ' + esc(s.manual_id) + "</small>" : "") + '</div></td><td data-l="Service"><div><b>' + esc(s.service) + "</b><br>" + esc(s.plan) + "<br><small>" + esc(s.source) + '</small>' + (Number(s.refund_amount) > 0 ? '<br><small class="ad-who" style="color:#f59e0b">Refunded ৳' + esc(s.refund_amount) + "</small>" : "") + '</div></td><td data-l="Access"><div class="ad-accs">' + accSummary(s) + '</div></td><td data-l="Expires"><input class="ac-in" type="date" value="' + esc(s.end_date) + '" data-end="' + s.id + '" style="padding:6px 8px;width:150px"></td><td data-l="Left"><span class="ad-chip" style="color:' + c + '">' + (left < 0 ? "Expired" : left + " days") + '</span></td><td data-l=""><div class="ad-btns"><button class="ac-btn ac-sm" data-edit="' + i + '">Edit</button><button class="ac-btn ac-sm ac-ghost" data-ext="' + i + '">Extend</button><button class="ad-x" data-del="' + s.id + '">Delete</button></div></td></tr>';
+        return '<tr><td data-l="Customer"><div><b>' + esc(s.name || "") + "</b><br>" + esc(s.email) + "<br>" + esc(s.phone || "") + (s.manual_id ? '<br><small class="ad-who">Manual ID ' + esc(s.manual_id) + "</small>" : "") + '</div></td><td data-l="Service"><div><b>' + esc(s.service) + "</b><br>" + esc(s.plan) + "<br><small>" + esc(s.source) + '</small>' + (Number(s.refund_amount) > 0 ? '<br><small class="ad-who" style="color:#f59e0b">Refunded ৳' + esc(s.refund_amount) + "</small>" : "") + '</div></td><td data-l="Access"><div class="ad-accs">' + accSummary(s) + '</div></td><td data-l="Expires"><input class="ac-in" type="date" value="' + esc(s.end_date) + '" data-end="' + s.id + '" style="padding:6px 8px;width:150px"></td><td data-l="Left"><span class="ad-chip" style="color:' + c + '">' + (left < 0 ? "Expired" : left + " days") + '</span></td><td data-l=""><div class="ad-btns"><button class="ac-btn ac-sm" data-edit="' + i + '">Edit</button><button class="ac-btn ac-sm ac-ghost" data-ext="' + i + '">Extend</button>' + (isCombo(s.service) || isGift(s.service) ? "" : '<button class="ac-btn ac-sm ac-ghost" data-chg="' + i + '">Change plan</button>') + '<button class="ad-x" data-del="' + s.id + '">Delete</button></div></td></tr>';
       }).join("");
       stats(); $("#cnt").textContent = d.rows.length + " shown (latest 300). Change a date and click away to save.";
     }).catch(function (e) { if (e.status === 401) { key = ""; try { sessionStorage.removeItem("sx_admin"); } catch (x) {} $("#panel").hidden = true; $("#gate").hidden = false; $("#gm").textContent = e.message; } else { $("#cnt").textContent = e.message; $("#gm").textContent = e.message; } });
@@ -552,7 +552,8 @@
   /* Edit access dialog */
   var dlg = $("#dlg"), cur = null;
   $("#rows").addEventListener("click", function (e) {
-    var b = e.target.closest("[data-edit]"), d = e.target.closest("[data-del]"), x = e.target.closest("[data-ext]");
+    var b = e.target.closest("[data-edit]"), d = e.target.closest("[data-del]"), x = e.target.closest("[data-ext]"), g = e.target.closest("[data-chg]");
+    if (g) { cs = SUBS[+g.dataset.chg]; CP = cPlans(cs); $("#csub").textContent = (cs.name ? cs.name + " \u00b7 " : "") + cs.email + " \u00b7 " + cs.service + " \u00b7 now " + (cs.plan || ""); $("#cpl").innerHTML = CP.map(function (x, i) { return '<option value="' + i + '"' + (x.t === cs.plan ? " selected" : "") + ">" + esc(x.t) + (x.t === cs.plan ? " (current)" : "") + (x.p ? " \u00b7 \u09f3" + x.p : "") + "</option>"; }).join(""); $("#camt").value = ""; $("#ctx").value = ""; $("#cpm").value = ""; $("#cch").value = ""; $("#cerr").hidden = true; cInfo(); if (cdlg.showModal) cdlg.showModal(); else cdlg.setAttribute("open", ""); }
     if (x) { xs = SUBS[+x.dataset.ext]; $("#xsub").textContent = (xs.name ? xs.name + " \u00b7 " : "") + xs.email + " \u00b7 " + xs.service + " " + (xs.plan || ""); $("#xmo").value = "1"; $("#xamt").value = ""; $("#xtx").value = ""; $("#xpm").value = ""; $("#xch").value = ""; $("#xerr").hidden = true; xPrev(); if (xdlg.showModal) xdlg.showModal(); else xdlg.setAttribute("open", ""); }
     if (b) { cur = SUBS[+b.dataset.edit]; $("#dt").textContent = (cur.manual_id ? "Manual ID " + cur.manual_id + " · " : "") + cur.service + " · " + cur.plan; $("#ds").textContent = cur.email; $("#dbody").innerHTML = detailsHTML(cur) + accessHTML(cur.access, cur.service); syncAccess($("#ddet").nextSibling); if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); }
     if (d) { var s = SUBS.filter(function (x) { return String(x.id) === d.dataset.del; })[0] || {}; delId = d.dataset.del; $("#delsub").textContent = (s.name ? s.name + " · " : "") + (s.email || "") + (s.service ? " · " + s.service + " " + (s.plan || "") : ""); $("#delpw").value = ""; $("#delerr").hidden = true; if (deldlg.showModal) deldlg.showModal(); else deldlg.setAttribute("open", ""); setTimeout(function () { $("#delpw").focus(); }, 50); }
@@ -584,6 +585,40 @@
     b.disabled = true;
     api("?id=" + xs.id, { method: "PATCH", body: JSON.stringify(body) }).then(function () { closeX(); toast("Extended until " + body.end_date + "."); list(); })
       .catch(function (er) { $("#xerr").textContent = er.message; $("#xerr").hidden = false; }).then(function () { b.disabled = false; });
+  });
+  /* Change plan (upgrade / downgrade): picks one of the service's real plans, keeps the expiry date, adds any amount received, and the server re-sends the row to the Google Sheets. */
+  var cdlg = $("#cdlg"), cs = null, CP = [], closeC = function () { cs = null; if (cdlg.close) cdlg.close(); else cdlg.removeAttribute("open"); };
+  var cPlans = function (s) {
+    var p = P.filter(function (x) { return x.name === s.service; })[0], o = [], mo = parseInt(s.months, 10) || 0;
+    if (p) p.variants.forEach(function (v) { v.plans.forEach(function (pl) { o.push({ t: (p.variants.length > 1 ? v.n + " \u00b7 " : "") + pl.v, m: pl.m, p: Number(pl.p) || 0 }); }); });
+    var same = o.filter(function (x) { return x.m === mo; }); if (same.length) o = same;
+    if (!o.some(function (x) { return x.t === s.plan; })) o.unshift({ t: s.plan, m: mo, p: 0, cur: true });
+    return o;
+  };
+  var cInfo = function () {
+    var n = CP[+$("#cpl").value], c = CP.filter(function (x) { return x.t === cs.plan; })[0];
+    if (!n) return;
+    if (n.t === cs.plan) { $("#cinfo").textContent = "This is the current plan. Choose a different one."; return; }
+    var diff = c && c.p && n.p ? n.p - c.p : null;
+    $("#cinfo").innerHTML = (c && c.p ? "Plan price <b>\u09f3" + c.p + "</b> \u2192 <b>\u09f3" + n.p + "</b>. " : "") + "Expiry stays <b>" + cs.end_date + "</b>." + (diff != null ? (diff >= 0 ? " Suggested amount to collect: <b>\u09f3" + diff + "</b>." : " The new plan costs \u09f3" + (-diff) + " less.") : "");
+    $("#camt").value = diff != null && diff > 0 ? String(diff) : "";
+  };
+  $("#cpm").innerHTML = opts(PAYM, ""); $("#cch").innerHTML = opts(CHAN, "");
+  $("#cpl").addEventListener("change", function () { if (cs) cInfo(); });
+  $("#cx").addEventListener("click", closeC); $("#cno").addEventListener("click", closeC);
+  $("#cgo").addEventListener("click", function () {
+    if (!cs) return; var n = CP[+$("#cpl").value], er = $("#cerr"), b = $("#cgo");
+    if (!n || n.t === cs.plan) { er.textContent = "Choose a different plan."; er.hidden = false; return; }
+    var raw = $("#camt").value.trim(), neg = /^\s*-/.test(raw), amt = raw ? Number(raw.replace(/[^0-9.]/g, "")) : 0;
+    if (raw && !(amt >= 0)) { er.textContent = "Enter a valid amount, or leave it empty."; er.hidden = false; return; }
+    amt = neg ? -amt : amt;
+    var pm = $("#cpm").value, tx = $("#ctx").value.trim(), ch = $("#cch").value;
+    var body = { plan: n.t, notes: ((cs.notes ? cs.notes + " | " : "") + "Plan " + cs.plan + " \u2192 " + n.t + " on " + today + (amt ? " \u00b7 " + (amt > 0 ? "+" : "-") + "\u09f3" + Math.abs(amt) : "") + (pm ? " \u00b7 " + pm : "") + (tx ? " \u00b7 " + tx : "") + (ch ? " \u00b7 " + ch : "")).slice(-200) };
+    if (amt) body.price = String(Math.max(0, Math.round(((Number(cs.price) || 0) + amt) * 100) / 100));
+    if (pm) body.pay_method = pm; if (tx) body.txn_id = tx; if (ch) body.channel = ch;
+    b.disabled = true; er.hidden = true;
+    api("?id=" + cs.id, { method: "PATCH", body: JSON.stringify(body) }).then(function () { closeC(); toast("Plan changed to " + n.t + ". Google Sheet updated."); list(); })
+      .catch(function (e2) { er.textContent = e2.message; er.hidden = false; }).then(function () { b.disabled = false; });
   });
   /* Delete confirmation: warning + admin password, checked again by the server */
   var deldlg = $("#deldlg"), delId = null, closeDel = function () { delId = null; if (deldlg.close) deldlg.close(); else deldlg.removeAttribute("open"); };

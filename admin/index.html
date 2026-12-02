@@ -195,6 +195,17 @@
   <p class="ac-note" id="xprev" style="margin:12px 0 0"></p>
   <p class="ac-note" id="xerr" style="margin:8px 0 0;color:#f87171" hidden></p></div></div>
   <div class="ad-df"><button class="ac-btn ac-ghost" id="xno" type="button">Cancel</button><button class="ac-btn" id="xgo" type="button">Extend</button></div></dialog>
+<dialog id="cdlg" class="ad-dlg" style="width:min(460px,calc(100% - 24px))"><div class="ad-dh"><div><b>Change plan</b><span id="csub"></span></div><button class="ad-x" id="cx" type="button" aria-label="Close">✕</button></div>
+  <div class="ad-cb"><div class="ad-sec"><div class="ad-grid ad-grid2">
+    <div style="grid-column:1/-1"><label for="cpl">New plan</label><select class="ac-in" id="cpl"></select></div>
+    <div style="grid-column:1/-1"><p class="ac-note" id="cinfo" style="margin:0"></p></div>
+    <div><label for="camt">Amount received (৳)</label><input class="ac-in" id="camt" inputmode="decimal" placeholder="0"></div>
+    <div><label for="cpm">Paid with</label><select class="ac-in" id="cpm"></select></div>
+    <div><label for="ctx">Transaction ID</label><input class="ac-in" id="ctx" maxlength="60"></div>
+    <div><label for="cch">Sold through</label><select class="ac-in" id="cch"></select></div>
+  </div>
+  <p class="ac-note" id="cerr" style="margin:12px 0 0;color:#f87171" hidden></p></div></div>
+  <div class="ad-df"><button class="ac-btn ac-ghost" id="cno" type="button">Cancel</button><button class="ac-btn" id="cgo" type="button">Change plan</button></div></dialog>
 <dialog id="deldlg" class="ad-dlg" style="width:min(460px,calc(100% - 24px))"><div class="ad-dh"><div><b>Delete this user?</b><span id="delsub"></span></div><button class="ad-x" id="delx" type="button" aria-label="Close">✕</button></div>
   <div class="ad-cb"><div class="ad-sec">
     <p class="ac-note" style="margin:0 0 12px;color:#fca5a5">This permanently removes the user from the website, and marks them Removed in the Google Sheet. It cannot be undone.</p>
@@ -235,6 +246,6 @@
 <div class="ad-toast" id="toast" role="status"></div>
 <script src="/assets/js/data/catalog.js"></script>
 <script src="/assets/js/data/countries.js?v=3"></script>
-<script src="/assets/js/admin.js?v=20261129d"></script>
+<script src="/assets/js/admin.js?v=20261202a"></script>
 </body>
 </html>
