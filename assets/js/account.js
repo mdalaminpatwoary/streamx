@@ -205,7 +205,7 @@
     if (!PENDING.length && !ANN.length) return;
     if (!modal) {
       modal = document.createElement("div"); modal.className = "ac-ov"; document.body.appendChild(modal);
-      modal.addEventListener("click", function (e) { if (e.target === modal || e.target.closest("[data-nclose]")) closeNotice(); });
+      modal.addEventListener("click", function (e) { var rw = e.target.closest("[data-rnw]"); if (rw) { var id = rw.dataset.rnw; closeNotice(); setTimeout(function () { var b = document.querySelector('#list [data-renew="' + id + '"]'); if (b) b.click(); }, 260); return; } if (e.target === modal || e.target.closest("[data-nclose]")) closeNotice(); });
       /* swipe down on a phone to dismiss */
       var y0 = null, dy = 0;
       modal.addEventListener("touchstart", function (e) { if (e.target.closest(".ac-grab,.ac-shh")) { y0 = e.touches[0].clientY; dy = 0; } }, { passive: true });
@@ -225,7 +225,7 @@
       }).join("") + (ANN.length ? '<section class="ac-tl ac-ann"><div class="ac-tlh"><span class="ac-annh">' + BELL + '</span><div><b>Announcements</b><small>' + ANN.length + (ANN.length === 1 ? " notice" : " notices") + "</small></div></div><ol>" +
         ANN.map(function (n) {
           var kt = KT[n.kind] || KT.info, isNew = sn.indexOf(n.id) < 0, n2 = k++;
-          return '<li style="--i:' + n2 + '"><span class="ac-nd t-' + kt[0] + '">' + LINEI[kt[2]] + '</span><div class="ac-cc"><span class="ac-tag t-' + kt[0] + '">' + kt[1] + "</span>" + (isNew ? '<span class="ac-new">New</span>' : "") + "<b>" + esc(n.title) + "</b>" + (n.message ? '<span class="ac-val ac-msgt">' + esc(n.message) + "</span>" : "") + "<small>" + esc(when(n.at)) + "</small></div></li>";
+          return '<li style="--i:' + n2 + '"><span class="ac-nd t-' + kt[0] + '">' + LINEI[kt[2]] + '</span><div class="ac-cc"><span class="ac-tag t-' + kt[0] + '">' + kt[1] + "</span>" + (isNew ? '<span class="ac-new">New</span>' : "") + "<b>" + esc(n.title) + "</b>" + (n.message ? '<span class="ac-val ac-msgt">' + esc(n.message) + "</span>" : "") + (n.link ? '<button type="button" class="ac-rp" data-rnw="' + esc(n.link) + '" style="margin:8px 0 2px"><span>Renew now</span></button>' : "") + "<small>" + esc(when(n.at)) + "</small></div></li>";
         }).join("") + "</ol></section>" : "") + "</div>" +
       '<footer class="ac-shf"><p>' + (PENDING.length ? "Your details are already updated below. Nothing else to do." : "You are all caught up after this.") + '</p><button class="ac-go" type="button" data-nclose><span>Got it</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></button></footer></aside>';
     lastFocus = document.activeElement; document.documentElement.style.overflow = "hidden";

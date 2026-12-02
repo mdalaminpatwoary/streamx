@@ -8,7 +8,7 @@
 <link rel="icon" href="/favicon.ico">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet"></noscript>
 <link rel="stylesheet" href="/assets/css/account.css?v=47">
-<link rel="stylesheet" href="/assets/css/admin.css?v=23">
+<link rel="stylesheet" href="/assets/css/admin.css?v=25">
 </head>
 <body>
 <div class="ac-top"><a href="/"><img src="/assets/img/brand/logo.png" alt="StreamX" width="40" height="40"></a><a class="back" href="/">Open site</a></div>
@@ -33,6 +33,7 @@
       <button class="adm-tab" role="tab" aria-selected="false" data-t="add">Add user</button>
       <button class="adm-tab" role="tab" aria-selected="false" data-t="cust">Customers<i id="tc4">0</i></button>
       <button class="adm-tab" role="tab" aria-selected="false" data-t="board">Announcements<i id="tc3">0</i></button>
+      <button class="adm-tab" role="tab" aria-selected="false" data-t="rmd">Reminders<i id="tc8">0</i></button>
       <button class="adm-tab" role="tab" aria-selected="false" data-t="rev">Reviews<i id="tc5">0</i></button>
       <button class="adm-tab" role="tab" aria-selected="false" data-t="cpn">Coupons<i id="tc6">0</i></button>
       <button class="adm-tab" role="tab" aria-selected="false" data-t="bal">Balance<i id="tc7">0</i></button>
@@ -82,6 +83,13 @@
       <div class="ac-bar"><input class="ac-in" id="cq" placeholder="Search email, name or mobile" style="max-width:420px"></div>
       <div class="adm-scroll"><table class="adm-tbl"><thead><tr><th>Customer</th><th>Mobile</th><th>Subscriptions</th><th></th></tr></thead><tbody id="crows"></tbody></table></div>
       <p class="ac-note" id="ccnt"></p>
+    </section>
+    <section class="adm-pane adm-card" data-p="rmd" hidden>
+      <b class="adm-h">Renewal reminders</b><span class="ac-note" style="display:block;margin:6px 0 0">Customers whose plan ends in 3 days, today, or ended yesterday and who have not renewed. Send by WhatsApp, email, or to their bell in My account. Each channel shows a green tick once sent.</span>
+      <div class="adm-btns" style="margin:14px 0"><button class="ac-btn ac-sm" id="rmr" type="button">Refresh</button><button class="ac-btn ac-sm" id="rmb" type="button">Send bell to all due</button><button class="ac-btn ac-sm" id="rmt" type="button">Edit messages</button></div>
+      <p class="ac-msg" id="rmm"></p>
+      <div id="rmed" hidden class="adm-sec"></div>
+      <div id="rml" class="adm-rl"></div>
     </section>
     <section class="adm-pane adm-card" data-p="board" hidden>
       <b class="adm-h">Announcements</b><span class="ac-note" style="display:block;margin:6px 0 0">Posts appear on the public Announcements (streamx.bd/notices/) and in the bell inside My account. They never pop up; they only raise the bell number until the customer opens it.</span>
@@ -267,6 +275,6 @@
 <div class="adm-toast" id="toast" role="status"></div>
 <script src="/assets/js/data/catalog.js"></script>
 <script src="/assets/js/data/countries.js?v=3"></script>
-<script src="/assets/js/admin.js?v=41107"></script>
+<script src="/assets/js/admin.js?v=41109"></script>
 </body>
 </html>

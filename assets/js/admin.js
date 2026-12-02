@@ -197,7 +197,7 @@
       SUBS = d.rows;
       $("#rows").innerHTML = d.rows.map(function (s, i) {
         var left = days(today, s.end_date), c = left < 0 ? "#ef4444" : left <= 7 ? "#f59e0b" : "#22c55e";
-        return '<tr><td data-l="Customer"><div><b>' + esc(s.name || "") + "</b><br>" + esc(s.email) + "<br>" + esc(s.phone || "") + (s.manual_id ? '<br><small class="adm-who">Manual ID ' + esc(s.manual_id) + "</small>" : "") + '</div></td><td data-l="Service"><div><b>' + esc(s.service) + "</b><br>" + esc(s.plan) + "<br><small>" + esc(s.source) + '</small>' + (Number(s.refund_amount) > 0 ? '<br><small class="adm-who" style="color:#f59e0b">Refunded ৳' + esc(s.refund_amount) + "</small>" : "") + '</div></td><td data-l="Access"><div class="adm-accs">' + accSummary(s) + '</div></td><td data-l="Expires"><input class="ac-in" type="date" value="' + esc(s.end_date) + '" data-end="' + s.id + '" style="padding:6px 8px;width:150px"></td><td data-l="Left"><span class="adm-chip" style="color:' + c + '">' + (left < 0 ? "Expired" : left + " days") + '</span></td><td data-l=""><div class="adm-btns"><button class="ac-btn ac-sm" data-edit="' + i + '">Edit</button><button class="ac-btn ac-sm ac-ghost" data-ext="' + i + '">Extend</button>' + (isCombo(s.service) || isGift(s.service) ? "" : '<button class="ac-btn ac-sm ac-ghost" data-chg="' + i + '">Change plan</button>') + '<button class="adm-x" data-del="' + s.id + '">Delete</button></div></td></tr>';
+        return '<tr><td data-l="Customer"><div><b>' + esc(s.name || "") + "</b><br>" + esc(s.email) + "<br>" + phoneCp(s.phone) + (s.manual_id ? '<br><small class="adm-who">Manual ID ' + esc(s.manual_id) + "</small>" : "") + '</div></td><td data-l="Service"><div><b>' + esc(s.service) + "</b><br>" + esc(s.plan) + "<br><small>" + esc(s.source) + '</small>' + (Number(s.refund_amount) > 0 ? '<br><small class="adm-who" style="color:#f59e0b">Refunded ৳' + esc(s.refund_amount) + "</small>" : "") + '</div></td><td data-l="Access"><div class="adm-accs">' + accSummary(s) + '</div></td><td data-l="Expires"><input class="ac-in" type="date" value="' + esc(s.end_date) + '" data-end="' + s.id + '" style="padding:6px 8px;width:150px"></td><td data-l="Left"><span class="adm-chip" style="color:' + c + '">' + (left < 0 ? "Expired" : left + " days") + '</span></td><td data-l=""><div class="adm-btns"><button class="ac-btn ac-sm" data-edit="' + i + '">Edit</button><button class="ac-btn ac-sm ac-ghost" data-ext="' + i + '">Extend</button>' + (isCombo(s.service) || isGift(s.service) ? "" : '<button class="ac-btn ac-sm ac-ghost" data-chg="' + i + '">Change plan</button>') + '<button class="adm-x" data-del="' + s.id + '">Delete</button></div></td></tr>';
       }).join("");
       stats(); $("#cnt").textContent = d.rows.length + " shown (latest 300). Change a date and click away to save.";
     }).catch(function (e) { if (e.status === 401) { key = ""; tok = ""; try { sessionStorage.removeItem("sx_admin"); sessionStorage.removeItem("sx_tok"); } catch (x) {} $("#panel").hidden = true; $("#gate").hidden = false; $("#gm").textContent = e.message; } else { $("#cnt").textContent = e.message; $("#gm").textContent = e.message; } });
@@ -416,6 +416,14 @@
     if (d && confirm("Delete this coupon? Past orders keep their discount.")) api("?coupon=" + d.dataset.cdel, { method: "DELETE" }).then(function () { toast("Coupon deleted"); coupons(); }).catch(function (er) { toast(er.message, true); });
   });
   function toast(m, bad) { var t = $("#toast"); t.textContent = m; t.className = "adm-toast on" + (bad ? " err" : ""); clearTimeout(toast.t); toast.t = setTimeout(function () { t.className = "adm-toast"; }, 3200); }
+  var CPI = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg>';
+  function phoneCp(n) { n = String(n || "").trim(); return n ? esc(n) + ' <button type="button" class="adm-cp" data-copy="' + esc(n) + '" aria-label="Copy number" title="Copy number">' + CPI + "</button>" : ""; }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-copy]"); if (!b) return; var v = b.dataset.copy;
+    var ok = function () { b.classList.add("on"); toast("Copied " + v); setTimeout(function () { b.classList.remove("on"); }, 1200); };
+    try { navigator.clipboard.writeText(v).then(ok, function () { fb(); }); } catch (x) { fb(); }
+    function fb() { var t = document.createElement("textarea"); t.value = v; t.style.position = "fixed"; t.style.opacity = "0"; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); ok(); } catch (y) {} t.remove(); }
+  });
   document.querySelectorAll(".adm-tab").forEach(function (b) { b.addEventListener("click", function () { document.querySelectorAll(".adm-tab").forEach(function (x) { x.setAttribute("aria-selected", x === b ? "true" : "false"); }); document.querySelectorAll(".adm-pane").forEach(function (p) { p.hidden = p.dataset.p !== b.dataset.t; }); }); });
   $("#reco").addEventListener("click", function () {
     var b = this; b.disabled = true; b.textContent = "Checking EPS…";
@@ -433,7 +441,7 @@
     $("#orows").innerHTML = rows.map(function (o) {
       var dn = o.delivery === "delivered", rf = o.delivery === "refunded", t = new Date(Date.parse(o.paid_at || o.created_at) + 6 * 3600e3).toISOString().slice(0, 16).replace("T", " ");
       var items = (o.lines || []).map(function (l) { return esc(l.name) + " · " + esc(l.plan) + (l.q > 1 ? " ×" + l.q : ""); }).join("<br>");
-      return '<tr><td data-l="Paid">' + esc(t) + '</td><td data-l="Customer"><div><b>' + esc(o.name || "") + "</b><br>" + esc(o.email) + "<br>" + esc(o.phone || "") + '</div></td><td data-l="Bought"><div>' + items + '</div></td><td data-l="Order ID" class="adm-id">' + esc(o.mtid) + '</td><td data-l="Delivery"><div class="adm-btns">' + (rf ? "" : '<button class="ac-btn ac-sm' + (dn ? " ac-ghost" : "") + '" data-giv="' + esc(o.mtid) + '">' + (dn ? "Edit access" : "Give access") + "</button>") + (rf ? '<span class="adm-pill warn">Refunded</span><button class="ac-btn ac-sm ac-ghost" data-dv="' + esc(o.mtid) + '" data-to="pending">Undo</button>' : '<button class="ac-btn ac-sm' + (dn ? " ac-ghost" : "") + '" data-dv="' + esc(o.mtid) + '" data-to="' + (dn ? "pending" : "delivered") + '">' + (dn ? "Delivered ✓ (undo)" : "Mark delivered") + '</button><button class="ac-btn ac-sm ac-ghost" data-dv="' + esc(o.mtid) + '" data-to="refunded">Refunded</button>') + "</div></td></tr>";
+      return '<tr><td data-l="Paid">' + esc(t) + '</td><td data-l="Customer"><div><b>' + esc(o.name || "") + "</b><br>" + esc(o.email) + "<br>" + phoneCp(o.phone) + '</div></td><td data-l="Bought"><div>' + items + '</div></td><td data-l="Order ID" class="adm-id">' + esc(o.mtid) + '</td><td data-l="Delivery"><div class="adm-btns">' + (rf ? "" : '<button class="ac-btn ac-sm' + (dn ? " ac-ghost" : "") + '" data-giv="' + esc(o.mtid) + '">' + (dn ? "Edit access" : "Give access") + "</button>") + (rf ? '<span class="adm-pill warn">Refunded</span><button class="ac-btn ac-sm ac-ghost" data-dv="' + esc(o.mtid) + '" data-to="pending">Undo</button>' : '<button class="ac-btn ac-sm' + (dn ? " ac-ghost" : "") + '" data-dv="' + esc(o.mtid) + '" data-to="' + (dn ? "pending" : "delivered") + '">' + (dn ? "Delivered ✓ (undo)" : "Mark delivered") + '</button><button class="ac-btn ac-sm ac-ghost" data-dv="' + esc(o.mtid) + '" data-to="refunded">Refunded</button>') + "</div></td></tr>";
     }).join("");
     $("#ocnt").textContent = rows.length + " order" + (rows.length === 1 ? "" : "s") + ". Only paid orders appear here.";
   }
@@ -800,6 +808,49 @@
     if (row) { var pr = row.querySelector('input[type=number]').value.trim(), off = row.querySelector('input[type=checkbox]').checked; prodSave(row.dataset.k, pr, off, "", row); }
     else if (bk) prodSave(bk, "", false, e.target.value.trim(), null);
   });
+  /* ---------- Reminders ---------- */
+  var RM = null, RMT = { d3: "3 days before expiry", d0: "Expires today", dm1: "1 day after expiry" };
+  function rmMsg(t, bad) { var m = $("#rmm"); m.textContent = t || ""; m.className = "ac-msg" + (bad ? "" : " ok"); }
+  function rmFill(tpl, r) {
+    var mo = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"], d = new Date(r.end + "T00:00:00Z");
+    var pay = "https://www.streamx.bd/pay?" + (r.price > 0 ? "amt=" + Math.round(r.price) + "&" : "") + "for=" + encodeURIComponent(r.services) + (r.name ? "&name=" + encodeURIComponent(r.name) : "");
+    return tpl.split("{name}").join(r.name || "there").split("{services}").join(r.services).split("{date}").join(d.getUTCDate() + " " + mo[d.getUTCMonth()] + " " + d.getUTCFullYear())
+      .split("{price}").join(r.price > 0 ? "\u09f3" + Math.round(r.price).toLocaleString("en-US") : "the same as your current plan").split("{paylink}").join(pay);
+  }
+  function rmPaint() {
+    var L = $("#rml"); if (!RM) return;
+    $("#tc8").textContent = RM.rows.length;
+    var warn = RM.logOk ? "" : '<p class="ac-note" style="color:#ffb86b">Sent ticks and the bell need the new SQL (reminder tables) pasted into Supabase first.</p>';
+    if (!RM.rows.length) { L.innerHTML = warn + '<p class="ac-note">Nobody is due for a reminder today.</p>'; return; }
+    L.innerHTML = warn + RM.rows.map(function (r, i) {
+      function ch(c, lab) { var t = r.sent[c]; return '<button class="ac-btn ac-sm' + (t ? " rm-ok" : "") + '" type="button" data-i="' + i + '" data-c="' + c + '" title="' + (t ? "Sent " + esc(new Date(t).toLocaleString()) + " (tap to undo)" : "") + '">' + (t ? "\u2713 " : "") + lab + "</button>"; }
+      return '<div class="adm-r"><div class="adm-rh"><b>' + esc(r.name || r.email) + '</b><span class="adm-chip">' + esc(r.label) + '</span></div><div class="ac-note">' + esc(r.services) + " \u00b7 ends " + esc(r.end) + (r.price > 0 ? " \u00b7 \u09f3" + Math.round(r.price) : "") + '</div><div class="ac-note">' + esc(r.email) + (r.phone ? " \u00b7 " + phoneCp(r.phone) : " \u00b7 no phone") + '</div><div class="adm-btns" style="margin-top:8px">' +
+        (r.wa ? ch("wa", "WhatsApp") : '<button class="ac-btn ac-sm" disabled>No phone</button>') + ch("email", "Email") + ch("bell", "Bell") + "</div></div>";
+    }).join("");
+  }
+  function rmLoad() { api("?remind=1").then(function (d) { if (d.error) return rmMsg(d.error, true); RM = d; rmPaint(); }); }
+  function rmEdit() {
+    var box = $("#rmed"); if (!RM) return; box.hidden = !box.hidden; if (box.hidden) return;
+    box.innerHTML = ["d3", "d0", "dm1"].map(function (k) {
+      return '<label>' + RMT[k] + '</label><textarea class="ac-in" data-k="' + k + '" rows="7" style="width:100%">' + esc(RM.templates[k]) + '</textarea><div class="ac-note rm-pv" data-pv="' + k + '" style="white-space:pre-wrap"></div><div class="adm-btns" style="margin:8px 0 16px"><button class="ac-btn ac-sm" type="button" data-save="' + k + '">Save</button><button class="ac-btn ac-sm" type="button" data-reset="' + k + '">Reset to default</button></div>';
+    }).join("") + '<p class="ac-note">Placeholders: {name} {services} {date} {price} {paylink}. Leave a blank line between paragraphs.</p>';
+    box.querySelectorAll("textarea").forEach(function (t) { var up = function () { var s = RM.rows.find(function (r) { return r.stage === t.dataset.k; }) || { name: "Sara", services: "Netflix Single Slot", end: RM.today, price: 350 }; box.querySelector('[data-pv="' + t.dataset.k + '"]').textContent = rmFill(t.value, s); }; t.addEventListener("input", up); up(); });
+  }
+  document.querySelectorAll('.adm-tab[data-t="rmd"]').forEach(function (b) { b.addEventListener("click", rmLoad); });
+  $("#rmr").addEventListener("click", rmLoad);
+  $("#rmt").addEventListener("click", rmEdit);
+  $("#rmb").addEventListener("click", function () { api("?remind=bell", { method: "POST", body: "{}" }).then(function (d) { if (d.error) return rmMsg(d.error, true); rmMsg(d.sent ? "Bell sent to " + d.sent + " customer" + (d.sent === 1 ? "" : "s") + "." : "Everyone due already has the bell."); rmLoad(); }); });
+  $("#rmed").addEventListener("click", function (e) {
+    var s = e.target.closest("[data-save]"), r = e.target.closest("[data-reset]"), k = s ? s.dataset.save : r ? r.dataset.reset : null; if (!k) return;
+    var ta = $('#rmed textarea[data-k="' + k + '"]');
+    api("?remind=tpl", { method: "POST", body: JSON.stringify({ stage: k, body: r ? "" : ta.value }) }).then(function (d) { if (d.error) return rmMsg(d.error, true); RM.templates[k] = d.text; ta.value = d.text; ta.dispatchEvent(new Event("input")); rmMsg(r ? "Reset to the default." : "Message saved."); });
+  });
+  $("#rml").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-c]"); if (!b || b.disabled) return; var r = RM.rows[+b.dataset.i], c = b.dataset.c, done = !!r.sent[c];
+    if (c === "wa") { if (!done) window.open(r.wa, "_blank", "noopener"); return api("?remind=mark", { method: "POST", body: JSON.stringify({ key: r.key, channel: "wa", on: !done }) }).then(function (d) { if (d.error) rmMsg(d.error, true); rmLoad(); }); }
+    if (c === "email" && !done) { b.disabled = true; return api("?remind=email", { method: "POST", body: JSON.stringify({ key: r.key }) }).then(function (d) { if (d.error) rmMsg(d.error, true); else rmMsg("Email sent to " + r.email + "."); rmLoad(); }); }
+    api("?remind=mark", { method: "POST", body: JSON.stringify({ key: r.key, channel: c, on: !done }) }).then(function (d) { if (d.error) rmMsg(d.error, true); rmLoad(); });
+  });
   document.querySelectorAll('.adm-tab[data-t="prod"]').forEach(function (b) { b.addEventListener("click", prodLoad); });
 
   /* Netflix mail forwarder: key + who is forwarded (needs a device when several customers share one profile) */
@@ -852,6 +903,7 @@
       rev: '<path d="m12 3.5 2.6 5.3 5.9.9-4.2 4.1 1 5.8L12 16.8l-5.3 2.8 1-5.8-4.2-4.1 5.9-.9z"/>',
       cpn: '<path d="M3 12V5a1 1 0 0 1 1-1h7l9 9-7 7z"/><circle cx="8" cy="8.5" r="1.3"/>',
       bal: '<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18"/><path d="M16 14.5h2"/>',
+      rmd: '<path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6z"/><path d="M10 19a2 2 0 0 0 4 0"/>',
       sec: '<path d="M12 3 5 6v5.5c0 4.2 2.8 7.6 7 9.5 4.2-1.9 7-5.3 7-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>'
     }, bar = document.querySelector(".adm-tabs");
     if (!bar) return;

@@ -6,6 +6,7 @@
    DELETE /api/admin?id=<n>         remove one (also needs header x-admin-confirm = the admin password)
    POST   /api/admin?reconcile=1    check unpaid orders (last 7 days) with EPS and activate the ones EPS says are paid
    POST   /api/admin?sheetsync=1    send all hand-added purchases to the Google Sheet
+   GET/POST /api/admin?remind=1 | tpl | mark | bell | email   renewal reminders (due list, message texts, sent marks)
    GET    /api/admin?view=orders    list paid orders (newest first) with delivery status
    PATCH  /api/admin?review=<id>  feature or unfeature a review {popular:true|false} (shown in the home page spotlight)
    PATCH  /api/admin?order=<mtid>   set delivery  {delivery:"pending"|"delivered"|"refunded"}
@@ -134,6 +135,19 @@ module.exports = async (req, res) => {
       return res.status(404).json({ error: "Not found." });
     }
     const id = parseInt((req.query && req.query.id) || "", 10);
+
+    // Renewal reminders: who is due, edit the message texts, mark WhatsApp / email / bell as sent
+    if (req.query && req.query.remind !== undefined) {
+      const rm = require("./_reminders"), a = String(req.query.remind);
+      try {
+        if (req.method === "GET") return res.status(200).json(await rm.list());
+        if (a === "tpl") return res.status(200).json(await rm.saveTemplate(body.stage, body.body));
+        if (a === "mark") return res.status(200).json(await rm.mark(String(body.key || ""), String(body.channel || ""), body.on !== false));
+        if (a === "bell") return res.status(200).json(await rm.bellAll());
+        if (a === "email") return res.status(200).json(await rm.emailOne(req, String(body.key || "")));
+      } catch (e) { return res.status(400).json({ error: String(e.message || "Could not do that.").slice(0, 200) }); }
+      return res.status(404).json({ error: "Not found." });
+    }
 
     // Missed payments: EPS says "paid" but the customer's browser never came back to the result page, so the order was never marked paid.
     // This asks EPS about every unpaid order of the last 7 days and activates the ones that were really paid.

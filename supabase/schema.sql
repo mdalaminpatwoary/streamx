@@ -332,3 +332,26 @@ alter table public.catalog_overrides enable row level security;
 revoke all on public.catalog_overrides from anon, authenticated;
 grant all on public.catalog_overrides to service_role;
 notify pgrst, 'reload schema';
+
+-- Renewal reminders (Admin > Reminders): edited message texts and what was already sent
+create table if not exists public.reminder_templates (
+  stage      text primary key,                 -- d3 | d0 | dm1
+  body       text not null,
+  updated_at timestamptz not null default now()
+);
+create table if not exists public.reminder_log (
+  key        text not null,                    -- email|expiry date|stage
+  channel    text not null,                    -- wa | email | bell
+  email      text not null default '',
+  end_date   date,
+  stage      text not null default '',
+  services   text not null default '',
+  price      numeric,
+  sent_at    timestamptz not null default now(),
+  primary key (key, channel)
+);
+create index if not exists reminder_log_email on public.reminder_log (email, channel);
+alter table public.reminder_templates enable row level security;
+alter table public.reminder_log enable row level security;
+grant select, insert, update, delete on public.reminder_templates to service_role;
+grant select, insert, update, delete on public.reminder_log to service_role;

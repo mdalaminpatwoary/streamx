@@ -1,0 +1,146 @@
+/* Renewal reminders: who is due, the editable message texts, and what was already sent (WhatsApp, email, bell).
+   Tables (supabase/schema.sql): reminder_templates (edited texts), reminder_log (one row per customer + expiry + stage + channel).
+   Without the tables everything still works: default texts, nothing remembered. */
+const db = require("./_db");
+const subs = require("./_subs");
+
+const STAGES = { d3: { days: 3, label: "3 days before" }, d0: { days: 0, label: "Due today" }, dm1: { days: -1, label: "1 day after" } };
+const DEFAULTS = {
+  d3: "Hi {name},\n\nYour StreamX {services} subscription expires on {date} (in 3 days). Renewal price: {price}.\n\nTo renew and keep your access without any break, simply reply to this message, pay online: {paylink} or pay automatically from your StreamX account.\n\nThank you for choosing StreamX!",
+  d0: "Hi {name},\n\nYour StreamX {services} subscription expires today ({date}). Renewal price: {price}.\n\nTo avoid any interruption to your access, please renew today by replying to this message, paying online: {paylink} or paying automatically from your StreamX account.\n\nThank you for choosing StreamX!",
+  dm1: "Hi {name},\n\nYour StreamX {services} subscription expired on {date}. Renewal price: {price}.\n\nWe will be closing your account soon. To keep it active, simply reply to this message to renew, pay online: {paylink} or pay automatically from your StreamX account.\n\nThank you for choosing StreamX!",
+};
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const fmt = (iso) => { const d = new Date(iso + "T00:00:00Z"); return d.getUTCDate() + " " + MON[d.getUTCMonth()] + " " + d.getUTCFullYear(); };
+const diff = (a, b) => Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 86400000);
+const addDays = (iso, n) => new Date(Date.parse(iso + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
+const norm = (e) => String(e || "").trim().toLowerCase();
+const missing = (e) => /42P01|does not exist|schema cache|PGRST205/.test(String((e && e.message) || e));
+
+async function templates() {
+  const out = Object.assign({}, DEFAULTS), custom = {};
+  try { ((await db.rest("GET", "reminder_templates?select=stage,body")) || []).forEach((r) => { if (STAGES[r.stage] && r.body) { out[r.stage] = r.body; custom[r.stage] = true; } }); } catch (e) { /* table not created yet */ }
+  return { text: out, custom };
+}
+
+function fill(tpl, r) {
+  const pay = "https://www.streamx.bd/pay?" + (r.price > 0 ? "amt=" + Math.round(r.price) + "&" : "") + "for=" + encodeURIComponent(r.services) + (r.name ? "&name=" + encodeURIComponent(r.name) : "");
+  return String(tpl)
+    .split("{name}").join(r.name || "there").split("{services}").join(r.services).split("{date}").join(fmt(r.end))
+    .split("{price}").join(r.price > 0 ? "৳" + Number(Math.round(r.price)).toLocaleString("en-US") : "the same as your current plan").split("{paylink}").join(pay);
+}
+
+/* Customers whose plan ends in 3 days, today or ended yesterday, and who have not renewed. One row per customer + expiry date. */
+async function due() {
+  const today = subs.dhakaToday(), renew = require("./_renew"), eps = require("./_eps");
+  await require("./_overrides").load();
+  const rows = (await db.rest("GET", `subscriptions?end_date=gte.${addDays(today, -1)}&select=id,email,name,phone,service,plan,months,end_date&order=end_date.asc&limit=3000`)) || [];
+  let profiles = [];
+  try { profiles = (await db.rest("GET", "profiles?select=email,name,phone&limit=5000")) || []; } catch (e) { /* optional */ }
+  const prof = {}; profiles.forEach((p) => { prof[norm(p.email)] = p; });
+  const prod = eps.products(), gift = (n) => { const p = prod.find((x) => x.name === n); return !!(p && p.gift); };
+  const later = {}; // email|service -> latest end date
+  rows.forEach((r) => { const k = norm(r.email) + "|" + r.service; if (!later[k] || r.end_date > later[k]) later[k] = r.end_date; });
+  const groups = {};
+  rows.forEach((r) => {
+    const days = diff(today, r.end_date), stage = days === 3 ? "d3" : days === 0 ? "d0" : days === -1 ? "dm1" : null;
+    if (!stage || !r.email || gift(r.service)) return;
+    if (later[norm(r.email) + "|" + r.service] > r.end_date) return; // already renewed
+    const key = norm(r.email) + "|" + r.end_date + "|" + stage, g = groups[key] || (groups[key] = { key, stage, label: STAGES[stage].label, days, email: norm(r.email), end: r.end_date, services: [], price: 0, name: "", phone: "", ids: [] });
+    if (g.services.indexOf(r.service) < 0) g.services.push(r.service);
+    g.ids.push(r.id);
+    if (!renew.isSecond(r)) { const pr = renew.priceOf(r); if (pr && pr.line) g.price += pr.line.price; }
+    const p = prof[norm(r.email)] || {};
+    if (!g.name) g.name = String(p.name || r.name || "").trim();
+    if (!g.phone) g.phone = String(p.phone || r.phone || "").trim();
+  });
+  return Object.values(groups).map((g) => Object.assign(g, { services: g.services.join(" + ") })).sort((a, b) => a.days - b.days || a.email.localeCompare(b.email));
+}
+
+const waLink = (phone, msg) => {
+  const dig = String(phone || "").replace(/[^0-9]/g, ""), num = dig.startsWith("0") ? "88" + dig : dig;
+  return num ? "https://wa.me/" + num + "?text=" + encodeURIComponent(msg) : "";
+};
+
+async function sentMap(today) {
+  const m = {};
+  try { ((await db.rest("GET", `reminder_log?end_date=gte.${addDays(today, -3)}&select=key,channel,sent_at&limit=5000`)) || []).forEach((r) => { (m[r.key] = m[r.key] || {})[r.channel] = r.sent_at; }); return { m, ok: true }; }
+  catch (e) { return { m, ok: false }; }
+}
+
+async function list() {
+  const today = subs.dhakaToday(), [t, d, s] = await Promise.all([templates(), due(), sentMap(today)]);
+  return {
+    today, logOk: s.ok, templates: t.text, custom: t.custom, defaults: DEFAULTS,
+    rows: d.map((r) => { const msg = fill(t.text[r.stage], r); return { key: r.key, stage: r.stage, label: r.label, days: r.days, name: r.name, email: r.email, phone: r.phone, services: r.services, end: r.end, price: r.price, msg, wa: waLink(r.phone, msg), sent: s.m[r.key] || {} }; }),
+  };
+}
+
+async function saveTemplate(stage, body) {
+  if (!STAGES[stage]) throw new Error("Unknown message.");
+  const text = String(body || "").replace(/\r/g, "").trim().slice(0, 1500);
+  try {
+    if (!text) { await db.rest("DELETE", `reminder_templates?stage=eq.${db.q(stage)}`); return { ok: true, reset: true, text: DEFAULTS[stage] }; }
+    await db.rest("POST", "reminder_templates?on_conflict=stage", [{ stage, body: text, updated_at: new Date().toISOString() }], "resolution=merge-duplicates");
+    return { ok: true, text };
+  } catch (e) { throw new Error(missing(e) ? "Run the latest SQL in Supabase first (reminder tables)." : String(e.message || "Could not save.").slice(0, 160)); }
+}
+
+/* Mark one channel as sent (on:true) or undo it (on:false). The row is looked up here, so only real due reminders can be logged. */
+async function mark(key, channel, on, rowsIn) {
+  if (!["wa", "email", "bell"].includes(channel)) throw new Error("Unknown channel.");
+  const r = (rowsIn || await due()).find((x) => x.key === key);
+  if (!r) throw new Error("That reminder is no longer due.");
+  try {
+    if (on === false) await db.rest("DELETE", `reminder_log?key=eq.${db.q(key)}&channel=eq.${channel}`);
+    else await db.rest("POST", "reminder_log?on_conflict=key,channel", [{ key, channel, email: r.email, end_date: r.end, stage: r.stage, services: r.services, price: r.price > 0 ? r.price : null, sent_at: new Date().toISOString() }], "resolution=merge-duplicates");
+  } catch (e) { throw new Error(missing(e) ? "Run the latest SQL in Supabase first (reminder tables)." : String(e.message || "Could not save.").slice(0, 160)); }
+  return { ok: true };
+}
+
+/* Bell for everyone due that does not have it yet. */
+async function bellAll() {
+  const d = await due(), s = await sentMap(subs.dhakaToday());
+  if (!s.ok) throw new Error("Run the latest SQL in Supabase first (reminder tables).");
+  const todo = d.filter((r) => !(s.m[r.key] && s.m[r.key].bell));
+  if (!todo.length) return { ok: true, sent: 0 };
+  const now = new Date().toISOString();
+  try { await db.rest("POST", "reminder_log?on_conflict=key,channel", todo.map((r) => ({ key: r.key, channel: "bell", email: r.email, end_date: r.end, stage: r.stage, services: r.services, price: r.price > 0 ? r.price : null, sent_at: now })), "resolution=merge-duplicates"); }
+  catch (e) { throw new Error(String(e.message || "Could not save.").slice(0, 160)); }
+  return { ok: true, sent: todo.length };
+}
+
+async function emailOne(req, key) {
+  const mail = require("./_mail"), d = await due(), r = d.find((x) => x.key === key);
+  if (!r) throw new Error("That reminder is no longer due.");
+  if (!process.env.RESEND_API_KEY) throw new Error("Email is not set up (RESEND_API_KEY).");
+  const t = await templates(), msg = fill(t.text[r.stage], r), S = mail.site(req), first = (r.name || "").split(/\s+/)[0];
+  const paras = msg.split(/\n{2,}/).map((p) => mail.esc(p).replace(/\n/g, "<br>"));
+  const title = r.stage === "dm1" ? "Your plan has ended" : r.stage === "d0" ? "Your plan ends today" : "Your plan ends soon";
+  const html = mail.layout({ req, preheader: "Renew " + r.services + " to keep your access.", eyebrow: "Renewal", title: first ? mail.esc(first) + ", " + title.charAt(0).toLowerCase() + title.slice(1) : title, intro: paras.join("<br><br>"), body: "", cta: [S + "/account/", "Open my account"] });
+  await mail.send({ to: r.email, subject: title + ": " + r.services, html, text: msg, idem: "remind-" + key.replace(/[^a-z0-9]/gi, "-") });
+  await mark(key, "email", true, d);
+  return { ok: true };
+}
+
+/* Bell notices for one customer (shown in My account): sent reminders for plans that have not been renewed since. */
+async function bellFor(email, rows, today) {
+  let logs = [];
+  try { logs = (await db.rest("GET", `reminder_log?email=eq.${db.q(norm(email))}&channel=eq.bell&end_date=gte.${addDays(today, -9)}&select=key,stage,services,end_date,price,sent_at&order=sent_at.desc&limit=10`)) || []; } catch (e) { return []; }
+  const out = [];
+  logs.forEach((l) => {
+    const names = String(l.services || "").split(" + ").filter(Boolean);
+    const renewed = names.length && names.every((n) => rows.some((r) => r.service === n && r.end_date > l.end_date));
+    if (renewed || !STAGES[l.stage]) return;
+    const hit = rows.find((r) => names.indexOf(r.service) > -1 && r.end_date === l.end_date);
+    const when = l.stage === "d3" ? "ends in 3 days" : l.stage === "d0" ? "ends today" : "has ended";
+    out.push({
+      id: "rm" + l.key, kind: "important", at: l.sent_at, link: hit ? hit.id : null,
+      title: "Your " + l.services + " " + when,
+      message: (l.stage === "dm1" ? "Renew now to keep your account active." : "Renew to keep your access without a break.") + (l.price > 0 ? " Renewal price: ৳" + Number(Math.round(l.price)).toLocaleString("en-US") + "." : ""),
+    });
+  });
+  return out;
+}
+
+module.exports = { list, saveTemplate, mark, bellAll, emailOne, bellFor, DEFAULTS, STAGES };

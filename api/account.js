@@ -238,6 +238,8 @@ module.exports = async (req, res) => {
       // StreamX support changed the customer's details: show it in the bell for 30 days
       if (custom && custom.admin_changed_at && Date.now() - Date.parse(custom.admin_changed_at) < 30 * 86400000)
         notices.unshift({ id: "pf" + Date.parse(custom.admin_changed_at), title: "StreamX updated your profile", message: String(custom.admin_change || "").split("\n").filter(Boolean).join(" · "), kind: "important", at: custom.admin_changed_at });
+      // Renewal reminders the owner sent to this customer's bell (hidden again once they renew)
+      try { (await require("./_reminders").bellFor(o.e, rows || [], dhakaToday())).forEach((n) => notices.unshift(n)); } catch (e) { /* reminder tables not created yet */ }
       // Admin > Products changes (price / switched off) so the renew popup shows what checkout will really charge.
       const ov = {};
       try { const OV = await require("./_overrides").load(); Object.keys(OV).forEach((k) => { const x = OV[k]; if (x && (x.off || x.p > 0)) ov[k] = { p: x.p > 0 ? x.p : 0, off: !!x.off }; }); } catch (e) { /* catalog defaults apply */ }
