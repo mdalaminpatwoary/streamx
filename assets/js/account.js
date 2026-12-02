@@ -493,7 +493,7 @@
   var selM = 0; /* months chosen in the single renew popup */
   function paintDur() {
     var pl = planOf(cur, selM) || planOf(cur), opts = durOpts(cur), box = $("#rdur"); if (!pl) return;
-    var m = pl.m || selM, base = cur.end_date > DATA.today ? cur.end_date : DATA.today, end = new Date(Date.parse(base + "T00:00:00Z")); end.setUTCMonth(end.getUTCMonth() + (selM || cur.months));
+    var base = cur.end_date, end = new Date(Date.parse(base + "T00:00:00Z")); end.setUTCMonth(end.getUTCMonth() + (selM || cur.months));
     var one = opts.filter(function (x) { return x.m === 1; })[0];
     box.hidden = !opts.length;
     box.innerHTML = opts.map(function (x) {
@@ -510,7 +510,7 @@
   function paintMulti() {
     var on = multi.items.filter(function (x) { return x.on; }), total = on.reduce(function (a, x) { return a + x.pl.price; }, 0), box = $("#rmulti");
     box.innerHTML = multi.items.map(function (x, i) {
-      var base = x.s.end_date > DATA.today ? x.s.end_date : DATA.today, end = new Date(Date.parse(base + "T00:00:00Z")); end.setUTCMonth(end.getUTCMonth() + x.s.months);
+      var base = x.s.end_date, end = new Date(Date.parse(base + "T00:00:00Z")); end.setUTCMonth(end.getUTCMonth() + x.s.months);
       return '<label class="rm-row' + (x.on ? " on" : "") + '"><input type="checkbox" data-mi="' + i + '"' + (x.on ? " checked" : "") + '><span class="rm-tile">' + tile(x.s) + '</span><span class="rm-t"><b>' + esc(x.s.service) + '</b><small>' + esc(x.pl.v) + ' · until about ' + fmt(end.toISOString().slice(0, 10)) + '</small></span><span class="rm-p">' + taka(x.pl.price) + '</span></label>';
     }).join("");
     $("#rgo").disabled = !on.length; $("#rgo").textContent = on.length ? "Pay " + taka(total) + " securely" : "Select a plan to renew";

@@ -13,14 +13,15 @@ function addMonths(iso, m) {
 const validDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s + "T00:00:00Z"));
 const normEmail = (e) => String(e || "").trim().toLowerCase();
 
-/* If the customer already has this service running, the new period starts when it ends (a renewal never loses days). */
+/* If the customer already has this service running, the new period starts when it ends (a renewal never loses days; one expired up to 7 days ago still continues from its expiry date). */
 async function addSub(s) {
   const email = normEmail(s.email);
   let start = s.start && validDate(s.start) ? s.start : null;
   if (!start) {
     start = dhakaToday();
     const cur = s.nostack ? null : await rest("GET", `subscriptions?email=eq.${q(email)}&service=eq.${q(s.service)}&select=end_date&order=end_date.desc&limit=1`);
-    if (cur && cur[0] && cur[0].end_date > start) start = cur[0].end_date;
+    // Still running, or expired within the 7-day renewal window: the new period continues from the old expiry (30 Nov + 1 month = 30 Dec), whenever the customer pays.
+    if (cur && cur[0] && cur[0].end_date && Math.round((Date.parse(start + "T00:00:00Z") - Date.parse(cur[0].end_date + "T00:00:00Z")) / 86400000) <= 7) start = cur[0].end_date;
   }
   const row = {
     email, name: s.name || null, phone: s.phone || null, service: s.service, plan: s.plan, months: s.months,
