@@ -9,12 +9,21 @@ const keyOk = (k) => { const a = Buffer.from(String(k || "")), b = Buffer.from(k
 const today = () => new Date(Date.now() + 6 * 3600 * 1000).toISOString().slice(0, 10);
 const COLS = "id,email,name,service,plan,end_date,acct_email,acct_profile";
 
+/* Same plans as the Track Accounts sheet: Signature, Private and Shared profiles, and Entertainment Combo packs 1, 2 and 4. Single Slot and Prime-only combos are not forwarded. */
+function forwarded(r) {
+  const svc = String(r.service || "").trim().toLowerCase(), plan = String(r.plan || "").trim().toLowerCase();
+  if (/single/.test(plan)) return false;
+  if (svc === "netflix") return /signature|private|share/.test(plan);
+  if (svc === "entertainment combo") return !/prime/.test(plan) && /pack\s*[124]\b/.test(plan);
+  return false;
+}
+
 async function rules() {
   const t = today(), svc = "service=in.(Netflix,%22Entertainment%20Combo%22)";
   let rows;
   try { rows = await db.rest("GET", `subscriptions?select=${COLS},acct_devices&${svc}&end_date=gte.${t}&order=id.asc&limit=1000`); }
   catch (e) { rows = await db.rest("GET", `subscriptions?select=${COLS}&${svc}&end_date=gte.${t}&order=id.asc&limit=1000`); } // older database without the devices column
-  rows = (rows || []).filter((r) => r.service === "Netflix" || /netflix\s*$/i.test(String(r.plan || ""))); // the Netflix part of a combo, not Prime Video
+  rows = (rows || []).filter(forwarded); // profile plans and combo packs 1, 2, 4 only; Single Slot is left out
   const emails = [...new Set(rows.map((r) => String(r.email || "").toLowerCase()).filter(Boolean))];
   let names = {};
   if (emails.length) {
