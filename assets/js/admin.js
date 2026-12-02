@@ -512,7 +512,21 @@
   });
 
   /* Edit dialog: purchase details + login access */
-  var PAYM = ["Cash", "bKash", "Nagad", "Rocket", "Upay", "Bank transfer", "Online (EPS)", "Other"], CHAN = ["WhatsApp", "Facebook", "Instagram", "Phone call", "Website", "Other"];
+
+  /* Paid with Binance means the amount is in USDT: switch the amount label to match, in every form that has a payment method. */
+  function curSync() {
+    document.querySelectorAll('select[name="pay_method"],#xpm,#cpm,select[data-d="pay_method"]').forEach(function (sel) {
+      var box = sel.closest("form,.ad-sec,dialog,.ad-cb") || document, am = box.querySelector('input[name="price"],#xamt,#camt,input[data-d="price"]');
+      if (!am) return;
+      var lb = am.id ? box.querySelector('label[for="' + am.id + '"]') : (am.parentElement && am.parentElement.querySelector("label"));
+      if (!lb) return;
+      var usdt = /^binance/i.test(sel.value), t = lb.textContent;
+      lb.textContent = usdt ? t.replace(/\(৳\)/, "(USDT)") : t.replace(/\(USDT\)/, "(৳)");
+      am.placeholder = usdt ? "e.g. 3.5" : (am.placeholder === "e.g. 3.5" ? "e.g. 450" : am.placeholder);
+    });
+  }
+  document.addEventListener("change", curSync); document.addEventListener("click", function () { setTimeout(curSync, 0); });
+  var PAYM = ["Cash", "bKash", "Nagad", "Rocket", "Upay", "Bank transfer", "Binance (USDT)", "Online (EPS)", "Other"], CHAN = ["WhatsApp", "Facebook", "Instagram", "Phone call", "Website", "Other"];
   function opts(list, val) { var l = list.slice(); if (val && l.indexOf(val) < 0) l.unshift(val); return '<option value="">Not recorded</option>' + l.map(function (o) { return "<option" + (o === val ? " selected" : "") + ">" + esc(o) + "</option>"; }).join(""); }
   function fld(label, inner, wide) { return "<div" + (wide ? ' style="grid-column:1/-1"' : "") + "><label>" + label + "</label>" + inner + "</div>"; }
   function inp(k, v, extra) { return '<input class="ac-in" data-d="' + k + '" value="' + esc(v == null ? "" : v) + '" ' + (extra || "") + ">"; }

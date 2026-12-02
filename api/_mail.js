@@ -4,6 +4,8 @@ const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&":
 const site = (req) => (process.env.SITE_URL || (req && req.headers ? "https://" + (req.headers["x-forwarded-host"] || req.headers.host) : "https://streamx.bd")).replace(/\/$/, "");
 
 const C = { bg: "#070914", card: "#10142a", line: "#232a4d", tx: "#f4f6fb", mut: "#98a1bc", ac: "#ED3124" };
+/* Gmail/Outlook apps auto-invert flat dark backgrounds into light ones in dark mode; a gradient background-image is left alone, so every dark surface carries one. */
+const dk = (c) => `background:${c};background-color:${c};background-image:linear-gradient(${c},${c})`;
 const FONT = "'Manrope','Segoe UI',Helvetica,Arial,sans-serif";
 
 const button = (href, label, ghost) =>
@@ -13,15 +15,15 @@ const button = (href, label, ghost) =>
 function layout(o) {
   const S = site(o.req);
   const logo = `${S}/assets/img/brand/logo.png`;
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"><title>${esc(o.title)}</title></head>
-<body style="margin:0;padding:0;background:${C.bg};font-family:${FONT};-webkit-font-smoothing:antialiased">
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"><style>:root{color-scheme:dark;supported-color-schemes:dark}body,.sx{background:#070914!important}</style><title>${esc(o.title)}</title></head>
+<body style="margin:0;padding:0;${dk(C.bg)};color:${C.tx};font-family:${FONT};-webkit-font-smoothing:antialiased">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:${C.bg}">${esc(o.preheader || o.title)}&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${C.bg}" style="background:${C.bg}"><tr><td align="center" style="padding:28px 14px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${C.bg}" style="${dk(C.bg)}"><tr><td align="center" style="padding:28px 14px">
  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px">
   <tr><td style="padding:0 6px 18px"><table role="presentation" cellpadding="0" cellspacing="0"><tr>
     <td style="vertical-align:middle"><img src="${logo}" width="38" height="38" alt="StreamX" style="display:block;border-radius:10px;border:0"></td>
     <td style="vertical-align:middle;padding-left:10px;font:800 19px ${FONT};color:${C.tx};letter-spacing:-.01em">Stream<span style="color:${C.ac}">X</span></td></tr></table></td></tr>
-  <tr><td bgcolor="${C.card}" style="background:${C.card};border:1px solid ${C.line};border-radius:22px;overflow:hidden">
+  <tr><td bgcolor="${C.card}" style="${dk(C.card)};border:1px solid ${C.line};border-radius:22px;overflow:hidden">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
      <tr><td height="4" style="height:4px;line-height:4px;font-size:0;background:${C.ac};background:linear-gradient(90deg,#ed3124,#ff6a3d 55%,#4f6bff)">&nbsp;</td></tr>
      <tr><td style="padding:34px 32px 8px">
@@ -47,14 +49,14 @@ function layout(o) {
 
 /* A table of label / value rows, used inside emails. */
 const rows = (list) =>
-  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${C.line};border-radius:14px;background:#0c1024">${list
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${C.line};border-radius:14px;${dk("#0c1024")}">${list
     .filter((r) => r[1] !== "" && r[1] != null)
     .map((r, i, a) => `<tr><td style="padding:12px 16px;${i < a.length - 1 ? `border-bottom:1px solid ${C.line};` : ""}font:400 13.5px ${FONT};color:${C.mut};width:38%">${esc(r[0])}</td><td style="padding:12px 16px;${i < a.length - 1 ? `border-bottom:1px solid ${C.line};` : ""}font:700 14.5px ${FONT};color:${C.tx}">${r[2] ? r[1] : esc(r[1])}</td></tr>`)
     .join("")}</table>`;
 
 /* Item list: [{name, plan, q}] */
 const items = (list, pill = ["DELIVERED", "#0e2a1d", "#1d6b43", "#4ade80"]) =>
-  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${C.line};border-radius:14px;background:#0c1024">${list
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${C.line};border-radius:14px;${dk("#0c1024")}">${list
     .map((l, i) => `<tr><td style="padding:14px 16px;${i < list.length - 1 ? `border-bottom:1px solid ${C.line};` : ""}"><div style="font:800 15.5px ${FONT};color:${C.tx}">${esc(l.name)}${(l.q || 1) > 1 ? ` <span style="color:${C.mut};font-weight:600">× ${esc(l.q)}</span>` : ""}</div>${l.plan ? `<div style="font:400 13px ${FONT};color:${C.mut};margin-top:2px">${esc(l.plan)}</div>` : ""}</td><td align="right" style="padding:14px 16px;${i < list.length - 1 ? `border-bottom:1px solid ${C.line};` : ""}"><span style="display:inline-block;padding:4px 11px;border-radius:99px;background:${pill[1]};border:1px solid ${pill[2]};font:800 11.5px ${FONT};color:${pill[3]};letter-spacing:.03em">${pill[0]}</span></td></tr>`)
     .join("")}</table>`;
 
@@ -77,7 +79,7 @@ const signIn = (req, link, code) => ({
   subject: code ? "Your StreamX sign-in code: " + code : "Your StreamX sign-in link",
   html: layout({ req, preheader: code ? "Your code is " + code + ". It works for 10 minutes." : "Your secure sign-in link. It works for 20 minutes.", eyebrow: "My account", title: "Sign in to StreamX",
     intro: code ? "Enter this code on the sign-in page to see your subscriptions, expiry dates and purchase history. It works for 10 minutes and can be used once." : "Press the button below to see your subscriptions, expiry dates and purchase history. The link works for 20 minutes and can be used once.",
-    body: code ? "<div style=\"margin:6px 0 4px;padding:18px 12px;text-align:center;border:1px solid " + C.line + ";border-radius:16px;background:" + C.bg + "\"><div style=\"font:800 34px/1 'Courier New',monospace;letter-spacing:10px;color:#ffffff;padding-left:10px\">" + esc(code) + "</div></div><p style=\"margin:14px 0 0;color:" + C.mut + ";font-size:13.5px;text-align:center\">Or sign in with one tap:</p>" : "",
+    body: code ? "<div style=\"margin:6px 0 4px;padding:18px 12px;text-align:center;border:1px solid " + C.line + ";border-radius:16px;" + dk(C.bg) + "\"><div style=\"font:800 34px/1 'Courier New',monospace;letter-spacing:10px;color:#ffffff;padding-left:10px\">" + esc(code) + "</div></div><p style=\"margin:14px 0 0;color:" + C.mut + ";font-size:13.5px;text-align:center\">Or sign in with one tap:</p>" : "",
     cta: [link, "Sign in securely"],
     note: "Never share this code with anyone. StreamX will never ask you for it on WhatsApp or by phone.<br><br>Did not ask for this? You can safely ignore this email." }),
   text: (code ? "Your StreamX sign-in code: " + code + "\nIt works for 10 minutes. Never share it with anyone.\n\nOr use this link: " : "Sign in to StreamX: ") + link,

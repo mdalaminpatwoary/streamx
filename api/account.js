@@ -41,6 +41,7 @@ async function logLogin(email, method, name) {
 const { cleanPhone } = require("./_phone");
 
 
+const USDT_BDT = 120; /* 1 USDT = 120 BDT */
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   const a = String((req.query && req.query.a) || "");
@@ -221,7 +222,7 @@ module.exports = async (req, res) => {
         try { adm = await db.rest("GET", `subscriptions?email=eq.${db.q(o.e)}&source=eq.admin&select=id,service,plan,start_date,end_date,order_ref,created_at,price,pay_method,txn_id,channel&order=created_at.desc&limit=100`); }
         catch (e) { adm = await db.rest("GET", `subscriptions?email=eq.${db.q(o.e)}&source=eq.admin&select=id,service,plan,start_date,end_date,order_ref,created_at&order=created_at.desc&limit=100`); } // payment columns not added yet
         const g = new Map();
-        (adm || []).forEach((r) => { const k = r.order_ref || "ADM" + r.id; if (!g.has(k)) g.set(k, { id: k, date: r.created_at, kind: "offline", delivery: "delivered", delivered_at: r.created_at, pay_method: r.pay_method || "", txn_id: r.txn_id || "", channel: r.channel || "", start: r.start_date, end: r.end_date, lines: [] }); const x = g.get(k); x.lines.push({ name: r.service, plan: r.plan, q: 1, price: Number(r.price) || 0 }); if (r.pay_method && !x.pay_method) x.pay_method = r.pay_method; if (r.txn_id && !x.txn_id) x.txn_id = r.txn_id; if (r.channel && !x.channel) x.channel = r.channel; });
+        (adm || []).forEach((r) => { const k = r.order_ref || "ADM" + r.id; if (!g.has(k)) g.set(k, { id: k, date: r.created_at, kind: "offline", delivery: "delivered", delivered_at: r.created_at, pay_method: r.pay_method || "", txn_id: r.txn_id || "", channel: r.channel || "", start: r.start_date, end: r.end_date, lines: [] }); const x = g.get(k); x.lines.push({ name: r.service, plan: r.plan, q: 1, price: /^binance/i.test(r.pay_method || "") ? Math.round((Number(r.price) || 0) * USDT_BDT) : Number(r.price) || 0, usdt: /^binance/i.test(r.pay_method || "") ? Number(r.price) || 0 : 0 }); /* Binance amounts are stored in USDT; customers see taka at the fixed rate */ if (r.pay_method && !x.pay_method) x.pay_method = r.pay_method; if (r.txn_id && !x.txn_id) x.txn_id = r.txn_id; if (r.channel && !x.channel) x.channel = r.channel; });
         offline = [...g.values()];
       } catch (e) { console.error("offline purchases", e && e.message); }
       let notices = [];
