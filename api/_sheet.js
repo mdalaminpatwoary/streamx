@@ -37,18 +37,21 @@ function devicesText(d) {
 
 function trackRow(r) {
   const svc = String(r.service || "").trim().toLowerCase(), plan = String(r.plan || "").trim().toLowerCase();
-  let type = "", label = "";
+  let type = "", label = "", tab = "Netflix";
   if (svc === "netflix") {
     if (/signature/.test(plan)) { type = "Signature"; label = "Netflix Signature"; }
     else if (/private/.test(plan)) { type = "Private"; label = "Netflix Private"; }
     else if (/share/.test(plan)) { type = "Shared"; label = "Netflix Shared"; }
-  } else if (svc === "entertainment combo" && !/prime/.test(plan)) {
+  } else if (svc === "amazon prime video") {
+    tab = "Prime Video"; type = "Standard"; label = "Prime Video";   // one profile type; Prime accounts have 6 profiles
+  } else if (svc === "entertainment combo") {
     const m = /pack\s*(\d)/.exec(plan);
-    if (m && COMBO_TYPE[m[1]]) { type = COMBO_TYPE[m[1]]; label = "Entertainment Combo " + m[1]; }
+    if (m && /prime/.test(plan)) { tab = "Prime Video"; type = "Standard"; label = "Entertainment Combo " + m[1]; }   // the combo's Prime Video account
+    else if (m && COMBO_TYPE[m[1]]) { type = COMBO_TYPE[m[1]]; label = "Entertainment Combo " + m[1]; }                  // the combo's Netflix account
   }
   if (!type) return null;
   const v = (k) => (r[k] == null ? "" : safe(r[k]));
-  return { id: r.id, type, plan: label, name: v("name"), phone: safe(intl(r.phone)), email: v("email"), acct_email: v("acct_email"), acct_profile: v("acct_profile"), pin: safe(String(cred.dec(r.acct_pin) || "")), start_date: v("start_date"), end_date: v("end_date"), channel: v("channel"), devices: devicesText(r.acct_devices) };
+  return { id: r.id, tab, type, plan: label, name: v("name"), phone: safe(intl(r.phone)), email: v("email"), acct_email: v("acct_email"), acct_profile: v("acct_profile"), pin: safe(String(cred.dec(r.acct_pin) || "")), start_date: v("start_date"), end_date: v("end_date"), channel: v("channel"), devices: devicesText(r.acct_devices) };
 }
 
 /* Returns "" when the sheet accepted the data, otherwise a short reason. */
@@ -77,7 +80,7 @@ async function syncSub(id) {
     if (!r) return false;
     const jobs = [];
     if (enabled()) jobs.push(post({ event: "upsert", rows: [slim(r)] }));
-    if (trackOn()) { const t = trackRow(r); jobs.push(post(t ? { event: "upsert", rows: [t] } : { event: "delete", ids: [id] }, true)); }
+    if (trackOn()) { const t = trackRow(r); jobs.push(post(t ? { event: "upsert", sheet: t.tab, rows: [t] } : { event: "delete", ids: [id] }, true)); }
     return (await Promise.all(jobs)).every((x) => x === "");
   } catch (e) { console.error("sheet sync skipped", e && e.message); return false; }
 }
@@ -100,7 +103,7 @@ async function syncAll(offset, size) {
   const t = rows.map(trackRow).filter(Boolean);
   const [e1, e2] = await Promise.all([
     enabled() ? post({ event: "upsert", rows: rows.map(slim) }) : "",
-    trackOn() && t.length ? post({ event: "upsert", rows: t }, true).then((e) => (e ? "Track Accounts sheet: " + e : "")) : "",
+    trackOn() && t.length ? Promise.all(["Netflix", "Prime Video"].map((tab) => { const rs = t.filter((x) => x.tab === tab); return rs.length ? post({ event: "upsert", sheet: tab, rows: rs }, true) : ""; })).then((es) => { const e = es.find(Boolean); return e ? "Track Accounts sheet: " + e : ""; }) : "",
   ]);
   const err = e1 ? "Active Users sheet: " + e1 : e2;
   return err ? { ok: false, count: rows.length, next: null, error: "Could not update the sheet: " + err } : { ok: true, count: rows.length, next: rows.length === n ? off + n : null };

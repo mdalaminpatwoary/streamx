@@ -1,15 +1,19 @@
-/* StreamX: keeps the "Netflix" tab of the "Track Accounts" Google Sheet in step with the admin panel.
+/* StreamX: keeps the "Netflix" and "Prime Video" tabs of the "Track Accounts" Google Sheet in step with the admin panel.
    Paste this into Extensions > Apps Script of that spreadsheet, set SECRET, then Deploy > New deployment > Web app
    (Execute as: Me, Who has access: Anyone). Put the web app URL in Vercel as TRACK_SHEET_WEBHOOK_URL and the same secret as TRACK_SHEET_WEBHOOK_SECRET.
 
-   Layout of the tab: 20 blocks of 10 rows, one block per Netflix account. Slot 1 = Signature, slots 2-4 = Private, slots 5-10 = Shared.
+   Netflix tab: 20 blocks of 10 rows, one block per Netflix account. Slot 1 = Signature, slots 2-4 = Private, slots 5-10 = Shared.
+   Prime Video tab: 20 blocks of 6 rows, one block per Prime Video account (6 profiles), every slot is type "Standard".
    Column A of slot 1 holds the account email, B/C/M/N are formulas, O holds the panel's subscription id (that is how a row is found again).
    The panel sends: upsert {rows:[...]} when a user is added or changed, delete {ids:[...]} when a user is deleted.
    A delete clears the customer details of that slot and keeps the account email. */
 
 var SECRET = "CHANGE_ME";
-var SHEET_NAME = "Netflix";
-var FIRST_ROW = 2, BLOCKS = 20, BLOCK_SIZE = 10, COLS = 15;
+var SHEET_ID = "1lXyphwS1UaQkDFYOYdtIZBiIsAD2ZSf0V7QfCanRJ6I";
+var TABS = { "Netflix": { blocks: 20, size: 10 }, "Prime Video": { blocks: 20, size: 6 } };
+var SHEET_NAME = "Netflix", BLOCKS = 20, BLOCK_SIZE = 10;   // set by use_() for the tab being worked on
+var FIRST_ROW = 2, COLS = 15;
+function use_(name) { var t = TABS[name]; if (!t) return false; SHEET_NAME = name; BLOCKS = t.blocks; BLOCK_SIZE = t.size; return true; }
 
 function doPost(e) {
   try {
@@ -18,9 +22,21 @@ function doPost(e) {
     var lock = LockService.getScriptLock();
     lock.waitLock(20000);
     try {
-      var sh = SpreadsheetApp.getActive().getSheetByName(SHEET_NAME);
-      if (!sh) return out_({ ok: false, error: "tab '" + SHEET_NAME + "' not found" });
-      var res = p.event === "delete" ? remove_(sh, p.ids || []) : p.event === "sort" ? { ok: true, sorted: sortBlocks_(sh) } : upsert_(sh, p.rows || []);
+      var res;
+      if (p.event === "delete") {   // a deleted customer can be on either tab
+        var cleared = 0;
+        Object.keys(TABS).forEach(function (name) {
+          var sh = SpreadsheetApp.openById(SHEET_ID).getSheetByName(name);
+          if (sh && use_(name)) cleared += remove_(sh, p.ids || []).cleared;
+        });
+        res = { ok: true, cleared: cleared };
+      } else {
+        var tab = p.sheet || "Netflix";
+        if (!use_(tab)) return out_({ ok: false, error: "unknown tab '" + tab + "'" });
+        var sh = SpreadsheetApp.openById(SHEET_ID).getSheetByName(tab);
+        if (!sh) return out_({ ok: false, error: "tab '" + tab + "' not found" });
+        res = p.event === "sort" ? { ok: true, sorted: sortBlocks_(sh) } : upsert_(sh, p.rows || []);
+      }
       SpreadsheetApp.flush();
       return out_(res);
     } finally { lock.releaseLock(); }
