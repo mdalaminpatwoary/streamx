@@ -329,6 +329,14 @@ module.exports = async (req, res) => {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return res.status(400).json({ error: "Enter a valid email." });
       if (body.start && !validDate(body.start)) return res.status(400).json({ error: "Start date is not valid." });
       const base = { email, name: clean(body.name, 60), phone: clean(body.phone, 20), service: svc, months, nostack: gift, start: body.start || null, notes: clean(body.notes, 200), source: "admin" };
+      // Same purchase sent twice (a double click): same customer, service, plan and length, and the same start date (or added in the last 10 minutes when no start date was given).
+      if (!gift) {
+        const plan = clean(body.plan, 80);
+        let prev = [];
+        try { prev = await db.rest("GET", `subscriptions?email=eq.${db.q(email)}&service=eq.${db.q(svc)}&source=eq.admin&select=id,plan,months,start_date,created_at,manual_id&order=created_at.desc&limit=30`) || []; } catch (e) { prev = []; }
+        const dup = prev.find((r) => Number(r.months) === months && (r.plan === plan || String(r.plan || "").startsWith(plan + " · ")) && (body.start ? r.start_date === body.start : Date.now() - new Date(r.created_at).getTime() < 600000));
+        if (dup) return res.status(409).json({ error: "Already added: " + email + " has this " + svc + " " + plan + " plan" + (dup.manual_id ? " (Manual ID " + dup.manual_id + ")" : "") + " with the same details. Nothing was saved twice." });
+      }
       if (gift) {
         // One order can hold several cards of different amounts: each becomes its own subscription row, grouped by a shared order reference.
         const cards = (Array.isArray(body.gifts) ? body.gifts : [{ amount: body.gift_amount || body.plan, code: body.gift_code }]).slice(0, 20).map((g) => ({ amount: clean(g && g.amount, 20), code: clean(g && g.code, 120) })).filter((g) => g.amount);
