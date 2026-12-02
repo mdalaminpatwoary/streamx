@@ -45,12 +45,17 @@
   if(amt<1||amt>1000000)amt=0;
   var tk=function(n){return "৳"+n.toLocaleString("en-US")};
   if(amt){document.getElementById("ppAmt").hidden=false;document.getElementById("ppTotal").textContent=tk(amt);if(what)document.getElementById("ppFor").textContent="Payment for "+what}
-  PayMethods.mount(document.getElementById("ppMount"),{
+  var pm=PayMethods.mount(document.getElementById("ppMount"),{
     getTotal:function(){return amt||null},
     askAmount:!amt,
     getLines:function(){return what?["For: "+what]:[]},
     onName:function(){}
   });
+  /* Pre-fill "Your name": reminder link (?name=), then the name saved at checkout, then the signed-in account. Always editable. */
+  var nm=(p.get("name")||"").replace(/\s+/g," ").trim().slice(0,60);
+  if(!nm){try{nm=String((JSON.parse(localStorage.getItem("sx_buyer")||"{}")||{}).n||"").slice(0,60)}catch(e){}}
+  if(nm)pm.setName(nm);
+  else{try{var t=localStorage.getItem("sx_session");if(t)fetch("/api/account?a=me",{headers:{Authorization:"Bearer "+t},cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(d){var n=d&&d.profile&&d.profile.name;if(n)pm.setName(String(n).slice(0,60))}).catch(function(){})}catch(e){}}
   var w=document.querySelector("[data-wa]");if(w&&typeof WA_NUMBER!=="undefined")w.href="https://wa.me/"+WA_NUMBER+"?text="+encodeURIComponent(w.getAttribute("data-wa"));
 })();
 </script>
