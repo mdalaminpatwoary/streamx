@@ -33,7 +33,11 @@ function readClient(req, clientDataJSON, type, challenge) {
 const tableMsg = "Fingerprint needs a one-time setup: run the passkey SQL in Supabase.";
 async function rest(method, path, body, prefer) {
   try { return await db.rest(method, path, body, prefer); }
-  catch (e) { if (/admin_passkeys|42P01|PGRST205/.test(String(e && e.message))) throw new Error(tableMsg); throw e; }
+  catch (e) {
+    const m = String((e && e.message) || "");
+    if (/42P01|PGRST205|does not exist|schema cache/i.test(m)) throw new Error(tableMsg + " (" + m.slice(0, 140) + ")");
+    throw new Error("Database said: " + m.slice(0, 200));
+  }
 }
 
 /* ---------- login (no key needed) ---------- */
