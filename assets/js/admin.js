@@ -761,7 +761,22 @@
       $("#pklist").innerHTML = (d.rows || []).length ? d.rows.map(function (r) { return '<div class="ad-rr"><span class="ad-av ad-cd ad-os"><svg viewBox="0 0 24 24" aria-hidden="true">' + OSI[osOf(r.name)] + '</svg></span><div><b>' + esc(r.name) + "</b><p>Added " + esc(String(r.created_at || "").slice(0, 10)) + '</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ac-btn ac-sm ac-ghost" type="button" data-pkren="' + esc(r.id) + '" data-n="' + esc(r.name) + '">Rename</button><button class="ac-btn ac-sm ac-ghost" type="button" data-pkdel="' + esc(r.id) + '">Remove</button></div></div>'; }).join("") : '<p class="ac-note">No device yet.</p>';
     }).catch(function (er) { $("#pklist").innerHTML = '<p class="ac-note">' + esc(er.message) + "</p>"; });
   }
-  document.querySelectorAll('.ad-tab[data-t="sec"]').forEach(function (b) { b.addEventListener("click", pkList); });
+  /* Netflix mail forwarder: key + who is forwarded (needs a device when several customers share one profile) */
+  var FWK = "";
+  function fwList() {
+    api("?forwarder=1").then(function (d) {
+      FWK = d.key || ""; var rs = d.rules || [], cnt = {};
+      rs.forEach(function (r) { var k = r.account + "|" + r.profile.toLowerCase(); cnt[k] = (cnt[k] || 0) + 1; });
+      $("#fwn").textContent = "(" + rs.length + ")";
+      $("#fwlist").innerHTML = rs.length ? rs.map(function (r) {
+        var shared = cnt[r.account + "|" + r.profile.toLowerCase()] > 1, why = !r.profile ? "No profile name" : shared && !r.devices.length ? "Needs a device name" : "";
+        return '<div class="ad-fw"><div><b>' + esc(r.userName || r.recipient) + "</b><small>" + esc(r.recipient) + "</small></div><div>" + esc(r.account || "Account not set") + "<small>Profile: " + esc(r.profile || "none") + "</small></div><div>" + (r.devices.length ? esc(r.devices.join(", ")) : '<small>No device</small>') + "</div><div" + (why ? ' class="warn">' + esc(why) + " \u2014 will be skipped" : ">Ready \u00b7 until " + esc(r.expires)) + "</div></div>";
+      }).join("") : '<p class="ac-note">No active Netflix customers.</p>';
+    }).catch(function (er) { $("#fwlist").innerHTML = '<p class="ac-note">' + esc(er.message) + "</p>"; });
+  }
+  $("#fwshow").addEventListener("click", function () { $("#fwk").value = FWK || "Loading\u2026"; if (!FWK) fwList(); setTimeout(function () { $("#fwk").value = FWK; }, 700); });
+  $("#fwcopy").addEventListener("click", function () { if (!FWK) return; try { navigator.clipboard.writeText(FWK).then(function () { pkMsg($("#pkm"), "Forwarder key copied.", 1); }); } catch (e) { $("#fwk").select(); } });
+  document.querySelectorAll('.ad-tab[data-t="sec"]').forEach(function (b) { b.addEventListener("click", function () { pkList(); fwList(); }); });
   $("#pklist").addEventListener("click", function (e) {
     var rn = e.target.closest("[data-pkren]");
     if (rn) { var nn = prompt("Name this device", rn.dataset.n || ""); if (nn == null || !nn.trim()) return; api("?pk=rename", { method: "POST", body: JSON.stringify({ id: rn.dataset.pkren, name: nn }) }).then(function () { pkMsg($("#pkm"), "Renamed.", 1); pkList(); }).catch(function (er) { pkMsg($("#pkm"), er.message); }); return; }

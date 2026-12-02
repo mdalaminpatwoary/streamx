@@ -48,6 +48,13 @@ module.exports = async (req, res) => {
     const ip = throttle.ipOf(req), wait = await throttle.locked(ip);
     const pk = require("./_passkey"), pkq = req.query && req.query.pk;
     const tokenAuthed = !!req.headers["x-admin-token"] && pk.tokenOk(req.headers["x-admin-token"]);
+    // Netflix code forwarder (Apps Script): live list of active Netflix customers, signed with its own key (not the admin key)
+    if (req.query && req.query.rules !== undefined) {
+      const fw = require("./_forwarder");
+      if (wait) return res.status(429).json({ error: "Too many wrong attempts." });
+      if (!fw.keyOk(req.headers["x-forwarder-key"])) { await throttle.fail(ip); return res.status(401).json({ error: "Wrong forwarder key." }); }
+      try { return res.status(200).json({ rules: await fw.rules() }); } catch (e) { return res.status(500).json({ error: "Could not read the list: " + String(e.message || "").slice(0, 120) }); }
+    }
     // Fingerprint sign-in: asking for options and logging in need no key (the signed fingerprint is the proof); everything else needs a normal sign-in.
     if (pkq === "options" || pkq === "login") {
       if (wait) return res.status(429).json({ error: "Too many wrong attempts. Try again in " + Math.ceil(wait / 60) + " minute(s)." });
@@ -65,6 +72,11 @@ module.exports = async (req, res) => {
     }
     if (req.headers["x-admin-key"]) throttle.clear(ip).catch(() => {});
     const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
+    // Forwarder key + preview of who is forwarded (signed in)
+    if (req.query && req.query.forwarder !== undefined) {
+      const fw = require("./_forwarder");
+      try { return res.status(200).json({ key: fw.key(), rules: await fw.rules() }); } catch (e) { return res.status(400).json({ error: String(e.message || "Could not load.").slice(0, 160) }); }
+    }
     // Manage fingerprint devices (signed in already)
     if (pkq) {
       try {

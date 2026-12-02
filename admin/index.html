@@ -8,7 +8,7 @@
 <link rel="icon" href="/favicon.ico">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet"></noscript>
 <link rel="stylesheet" href="/assets/css/account.css?v=44">
-<link rel="stylesheet" href="/assets/css/admin.css?v=18">
+<link rel="stylesheet" href="/assets/css/admin.css?v=19">
 </head>
 <body>
 <div class="ac-top"><a href="/"><img src="/assets/img/brand/logo.png" alt="StreamX" width="40" height="40"></a><a class="back" href="/">Open site</a></div>
@@ -189,6 +189,12 @@
       <div id="pklist" class="ad-rl"></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="ac-btn" type="button" id="pkadd">Enable fingerprint on this device</button><button class="ac-btn ac-ghost" type="button" id="pkout">Sign out</button></div>
       <p class="ac-msg" id="pkm" role="status"></p>
+      <hr class="ad-hr">
+      <b class="ad-h">Netflix mail forwarder</b><span class="ac-note" style="display:block;margin:6px 0 14px">The Google script that forwards Netflix access-code and household emails reads this live list. Add a customer and their rule appears. Delete them or let the plan end and it disappears. Needs a profile name, and a device name when several customers share one profile.</span>
+      <div class="ad-lab">Forwarder key</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px"><input class="ac-in" id="fwk" readonly placeholder="Press Show key" style="flex:1;min-width:220px"><button class="ac-btn ac-ghost" type="button" id="fwshow">Show key</button><button class="ac-btn ac-ghost" type="button" id="fwcopy">Copy</button></div>
+      <div class="ad-lab">Customers being forwarded <span id="fwn"></span></div>
+      <div id="fwlist" class="ad-rl"></div>
     </section>
   </div>
 </main>
@@ -254,6 +260,6 @@
 <div class="ad-toast" id="toast" role="status"></div>
 <script src="/assets/js/data/catalog.js"></script>
 <script src="/assets/js/data/countries.js?v=3"></script>
-<script src="/assets/js/admin.js?v=20261202i"></script>
+<script src="/assets/js/admin.js?v=20261202j"></script>
 </body>
 </html>
