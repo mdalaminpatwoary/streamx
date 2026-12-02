@@ -23,12 +23,19 @@
     return "/#plan=" + slug(p.name) + "&v=" + vi + "&k=" + pj;
   }
   /* Same product, variant and plan as the subscription, so the server can price it. Returns null if the plan was removed. */
-  function planOf(s) {
+  function planOf(s, mo) {
     var p = PROD.filter(function (x) { return x.name === s.service; })[0]; if (!p) return null;
     var label = s.plan.indexOf(" · ") > -1 ? s.plan.split(" · ")[0] : "", vr = label ? p.variants.filter(function (v) { return v.n === label; })[0] : p.variants[0];
-    var pl = vr && vr.plans.filter(function (x) { return x.m === s.months; })[0];
+    var pl = vr && vr.plans.filter(function (x) { return x.m === (mo || s.months); })[0];
     if (p.packs) { var pk = (label || s.plan).trim(); pl = p.variants[0].plans.filter(function (x) { return x.v === pk; })[0] || pl; vr = p.variants[0]; label = ""; } /* Entertainment Combo: priced by pack, rows are "Pack 1 · Netflix" */
     return pl ? { name: p.name, vr: label || undefined, v: pl.v, price: pl.p } : null;
+  }
+  /* Durations the customer can renew for (1 month, 6 months, 1 year) in the same plan type. Empty when the plan has fewer than two. */
+  function durOpts(s) {
+    var p = PROD.filter(function (x) { return x.name === s.service; })[0]; if (!p || p.packs) return [];
+    var label = s.plan.indexOf(" · ") > -1 ? s.plan.split(" · ")[0] : "", vr = label ? p.variants.filter(function (v) { return v.n === label; })[0] : p.variants[0];
+    var o = vr ? vr.plans.filter(function (x) { return !x.gc && (x.m === 1 || x.m === 6 || x.m === 12); }) : [];
+    return o.length > 1 ? o : [];
   }
   var NM = { google: "Google", microsoft: "Microsoft" };
   var DATA = null, taka = function (n) { return "৳" + n.toLocaleString("en-US"); };
@@ -483,6 +490,22 @@
   /* Renew: confirm the contact details, then open the EPS payment page. Expiry is extended automatically once payment is confirmed. */
   var rm = $("#rm"), cur = null;
   function closeRenew() { rm.hidden = true; document.documentElement.style.overflow = ""; }
+  var selM = 0; /* months chosen in the single renew popup */
+  function paintDur() {
+    var pl = planOf(cur, selM) || planOf(cur), opts = durOpts(cur), box = $("#rdur"); if (!pl) return;
+    var m = pl.m || selM, base = cur.end_date > DATA.today ? cur.end_date : DATA.today, end = new Date(Date.parse(base + "T00:00:00Z")); end.setUTCMonth(end.getUTCMonth() + (selM || cur.months));
+    var one = opts.filter(function (x) { return x.m === 1; })[0];
+    box.hidden = !opts.length;
+    box.innerHTML = opts.map(function (x) {
+      var save = one && x.m > 1 ? one.p * x.m - x.p : 0;
+      return '<button type="button" class="rn-d' + (x.m === selM ? " on" : "") + '" data-dm="' + x.m + '" aria-pressed="' + (x.m === selM) + '"><b>' + esc(x.v) + "</b><span>" + taka(x.p) + "</span>" + (save > 0 ? "<em>Save " + taka(save) + "</em>" : "") + "</button>";
+    }).join("");
+    var lab = pl.vr ? pl.vr + " · " : "";
+    $("#rn").textContent = lab + pl.v; $("#rp").textContent = taka(pl.price);
+    $("#rnn").textContent = "Your plan will run until about " + fmt(end.toISOString().slice(0, 10)) + ". It is added after your current expiry, so no days are lost.";
+    $("#rgo").textContent = "Pay " + taka(pl.price) + " securely";
+  }
+  $("#rdur").addEventListener("click", function (e) { var b = e.target.closest("[data-dm]"); if (!b || !cur) return; selM = +b.dataset.dm; paintDur(); });
   var multi = null; /* {items:[{s,pl,members,on}]} while the "renew together" list is open */
   function paintMulti() {
     var on = multi.items.filter(function (x) { return x.on; }), total = on.reduce(function (a, x) { return a + x.pl.price; }, 0), box = $("#rmulti");
@@ -497,7 +520,7 @@
     if (all && DATA) {
       var g = renewGroups().filter(function (x) { return x.date === all.dataset.renewAll; })[0]; if (!g) return;
       multi = { items: g.items.map(function (it) { return { s: it.s, pl: it.pl, on: true }; }) }; cur = null;
-      $("#rm").classList.add("multi"); $("#rmulti").hidden = false; $("#rmeye").textContent = "Renew together";
+      $("#rm").classList.add("multi"); $("#rmulti").hidden = false; $("#rdur").hidden = true; $("#rmeye").textContent = "Renew together";
       $("#rnn").textContent = "Each plan is added after its current expiry, so no days are lost. One payment covers all selected plans.";
       $("#remail").value = DATA.email || ""; $("#rname").value = (DATA.contact && DATA.contact.name) || ""; $("#rphone").value = (DATA.contact && DATA.contact.phone) || "";
       $("#re").textContent = ""; paintMulti(); rm.hidden = false; document.documentElement.style.overflow = "hidden"; return;
@@ -505,18 +528,16 @@
     var b = e.target.closest("[data-renew]"); if (!b || !DATA) return;
     multi = null; $("#rm").classList.remove("multi"); $("#rmulti").hidden = true; $("#rmeye").textContent = "Renew subscription";
     cur = DATA.subscriptions.filter(function (x) { return String(x.id) === b.dataset.renew; })[0]; var pl = cur && planOf(cur); if (!pl) return;
-    var base = cur.end_date > DATA.today ? cur.end_date : DATA.today, end = new Date(Date.parse(base + "T00:00:00Z")); end.setUTCMonth(end.getUTCMonth() + cur.months);
-    $("#rtile").innerHTML = tile(cur); $("#rt").textContent = cur.service; $("#rn").textContent = cur.plan; $("#rp").textContent = taka(pl.price);
-    $("#rnn").textContent = "Your plan will run until about " + fmt(end.toISOString().slice(0, 10)) + ". It is added after your current expiry, so no days are lost.";
+    $("#rtile").innerHTML = tile(cur); $("#rt").textContent = cur.service; selM = cur.months; paintDur();
     $("#remail").value = DATA.email || ""; $("#rname").value = (DATA.contact && DATA.contact.name) || ""; $("#rphone").value = (DATA.contact && DATA.contact.phone) || "";
-    $("#re").textContent = ""; $("#rgo").disabled = false; $("#rgo").textContent = "Pay " + taka(pl.price) + " securely";
+    $("#re").textContent = ""; $("#rgo").disabled = false;
     rm.hidden = false; document.documentElement.style.overflow = "hidden";
   });
   $("#rmulti").addEventListener("change", function (e) { var c = e.target.closest("[data-mi]"); if (!c || !multi) return; multi.items[+c.dataset.mi].on = c.checked; paintMulti(); });
   rm.addEventListener("click", function (e) { if (e.target === rm || e.target.closest("[data-close]")) closeRenew(); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeRenew(); });
   $("#rf").addEventListener("submit", function (e) {
-    e.preventDefault(); var pl = cur && planOf(cur), name = $("#rname").value.trim(), phone = $("#rphone").value.replace(/[\s\-()]/g, ""), er = $("#re"), go = $("#rgo");
+    e.preventDefault(); var pl = cur && (planOf(cur, selM) || planOf(cur)), name = $("#rname").value.trim(), phone = $("#rphone").value.replace(/[\s\-()]/g, ""), er = $("#re"), go = $("#rgo");
     var mi = multi ? multi.items.filter(function (x) { return x.on; }) : null, label = go.textContent;
     if (multi ? !mi.length : !pl) return;
     if (name.length < 2) { er.textContent = "Please enter your name."; return; }

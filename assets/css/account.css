@@ -377,6 +377,15 @@ h1{margin:10px 0 8px;font-size:clamp(30px,5vw,46px);line-height:1.1;letter-spaci
 .rn{padding:24px 22px 22px;width:min(480px,100%)}
 .rn .ac-x{top:14px;right:14px}
 .rn-sum{display:flex;align-items:center;gap:14px;margin:14px 0 0;padding:14px;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1)}
+.rn-dur{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 0}
+.rn-d{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#e6e9f5;font:inherit;cursor:pointer;transition:border-color .15s,background .15s}
+.rn-d b{font-size:13px;font-weight:700}
+.rn-d span{font-size:13px;color:#c3cae3}
+.rn-d em{font-style:normal;font-size:11px;font-weight:700;color:#4ade80;margin-top:2px}
+.rn-d:hover{border-color:rgba(255,255,255,.28)}
+.rn-d.on{border-color:#ed3124;background:linear-gradient(135deg,rgba(237,49,36,.2),rgba(255,79,63,.08))}
+.rn-d.on span{color:#fff}
+.rn-d:focus-visible{outline:2px solid #ff4f3f;outline-offset:2px}
 .rn-sum .ac-tile{width:48px;height:48px;font-size:20px}
 .rn-st{flex:1;min-width:0}
 .rn-t{margin:0;font-size:18px;line-height:1.2}
