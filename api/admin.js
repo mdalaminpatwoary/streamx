@@ -40,6 +40,28 @@ async function savePay(row, body) {
   catch (e) { console.error("payment details not saved", e && e.message); return "the payment details could not be saved. Run the latest SQL in Supabase."; }
 }
 
+/* Asks EPS about every unpaid order of the last 7 days and activates the ones EPS says are paid (shared by the admin button and the automatic check). */
+async function reconcile(req, days, cap) {
+  const eps = require("./_eps"), subs = require("./_subs"), verify = require("./verify");
+  const since = new Date(Date.now() - (days || 7) * 86400000).toISOString();
+  const rows = (await db.rest("GET", `orders?paid=eq.false&created_at=gte.${db.q(since)}&select=mtid,email,name,created_at&order=created_at.desc&limit=${cap || 24}`)) || [];
+  const found = [];
+  if (!rows.length) return { checked: 0, found };
+  const c = eps.config(), token = await eps.getToken(c);
+  await Promise.all(rows.map(async (o) => {
+    try {
+      const r = await eps.epsFetch(`${c.base}/EPSEngine/CheckMerchantTransactionStatus?merchantTransactionId=${encodeURIComponent(o.mtid)}`, { method: "GET", headers: { Authorization: "Bearer " + token, "x-hash": eps.xhash(c.hashKey, o.mtid) } });
+      const j = r.json || {};
+      if (String(j.Status).toLowerCase() === "success") {
+        try { await verify.mailOrder(j, o.mtid, c.env, req); } catch (e) { /* the copy email is optional */ }
+        const n = await subs.activateOrder(o.mtid);
+        found.push({ mtid: o.mtid, email: o.email, name: o.name, amount: j.TotalAmount, subs: n });
+      }
+    } catch (e) { console.error("reconcile skipped", o.mtid, e && e.message); }
+  }));
+  return { checked: rows.length, found };
+}
+
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   try {
@@ -48,6 +70,13 @@ module.exports = async (req, res) => {
     const ip = throttle.ipOf(req), wait = await throttle.locked(ip);
     const pk = require("./_passkey"), pkq = req.query && req.query.pk;
     const tokenAuthed = !!req.headers["x-admin-token"] && pk.tokenOk(req.headers["x-admin-token"]);
+    // Missed-payment check run by the Google script every minute (same signed key as the forwarder list): asks EPS about unpaid orders and activates paid ones
+    if (req.query && req.query.autoreconcile !== undefined) {
+      const fw = require("./_forwarder");
+      if (wait) return res.status(429).json({ error: "Too many wrong attempts." });
+      if (!fw.keyOk(req.headers["x-forwarder-key"])) { await throttle.fail(ip); return res.status(401).json({ error: "Wrong forwarder key." }); }
+      try { const r = await reconcile(req, 2, 12); return res.status(200).json({ ok: true, checked: r.checked, found: r.found.length }); } catch (e) { return res.status(500).json({ error: String(e.message || "EPS check failed.").slice(0, 120) }); }
+    }
     // Netflix code forwarder (Apps Script): live list of active Netflix customers, signed with its own key (not the admin key)
     if (req.query && req.query.rules !== undefined) {
       const fw = require("./_forwarder");
@@ -92,24 +121,7 @@ module.exports = async (req, res) => {
 
     // Missed payments: EPS says "paid" but the customer's browser never came back to the result page, so the order was never marked paid.
     // This asks EPS about every unpaid order of the last 7 days and activates the ones that were really paid.
-    if (req.query && req.query.reconcile && req.method === "POST") {
-      const eps = require("./_eps"), subs = require("./_subs"), verify = require("./verify");
-      const since = new Date(Date.now() - 7 * 86400000).toISOString();
-      const rows = (await db.rest("GET", `orders?paid=eq.false&created_at=gte.${db.q(since)}&select=mtid,email,name,created_at&order=created_at.desc&limit=24`)) || [];
-      const c = eps.config(), token = await eps.getToken(c), found = [];
-      await Promise.all(rows.map(async (o) => {
-        try {
-          const r = await eps.epsFetch(`${c.base}/EPSEngine/CheckMerchantTransactionStatus?merchantTransactionId=${encodeURIComponent(o.mtid)}`, { method: "GET", headers: { Authorization: "Bearer " + token, "x-hash": eps.xhash(c.hashKey, o.mtid) } });
-          const j = r.json || {};
-          if (String(j.Status).toLowerCase() === "success") {
-            try { await verify.mailOrder(j, o.mtid, c.env, req); } catch (e) { /* the copy email is optional */ }
-            const n = await subs.activateOrder(o.mtid);
-            found.push({ mtid: o.mtid, email: o.email, name: o.name, amount: j.TotalAmount, subs: n });
-          }
-        } catch (e) { console.error("reconcile skipped", o.mtid, e && e.message); }
-      }));
-      return res.status(200).json({ ok: true, checked: rows.length, found });
-    }
+    if (req.query && req.query.reconcile && req.method === "POST") return res.status(200).json(Object.assign({ ok: true }, await reconcile(req)));
 
     // Send every hand-added purchase to the Google Sheet (button on the Active Users tab)
     if (req.query && req.query.sheetsync && req.method === "POST") {
