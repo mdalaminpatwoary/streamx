@@ -611,10 +611,10 @@
     var a = iso.split("-").map(Number), t = new Date(Date.UTC(a[0], a[1] - 1 + m, 1)), last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
     t.setUTCDate(Math.min(a[2], last)); return t.toISOString().slice(0, 10);
   }
-  /* Extend: adds 1-12 months after the current expiry (or after today if it already ended), optionally records the amount received. */
+  /* Extend: adds 1-12 months after the current expiry (even if it already ended), optionally records the amount received. */
   var xdlg = $("#xdlg"), xs = null, closeX = function () { xs = null; if (xdlg.close) xdlg.close(); else xdlg.removeAttribute("open"); };
-  var xBase = function () { return xs.end_date > today ? xs.end_date : today; };
-  var xPrev = function () { var n = +$("#xmo").value; $("#xprev").innerHTML = "Now expires <b>" + xs.end_date + "</b> \u2192 will expire <b>" + addMo(xBase(), n) + "</b>" + (xs.end_date < today ? " (counted from today, because it already ended)" : "") + "."; };
+  var xBase = function () { return xs.end_date || today; };   // always counted from the current expiry date, even when it already ended
+  var xPrev = function () { var n = +$("#xmo").value; $("#xprev").innerHTML = "Now expires <b>" + xs.end_date + "</b> \u2192 will expire <b>" + addMo(xBase(), n) + "</b>" + (xs.end_date < today ? " (counted from the date it expired)" : "") + "."; };
   $("#xmo").innerHTML = Array.apply(null, Array(12)).map(function (_, i) { return '<option value="' + (i + 1) + '">' + (i + 1) + " month" + (i ? "s" : "") + "</option>"; }).join("");
   $("#xpm").innerHTML = opts(PAYM, ""); $("#xch").innerHTML = opts(CHAN, "");
   $("#xmo").addEventListener("change", function () { if (xs) xPrev(); });
