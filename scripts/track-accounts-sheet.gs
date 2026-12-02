@@ -1,4 +1,4 @@
-/* StreamX: keeps the "Netflix" and "Prime Video" tabs of the "Track Accounts" Google Sheet in step with the admin panel.
+/* StreamX: keeps the "Netflix", "Netflix Single Slot" and "Prime Video" tabs of the "Track Accounts" Google Sheet in step with the admin panel.
    Paste this into Extensions > Apps Script of that spreadsheet, set SECRET, then Deploy > New deployment > Web app
    (Execute as: Me, Who has access: Anyone). Put the web app URL in Vercel as TRACK_SHEET_WEBHOOK_URL and the same secret as TRACK_SHEET_WEBHOOK_SECRET.
 
@@ -10,11 +10,17 @@
 
 var SECRET = "CHANGE_ME";
 var SHEET_ID = "1lXyphwS1UaQkDFYOYdtIZBiIsAD2ZSf0V7QfCanRJ6I";
-// Netflix: A..O, device in L, sub id in O. Prime Video: A..N, no device column, sub id in N.
-var TABS = { "Netflix": { blocks: 20, size: 10, cols: 15, dev: true }, "Prime Video": { blocks: 20, size: 6, cols: 14, dev: false } };
-var SHEET_NAME = "Netflix", BLOCKS = 20, BLOCK_SIZE = 10, COLS = 15, DEV = true, ID = 14;   // set by use_() for the tab being worked on
+// Every tab lists its columns: "type" is the profile-type column, "fields" are the data columns that start at "first" (in this order; the panel's data),
+// "id" is the subscription-id column, "cols" is how many columns are read. Columns in between (days left, status bar) are formulas and are never written.
+var F9 = ["name", "pin", "phone", "channel", "plan", "start", "end", "email", "dev"];
+var TABS = {
+  "Netflix":             { blocks: 20,  size: 10, cols: 15, type: 2, first: 3, fields: F9,                id: 14 },                 // A..O, device in L
+  "Netflix Single Slot": { blocks: 100, size: 1,  cols: 12, type: 1, first: 2, fields: F9.slice(0, 7),    id: 11 },                 // A..L: no slot, customer mail or device columns; one profile per account
+  "Prime Video":         { blocks: 20,  size: 6,  cols: 14, type: 2, first: 3, fields: F9.slice(0, 8),    id: 13 }                  // A..N: no device column
+};
+var SHEET_NAME = "Netflix", BLOCKS = 20, BLOCK_SIZE = 10, T = TABS["Netflix"];   // set by use_() for the tab being worked on
 var FIRST_ROW = 2;
-function use_(name) { var t = TABS[name]; if (!t) return false; SHEET_NAME = name; BLOCKS = t.blocks; BLOCK_SIZE = t.size; COLS = t.cols; DEV = t.dev; ID = t.cols - 1; return true; }
+function use_(name) { var t = TABS[name]; if (!t) return false; SHEET_NAME = name; BLOCKS = t.blocks; BLOCK_SIZE = t.size; T = t; return true; }
 
 function doPost(e) {
   try {
@@ -36,6 +42,15 @@ function doPost(e) {
         if (!use_(tab)) return out_({ ok: false, error: "unknown tab '" + tab + "'" });
         var sh = SpreadsheetApp.openById(SHEET_ID).getSheetByName(tab);
         if (!sh) return out_({ ok: false, error: "tab '" + tab + "' not found" });
+        if (p.event !== "sort") {   // a customer whose plan moved to another tab (e.g. Shared -> Single Slot) is cleared from the old tab first
+          var ids = (p.rows || []).map(function (r) { return r.id; });
+          Object.keys(TABS).forEach(function (name) {
+            if (name === tab) return;
+            var o = SpreadsheetApp.openById(SHEET_ID).getSheetByName(name);
+            if (o && use_(name)) remove_(o, ids);
+          });
+          use_(tab);
+        }
         res = p.event === "sort" ? { ok: true, sorted: sortBlocks_(sh) } : upsert_(sh, p.rows || []);
       }
       SpreadsheetApp.flush();
@@ -48,28 +63,30 @@ function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).set
 function norm_(s) { return String(s || "").trim().toLowerCase(); }
 function plain_(s) { return String(s == null ? "" : s).replace(/^'/, ""); }
 function date_(s) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || "")); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : ""; }
-function read_(sh) { return sh.getRange(FIRST_ROW, 1, BLOCKS * BLOCK_SIZE, COLS).getValues(); }
-function findId_(data, id) { for (var i = 0; i < data.length; i++) if (String(data[i][ID]) === String(id)) return i; return -1; }
+function read_(sh) { return sh.getRange(FIRST_ROW, 1, BLOCKS * BLOCK_SIZE, T.cols).getValues(); }
+function findId_(data, id) { for (var i = 0; i < data.length; i++) if (String(data[i][T.id]) === String(id)) return i; return -1; }
 
 /* Changes are made in memory ("data") and written back once at the end, which keeps a batch of 100 rows to a few seconds. */
 function clearRow_(data, i) {
-  for (var c = 3; c < (DEV ? 12 : 11); c++) data[i][c] = "";   // profile name .. device (D:L), or .. customer mail (D:K) on Prime Video. The account email in column A stays.
-  data[i][ID] = "";                                            // subscription id
+  for (var k = 0; k < T.fields.length; k++) data[i][T.first + k] = "";   // the customer's details. The account email in column A stays.
+  data[i][T.id] = "";                                                     // subscription id
 }
 
 function fill_(data, i, r) {
-  var pin = r.pin === undefined ? data[i][4] : plain_(r.pin);
-  var vals = [plain_(r.acct_profile), pin, plain_(r.phone), plain_(r.channel) || "Website", r.plan, date_(r.start_date), date_(r.end_date), plain_(r.email)];
-  if (DEV) vals.push(r.devices === undefined ? data[i][11] : plain_(r.devices));   // the panel's devices; kept as typed if the panel sends none
-  for (var c = 0; c < vals.length; c++) data[i][3 + c] = vals[c];
-  data[i][ID] = String(r.id);
+  var v = {
+    name: plain_(r.acct_profile), pin: r.pin === undefined ? data[i][T.first + 1] : plain_(r.pin), phone: plain_(r.phone), channel: plain_(r.channel) || "Website",
+    plan: r.plan, start: date_(r.start_date), end: date_(r.end_date), email: plain_(r.email),
+    dev: r.devices === undefined ? data[i][T.first + 8] : plain_(r.devices)   // the panel's devices; kept as typed if the panel sends none
+  };
+  for (var k = 0; k < T.fields.length; k++) data[i][T.first + k] = v[T.fields[k]];
+  data[i][T.id] = String(r.id);
 }
 
 function save_(sh, data) {
-  var w = DEV ? 9 : 8, d = [], n = [];
-  for (var i = 0; i < data.length; i++) { d.push(data[i].slice(3, 3 + w)); n.push([data[i][ID]]); }
-  sh.getRange(FIRST_ROW, 4, data.length, w).setValues(d);
-  sh.getRange(FIRST_ROW, ID + 1, data.length, 1).setValues(n);
+  var w = T.fields.length, d = [], n = [];
+  for (var i = 0; i < data.length; i++) { d.push(data[i].slice(T.first, T.first + w)); n.push([data[i][T.id]]); }
+  sh.getRange(FIRST_ROW, T.first + 1, data.length, w).setValues(d);
+  sh.getRange(FIRST_ROW, T.id + 1, data.length, 1).setValues(n);
 }
 
 function upsert_(sh, rows) {
@@ -79,7 +96,7 @@ function upsert_(sh, rows) {
     var at = findId_(data, r.id);
     if (at >= 0) {
       var bs = at - (at % BLOCK_SIZE);
-      if ((!acct || norm_(data[bs][0]) === norm_(acct)) && data[at][2] === r.type) { fill_(data, at, r); done++; return; }
+      if ((!acct || norm_(data[bs][0]) === norm_(acct)) && data[at][T.type] === r.type) { fill_(data, at, r); done++; return; }
       if (!acct) { fill_(data, at, r); done++; return; }
       clearRow_(data, at);   // the account or the plan type changed: free the old slot and place it again
     }
@@ -96,7 +113,7 @@ function upsert_(sh, rows) {
     var slot = -1;
     for (var k = 0; k < BLOCK_SIZE; k++) {
       var j = block * BLOCK_SIZE + k;
-      if (data[j][2] === r.type && !String(data[j][ID])) { slot = j; break; }
+      if (data[j][T.type] === r.type && !String(data[j][T.id])) { slot = j; break; }
     }
     if (slot < 0) { errors.push(acct + " has no free " + r.type + " slot (id " + r.id + ")"); return; }
     fill_(data, slot, r); done++;
