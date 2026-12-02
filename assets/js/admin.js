@@ -721,11 +721,13 @@
   });
   function pkList() {
     api("?pk=list").then(function (d) {
-      $("#pklist").innerHTML = (d.rows || []).length ? d.rows.map(function (r) { return '<div class="ad-rr"><span class="ad-av ad-cd">&#9755;</span><div><b>' + esc(r.name) + "</b><p>Added " + esc(String(r.created_at || "").slice(0, 10)) + '</p></div><button class="ac-btn ac-sm ac-ghost" type="button" data-pkdel="' + esc(r.id) + '">Remove</button></div>'; }).join("") : '<p class="ac-note">No device yet.</p>';
+      $("#pklist").innerHTML = (d.rows || []).length ? d.rows.map(function (r) { return '<div class="ad-rr"><span class="ad-av ad-cd">&#9755;</span><div><b>' + esc(r.name) + "</b><p>Added " + esc(String(r.created_at || "").slice(0, 10)) + '</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ac-btn ac-sm ac-ghost" type="button" data-pkren="' + esc(r.id) + '" data-n="' + esc(r.name) + '">Rename</button><button class="ac-btn ac-sm ac-ghost" type="button" data-pkdel="' + esc(r.id) + '">Remove</button></div></div>'; }).join("") : '<p class="ac-note">No device yet.</p>';
     }).catch(function (er) { $("#pklist").innerHTML = '<p class="ac-note">' + esc(er.message) + "</p>"; });
   }
   document.querySelectorAll('.ad-tab[data-t="sec"]').forEach(function (b) { b.addEventListener("click", pkList); });
   $("#pklist").addEventListener("click", function (e) {
+    var rn = e.target.closest("[data-pkren]");
+    if (rn) { var nn = prompt("Name this device", rn.dataset.n || ""); if (nn == null || !nn.trim()) return; api("?pk=rename", { method: "POST", body: JSON.stringify({ id: rn.dataset.pkren, name: nn }) }).then(function () { pkMsg($("#pkm"), "Renamed.", 1); pkList(); }).catch(function (er) { pkMsg($("#pkm"), er.message); }); return; }
     var b = e.target.closest("[data-pkdel]"); if (!b || !confirm("Remove this device? It will no longer sign in with fingerprint.")) return;
     api("?pk=remove", { method: "POST", body: JSON.stringify({ id: b.dataset.pkdel }) }).then(pkList).catch(function (er) { pkMsg($("#pkm"), er.message); });
   });

@@ -317,4 +317,5 @@ create table if not exists public.admin_passkeys (
 );
 alter table public.admin_passkeys enable row level security;
 revoke all on public.admin_passkeys from anon, authenticated;
+grant all on public.admin_passkeys to service_role;
 notify pgrst, 'reload schema';

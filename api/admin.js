@@ -71,6 +71,7 @@ module.exports = async (req, res) => {
         if (pkq === "reg-options") return res.status(200).json(pk.regOptions(req));
         if (pkq === "register" && req.method === "POST") return res.status(200).json(await pk.register(req, body));
         if (pkq === "list") return res.status(200).json(await pk.list());
+        if (pkq === "rename" && req.method === "POST") return res.status(200).json(await pk.rename(body.id, body.name));
         if (pkq === "remove" && req.method === "POST") return res.status(200).json(await pk.remove(body.id));
       } catch (e) { return res.status(400).json({ error: String(e.message || "Fingerprint request failed.") }); }
       return res.status(404).json({ error: "Not found." });

@@ -74,6 +74,7 @@ async function register(req, b) {
   return { ok: true };
 }
 const list = async () => ({ rows: (await rest("GET", "admin_passkeys?select=id,name,created_at&order=created_at.desc")) || [] });
+const rename = async (id, name) => { const n = String(name || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 40); if (!n) throw new Error("Type a name."); await rest("PATCH", `admin_passkeys?id=eq.${db.q(String(id || ""))}`, { name: n }); return { ok: true }; };
 const remove = async (id) => { await rest("DELETE", `admin_passkeys?id=eq.${db.q(String(id || ""))}`); return { ok: true }; };
 
-module.exports = { tokenOk, loginOptions, login, regOptions, register, list, remove, _t: { newChallenge, makeToken, rpIdOf } };
+module.exports = { tokenOk, loginOptions, login, regOptions, register, list, remove, rename, _t: { newChallenge, makeToken, rpIdOf } };
