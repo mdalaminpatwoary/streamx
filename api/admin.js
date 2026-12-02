@@ -46,14 +46,35 @@ module.exports = async (req, res) => {
     const k = process.env.ADMIN_KEY;
     if (!k || !db.enabled()) return res.status(503).json({ error: "Admin is not configured." });
     const ip = throttle.ipOf(req), wait = await throttle.locked(ip);
+    const pk = require("./_passkey"), pkq = req.query && req.query.pk;
+    const tokenAuthed = !!req.headers["x-admin-token"] && pk.tokenOk(req.headers["x-admin-token"]);
+    // Fingerprint sign-in: asking for options and logging in need no key (the signed fingerprint is the proof); everything else needs a normal sign-in.
+    if (pkq === "options" || pkq === "login") {
+      if (wait) return res.status(429).json({ error: "Too many wrong attempts. Try again in " + Math.ceil(wait / 60) + " minute(s)." });
+      const pb = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
+      try {
+        if (pkq === "options") return res.status(200).json(await pk.loginOptions(req));
+        return res.status(200).json(await pk.login(req, pb));
+      } catch (e) { if (pkq === "login") { await throttle.fail(ip); await new Promise((r) => setTimeout(r, 600)); } return res.status(400).json({ error: String(e.message || "Fingerprint sign-in failed.") }); }
+    }
     if (wait) { res.setHeader("Retry-After", String(wait)); return res.status(429).json({ error: "Too many wrong keys. Try again in " + Math.ceil(wait / 60) + " minute(s)." }); }
-    if (!crypto.timingSafeEqual(h(req.headers["x-admin-key"] || ""), h(k))) {
+    if (!tokenAuthed && !crypto.timingSafeEqual(h(req.headers["x-admin-key"] || ""), h(k))) {
       // An empty key is just the page asking "am I signed in?", so only real wrong guesses count.
       if (req.headers["x-admin-key"]) { await throttle.fail(ip); await new Promise((r) => setTimeout(r, 600)); }
       return res.status(401).json({ error: "Wrong admin key." });
     }
     if (req.headers["x-admin-key"]) throttle.clear(ip).catch(() => {});
     const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
+    // Manage fingerprint devices (signed in already)
+    if (pkq) {
+      try {
+        if (pkq === "reg-options") return res.status(200).json(pk.regOptions(req));
+        if (pkq === "register" && req.method === "POST") return res.status(200).json(await pk.register(req, body));
+        if (pkq === "list") return res.status(200).json(await pk.list());
+        if (pkq === "remove" && req.method === "POST") return res.status(200).json(await pk.remove(body.id));
+      } catch (e) { return res.status(400).json({ error: String(e.message || "Fingerprint request failed.") }); }
+      return res.status(404).json({ error: "Not found." });
+    }
     const id = parseInt((req.query && req.query.id) || "", 10);
 
     // Missed payments: EPS says "paid" but the customer's browser never came back to the result page, so the order was never marked paid.

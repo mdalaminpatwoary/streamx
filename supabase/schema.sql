@@ -307,3 +307,14 @@ notify pgrst, 'reload schema';
 -- Auto-renew from balance: the customer switches it on per subscription; a daily job renews it on its last day if the balance covers the price.
 alter table public.subscriptions add column if not exists auto_renew boolean not null default false;
 notify pgrst, 'reload schema';
+
+-- Admin fingerprint (passkey) sign-in: one row per registered device. Only a public key is stored.
+create table if not exists public.admin_passkeys (
+  id text primary key,
+  pub text not null,
+  name text,
+  created_at timestamptz not null default now()
+);
+alter table public.admin_passkeys enable row level security;
+revoke all on public.admin_passkeys from anon, authenticated;
+notify pgrst, 'reload schema';

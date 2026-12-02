@@ -4,8 +4,8 @@
   var PROD = typeof PRODUCTS !== "undefined" ? PRODUCTS : [];
   var $ = function (s) { return document.querySelector(s); };
   var esc = function (t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
-  var key = ""; try { key = sessionStorage.getItem("sx_admin") || ""; } catch (e) {}
-  var api = function (qs, opt) { opt = opt || {}; opt.headers = Object.assign({ "x-admin-key": key, "Content-Type": "application/json" }, opt.headers || {}); return fetch("/api/admin" + (qs || ""), opt).then(function (r) { return r.json().catch(function () { return { error: "Server answered " + r.status + ". The API may not be deployed yet." }; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || "Error"); e.status = r.status; throw e; } return j; }); }); };
+  var key = "", tok = ""; try { key = sessionStorage.getItem("sx_admin") || ""; tok = sessionStorage.getItem("sx_tok") || ""; } catch (e) {}
+  var api = function (qs, opt) { opt = opt || {}; opt.headers = Object.assign({ "x-admin-key": key, "x-admin-token": tok, "Content-Type": "application/json" }, opt.headers || {}); return fetch("/api/admin" + (qs || ""), opt).then(function (r) { return r.json().catch(function () { return { error: "Server answered " + r.status + ". The API may not be deployed yet." }; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || "Error"); e.status = r.status; throw e; } return j; }); }); };
   var today = new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10);
   var days = function (a, b) { return Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 86400000); };
   var isGift = function (n) { return /gift card$/i.test(n || ""); };
@@ -173,7 +173,7 @@
         return '<tr><td data-l="Customer"><div><b>' + esc(s.name || "") + "</b><br>" + esc(s.email) + "<br>" + esc(s.phone || "") + (s.manual_id ? '<br><small class="ad-who">Manual ID ' + esc(s.manual_id) + "</small>" : "") + '</div></td><td data-l="Service"><div><b>' + esc(s.service) + "</b><br>" + esc(s.plan) + "<br><small>" + esc(s.source) + '</small>' + (Number(s.refund_amount) > 0 ? '<br><small class="ad-who" style="color:#f59e0b">Refunded ৳' + esc(s.refund_amount) + "</small>" : "") + '</div></td><td data-l="Access"><div class="ad-accs">' + accSummary(s) + '</div></td><td data-l="Expires"><input class="ac-in" type="date" value="' + esc(s.end_date) + '" data-end="' + s.id + '" style="padding:6px 8px;width:150px"></td><td data-l="Left"><span class="ad-chip" style="color:' + c + '">' + (left < 0 ? "Expired" : left + " days") + '</span></td><td data-l=""><div class="ad-btns"><button class="ac-btn ac-sm" data-edit="' + i + '">Edit</button><button class="ac-btn ac-sm ac-ghost" data-ext="' + i + '">Extend</button>' + (isCombo(s.service) || isGift(s.service) ? "" : '<button class="ac-btn ac-sm ac-ghost" data-chg="' + i + '">Change plan</button>') + '<button class="ad-x" data-del="' + s.id + '">Delete</button></div></td></tr>';
       }).join("");
       stats(); $("#cnt").textContent = d.rows.length + " shown (latest 300). Change a date and click away to save.";
-    }).catch(function (e) { if (e.status === 401) { key = ""; try { sessionStorage.removeItem("sx_admin"); } catch (x) {} $("#panel").hidden = true; $("#gate").hidden = false; $("#gm").textContent = e.message; } else { $("#cnt").textContent = e.message; $("#gm").textContent = e.message; } });
+    }).catch(function (e) { if (e.status === 401) { key = ""; tok = ""; try { sessionStorage.removeItem("sx_admin"); sessionStorage.removeItem("sx_tok"); } catch (x) {} $("#panel").hidden = true; $("#gate").hidden = false; $("#gm").textContent = e.message; } else { $("#cnt").textContent = e.message; $("#gm").textContent = e.message; } });
   }
   var ORD = [], SUBS = [];
   function stats() {
@@ -699,5 +699,51 @@
         toast(d.warn || (d.mailed ? "Saved. The customer was emailed and notified in My account." : d.inapp ? "Saved. The customer was notified in My account." : "Saved."), !!d.warn);
       }).catch(function (er) { toast(er.message, 1); }).then(function () { cPaint(); });
   });
-  if (key) list();
+  
+  /* ---------- Fingerprint / passkey sign-in ---------- */
+  var enc = function (t) { return new TextEncoder().encode(t); };
+  var toB64u = function (buf) { var b = new Uint8Array(buf), s = ""; for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+  var fromB64u = function (s) { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; var r = atob(s), b = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) b[i] = r.charCodeAt(i); return b; };
+  var pkOk = !!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext);
+  if (pkOk) $("#pkb").hidden = false;
+  function pkMsg(el, t, ok) { el.className = "ac-msg" + (ok ? " ok" : ""); el.textContent = t; }
+  $("#pkb").addEventListener("click", function () {
+    var m = $("#gm"), b = $("#pkb"); pkMsg(m, "", 0); b.disabled = true;
+    api("?pk=options", { method: "POST", body: "{}" }).then(function (o) {
+      if (!o.ids || !o.ids.length) throw new Error("No device is set up yet. Sign in with the admin key, then open the Security tab and enable fingerprint.");
+      return navigator.credentials.get({ publicKey: { challenge: enc(o.challenge), rpId: o.rpId, allowCredentials: o.ids.map(function (id) { return { type: "public-key", id: fromB64u(id) }; }), userVerification: "required", timeout: 60000 } }).then(function (c) {
+        var r = c.response;
+        return api("?pk=login", { method: "POST", body: JSON.stringify({ id: c.id, challenge: o.challenge, clientDataJSON: toB64u(r.clientDataJSON), authenticatorData: toB64u(r.authenticatorData), signature: toB64u(r.signature) }) });
+      });
+    }).then(function (j) { tok = j.token; try { sessionStorage.setItem("sx_tok", tok); } catch (x) {} list(); })
+      .catch(function (er) { pkMsg(m, er && er.name === "NotAllowedError" ? "Fingerprint was cancelled or timed out." : (er.message || "Fingerprint sign-in failed.")); })
+      .then(function () { b.disabled = false; });
+  });
+  function pkList() {
+    api("?pk=list").then(function (d) {
+      $("#pklist").innerHTML = (d.rows || []).length ? d.rows.map(function (r) { return '<div class="ad-rr"><span class="ad-av ad-cd">&#9755;</span><div><b>' + esc(r.name) + "</b><p>Added " + esc(String(r.created_at || "").slice(0, 10)) + '</p></div><button class="ac-btn ac-sm ac-ghost" type="button" data-pkdel="' + esc(r.id) + '">Remove</button></div>'; }).join("") : '<p class="ac-note">No device yet.</p>';
+    }).catch(function (er) { $("#pklist").innerHTML = '<p class="ac-note">' + esc(er.message) + "</p>"; });
+  }
+  document.querySelectorAll('.ad-tab[data-t="sec"]').forEach(function (b) { b.addEventListener("click", pkList); });
+  $("#pklist").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-pkdel]"); if (!b || !confirm("Remove this device? It will no longer sign in with fingerprint.")) return;
+    api("?pk=remove", { method: "POST", body: JSON.stringify({ id: b.dataset.pkdel }) }).then(pkList).catch(function (er) { pkMsg($("#pkm"), er.message); });
+  });
+  $("#pkout").addEventListener("click", function () { key = ""; tok = ""; try { sessionStorage.removeItem("sx_admin"); sessionStorage.removeItem("sx_tok"); } catch (x) {} location.reload(); });
+  $("#pkadd").addEventListener("click", function () {
+    var m = $("#pkm"), b = $("#pkadd");
+    if (!pkOk) { pkMsg(m, "This browser does not support fingerprint sign-in here."); return; }
+    pkMsg(m, "", 0); b.disabled = true;
+    var ua = navigator.userAgent, name = /iPhone|iPad/.test(ua) ? "iPhone / iPad" : /Android/.test(ua) ? "Android phone" : /Mac/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows PC" : "This device";
+    api("?pk=reg-options", { method: "POST", body: "{}" }).then(function (o) {
+      return navigator.credentials.create({ publicKey: { rp: { name: o.rpName, id: o.rpId }, user: { id: enc("streamx-admin"), name: "admin", displayName: "StreamX admin" }, challenge: enc(o.challenge), pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }], authenticatorSelection: { residentKey: "preferred", userVerification: "required" }, attestation: "none", timeout: 60000 } }).then(function (c) {
+        var r = c.response, pub = r.getPublicKey && r.getPublicKey();
+        if (!pub) throw new Error("This browser could not read the fingerprint key. Try Chrome, Safari or a newer Firefox.");
+        return api("?pk=register", { method: "POST", body: JSON.stringify({ id: c.id, challenge: o.challenge, clientDataJSON: toB64u(r.clientDataJSON), publicKey: toB64u(pub), name: name }) });
+      });
+    }).then(function () { pkMsg(m, "Done. Next time, tap \u201cSign in with fingerprint\u201d on the login screen.", 1); pkList(); })
+      .catch(function (er) { pkMsg(m, er && er.name === "NotAllowedError" ? "Fingerprint was cancelled or timed out." : er && er.name === "InvalidStateError" ? "This device is already registered." : (er.message || "Could not enable fingerprint.")); })
+      .then(function () { b.disabled = false; });
+  });
+  if (key || tok) list();
 })();

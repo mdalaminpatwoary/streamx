@@ -17,7 +17,7 @@
 
   <section id="gate" class="ac-card ac-login" style="max-width:460px">
     <form id="gf"><label for="ak">Admin key</label>
-    <input class="ac-in" id="ak" type="password" autocomplete="current-password" required><p class="ac-msg" id="gm" role="alert"></p><button class="ac-btn" type="submit">Open</button></form>
+    <input class="ac-in" id="ak" type="password" autocomplete="current-password" required><p class="ac-msg" id="gm" role="alert"></p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="ac-btn" type="submit">Open</button><button class="ac-btn ac-ghost" type="button" id="pkb" hidden>Sign in with fingerprint</button></div></form>
   </section>
 
   <div id="panel" hidden>
@@ -36,6 +36,7 @@
       <button class="ad-tab" role="tab" aria-selected="false" data-t="rev">Reviews<i id="tc5">0</i></button>
       <button class="ad-tab" role="tab" aria-selected="false" data-t="cpn">Coupons<i id="tc6">0</i></button>
       <button class="ad-tab" role="tab" aria-selected="false" data-t="bal">Balance<i id="tc7">0</i></button>
+      <button class="ad-tab" role="tab" aria-selected="false" data-t="sec">Security</button>
     </div>
 
     <section class="ad-pane ad-card" data-p="orders">
@@ -182,6 +183,13 @@
       <div class="ad-lab" style="margin-top:22px">Recent balance history</div>
       <div id="wled" class="ad-rl"></div>
     </section>
+    <section class="ad-pane ad-card" data-p="sec" hidden>
+      <b class="ad-h">Fingerprint sign-in</b><span class="ac-note" style="display:block;margin:6px 0 14px">Sign in to this panel with your fingerprint or face unlock (Touch ID, phone, Windows Hello). Your fingerprint never leaves the device. The admin key keeps working as a backup.</span>
+      <div class="ad-lab">Your devices</div>
+      <div id="pklist" class="ad-rl"></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="ac-btn" type="button" id="pkadd">Enable fingerprint on this device</button><button class="ac-btn ac-ghost" type="button" id="pkout">Sign out</button></div>
+      <p class="ac-msg" id="pkm" role="status"></p>
+    </section>
   </div>
 </main>
 <dialog id="xdlg" class="ad-dlg" style="width:min(460px,calc(100% - 24px))"><div class="ad-dh"><div><b>Extend subscription</b><span id="xsub"></span></div><button class="ad-x" id="xx" type="button" aria-label="Close">✕</button></div>
@@ -246,6 +254,6 @@
 <div class="ad-toast" id="toast" role="status"></div>
 <script src="/assets/js/data/catalog.js"></script>
 <script src="/assets/js/data/countries.js?v=3"></script>
-<script src="/assets/js/admin.js?v=20261202c"></script>
+<script src="/assets/js/admin.js?v=20261202d"></script>
 </body>
 </html>
