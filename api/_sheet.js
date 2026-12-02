@@ -43,10 +43,10 @@ function trackRow(r) {
     else if (/private/.test(plan)) { type = "Private"; label = "Netflix Private"; }
     else if (/share/.test(plan)) { type = "Shared"; label = "Netflix Shared"; }
   } else if (svc === "amazon prime video") {
-    tab = "Prime Video"; type = "Standard"; label = "Prime Video";   // one profile type; Prime accounts have 6 profiles
+    tab = "Prime Video"; type = "Private"; label = "Prime Video";   // one profile type; Prime accounts have 6 profiles
   } else if (svc === "entertainment combo") {
     const m = /pack\s*(\d)/.exec(plan);
-    if (m && /prime/.test(plan)) { tab = "Prime Video"; type = "Standard"; label = "Entertainment Combo " + m[1]; }   // the combo's Prime Video account
+    if (m && /prime/.test(plan)) { tab = "Prime Video"; type = "Private"; label = "Entertainment Combo " + m[1]; }   // the combo's Prime Video account
     else if (m && COMBO_TYPE[m[1]]) { type = COMBO_TYPE[m[1]]; label = "Entertainment Combo " + m[1]; }                  // the combo's Netflix account
   }
   if (!type) return null;
