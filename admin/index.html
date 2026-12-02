@@ -7,13 +7,13 @@
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="/favicon.ico">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="/assets/css/account.css?v=46">
-<link rel="stylesheet" href="/assets/css/admin.css?v=21">
+<link rel="stylesheet" href="/assets/css/account.css?v=47">
+<link rel="stylesheet" href="/assets/css/admin.css?v=22">
 </head>
 <body>
 <div class="ac-top"><a href="/"><img src="/assets/img/brand/logo.png" alt="StreamX" width="40" height="40"></a><a class="back" href="/">Open site</a></div>
-<main class="ad-wrap">
-  <div class="ad-head"><div><div class="ac-eyebrow">Owner only</div><h1>Orders &amp; active users</h1></div></div>
+<main class="adm-wrap">
+  <div class="adm-head"><div><div class="ac-eyebrow">Owner only</div><h1>Orders &amp; active users</h1></div></div>
 
   <section id="gate" class="ac-card ac-login" style="max-width:460px">
     <form id="gf"><label for="ak">Admin key</label>
@@ -21,145 +21,145 @@
   </section>
 
   <div id="panel" hidden>
-    <div class="ad-stats">
-      <div class="ad-stat" style="--sc:#f59e0b"><span>To deliver</span><b id="s1">0</b></div>
-      <div class="ad-stat" style="--sc:#22c55e"><span>Delivered</span><b id="s2">0</b></div>
-      <div class="ad-stat" style="--sc:#4f6bff"><span>Active subs</span><b id="s3">0</b></div>
-      <div class="ad-stat" style="--sc:#ef4444"><span>Ending in 7 days</span><b id="s4">0</b></div>
+    <div class="adm-stats">
+      <div class="adm-stat" style="--sc:#f59e0b"><span>To deliver</span><b id="s1">0</b></div>
+      <div class="adm-stat" style="--sc:#22c55e"><span>Delivered</span><b id="s2">0</b></div>
+      <div class="adm-stat" style="--sc:#4f6bff"><span>Active subs</span><b id="s3">0</b></div>
+      <div class="adm-stat" style="--sc:#ef4444"><span>Ending in 7 days</span><b id="s4">0</b></div>
     </div>
-    <div class="ad-tabs" role="tablist">
-      <button class="ad-tab" role="tab" aria-selected="true" data-t="orders">Orders<i id="tc1">0</i></button>
-      <button class="ad-tab" role="tab" aria-selected="false" data-t="subs">Active Users<i id="tc2">0</i></button>
-      <button class="ad-tab" role="tab" aria-selected="false" data-t="add">Add user</button>
-      <button class="ad-tab" role="tab" aria-selected="false" data-t="cust">Customers<i id="tc4">0</i></button>
-      <button class="ad-tab" role="tab" aria-selected="false" data-t="board">Announcements<i id="tc3">0</i></button>
-      <button class="ad-tab" role="tab" aria-selected="false" data-t="rev">Reviews<i id="tc5">0</i></button>
-      <button class="ad-tab" role="tab" aria-selected="false" data-t="cpn">Coupons<i id="tc6">0</i></button>
-      <button class="ad-tab" role="tab" aria-selected="false" data-t="bal">Balance<i id="tc7">0</i></button>
-      <button class="ad-tab" role="tab" aria-selected="false" data-t="prod">Products</button>
-      <button class="ad-tab" role="tab" aria-selected="false" data-t="sec">Security</button>
+    <div class="adm-tabs" role="tablist">
+      <button class="adm-tab" role="tab" aria-selected="true" data-t="orders">Orders<i id="tc1">0</i></button>
+      <button class="adm-tab" role="tab" aria-selected="false" data-t="subs">Active Users<i id="tc2">0</i></button>
+      <button class="adm-tab" role="tab" aria-selected="false" data-t="add">Add user</button>
+      <button class="adm-tab" role="tab" aria-selected="false" data-t="cust">Customers<i id="tc4">0</i></button>
+      <button class="adm-tab" role="tab" aria-selected="false" data-t="board">Announcements<i id="tc3">0</i></button>
+      <button class="adm-tab" role="tab" aria-selected="false" data-t="rev">Reviews<i id="tc5">0</i></button>
+      <button class="adm-tab" role="tab" aria-selected="false" data-t="cpn">Coupons<i id="tc6">0</i></button>
+      <button class="adm-tab" role="tab" aria-selected="false" data-t="bal">Balance<i id="tc7">0</i></button>
+      <button class="adm-tab" role="tab" aria-selected="false" data-t="prod">Products</button>
+      <button class="adm-tab" role="tab" aria-selected="false" data-t="sec">Security</button>
     </div>
 
-    <section class="ad-pane ad-card" data-p="orders">
+    <section class="adm-pane adm-card" data-p="orders">
       <div class="ac-bar"><b>Paid orders</b><button class="ac-btn ac-sm" id="reco" type="button" title="Asks EPS about unpaid orders of the last 7 days">Check EPS for missed payments</button><select class="ac-in" id="of" style="max-width:210px"><option value="pending">Not delivered yet</option><option value="delivered">Delivered</option><option value="refunded">Refunded</option><option value="all">All</option></select></div>
-      <div class="ad-scroll"><table class="ad-tbl"><thead><tr><th>Paid (Dhaka)</th><th>Customer</th><th>Bought</th><th>Order ID</th><th>Delivery</th></tr></thead><tbody id="orows"></tbody></table></div>
+      <div class="adm-scroll"><table class="adm-tbl"><thead><tr><th>Paid (Dhaka)</th><th>Customer</th><th>Bought</th><th>Order ID</th><th>Delivery</th></tr></thead><tbody id="orows"></tbody></table></div>
       <p class="ac-note" id="ocnt"></p>
     </section>
 
-    <section class="ad-pane ad-card" data-p="subs" hidden>
+    <section class="adm-pane adm-card" data-p="subs" hidden>
       <div class="ac-bar"><input class="ac-in" id="q" placeholder="Search email, mobile, name or service" style="max-width:420px"><select class="ac-in" id="sortby" aria-label="Sort users" style="max-width:220px"><option value="soon">Sort: Fewest days left</option><option value="late">Sort: Most days left</option><option value="new">Sort: Newest added</option><option value="old">Sort: Oldest added</option><option value="name">Sort: Name A to Z</option></select><button class="ac-btn ac-ghost ac-sm" id="sheetsync" type="button">Send all to Google Sheet</button></div>
-      <div class="ad-scroll"><table class="ad-tbl"><thead><tr><th>Customer</th><th>Service</th><th>Account access</th><th>Expires</th><th>Left</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+      <div class="adm-scroll"><table class="adm-tbl"><thead><tr><th>Customer</th><th>Service</th><th>Account access</th><th>Expires</th><th>Left</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
       <p class="ac-note" id="cnt"></p>
     </section>
 
-    <section class="ad-pane ad-card" data-p="add" hidden>
-      <b class="ad-h">Add a user</b><span class="ac-note" style="display:block;margin:6px 0 0">Expiry is calculated. If the customer already has this service running, the new period starts when the current one ends. Gift cards are valid for 6 months.</span>
+    <section class="adm-pane adm-card" data-p="add" hidden>
+      <b class="adm-h">Add a user</b><span class="ac-note" style="display:block;margin:6px 0 0">Expiry is calculated. If the customer already has this service running, the new period starts when the current one ends. Gift cards are valid for 6 months.</span>
       <form id="af" novalidate>
-        <div class="ad-sec"><div class="ad-lab">1 · Customer</div><div class="ad-grid2">
-          <div class="ad-rel"><label>Email *</label><input class="ac-in" name="email" type="email" required autocomplete="off"><div class="ad-sug" id="sug" role="listbox" hidden></div></div>
+        <div class="adm-sec"><div class="adm-lab">1 · Customer</div><div class="adm-grid2">
+          <div class="adm-rel"><label>Email *</label><input class="ac-in" name="email" type="email" required autocomplete="off"><div class="adm-sug" id="sug" role="listbox" hidden></div></div>
           <div><label>Name</label><input class="ac-in" name="name"></div>
           <div><label>Mobile</label><input class="ac-in" name="phone" inputmode="tel"></div>
           <div><label>Note</label><input class="ac-in" name="notes"></div>
-        </div><div class="ad-ret" id="ret" hidden></div></div>
-        <div class="ad-sec"><div class="ad-lab">2 · Subscription</div><div class="ad-grid2">
+        </div><div class="adm-ret" id="ret" hidden></div></div>
+        <div class="adm-sec"><div class="adm-lab">2 · Subscription</div><div class="adm-grid2">
           <div><label>Service *</label><select class="ac-in" name="service" id="svc"></select></div>
           <div id="pwrap"><label>Plan *</label><select class="ac-in" name="plan" id="pln"></select></div>
-          <div id="mwrap"><label>Months</label><input class="ac-in" name="months" id="mon" type="number" min="1" max="12" inputmode="numeric"><div class="ad-mchips" id="mchips"><button type="button" data-mc="1">1</button><button type="button" data-mc="3">3</button><button type="button" data-mc="6">6</button><button type="button" data-mc="12">12</button></div></div>
+          <div id="mwrap"><label>Months</label><input class="ac-in" name="months" id="mon" type="number" min="1" max="12" inputmode="numeric"><div class="adm-mchips" id="mchips"><button type="button" data-mc="1">1</button><button type="button" data-mc="3">3</button><button type="button" data-mc="6">6</button><button type="button" data-mc="12">12</button></div></div>
           <div><label>Start date <small>(optional)</small></label><input class="ac-in" name="start" type="date"></div>
         </div></div>
-        <div class="ad-sec"><div class="ad-lab">Payment <small>(optional, shown to the customer in My account → Orders)</small></div><div class="ad-grid2">
-          <div><label>Amount paid (৳)</label><input class="ac-in" name="price" inputmode="decimal" placeholder="e.g. 450"><small class="ad-hint" id="phint" hidden></small></div>
+        <div class="adm-sec"><div class="adm-lab">Payment <small>(optional, shown to the customer in My account → Orders)</small></div><div class="adm-grid2">
+          <div><label>Amount paid (৳)</label><input class="ac-in" name="price" inputmode="decimal" placeholder="e.g. 450"><small class="adm-hint" id="phint" hidden></small></div>
           <div><label>Paid with</label><select class="ac-in" name="pay_method"><option value="">Not recorded</option><option>Cash</option><option>bKash</option><option>Nagad</option><option>Rocket</option><option>Upay</option><option>Bank transfer</option><option>Binance (USDT)</option><option>Other</option></select></div>
           <div><label>Transaction ID</label><input class="ac-in" name="txn_id" placeholder="e.g. bKash TrxID"></div>
           <div><label>Sold through</label><select class="ac-in" name="channel"><option value="">Not recorded</option><option>WhatsApp</option><option>Facebook</option><option>Instagram</option><option>Phone call</option><option>Other</option></select></div>
         </div></div>
-        <div class="ad-sec"><div class="ad-lab">3 · Account access <small>(what the customer sees in My account)</small></div><div id="accbox"></div></div>
+        <div class="adm-sec"><div class="adm-lab">3 · Account access <small>(what the customer sees in My account)</small></div><div id="accbox"></div></div>
         <button class="ac-btn" type="submit" style="min-width:180px">Add user</button>
       </form>
       <p class="ac-msg" id="am"></p>
     </section>
-    <section class="ad-pane ad-card" data-p="cust" hidden>
+    <section class="adm-pane adm-card" data-p="cust" hidden>
       <div class="ac-bar"><input class="ac-in" id="cq" placeholder="Search email, name or mobile" style="max-width:420px"></div>
-      <div class="ad-scroll"><table class="ad-tbl"><thead><tr><th>Customer</th><th>Mobile</th><th>Subscriptions</th><th></th></tr></thead><tbody id="crows"></tbody></table></div>
+      <div class="adm-scroll"><table class="adm-tbl"><thead><tr><th>Customer</th><th>Mobile</th><th>Subscriptions</th><th></th></tr></thead><tbody id="crows"></tbody></table></div>
       <p class="ac-note" id="ccnt"></p>
     </section>
-    <section class="ad-pane ad-card" data-p="board" hidden>
-      <b class="ad-h">Announcements</b><span class="ac-note" style="display:block;margin:6px 0 0">Posts appear on the public Announcements (streamx.bd/notices/) and in the bell inside My account. They never pop up; they only raise the bell number until the customer opens it.</span>
+    <section class="adm-pane adm-card" data-p="board" hidden>
+      <b class="adm-h">Announcements</b><span class="ac-note" style="display:block;margin:6px 0 0">Posts appear on the public Announcements (streamx.bd/notices/) and in the bell inside My account. They never pop up; they only raise the bell number until the customer opens it.</span>
       <form id="nf" novalidate>
-        <div class="ad-sec"><div class="ad-grid2">
+        <div class="adm-sec"><div class="adm-grid2">
           <div><label>Title *</label><input class="ac-in" name="title" maxlength="80" placeholder="e.g. Eid offer is live" autocomplete="off"></div>
           <div><label>Type</label><select class="ac-in" name="kind"><option value="info">Update</option><option value="price">Price change</option><option value="offer">Offer</option><option value="maintenance">Maintenance</option><option value="important">Important</option></select></div>
         </div>
         <label style="margin-top:12px;display:block">Message</label><textarea class="ac-in" name="message" rows="3" maxlength="500" placeholder="Keep it short. Never include passwords or codes."></textarea>
-        <div class="ad-grid2" style="margin-top:12px"><div><label>Button link <small>(optional)</small></label><input class="ac-in" name="link" maxlength="300" placeholder="/#pricing or https://…" autocomplete="off"></div><div><label>Button text <small>(optional)</small></label><input class="ac-in" name="link_label" maxlength="30" placeholder="e.g. View plans" autocomplete="off"></div></div>
-        <div class="ad-grid2" style="margin-top:12px;align-items:end"><div><label>Hide after <small>(optional)</small></label><input class="ac-in" name="expires_at" type="date" style="max-width:220px"></div><label class="ad-sw"><input type="checkbox" name="pinned"><b></b><span>Pin to the top of the board</span></label></div></div>
+        <div class="adm-grid2" style="margin-top:12px"><div><label>Button link <small>(optional)</small></label><input class="ac-in" name="link" maxlength="300" placeholder="/#pricing or https://…" autocomplete="off"></div><div><label>Button text <small>(optional)</small></label><input class="ac-in" name="link_label" maxlength="30" placeholder="e.g. View plans" autocomplete="off"></div></div>
+        <div class="adm-grid2" style="margin-top:12px;align-items:end"><div><label>Hide after <small>(optional)</small></label><input class="ac-in" name="expires_at" type="date" style="max-width:220px"></div><label class="adm-sw"><input type="checkbox" name="pinned"><b></b><span>Pin to the top of the board</span></label></div></div>
         <button class="ac-btn" type="submit" style="min-width:180px">Post notice</button>
       </form>
       <p class="ac-msg" id="nm"></p>
-      <div id="nlist" class="ad-nl"></div>
+      <div id="nlist" class="adm-nl"></div>
     </section>
-    <section class="ad-pane ad-card" data-p="rev" hidden>
-      <b class="ad-h">Customer reviews</b><span class="ac-note" style="display:block;margin:6px 0 0">Reviews shown in the Reviews section and on each service page. Add the proof so visitors can open the original review: a screenshot or a link.</span>
+    <section class="adm-pane adm-card" data-p="rev" hidden>
+      <b class="adm-h">Customer reviews</b><span class="ac-note" style="display:block;margin:6px 0 0">Reviews shown in the Reviews section and on each service page. Add the proof so visitors can open the original review: a screenshot or a link.</span>
       <form id="rf" novalidate>
-        <div class="ad-sec"><div class="ad-lab">1 · Customer</div>
-          <div class="ad-seg" role="radiogroup" aria-label="Customer type"><label><input type="radio" name="kind" value="pro" checked><span>Professional</span></label><label><input type="radio" name="kind" value="student"><span>Student</span></label></div>
-          <div class="ad-grid2" style="margin-top:14px">
+        <div class="adm-sec"><div class="adm-lab">1 · Customer</div>
+          <div class="adm-seg" role="radiogroup" aria-label="Customer type"><label><input type="radio" name="kind" value="pro" checked><span>Professional</span></label><label><input type="radio" name="kind" value="student"><span>Student</span></label></div>
+          <div class="adm-grid2" style="margin-top:14px">
           <div><label>Name *</label><input class="ac-in" name="name" maxlength="60" placeholder="e.g. Rafiq Hasan" autocomplete="off"></div>
           <div><label id="rrl">Designation</label><input class="ac-in" name="role" maxlength="60" placeholder="e.g. Software Engineer" autocomplete="off"></div>
           <div id="rcow"><label>Company</label><input class="ac-in" name="company" maxlength="80" placeholder="e.g. CodeNest Technologies" autocomplete="off"></div>
           <div id="rinw" hidden><label>School / university *</label><input class="ac-in" name="institution" maxlength="100" placeholder="e.g. BUET, Dhaka University" autocomplete="off"></div>
           <div><label>Rating</label><select class="ac-in" name="rating"><option value="5">5 stars</option><option value="4">4 stars</option><option value="3">3 stars</option><option value="2">2 stars</option><option value="1">1 star</option></select></div>
         </div>
-        <div class="ad-grid2" style="margin-top:12px;align-items:end">
+        <div class="adm-grid2" style="margin-top:12px;align-items:end">
           <div><label>Country *</label><select class="ac-in" name="country" id="rcc"></select></div>
-          <label class="ad-sw" id="rxw" hidden><input type="checkbox" name="expat"><b></b><span>Expatriate <small>(Bangladeshi living abroad)</small></span></label>
+          <label class="adm-sw" id="rxw" hidden><input type="checkbox" name="expat"><b></b><span>Expatriate <small>(Bangladeshi living abroad)</small></span></label>
         </div>
         <div style="margin-top:14px"><label>Customer photo <small>(optional)</small></label>
-          <div class="ad-photo"><span class="ad-pv" id="rpv" aria-hidden="true">?</span><div><input class="ac-in" id="rpf" type="file" accept="image/jpeg,image/png,image/webp"><p class="ac-note" style="margin:6px 0 0">Shown as the round profile picture. It is cropped to a square and shrunk automatically.</p><button type="button" class="ac-btn ac-ghost ac-sm" id="rpx" hidden style="margin-top:8px">Remove photo</button></div></div>
+          <div class="adm-photo"><span class="adm-pv" id="rpv" aria-hidden="true">?</span><div><input class="ac-in" id="rpf" type="file" accept="image/jpeg,image/png,image/webp"><p class="ac-note" style="margin:6px 0 0">Shown as the round profile picture. It is cropped to a square and shrunk automatically.</p><button type="button" class="ac-btn ac-ghost ac-sm" id="rpx" hidden style="margin-top:8px">Remove photo</button></div></div>
           <label style="margin-top:12px;display:block">…or a photo link <small>(optional)</small></label><input class="ac-in" name="photo" maxlength="400" placeholder="https://…" autocomplete="off">
         </div></div>
-        <div class="ad-sec"><div class="ad-lab">2 · Review</div>
+        <div class="adm-sec"><div class="adm-lab">2 · Review</div>
           <label>Review text *</label><textarea class="ac-in" name="body" rows="3" maxlength="600" placeholder="What the customer said, in their words."></textarea>
-          <label style="margin-top:12px;display:block">Services taken</label><div id="rsv" class="ad-chips"></div>
-          <label class="ad-sw" style="margin-top:16px!important"><input type="checkbox" name="popular"><b></b><span>Featured review <small>(shown in the large spotlight on the home page)</small></span></label></div>
-        <div class="ad-sec"><div class="ad-lab">3 · Original review <small>(the "View original review" button)</small></div>
-          <div class="ad-seg" role="radiogroup" aria-label="Proof type"><label><input type="radio" name="proof" value="" checked><span>None</span></label><label><input type="radio" name="proof" value="image"><span>Screenshot</span></label><label><input type="radio" name="proof" value="link"><span>Link</span></label></div>
+          <label style="margin-top:12px;display:block">Services taken</label><div id="rsv" class="adm-chips"></div>
+          <label class="adm-sw" style="margin-top:16px!important"><input type="checkbox" name="popular"><b></b><span>Featured review <small>(shown in the large spotlight on the home page)</small></span></label></div>
+        <div class="adm-sec"><div class="adm-lab">3 · Original review <small>(the "View original review" button)</small></div>
+          <div class="adm-seg" role="radiogroup" aria-label="Proof type"><label><input type="radio" name="proof" value="" checked><span>None</span></label><label><input type="radio" name="proof" value="image"><span>Screenshot</span></label><label><input type="radio" name="proof" value="link"><span>Link</span></label></div>
           <div id="pfImg" hidden style="margin-top:12px"><input class="ac-in" id="pfFile" type="file" accept="image/jpeg,image/png,image/webp"><p class="ac-note" style="margin:6px 0 0">The image is shrunk automatically. Hide private details such as phone numbers first.</p><img id="pfPrev" alt="" hidden></div>
           <div id="pfLink" hidden style="margin-top:12px"><input class="ac-in" name="proof_url" maxlength="400" placeholder="https://www.facebook.com/…" autocomplete="off"></div>
         </div>
         <button class="ac-btn" type="submit" style="min-width:180px">Post review</button>
       </form>
       <p class="ac-msg" id="rm"></p>
-      <div id="rlist" class="ad-rl"></div>
+      <div id="rlist" class="adm-rl"></div>
     </section>
-    <section class="ad-pane ad-card" data-p="cpn" hidden>
-      <b class="ad-h">Coupon codes</b><span class="ac-note" style="display:block;margin:6px 0 0">Customers enter a code at checkout. The discount is calculated on the server, so it cannot be changed in the browser. A coupon counts as used once the order is paid. Share a link like streamx.bd/?coupon=EID10 to pre-fill the code.</span>
+    <section class="adm-pane adm-card" data-p="cpn" hidden>
+      <b class="adm-h">Coupon codes</b><span class="ac-note" style="display:block;margin:6px 0 0">Customers enter a code at checkout. The discount is calculated on the server, so it cannot be changed in the browser. A coupon counts as used once the order is paid. Share a link like streamx.bd/?coupon=EID10 to pre-fill the code.</span>
       <form id="cf" novalidate>
-        <div class="ad-sec"><div class="ad-lab">1 · Code and discount</div><div class="ad-grid2">
+        <div class="adm-sec"><div class="adm-lab">1 · Code and discount</div><div class="adm-grid2">
           <div><label>Code *</label><input class="ac-in" name="code" maxlength="24" placeholder="e.g. EID10" autocomplete="off" style="text-transform:uppercase"></div>
           <div><label>Type</label><select class="ac-in" name="kind"><option value="percent">Percent off (%)</option><option value="fixed">Fixed amount (৳)</option></select></div>
           <div><label id="cvl">Percent *</label><input class="ac-in" name="value" type="number" min="1" max="100" inputmode="numeric" placeholder="10"></div>
           <div id="cmaxw"><label>Maximum discount <small>(৳, optional)</small></label><input class="ac-in" name="max_discount" type="number" min="0" inputmode="numeric" placeholder="e.g. 200"></div>
         </div></div>
-        <div class="ad-sec"><div class="ad-lab">2 · Rules <small>(all optional)</small></div><div class="ad-grid2">
+        <div class="adm-sec"><div class="adm-lab">2 · Rules <small>(all optional)</small></div><div class="adm-grid2">
           <div><label>Minimum order <small>(৳)</small></label><input class="ac-in" name="min_order" type="number" min="0" inputmode="numeric" placeholder="0"></div>
           <div><label>Total uses allowed</label><input class="ac-in" name="max_uses" type="number" min="0" inputmode="numeric" placeholder="Unlimited"></div>
           <div><label>Expires on</label><input class="ac-in" name="expires_at" type="date"></div>
           <div><label>Note <small>(only you see it)</small></label><input class="ac-in" name="note" maxlength="120" placeholder="e.g. Eid campaign" autocomplete="off"></div>
         </div>
-        <label class="ad-sw" style="margin-top:14px"><input type="checkbox" name="per_email" checked><b></b><span>One use per customer email</span></label>
-        <label style="margin-top:14px;display:block">Only for these services <small>(leave empty for the whole cart)</small></label><div id="csv" class="ad-chips"></div></div>
+        <label class="adm-sw" style="margin-top:14px"><input type="checkbox" name="per_email" checked><b></b><span>One use per customer email</span></label>
+        <label style="margin-top:14px;display:block">Only for these services <small>(leave empty for the whole cart)</small></label><div id="csv" class="adm-chips"></div></div>
         <button class="ac-btn" type="submit" style="min-width:180px">Create coupon</button>
       </form>
       <p class="ac-msg" id="cm"></p>
-      <div id="clist" class="ad-rl"></div>
+      <div id="clist" class="adm-rl"></div>
     </section>
-    <section class="ad-pane ad-card" data-p="bal" hidden>
-      <b class="ad-h">Balance</b><span class="ac-note" style="display:block;margin:6px 0 14px">Customers can add balance online (it is credited automatically) or send a payment and enter the Transaction ID. Manual requests wait here: check the payment in your bKash / Nagad / Rocket / Upay history, then press Approve.</span>
-      <div class="ad-lab">Waiting for approval</div>
-      <div id="wpend" class="ad-rl"></div>
-      <div class="ad-sec" style="margin-top:22px"><div class="ad-lab">Add balance by hand</div>
-        <form id="wf" novalidate><div class="ad-grid2">
+    <section class="adm-pane adm-card" data-p="bal" hidden>
+      <b class="adm-h">Balance</b><span class="ac-note" style="display:block;margin:6px 0 14px">Customers can add balance online (it is credited automatically) or send a payment and enter the Transaction ID. Manual requests wait here: check the payment in your bKash / Nagad / Rocket / Upay history, then press Approve.</span>
+      <div class="adm-lab">Waiting for approval</div>
+      <div id="wpend" class="adm-rl"></div>
+      <div class="adm-sec" style="margin-top:22px"><div class="adm-lab">Add balance by hand</div>
+        <form id="wf" novalidate><div class="adm-grid2">
           <div><label>Customer email *</label><input class="ac-in" name="email" type="email" autocomplete="off" placeholder="name@example.com"></div>
           <div><label>Amount (৳) *</label><input class="ac-in" name="amount" type="number" min="1" inputmode="numeric" placeholder="e.g. 100"></div>
           <div style="grid-column:1/-1"><label>Note *</label><input class="ac-in" name="note" maxlength="120" placeholder="e.g. Cash received, bonus, or refund for a failed delivery" autocomplete="off"></div>
@@ -167,9 +167,9 @@
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button class="ac-btn" type="submit" data-sign="1">Add balance</button><button class="ac-btn ac-ghost" type="submit" data-sign="-1">Take away</button><button class="ac-btn ac-ghost" type="button" id="wlook">Look up balance</button></div></form>
         <p class="ac-msg" id="wm"></p><div id="wlook-out"></div>
       </div>
-      <div class="ad-sec" style="margin-top:22px"><div class="ad-lab">Prepaid plan <small>(customer paid several months up front)</small></div>
+      <div class="adm-sec" style="margin-top:22px"><div class="adm-lab">Prepaid plan <small>(customer paid several months up front)</small></div>
         <p class="ac-note" style="margin:0 0 12px">Example: the customer paid ৳1,200 for Combo Pack 3 × 3 months. This adds the amount to their balance, pays the order from it and creates one subscription for the full period. They see it in My account → Balance with the expected expiry date, and there is nothing to switch off because it is already paid.</p>
-        <form id="pf2" novalidate><div class="ad-grid2">
+        <form id="pf2" novalidate><div class="adm-grid2">
           <div><label>Customer email *</label><input class="ac-in" name="email" type="email" autocomplete="off" placeholder="name@example.com"></div>
           <div><label>Customer name <small>(optional)</small></label><input class="ac-in" name="name" maxlength="60" autocomplete="off"></div>
           <div><label>Service *</label><select class="ac-in" name="svc" id="ppsvc"></select></div>
@@ -181,32 +181,32 @@
         <button class="ac-btn" type="submit" style="margin-top:12px">Create prepaid plan</button></form>
         <p class="ac-msg" id="ppm"></p>
       </div>
-      <div class="ad-lab" style="margin-top:22px">Recent balance history</div>
-      <div id="wled" class="ad-rl"></div>
+      <div class="adm-lab" style="margin-top:22px">Recent balance history</div>
+      <div id="wled" class="adm-rl"></div>
     </section>
-    <section class="ad-pane ad-card" data-p="prod" hidden>
-      <b class="ad-h">Products</b><span class="ac-note" style="display:block;margin:6px 0 14px">Change a price, switch a plan off (customers see "Sold out, ask on WhatsApp") or give a plan type a badge. Changes reach the website, checkout and renewals within about a minute. Leave a price empty to use the catalog price.</span>
+    <section class="adm-pane adm-card" data-p="prod" hidden>
+      <b class="adm-h">Products</b><span class="ac-note" style="display:block;margin:6px 0 14px">Change a price, switch a plan off (customers see "Sold out, ask on WhatsApp") or give a plan type a badge. Changes reach the website, checkout and renewals within about a minute. Leave a price empty to use the catalog price.</span>
       <input class="ac-in" id="pq" placeholder="Search a product, e.g. Netflix" autocomplete="off" style="max-width:340px;margin-bottom:14px">
       <p class="ac-msg" id="pm" role="status"></p>
       <div id="plist" class="pv-list"></div>
     </section>
-    <section class="ad-pane ad-card" data-p="sec" hidden>
-      <b class="ad-h">Fingerprint sign-in</b><span class="ac-note" style="display:block;margin:6px 0 14px">Sign in to this panel with your fingerprint or face unlock (Touch ID, phone, Windows Hello). Your fingerprint never leaves the device. The admin key keeps working as a backup.</span>
-      <div class="ad-lab">Your devices</div>
-      <div id="pklist" class="ad-rl"></div>
+    <section class="adm-pane adm-card" data-p="sec" hidden>
+      <b class="adm-h">Fingerprint sign-in</b><span class="ac-note" style="display:block;margin:6px 0 14px">Sign in to this panel with your fingerprint or face unlock (Touch ID, phone, Windows Hello). Your fingerprint never leaves the device. The admin key keeps working as a backup.</span>
+      <div class="adm-lab">Your devices</div>
+      <div id="pklist" class="adm-rl"></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="ac-btn" type="button" id="pkadd">Enable fingerprint on this device</button><button class="ac-btn ac-ghost" type="button" id="pkout">Sign out</button></div>
       <p class="ac-msg" id="pkm" role="status"></p>
-      <hr class="ad-hr">
-      <b class="ad-h">Netflix mail forwarder</b><span class="ac-note" style="display:block;margin:6px 0 14px">The Google script that forwards Netflix access-code and household emails reads this live list. Add a customer and their rule appears. Delete them or let the plan end and it disappears. Needs a profile name, and a device name when several customers share one profile.</span>
-      <div class="ad-lab">Forwarder key</div>
+      <hr class="adm-hr">
+      <b class="adm-h">Netflix mail forwarder</b><span class="ac-note" style="display:block;margin:6px 0 14px">The Google script that forwards Netflix access-code and household emails reads this live list. Add a customer and their rule appears. Delete them or let the plan end and it disappears. Needs a profile name, and a device name when several customers share one profile.</span>
+      <div class="adm-lab">Forwarder key</div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px"><input class="ac-in" id="fwk" readonly placeholder="Press Show key" style="flex:1;min-width:220px"><button class="ac-btn ac-ghost" type="button" id="fwshow">Show key</button><button class="ac-btn ac-ghost" type="button" id="fwcopy">Copy</button></div>
-      <div class="ad-lab">Customers being forwarded <span id="fwn"></span></div>
-      <div id="fwlist" class="ad-rl"></div>
+      <div class="adm-lab">Customers being forwarded <span id="fwn"></span></div>
+      <div id="fwlist" class="adm-rl"></div>
     </section>
   </div>
 </main>
-<dialog id="xdlg" class="ad-dlg" style="width:min(460px,calc(100% - 24px))"><div class="ad-dh"><div><b>Extend subscription</b><span id="xsub"></span></div><button class="ad-x" id="xx" type="button" aria-label="Close">✕</button></div>
-  <div class="ad-cb"><div class="ad-sec"><div class="ad-grid ad-grid2">
+<dialog id="xdlg" class="adm-dlg" style="width:min(460px,calc(100% - 24px))"><div class="adm-dh"><div><b>Extend subscription</b><span id="xsub"></span></div><button class="adm-x" id="xx" type="button" aria-label="Close">✕</button></div>
+  <div class="adm-cb"><div class="adm-sec"><div class="adm-grid adm-grid2">
     <div><label for="xmo">Extend by</label><select class="ac-in" id="xmo"></select></div>
     <div><label for="xamt">Amount received (৳)</label><input class="ac-in" id="xamt" inputmode="decimal" placeholder="e.g. 900"></div>
     <div><label for="xpm">Paid with</label><select class="ac-in" id="xpm"></select></div>
@@ -215,9 +215,9 @@
   </div>
   <p class="ac-note" id="xprev" style="margin:12px 0 0"></p>
   <p class="ac-note" id="xerr" style="margin:8px 0 0;color:#f87171" hidden></p></div></div>
-  <div class="ad-df"><button class="ac-btn ac-ghost" id="xno" type="button">Cancel</button><button class="ac-btn" id="xgo" type="button">Extend</button></div></dialog>
-<dialog id="cdlg" class="ad-dlg" style="width:min(460px,calc(100% - 24px))"><div class="ad-dh"><div><b>Change plan</b><span id="csub"></span></div><button class="ad-x" id="cx" type="button" aria-label="Close">✕</button></div>
-  <div class="ad-cb"><div class="ad-sec"><div class="ad-grid ad-grid2">
+  <div class="adm-df"><button class="ac-btn ac-ghost" id="xno" type="button">Cancel</button><button class="ac-btn" id="xgo" type="button">Extend</button></div></dialog>
+<dialog id="cdlg" class="adm-dlg" style="width:min(460px,calc(100% - 24px))"><div class="adm-dh"><div><b>Change plan</b><span id="csub"></span></div><button class="adm-x" id="cx" type="button" aria-label="Close">✕</button></div>
+  <div class="adm-cb"><div class="adm-sec"><div class="adm-grid adm-grid2">
     <div style="grid-column:1/-1"><label for="cpl">New plan</label><select class="ac-in" id="cpl"></select></div>
     <div style="grid-column:1/-1"><p class="ac-note" id="cinfo" style="margin:0"></p></div>
     <div><label for="camt">Amount received (৳)</label><input class="ac-in" id="camt" inputmode="decimal" placeholder="0"></div>
@@ -226,47 +226,47 @@
     <div><label for="cch">Sold through</label><select class="ac-in" id="cch"></select></div>
   </div>
   <p class="ac-note" id="cerr" style="margin:12px 0 0;color:#f87171" hidden></p></div></div>
-  <div class="ad-df"><button class="ac-btn ac-ghost" id="cno" type="button">Cancel</button><button class="ac-btn" id="cgo" type="button">Change plan</button></div></dialog>
-<dialog id="deldlg" class="ad-dlg" style="width:min(460px,calc(100% - 24px))"><div class="ad-dh"><div><b>Delete this user?</b><span id="delsub"></span></div><button class="ad-x" id="delx" type="button" aria-label="Close">✕</button></div>
-  <div class="ad-cb"><div class="ad-sec">
+  <div class="adm-df"><button class="ac-btn ac-ghost" id="cno" type="button">Cancel</button><button class="ac-btn" id="cgo" type="button">Change plan</button></div></dialog>
+<dialog id="deldlg" class="adm-dlg" style="width:min(460px,calc(100% - 24px))"><div class="adm-dh"><div><b>Delete this user?</b><span id="delsub"></span></div><button class="adm-x" id="delx" type="button" aria-label="Close">✕</button></div>
+  <div class="adm-cb"><div class="adm-sec">
     <p class="ac-note" style="margin:0 0 12px;color:#fca5a5">This permanently removes the user from the website, and marks them Removed in the Google Sheet. It cannot be undone.</p>
     <label for="delpw">Enter your admin password to confirm</label>
     <input class="ac-in" id="delpw" type="password" autocomplete="current-password" placeholder="Admin password">
     <p class="ac-note" id="delerr" style="margin:8px 0 0;color:#f87171" hidden></p>
   </div></div>
-  <div class="ad-df"><button class="ac-btn ac-ghost" id="delno" type="button">Keep user</button><button class="ac-btn" id="delgo" type="button" style="background:#dc2626">Delete permanently</button></div></dialog>
-<dialog id="dlg" class="ad-dlg"><div class="ad-dh"><div><b id="dt"></b><span id="ds"></span></div><button class="ad-x" id="dx" type="button" aria-label="Close">✕</button></div><div id="dbody"></div><div class="ad-df"><button class="ac-btn ac-ghost" type="button" onclick="document.getElementById('dx').click()">Cancel</button><button class="ac-btn" id="dsave" type="button">Save changes</button></div></dialog>
-<dialog id="cdlg" class="ad-dlg"><div class="ad-dh"><div><b>Edit customer</b><span id="cds"></span></div><button class="ad-x" id="cdx" type="button" aria-label="Close">✕</button></div>
-  <div id="cbody" class="ad-cb">
-    <div class="ad-sec"><div class="ad-lab">Details <small>(the email is the customer's sign-in and cannot be changed)</small></div><div class="ad-grid2">
-      <div class="ad-wide"><label>Email</label><div class="ad-lock"><input class="ac-in" id="cem" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div></div>
+  <div class="adm-df"><button class="ac-btn ac-ghost" id="delno" type="button">Keep user</button><button class="ac-btn" id="delgo" type="button" style="background:#dc2626">Delete permanently</button></div></dialog>
+<dialog id="dlg" class="adm-dlg"><div class="adm-dh"><div><b id="dt"></b><span id="ds"></span></div><button class="adm-x" id="dx" type="button" aria-label="Close">✕</button></div><div id="dbody"></div><div class="adm-df"><button class="ac-btn ac-ghost" type="button" onclick="document.getElementById('dx').click()">Cancel</button><button class="ac-btn" id="dsave" type="button">Save changes</button></div></dialog>
+<dialog id="cdlg" class="adm-dlg"><div class="adm-dh"><div><b>Edit customer</b><span id="cds"></span></div><button class="adm-x" id="cdx" type="button" aria-label="Close">✕</button></div>
+  <div id="cbody" class="adm-cb">
+    <div class="adm-sec"><div class="adm-lab">Details <small>(the email is the customer's sign-in and cannot be changed)</small></div><div class="adm-grid2">
+      <div class="adm-wide"><label>Email</label><div class="adm-lock"><input class="ac-in" id="cem" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div></div>
       <div><label for="cnm">Full name</label><input class="ac-in" id="cnm" maxlength="60" autocomplete="off"></div>
       <div><label for="cph">Mobile / WhatsApp</label><input class="ac-in" id="cph" maxlength="25" inputmode="tel" autocomplete="off" placeholder="01712345678 or +14155550123"></div>
     </div>
-    <label class="ad-sw" style="margin-top:14px"><input type="checkbox" id="crp"><b></b><span>Remove profile photo</span></label></div>
-    <div class="ad-sec"><label class="ad-sw"><input type="checkbox" id="cnt" checked><b></b><span>Notify the customer</span></label>
+    <label class="adm-sw" style="margin-top:14px"><input type="checkbox" id="crp"><b></b><span>Remove profile photo</span></label></div>
+    <div class="adm-sec"><label class="adm-sw"><input type="checkbox" id="cnt" checked><b></b><span>Notify the customer</span></label>
       <p class="ac-note" style="margin:8px 0 0">Sends an email and adds an update to the bell in My account. Turn it off only for silent typo fixes.</p>
-      <div class="ad-prev" id="cprev"></div></div>
+      <div class="adm-prev" id="cprev"></div></div>
   </div>
-  <div class="ad-df"><button class="ac-btn ac-ghost" type="button" onclick="document.getElementById('cdx').click()">Cancel</button><button class="ac-btn" id="csave" type="button" disabled>Save changes</button></div></dialog>
-<dialog id="gdlg" class="ad-dlg"><div class="ad-dh"><div><b>Give access</b><span id="gds"></span></div><button class="ad-x" id="gx" type="button" aria-label="Close">✕</button></div><div id="gbody"></div><div class="ad-df"><button class="ac-btn ac-ghost" type="button" onclick="document.getElementById('gx').click()">Cancel</button><button class="ac-btn ac-ghost" id="gsave" type="button">Save access</button><button class="ac-btn" id="gdeliver" type="button">Save &amp; mark delivered</button></div></dialog>
-<dialog id="rdlg" class="ad-dlg"><div class="ad-dh"><div><b>Mark as refunded</b><span id="rds"></span></div><button class="ad-x" id="rdx" type="button" aria-label="Close">✕</button></div>
-  <div class="ad-cb">
-    <div class="ad-sec"><div class="ad-lab">Refund details <small>(shown to the customer in the email)</small></div><div class="ad-grid2">
+  <div class="adm-df"><button class="ac-btn ac-ghost" type="button" onclick="document.getElementById('cdx').click()">Cancel</button><button class="ac-btn" id="csave" type="button" disabled>Save changes</button></div></dialog>
+<dialog id="gdlg" class="adm-dlg"><div class="adm-dh"><div><b>Give access</b><span id="gds"></span></div><button class="adm-x" id="gx" type="button" aria-label="Close">✕</button></div><div id="gbody"></div><div class="adm-df"><button class="ac-btn ac-ghost" type="button" onclick="document.getElementById('gx').click()">Cancel</button><button class="ac-btn ac-ghost" id="gsave" type="button">Save access</button><button class="ac-btn" id="gdeliver" type="button">Save &amp; mark delivered</button></div></dialog>
+<dialog id="rdlg" class="adm-dlg"><div class="adm-dh"><div><b>Mark as refunded</b><span id="rds"></span></div><button class="adm-x" id="rdx" type="button" aria-label="Close">✕</button></div>
+  <div class="adm-cb">
+    <div class="adm-sec"><div class="adm-lab">Refund details <small>(shown to the customer in the email)</small></div><div class="adm-grid2">
       <div><label for="rda">Amount refunded (৳)</label><input class="ac-in" id="rda" inputmode="numeric" maxlength="8" autocomplete="off"></div>
       <div><label for="rdf">Refund charge kept (৳) <em style="font-weight:400">optional</em></label><input class="ac-in" id="rdf" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="0"></div>
       <div><label for="rdm">Refunded to</label><select class="ac-in" id="rdm"><option>bKash</option><option>Nagad</option><option>Rocket</option><option>Upay</option><option>Bank transfer</option><option>Original payment method</option></select></div>
       <div><label for="rdc">Account / number <em style="font-weight:400">optional</em></label><input class="ac-in" id="rdc" maxlength="60" autocomplete="off" placeholder="e.g. 01712345678"></div>
-      <div class="ad-wide"><label for="rdr">Refund reference / transaction ID <em style="font-weight:400">optional</em></label><input class="ac-in" id="rdr" maxlength="60" autocomplete="off"></div>
-      <div class="ad-wide"><label for="rdn">Message to the customer <em style="font-weight:400">optional</em></label><textarea class="ac-in" id="rdn" rows="2" maxlength="300" placeholder="Anything you want to add to the email"></textarea></div>
+      <div class="adm-wide"><label for="rdr">Refund reference / transaction ID <em style="font-weight:400">optional</em></label><input class="ac-in" id="rdr" maxlength="60" autocomplete="off"></div>
+      <div class="adm-wide"><label for="rdn">Message to the customer <em style="font-weight:400">optional</em></label><textarea class="ac-in" id="rdn" rows="2" maxlength="300" placeholder="Anything you want to add to the email"></textarea></div>
     </div></div>
-    <div class="ad-sec"><label class="ad-sw"><input type="checkbox" id="rdt" checked><b></b><span>Email the customer</span></label>
+    <div class="adm-sec"><label class="adm-sw"><input type="checkbox" id="rdt" checked><b></b><span>Email the customer</span></label>
       <p class="ac-note" style="margin:8px 0 0">Send this only after the money has actually been sent back. The email includes the order, the refund details and the customer's details.</p></div>
   </div>
-  <div class="ad-df"><button class="ac-btn ac-ghost" type="button" onclick="document.getElementById('rdx').click()">Cancel</button><button class="ac-btn" id="rdsave" type="button">Mark refunded</button></div></dialog>
-<div class="ad-toast" id="toast" role="status"></div>
+  <div class="adm-df"><button class="ac-btn ac-ghost" type="button" onclick="document.getElementById('rdx').click()">Cancel</button><button class="ac-btn" id="rdsave" type="button">Mark refunded</button></div></dialog>
+<div class="adm-toast" id="toast" role="status"></div>
 <script src="/assets/js/data/catalog.js"></script>
 <script src="/assets/js/data/countries.js?v=3"></script>
-<script src="/assets/js/admin.js?v=41106"></script>
+<script src="/assets/js/admin.js?v=41107"></script>
 </body>
 </html>

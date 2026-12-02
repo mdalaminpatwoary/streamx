@@ -27,35 +27,35 @@
   var uid = 0;
   /* "+8801712345678" -> {cc:"BD", local:"1712345678"} */
   function splitPhone(p) { p = String(p || "").replace(/[^\d+]/g, ""); if (/^\+?880/.test(p)) return { cc: "BD", local: p.replace(/^\+?880/, "") }; if (/^\+?91/.test(p)) return { cc: "IN", local: p.replace(/^\+?91/, "") }; return { cc: "BD", local: p.replace(/^\+/, "") }; }
-  function giftRow(g, n) { return '<div class="ad-gr"><span class="ad-gn">' + n + '</span><input class="ac-in" data-g="amount" placeholder="Amount e.g. $10" value="' + esc(g.amount) + '" autocomplete="off"><input class="ac-in" data-g="code" placeholder="Redeem code" value="' + esc(g.code) + '" autocomplete="off"><button type="button" class="ad-x" data-grm aria-label="Remove card">✕</button></div>'; }
+  function giftRow(g, n) { return '<div class="adm-gr"><span class="adm-gn">' + n + '</span><input class="ac-in" data-g="amount" placeholder="Amount e.g. $10" value="' + esc(g.amount) + '" autocomplete="off"><input class="ac-in" data-g="code" placeholder="Redeem code" value="' + esc(g.code) + '" autocomplete="off"><button type="button" class="adm-x" data-grm aria-label="Remove card">✕</button></div>'; }
   function accessHTML(a, svc, multi) {
     a = a || {}; var g = a.gift || {}, v = a.vpn || {}, d = a.devices || {}, n = "m" + (++uid), mode = a.mode, ph = splitPhone(a.phone);
     if (mode === "phone_pass" || mode === "number") mode = "phone_otp"; else if (!MODE_NAME[mode] || mode === "none") mode = "email_pass";
     var stream = isStream(svc), devs = (d.items || []);
-    return '<div class="ad-acc" data-svc="' + esc(svc) + '"' + (multi ? ' data-multi="1"' : "") + ">" +
-      '<div class="ad-sec" data-only="login"><div class="ad-lab">How does the customer sign in?</div><div class="ad-modes">' + MODES.map(function (m) { return '<label class="ad-mode"><input type="radio" name="' + n + '" value="' + m[0] + '"' + (m[0] === mode ? " checked" : "") + '><span><i>' + m[2] + "</i>" + m[1] + "</span></label>"; }).join("") + "</div>" +
-      '<div class="ad-grid2">' +
+    return '<div class="adm-acc" data-svc="' + esc(svc) + '"' + (multi ? ' data-multi="1"' : "") + ">" +
+      '<div class="adm-sec" data-only="login"><div class="adm-lab">How does the customer sign in?</div><div class="adm-modes">' + MODES.map(function (m) { return '<label class="adm-mode"><input type="radio" name="' + n + '" value="' + m[0] + '"' + (m[0] === mode ? " checked" : "") + '><span><i>' + m[2] + "</i>" + m[1] + "</span></label>"; }).join("") + "</div>" +
+      '<div class="adm-grid2">' +
         '<div data-m="email_pass email_otp"><label>Account email</label><input class="ac-in" data-a="acct_email" value="' + esc(mode === "own" ? "" : a.email) + '" autocomplete="off"></div>' +
-        '<div data-m="phone_otp"><label>Account number</label><div class="ad-ph"><select class="ac-in" data-a="acct_cc">' + CCS.map(function (c) { return '<option value="' + c[0] + '"' + (c[0] === ph.cc ? " selected" : "") + ">" + c[0] + " " + c[1] + "</option>"; }).join("") + '</select><input class="ac-in" data-a="acct_local" value="' + esc(ph.local) + '" inputmode="tel" placeholder="1712345678" autocomplete="off"></div></div>' +
+        '<div data-m="phone_otp"><label>Account number</label><div class="adm-ph"><select class="ac-in" data-a="acct_cc">' + CCS.map(function (c) { return '<option value="' + c[0] + '"' + (c[0] === ph.cc ? " selected" : "") + ">" + c[0] + " " + c[1] + "</option>"; }).join("") + '</select><input class="ac-in" data-a="acct_local" value="' + esc(ph.local) + '" inputmode="tel" placeholder="1712345678" autocomplete="off"></div></div>' +
         '<div data-m="email_pass"><label>Password</label><input class="ac-in" data-a="acct_pass" value="' + esc(a.password) + '" autocomplete="off"></div>' +
         '<div data-m="own"><label>Activated on <small>(mail or number, blank = customer\'s email)</small></label><input class="ac-in" data-a="own_val" value="' + esc(a.email || a.phone) + '" autocomplete="off"></div>' +
         '<div data-m="own"><label>Family mail <small>(optional)</small></label><input class="ac-in" data-a="acct_family" value="' + esc(a.family) + '" autocomplete="off"></div>' +
         '<div data-m="email_pass email_otp phone_otp"><label>Profile name <small>(optional)</small></label><input class="ac-in" data-a="acct_profile" value="' + esc(a.profile) + '" autocomplete="off"></div>' +
         '<div data-m="email_pass email_otp phone_otp"><label>Profile PIN <small>(optional)</small></label><input class="ac-in" data-a="acct_pin" value="' + esc(a.pin) + '" inputmode="numeric" autocomplete="off"></div>' +
       "</div>" +
-      '<div class="ad-vpn"><label class="ad-sw"><input type="checkbox" data-a="vpn_required"' + (v.required ? " checked" : "") + '><b></b><span>VPN required</span></label><div class="ad-vc" hidden><span class="ad-flag"></span><select class="ac-in" data-a="vpn_country">' + vOpts(v.country) + "</select></div></div></div>" +
-      (stream ? '<div class="ad-sec" data-only="login"><div class="ad-lab">Devices <small>(optional, shown to the customer, up to 3)</small></div><div class="ad-devs">' + [0, 1, 2].map(function (i) { var x = devs[i] || {}; return '<div class="ad-dev"><select class="ac-in" data-dt="' + i + '" aria-label="Device ' + (i + 1) + ' type"><option value="">Type</option>' + PLATS.map(function (p) { return '<option value="' + p[0] + '"' + (x.type === p[0] ? " selected" : "") + ">" + p[1] + "</option>"; }).join("") + '</select><input class="ac-in" data-dn="' + i + '" maxlength="30" placeholder="Device name" value="' + esc(x.name || "") + '" autocomplete="off"></div>'; }).join("") + '</div><div class="ad-lab2">Device login limit <small>(optional)</small></div><input class="ac-in ad-lim" data-a="dev_limit" type="number" min="1" max="20" placeholder="e.g. 3" value="' + esc(d.limit || "") + '"></div>' : "") +
-      '<div class="ad-sec" data-only="gift" hidden><div class="ad-lab">Gift card' + (multi ? "s <small>(one order can hold several cards with different amounts)</small>" : "") + "</div>" +
-        (multi ? '<div class="ad-glist">' + giftRow({}, 1) + '</div><button type="button" class="ac-btn ac-ghost ac-sm" data-gadd>+ Add another card</button><div style="margin-top:14px;max-width:260px"><label>Region</label><select class="ac-in" data-a="gift_region">' + cOpts(g.region || "US") + "</select></div>"
-               : '<div class="ad-grid2"><div class="ad-wide"><label>Redeem code</label><input class="ac-in" data-a="gift_code" value="' + esc(g.code) + '" autocomplete="off"></div><div><label>Region</label><select class="ac-in" data-a="gift_region">' + cOpts(g.region || "US") + '</select></div><div><label>Amount</label><input class="ac-in" data-a="gift_amount" value="' + esc(g.amount) + '" placeholder="$10" autocomplete="off"></div></div>') +
+      '<div class="adm-vpn"><label class="adm-sw"><input type="checkbox" data-a="vpn_required"' + (v.required ? " checked" : "") + '><b></b><span>VPN required</span></label><div class="adm-vc" hidden><span class="adm-flag"></span><select class="ac-in" data-a="vpn_country">' + vOpts(v.country) + "</select></div></div></div>" +
+      (stream ? '<div class="adm-sec" data-only="login"><div class="adm-lab">Devices <small>(optional, shown to the customer, up to 3)</small></div><div class="adm-devs">' + [0, 1, 2].map(function (i) { var x = devs[i] || {}; return '<div class="adm-dev"><select class="ac-in" data-dt="' + i + '" aria-label="Device ' + (i + 1) + ' type"><option value="">Type</option>' + PLATS.map(function (p) { return '<option value="' + p[0] + '"' + (x.type === p[0] ? " selected" : "") + ">" + p[1] + "</option>"; }).join("") + '</select><input class="ac-in" data-dn="' + i + '" maxlength="30" placeholder="Device name" value="' + esc(x.name || "") + '" autocomplete="off"></div>'; }).join("") + '</div><div class="adm-lab2">Device login limit <small>(optional)</small></div><input class="ac-in adm-lim" data-a="dev_limit" type="number" min="1" max="20" placeholder="e.g. 3" value="' + esc(d.limit || "") + '"></div>' : "") +
+      '<div class="adm-sec" data-only="gift" hidden><div class="adm-lab">Gift card' + (multi ? "s <small>(one order can hold several cards with different amounts)</small>" : "") + "</div>" +
+        (multi ? '<div class="adm-glist">' + giftRow({}, 1) + '</div><button type="button" class="ac-btn ac-ghost ac-sm" data-gadd>+ Add another card</button><div style="margin-top:14px;max-width:260px"><label>Region</label><select class="ac-in" data-a="gift_region">' + cOpts(g.region || "US") + "</select></div>"
+               : '<div class="adm-grid2"><div class="adm-wide"><label>Redeem code</label><input class="ac-in" data-a="gift_code" value="' + esc(g.code) + '" autocomplete="off"></div><div><label>Region</label><select class="ac-in" data-a="gift_region">' + cOpts(g.region || "US") + '</select></div><div><label>Amount</label><input class="ac-in" data-a="gift_amount" value="' + esc(g.amount) + '" placeholder="$10" autocomplete="off"></div></div>') +
         '<p class="ac-note">Valid for 6 months from the start date.</p></div></div>';
   }
   function syncAccess(root) {
     var svc = root.dataset.svc, gift = isGift(svc), mode = (root.querySelector("input[type=radio]:checked") || {}).value || "email_pass";
     root.querySelectorAll('[data-only="login"]').forEach(function (s) { s.hidden = gift; }); root.querySelector('[data-only="gift"]').hidden = !gift;
     root.querySelectorAll("[data-m]").forEach(function (d) { d.hidden = d.dataset.m.split(" ").indexOf(mode) < 0; });
-    var vc = root.querySelector(".ad-vc"), on = root.querySelector('[data-a="vpn_required"]').checked; vc.hidden = !on;
-    var cc = root.querySelector('[data-a="vpn_country"]').value; vc.querySelector(".ad-flag").innerHTML = cc ? flagImg(cc) : "";
+    var vc = root.querySelector(".adm-vc"), on = root.querySelector('[data-a="vpn_required"]').checked; vc.hidden = !on;
+    var cc = root.querySelector('[data-a="vpn_country"]').value; vc.querySelector(".adm-flag").innerHTML = cc ? flagImg(cc) : "";
   }
   /* Returns a message if something typed is not usable, otherwise "". */
   function accessError(root) {
@@ -67,7 +67,7 @@
   function readAccess(root) {
     var q = function (k) { var e = root.querySelector('[data-a="' + k + '"]'); return e ? (e.type === "checkbox" ? e.checked : e.value.trim()) : ""; };
     if (isGift(root.dataset.svc)) {
-      if (root.dataset.multi) return { gift_region: q("gift_region"), gifts: [].map.call(root.querySelectorAll(".ad-gr"), function (r) { return { amount: r.querySelector('[data-g="amount"]').value.trim(), code: r.querySelector('[data-g="code"]').value.trim() }; }).filter(function (g) { return g.amount; }) };
+      if (root.dataset.multi) return { gift_region: q("gift_region"), gifts: [].map.call(root.querySelectorAll(".adm-gr"), function (r) { return { amount: r.querySelector('[data-g="amount"]').value.trim(), code: r.querySelector('[data-g="code"]').value.trim() }; }).filter(function (g) { return g.amount; }) };
       return { gift_code: q("gift_code"), gift_region: q("gift_region"), gift_amount: q("gift_amount") };
     }
     var m = (root.querySelector("input[type=radio]:checked") || {}).value || "email_pass", em = m === "email_pass" || m === "email_otp", ph = m === "phone_otp", own = m === "own", pw = m === "email_pass", lg = !own;
@@ -79,11 +79,11 @@
     }
     return out;
   }
-  document.addEventListener("change", function (e) { var r = e.target.closest(".ad-acc"); if (r) syncAccess(r); });
+  document.addEventListener("change", function (e) { var r = e.target.closest(".adm-acc"); if (r) syncAccess(r); });
   document.addEventListener("click", function (e) {
     var add = e.target.closest("[data-gadd]"), rm = e.target.closest("[data-grm]");
-    if (add) { var l = add.parentNode.querySelector(".ad-glist"); if (l.children.length < 20) { l.insertAdjacentHTML("beforeend", giftRow({}, l.children.length + 1)); l.lastChild.querySelector("input").focus(); } }
-    if (rm) { var list = rm.closest(".ad-glist"); if (list.children.length > 1) { rm.closest(".ad-gr").remove(); [].forEach.call(list.children, function (r, i) { r.querySelector(".ad-gn").textContent = i + 1; }); } }
+    if (add) { var l = add.parentNode.querySelector(".adm-glist"); if (l.children.length < 20) { l.insertAdjacentHTML("beforeend", giftRow({}, l.children.length + 1)); l.lastChild.querySelector("input").focus(); } }
+    if (rm) { var list = rm.closest(".adm-glist"); if (list.children.length > 1) { rm.closest(".adm-gr").remove(); [].forEach.call(list.children, function (r, i) { r.querySelector(".adm-gn").textContent = i + 1; }); } }
   });
 
   /* ---------- Add form ---------- */
@@ -99,9 +99,9 @@
     } else if (!gift) { p.variants.forEach(function (v) { v.plans.forEach(function (pl) { o.push({ t: (p.variants.length > 1 ? v.n + " · " : "") + pl.v, m: pl.m, p: pl.p }); }); }); $("#pln").innerHTML = o.map(function (x) { return '<option data-m="' + x.m + '" data-p="' + (Number(x.p) || 0) + '">' + esc(x.t) + "</option>"; }).join(""); }
     var box = $("#accbox");
     if (isCombo(name)) { /* the combo is two separate accounts: Netflix + Prime Video, each with its own login */
-      box.innerHTML = COMBO_PARTS.map(function (n) { return '<div class="ad-part"><div class="ad-lab" style="margin:0 0 8px"><b>' + esc(n) + ' account</b></div>' + accessHTML({ mode: "email_pass" }, name, false) + "</div>"; }).join("");
+      box.innerHTML = COMBO_PARTS.map(function (n) { return '<div class="adm-part"><div class="adm-lab" style="margin:0 0 8px"><b>' + esc(n) + ' account</b></div>' + accessHTML({ mode: "email_pass" }, name, false) + "</div>"; }).join("");
     } else box.innerHTML = accessHTML({ mode: "email_pass" }, name, true);
-    [].forEach.call(box.querySelectorAll(".ad-acc"), syncAccess);
+    [].forEach.call(box.querySelectorAll(".adm-acc"), syncAccess);
   }
   var DUR = false, USDT_RATE = 120;
   var durLabel = function (n) { return n === 12 ? "1 Year" : n + " Month" + (n === 1 ? "" : "s"); };
@@ -137,11 +137,11 @@
   function fillCustomer(c) { emIn.value = c.email; setIfEmpty(addF.name, c.name); setIfEmpty(addF.phone, c.phone); hideSug(); lookup(); }
   function paintRet() {
     if (!RET) { retBox.hidden = true; return; }
-    if (!RET.c) { retBox.className = "ad-ret new"; retBox.innerHTML = "<span>New customer</span>"; retBox.hidden = false; return; }
+    if (!RET.c) { retBox.className = "adm-ret new"; retBox.innerHTML = "<span>New customer</span>"; retBox.hidden = false; return; }
     var c = RET.c, svc = addF.service.value, t = todayBD(), dup = RET.subs.filter(function (r) { return r.service === svc && r.end_date >= t; })[0], h = "<span><b>Returning customer</b> " + esc(c.name || "") + (c.phone ? " · " + esc(c.phone) : "") + " · " + c.subs + " order" + (c.subs === 1 ? "" : "s") + (c.active ? " · " + c.active + " active" : "") + "</span>";
     if ((c.name && !addF.name.value.trim()) || (c.phone && !addF.phone.value.trim())) h += '<button type="button" class="ac-btn ac-ghost ac-sm" data-fillc>Fill details</button>';
-    if (dup) h += '<span class="ad-retw">Already has an active ' + esc(svc) + " plan until " + esc(dup.end_date) + "</span>";
-    retBox.className = "ad-ret"; retBox.innerHTML = h; retBox.hidden = false;
+    if (dup) h += '<span class="adm-retw">Already has an active ' + esc(svc) + " plan until " + esc(dup.end_date) + "</span>";
+    retBox.className = "adm-ret"; retBox.innerHTML = h; retBox.hidden = false;
   }
   function lookup() {
     var v = emIn.value.trim().toLowerCase();
@@ -176,11 +176,11 @@
   /* ---------- Subscriptions ---------- */
   function accSummary(s) {
     var a = s.access || {}, g = a.gift || {}, v = a.vpn || {}, h = "";
-    if (isGift(s.service)) return '<span class="ad-pill ' + (g.code ? "ok" : "warn") + '">' + (g.code ? "Code added" : "Code needed") + "</span>" + (g.amount ? '<span class="ad-pill">' + esc(g.amount) + (g.region ? " · " + esc(g.region) : "") + "</span>" : "");
-    var m = a.mode || "none"; h = '<span class="ad-pill ' + (m === "none" ? "warn" : "ok") + '">' + esc(MODE_NAME[m] || m) + "</span>";
-    var who = /phone|number/.test(m) ? a.phone : (a.email || a.phone); if (who) h += '<small class="ad-who">' + esc(who) + "</small>";
-    if (v.required) h += '<span class="ad-pill">VPN ' + (v.country ? flagImg(v.country) + " " + esc(v.country) : "") + "</span>";
-    if (a.family) h += '<small class="ad-who">Family mail: ' + esc(a.family) + "</small>";
+    if (isGift(s.service)) return '<span class="adm-pill ' + (g.code ? "ok" : "warn") + '">' + (g.code ? "Code added" : "Code needed") + "</span>" + (g.amount ? '<span class="adm-pill">' + esc(g.amount) + (g.region ? " · " + esc(g.region) : "") + "</span>" : "");
+    var m = a.mode || "none"; h = '<span class="adm-pill ' + (m === "none" ? "warn" : "ok") + '">' + esc(MODE_NAME[m] || m) + "</span>";
+    var who = /phone|number/.test(m) ? a.phone : (a.email || a.phone); if (who) h += '<small class="adm-who">' + esc(who) + "</small>";
+    if (v.required) h += '<span class="adm-pill">VPN ' + (v.country ? flagImg(v.country) + " " + esc(v.country) : "") + "</span>";
+    if (a.family) h += '<small class="adm-who">Family mail: ' + esc(a.family) + "</small>";
     return h;
   }
   function list() {
@@ -197,7 +197,7 @@
       SUBS = d.rows;
       $("#rows").innerHTML = d.rows.map(function (s, i) {
         var left = days(today, s.end_date), c = left < 0 ? "#ef4444" : left <= 7 ? "#f59e0b" : "#22c55e";
-        return '<tr><td data-l="Customer"><div><b>' + esc(s.name || "") + "</b><br>" + esc(s.email) + "<br>" + esc(s.phone || "") + (s.manual_id ? '<br><small class="ad-who">Manual ID ' + esc(s.manual_id) + "</small>" : "") + '</div></td><td data-l="Service"><div><b>' + esc(s.service) + "</b><br>" + esc(s.plan) + "<br><small>" + esc(s.source) + '</small>' + (Number(s.refund_amount) > 0 ? '<br><small class="ad-who" style="color:#f59e0b">Refunded ৳' + esc(s.refund_amount) + "</small>" : "") + '</div></td><td data-l="Access"><div class="ad-accs">' + accSummary(s) + '</div></td><td data-l="Expires"><input class="ac-in" type="date" value="' + esc(s.end_date) + '" data-end="' + s.id + '" style="padding:6px 8px;width:150px"></td><td data-l="Left"><span class="ad-chip" style="color:' + c + '">' + (left < 0 ? "Expired" : left + " days") + '</span></td><td data-l=""><div class="ad-btns"><button class="ac-btn ac-sm" data-edit="' + i + '">Edit</button><button class="ac-btn ac-sm ac-ghost" data-ext="' + i + '">Extend</button>' + (isCombo(s.service) || isGift(s.service) ? "" : '<button class="ac-btn ac-sm ac-ghost" data-chg="' + i + '">Change plan</button>') + '<button class="ad-x" data-del="' + s.id + '">Delete</button></div></td></tr>';
+        return '<tr><td data-l="Customer"><div><b>' + esc(s.name || "") + "</b><br>" + esc(s.email) + "<br>" + esc(s.phone || "") + (s.manual_id ? '<br><small class="adm-who">Manual ID ' + esc(s.manual_id) + "</small>" : "") + '</div></td><td data-l="Service"><div><b>' + esc(s.service) + "</b><br>" + esc(s.plan) + "<br><small>" + esc(s.source) + '</small>' + (Number(s.refund_amount) > 0 ? '<br><small class="adm-who" style="color:#f59e0b">Refunded ৳' + esc(s.refund_amount) + "</small>" : "") + '</div></td><td data-l="Access"><div class="adm-accs">' + accSummary(s) + '</div></td><td data-l="Expires"><input class="ac-in" type="date" value="' + esc(s.end_date) + '" data-end="' + s.id + '" style="padding:6px 8px;width:150px"></td><td data-l="Left"><span class="adm-chip" style="color:' + c + '">' + (left < 0 ? "Expired" : left + " days") + '</span></td><td data-l=""><div class="adm-btns"><button class="ac-btn ac-sm" data-edit="' + i + '">Edit</button><button class="ac-btn ac-sm ac-ghost" data-ext="' + i + '">Extend</button>' + (isCombo(s.service) || isGift(s.service) ? "" : '<button class="ac-btn ac-sm ac-ghost" data-chg="' + i + '">Change plan</button>') + '<button class="adm-x" data-del="' + s.id + '">Delete</button></div></td></tr>';
       }).join("");
       stats(); $("#cnt").textContent = d.rows.length + " shown (latest 300). Change a date and click away to save.";
     }).catch(function (e) { if (e.status === 401) { key = ""; tok = ""; try { sessionStorage.removeItem("sx_admin"); sessionStorage.removeItem("sx_tok"); } catch (x) {} $("#panel").hidden = true; $("#gate").hidden = false; $("#gm").textContent = e.message; } else { $("#cnt").textContent = e.message; $("#gm").textContent = e.message; } });
@@ -215,7 +215,7 @@
       var r = j.rows || [], now = Date.now(); $("#tc3").textContent = r.length;
       $("#nlist").innerHTML = r.length ? r.map(function (n) {
         var gone = n.expires_at && Date.parse(n.expires_at) < now;
-        return '<div class="ad-nr' + (gone ? " old" : "") + '"><span class="ad-nk k-' + esc(n.kind) + '">' + esc(KIND[n.kind] || "Update") + '</span><div><b>' + esc(n.title) + "</b>" + (n.message ? "<p>" + esc(n.message) + "</p>" : "") + "<small>" + esc(new Date(n.created_at).toLocaleString("en-GB", { timeZone: "Asia/Dhaka", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })) + (n.expires_at ? " · " + (gone ? "expired " : "hides ") + esc(n.expires_at.slice(0, 10)) : "") + '</small></div><button class="ad-x" data-ndel="' + n.id + '" aria-label="Delete notice">✕</button></div>';
+        return '<div class="adm-nr' + (gone ? " old" : "") + '"><span class="adm-nk k-' + esc(n.kind) + '">' + esc(KIND[n.kind] || "Update") + '</span><div><b>' + esc(n.title) + "</b>" + (n.message ? "<p>" + esc(n.message) + "</p>" : "") + "<small>" + esc(new Date(n.created_at).toLocaleString("en-GB", { timeZone: "Asia/Dhaka", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })) + (n.expires_at ? " · " + (gone ? "expired " : "hides ") + esc(n.expires_at.slice(0, 10)) : "") + '</small></div><button class="adm-x" data-ndel="' + n.id + '" aria-label="Delete notice">✕</button></div>';
       }).join("") : '<p class="ac-note">No notices yet.</p>';
     }).catch(function (e) { $("#nlist").innerHTML = '<p class="ac-msg err" style="display:block">' + esc(e.message.indexOf("notices") > -1 || e.message.indexOf("DB") > -1 ? "Notice board is not set up yet. Run the new SQL in Supabase first." : e.message) + "</p>"; });
   }
@@ -237,7 +237,7 @@
   function stars(n) { return "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(0, 5 - n); }
   (function () {
     var names = PROD.filter(function (p) { return p.cat !== "18+"; }).map(function (p) { return p.name; });
-    $("#rsv").innerHTML = names.map(function (n) { return '<label class="ad-chip"><input type="checkbox" value="' + esc(n) + '"><span>' + esc(n) + "</span></label>"; }).join("");
+    $("#rsv").innerHTML = names.map(function (n) { return '<label class="adm-chip"><input type="checkbox" value="' + esc(n) + '"><span>' + esc(n) + "</span></label>"; }).join("");
   })();
   var CTRY = [["BD", "Bangladesh"], ["AE", "United Arab Emirates"], ["SA", "Saudi Arabia"], ["QA", "Qatar"], ["KW", "Kuwait"], ["OM", "Oman"], ["MY", "Malaysia"], ["SG", "Singapore"], ["GB", "United Kingdom"], ["US", "United States"], ["CA", "Canada"], ["IT", "Italy"], ["DE", "Germany"], ["FR", "France"], ["ES", "Spain"], ["SE", "Sweden"], ["DK", "Denmark"], ["FI", "Finland"], ["KR", "South Korea"], ["CN", "China"], ["CY", "Cyprus"], ["HU", "Hungary"], ["CH", "Switzerland"], ["IN", "India"], ["NP", "Nepal"], ["PK", "Pakistan"], ["TH", "Thailand"], ["MV", "Maldives"]];
   var RPHOTO = "";
@@ -272,7 +272,7 @@
       var r = j.rows || []; $("#tc5").textContent = r.length;
       $("#rlist").innerHTML = r.length ? r.map(function (v) {
         var pf = v.proof_kind === "image" && v.has_img ? "Screenshot" : v.proof_kind === "link" ? "Link" : "";
-        return '<div class="ad-rr"><span class="ad-av"' + (v.has_photo ? ' style="background:url(/api/catalog?a=rvimg&amp;w=photo&amp;id=' + v.id + ') center/cover"' : "") + ">" + (v.has_photo ? "" : esc(String(v.name).split(" ").map(function (w) { return w[0]; }).join("").slice(0, 2).toUpperCase())) + '</span><div><b>' + esc(v.name) + '</b> <span class="ad-st">' + stars(v.rating) + "</span>" + (v.popular ? ' <span class="ad-pill feat">Featured</span>' : "") + (v.approved === false ? ' <span class="ad-pill warn">Waiting for approval</span>' : v.source === "site" ? ' <span class="ad-pill ok">From website</span>' : "") + '<p>' + esc(v.body) + "</p>" + (v.contact ? "<small>Contact (private): " + esc(v.contact) + "</small><br>" : "") + "<small>" + esc([v.role, v.kind === "student" ? v.institution : v.company].filter(Boolean).join(" · ")) + (v.country ? " · " + flagImg(v.country) + " " + esc((CTRY.filter(function (c) { return c[0] === v.country; })[0] || [0, v.country])[1]) + (v.expat ? " (expatriate)" : "") : "") + ((v.services || []).length ? " · " + esc(v.services.join(", ")) : "") + "</small>" + (pf ? '<span class="ad-pill ok">Proof: ' + pf + "</span>" : '<span class="ad-pill warn">No proof</span>') + '</div><div class="ad-ra">' + (v.approved === false ? '<button type="button" class="ac-btn ac-sm" data-rok="' + v.id + '">Approve</button>' : "") + '<button type="button" class="ac-btn ac-ghost ac-sm" data-rfeat="' + v.id + '" data-on="' + (v.popular ? 1 : 0) + '">' + (v.popular ? "Remove from featured" : "Feature") + '</button><button type="button" class="ac-btn ac-ghost ac-sm" data-rdel="' + v.id + '">Delete</button></div></div>';
+        return '<div class="adm-rr"><span class="adm-av"' + (v.has_photo ? ' style="background:url(/api/catalog?a=rvimg&amp;w=photo&amp;id=' + v.id + ') center/cover"' : "") + ">" + (v.has_photo ? "" : esc(String(v.name).split(" ").map(function (w) { return w[0]; }).join("").slice(0, 2).toUpperCase())) + '</span><div><b>' + esc(v.name) + '</b> <span class="adm-st">' + stars(v.rating) + "</span>" + (v.popular ? ' <span class="adm-pill feat">Featured</span>' : "") + (v.approved === false ? ' <span class="adm-pill warn">Waiting for approval</span>' : v.source === "site" ? ' <span class="adm-pill ok">From website</span>' : "") + '<p>' + esc(v.body) + "</p>" + (v.contact ? "<small>Contact (private): " + esc(v.contact) + "</small><br>" : "") + "<small>" + esc([v.role, v.kind === "student" ? v.institution : v.company].filter(Boolean).join(" · ")) + (v.country ? " · " + flagImg(v.country) + " " + esc((CTRY.filter(function (c) { return c[0] === v.country; })[0] || [0, v.country])[1]) + (v.expat ? " (expatriate)" : "") : "") + ((v.services || []).length ? " · " + esc(v.services.join(", ")) : "") + "</small>" + (pf ? '<span class="adm-pill ok">Proof: ' + pf + "</span>" : '<span class="adm-pill warn">No proof</span>') + '</div><div class="adm-ra">' + (v.approved === false ? '<button type="button" class="ac-btn ac-sm" data-rok="' + v.id + '">Approve</button>' : "") + '<button type="button" class="ac-btn ac-ghost ac-sm" data-rfeat="' + v.id + '" data-on="' + (v.popular ? 1 : 0) + '">' + (v.popular ? "Remove from featured" : "Feature") + '</button><button type="button" class="ac-btn ac-ghost ac-sm" data-rdel="' + v.id + '">Delete</button></div></div>';
       }).join("") : '<p class="ac-note">No reviews yet.</p>';
     }).catch(function (e) { $("#rlist").innerHTML = '<p class="ac-msg err" style="display:block">' + esc(/reviews|DB|relation/i.test(e.message) ? "Reviews are not set up yet. Run the new SQL in Supabase first." : e.message) + "</p>"; });
   }
@@ -319,22 +319,22 @@
   /* ---------- Coupons ---------- */
   (function () {
     var names = PROD.filter(function (p) { return p.cat !== "18+" && p.cat !== "Bundle"; }).map(function (p) { return p.name; });
-    $("#csv").innerHTML = names.map(function (n) { return '<label class="ad-chip"><input type="checkbox" value="' + esc(n) + '"><span>' + esc(n) + "</span></label>"; }).join("");
+    $("#csv").innerHTML = names.map(function (n) { return '<label class="adm-chip"><input type="checkbox" value="' + esc(n) + '"><span>' + esc(n) + "</span></label>"; }).join("");
   })();
   /* Balance: manual top-up requests wait here until you check the payment and press Approve. */
   var KD = { topup: "Top-up", spend: "Spent", refund: "Refund", adjust: "Adjusted" };
   function taka(n) { return (n < 0 ? "−" : "+") + "৳" + Math.abs(n).toLocaleString("en-US"); }
-  function led(r, who) { return '<div class="ad-rr"><span class="ad-av ad-cd">৳</span><div><b>' + taka(r.amount) + "</b> <span class=\"ad-pill " + (r.amount < 0 ? "warn" : "ok") + '">' + esc(KD[r.kind] || r.kind) + "</span><p>" + (who ? esc(r.email) + " · " : "") + esc(r.note || "") + " · " + esc(String(r.created_at || "").slice(0, 16).replace("T", " ")) + "</p></div></div>"; }
+  function led(r, who) { return '<div class="adm-rr"><span class="adm-av adm-cd">৳</span><div><b>' + taka(r.amount) + "</b> <span class=\"adm-pill " + (r.amount < 0 ? "warn" : "ok") + '">' + esc(KD[r.kind] || r.kind) + "</span><p>" + (who ? esc(r.email) + " · " : "") + esc(r.note || "") + " · " + esc(String(r.created_at || "").slice(0, 16).replace("T", " ")) + "</p></div></div>"; }
   function balance(q) {
     api("?view=wallet" + (q ? "&q=" + encodeURIComponent(q) : "")).then(function (j) {
       var p = j.pending || []; $("#tc7").textContent = p.length;
       $("#wpend").innerHTML = p.length ? p.map(function (r) {
-        return '<div class="ad-rr"><span class="ad-av ad-cd">৳</span><div><b>' + esc(r.email) + '</b> <span class="ad-pill warn">' + esc(r.method) + "</span><p>Says they paid <b>৳" + r.amount + "</b> · Transaction ID <b>" + esc(r.trx_id) + "</b> · from " + esc(r.from_number) + " · " + esc(String(r.created_at).slice(0, 16).replace("T", " ")) + "</p>" +
+        return '<div class="adm-rr"><span class="adm-av adm-cd">৳</span><div><b>' + esc(r.email) + '</b> <span class="adm-pill warn">' + esc(r.method) + "</span><p>Says they paid <b>৳" + r.amount + "</b> · Transaction ID <b>" + esc(r.trx_id) + "</b> · from " + esc(r.from_number) + " · " + esc(String(r.created_at).slice(0, 16).replace("T", " ")) + "</p>" +
           '<label style="font-size:13px">Amount you received (৳)</label><input class="ac-in" data-wamt="' + r.id + '" type="number" inputmode="numeric" value="' + r.amount + '" style="max-width:160px"></div>' +
-          '<div class="ad-ra"><button type="button" class="ac-btn ac-sm" data-wok="' + r.id + '">Approve</button><button type="button" class="ac-btn ac-ghost ac-sm" data-wno="' + r.id + '">Reject</button></div></div>';
+          '<div class="adm-ra"><button type="button" class="ac-btn ac-sm" data-wok="' + r.id + '">Approve</button><button type="button" class="ac-btn ac-ghost ac-sm" data-wno="' + r.id + '">Reject</button></div></div>';
       }).join("") : '<p class="ac-note">No requests waiting.</p>';
       $("#wled").innerHTML = (j.ledger || []).length ? j.ledger.map(function (r) { return led(r, true); }).join("") : '<p class="ac-note">Nothing yet.</p>';
-      if (j.look) $("#wlook-out").innerHTML = '<div class="ad-rr" style="margin-top:12px"><span class="ad-av ad-cd">৳</span><div><b>' + esc(j.look.email) + "</b><p>Balance: <b>৳" + j.look.balance.toLocaleString("en-US") + "</b></p></div></div>" + (j.look.ledger || []).map(function (r) { return led(r, false); }).join("");
+      if (j.look) $("#wlook-out").innerHTML = '<div class="adm-rr" style="margin-top:12px"><span class="adm-av adm-cd">৳</span><div><b>' + esc(j.look.email) + "</b><p>Balance: <b>৳" + j.look.balance.toLocaleString("en-US") + "</b></p></div></div>" + (j.look.ledger || []).map(function (r) { return led(r, false); }).join("");
     }).catch(function (e) { $("#wpend").innerHTML = '<p class="ac-msg err" style="display:block">' + esc(e.message) + "</p>"; });
   }
   document.addEventListener("click", function (e) {
@@ -392,7 +392,7 @@
       $("#clist").innerHTML = r.length ? r.map(function (c) {
         var gone = c.expires_at && Date.parse(c.expires_at) < Date.now(), full = c.max_uses > 0 && c.used >= c.max_uses, st = !c.active ? "Paused" : gone ? "Expired" : full ? "Fully used" : "Active";
         var rule = (c.kind === "fixed" ? "৳" + c.value + " off" : c.value + "% off" + (c.max_discount ? " (max ৳" + c.max_discount + ")" : "")) + (c.min_order ? " · min ৳" + c.min_order : "") + ((c.services || []).length ? " · " + esc(c.services.join(", ")) : " · whole cart") + (c.per_email ? " · once per email" : "") + (c.expires_at ? " · until " + esc(new Date(c.expires_at).toLocaleDateString("en-GB", { timeZone: "Asia/Dhaka", day: "numeric", month: "short", year: "numeric" })) : "");
-        return '<div class="ad-rr"><span class="ad-av ad-cd">%</span><div><b class="ad-code">' + esc(c.code) + '</b> <span class="ad-pill ' + (st === "Active" ? "ok" : "warn") + '">' + st + "</span><p>" + rule + "</p><small>Used " + c.used + (c.max_uses ? " / " + c.max_uses : "") + " times · customers saved ৳" + (c.saved || 0).toLocaleString("en-US") + (c.note ? " · " + esc(c.note) : "") + '</small></div><div class="ad-cb"><button type="button" class="ac-btn ac-ghost ac-sm" data-ctog="' + c.id + '" data-on="' + (c.active ? 1 : 0) + '">' + (c.active ? "Pause" : "Resume") + '</button><button type="button" class="ac-btn ac-ghost ac-sm" data-cdel="' + c.id + '">Delete</button></div></div>';
+        return '<div class="adm-rr"><span class="adm-av adm-cd">%</span><div><b class="adm-code">' + esc(c.code) + '</b> <span class="adm-pill ' + (st === "Active" ? "ok" : "warn") + '">' + st + "</span><p>" + rule + "</p><small>Used " + c.used + (c.max_uses ? " / " + c.max_uses : "") + " times · customers saved ৳" + (c.saved || 0).toLocaleString("en-US") + (c.note ? " · " + esc(c.note) : "") + '</small></div><div class="adm-cb"><button type="button" class="ac-btn ac-ghost ac-sm" data-ctog="' + c.id + '" data-on="' + (c.active ? 1 : 0) + '">' + (c.active ? "Pause" : "Resume") + '</button><button type="button" class="ac-btn ac-ghost ac-sm" data-cdel="' + c.id + '">Delete</button></div></div>';
       }).join("") : '<p class="ac-note">No coupons yet.</p>';
     }).catch(function (e) { $("#clist").innerHTML = '<p class="ac-msg err" style="display:block">' + esc(/coupons|DB|relation/i.test(e.message) ? "Coupons are not set up yet. Run the new SQL in Supabase first." : e.message) + "</p>"; });
   }
@@ -415,8 +415,8 @@
     if (t) { api("?coupon=" + t.dataset.ctog, { method: "PATCH", body: JSON.stringify({ active: t.dataset.on !== "1" }) }).then(function () { toast("Coupon updated"); coupons(); }).catch(function (er) { toast(er.message, true); }); }
     if (d && confirm("Delete this coupon? Past orders keep their discount.")) api("?coupon=" + d.dataset.cdel, { method: "DELETE" }).then(function () { toast("Coupon deleted"); coupons(); }).catch(function (er) { toast(er.message, true); });
   });
-  function toast(m, bad) { var t = $("#toast"); t.textContent = m; t.className = "ad-toast on" + (bad ? " err" : ""); clearTimeout(toast.t); toast.t = setTimeout(function () { t.className = "ad-toast"; }, 3200); }
-  document.querySelectorAll(".ad-tab").forEach(function (b) { b.addEventListener("click", function () { document.querySelectorAll(".ad-tab").forEach(function (x) { x.setAttribute("aria-selected", x === b ? "true" : "false"); }); document.querySelectorAll(".ad-pane").forEach(function (p) { p.hidden = p.dataset.p !== b.dataset.t; }); }); });
+  function toast(m, bad) { var t = $("#toast"); t.textContent = m; t.className = "adm-toast on" + (bad ? " err" : ""); clearTimeout(toast.t); toast.t = setTimeout(function () { t.className = "adm-toast"; }, 3200); }
+  document.querySelectorAll(".adm-tab").forEach(function (b) { b.addEventListener("click", function () { document.querySelectorAll(".adm-tab").forEach(function (x) { x.setAttribute("aria-selected", x === b ? "true" : "false"); }); document.querySelectorAll(".adm-pane").forEach(function (p) { p.hidden = p.dataset.p !== b.dataset.t; }); }); });
   $("#reco").addEventListener("click", function () {
     var b = this; b.disabled = true; b.textContent = "Checking EPS…";
     api("?reconcile=1", { method: "POST" }).then(function (d) {
@@ -433,7 +433,7 @@
     $("#orows").innerHTML = rows.map(function (o) {
       var dn = o.delivery === "delivered", rf = o.delivery === "refunded", t = new Date(Date.parse(o.paid_at || o.created_at) + 6 * 3600e3).toISOString().slice(0, 16).replace("T", " ");
       var items = (o.lines || []).map(function (l) { return esc(l.name) + " · " + esc(l.plan) + (l.q > 1 ? " ×" + l.q : ""); }).join("<br>");
-      return '<tr><td data-l="Paid">' + esc(t) + '</td><td data-l="Customer"><div><b>' + esc(o.name || "") + "</b><br>" + esc(o.email) + "<br>" + esc(o.phone || "") + '</div></td><td data-l="Bought"><div>' + items + '</div></td><td data-l="Order ID" class="ad-id">' + esc(o.mtid) + '</td><td data-l="Delivery"><div class="ad-btns">' + (rf ? "" : '<button class="ac-btn ac-sm' + (dn ? " ac-ghost" : "") + '" data-giv="' + esc(o.mtid) + '">' + (dn ? "Edit access" : "Give access") + "</button>") + (rf ? '<span class="ad-pill warn">Refunded</span><button class="ac-btn ac-sm ac-ghost" data-dv="' + esc(o.mtid) + '" data-to="pending">Undo</button>' : '<button class="ac-btn ac-sm' + (dn ? " ac-ghost" : "") + '" data-dv="' + esc(o.mtid) + '" data-to="' + (dn ? "pending" : "delivered") + '">' + (dn ? "Delivered ✓ (undo)" : "Mark delivered") + '</button><button class="ac-btn ac-sm ac-ghost" data-dv="' + esc(o.mtid) + '" data-to="refunded">Refunded</button>') + "</div></td></tr>";
+      return '<tr><td data-l="Paid">' + esc(t) + '</td><td data-l="Customer"><div><b>' + esc(o.name || "") + "</b><br>" + esc(o.email) + "<br>" + esc(o.phone || "") + '</div></td><td data-l="Bought"><div>' + items + '</div></td><td data-l="Order ID" class="adm-id">' + esc(o.mtid) + '</td><td data-l="Delivery"><div class="adm-btns">' + (rf ? "" : '<button class="ac-btn ac-sm' + (dn ? " ac-ghost" : "") + '" data-giv="' + esc(o.mtid) + '">' + (dn ? "Edit access" : "Give access") + "</button>") + (rf ? '<span class="adm-pill warn">Refunded</span><button class="ac-btn ac-sm ac-ghost" data-dv="' + esc(o.mtid) + '" data-to="pending">Undo</button>' : '<button class="ac-btn ac-sm' + (dn ? " ac-ghost" : "") + '" data-dv="' + esc(o.mtid) + '" data-to="' + (dn ? "pending" : "delivered") + '">' + (dn ? "Delivered ✓ (undo)" : "Mark delivered") + '</button><button class="ac-btn ac-sm ac-ghost" data-dv="' + esc(o.mtid) + '" data-to="refunded">Refunded</button>') + "</div></td></tr>";
     }).join("");
     $("#ocnt").textContent = rows.length + " order" + (rows.length === 1 ? "" : "s") + ". Only paid orders appear here.";
   }
@@ -469,14 +469,14 @@
     api("?view=ordersubs&order=" + encodeURIComponent(id)).then(function (d) {
       gsubs = d.rows || [];
       if (!gsubs.length) { $("#gbody").innerHTML = '<p class="ac-note" style="padding:6px 2px">No purchase record was found for this order, so there is nothing to attach login details to. You can still mark it delivered.</p>'; $("#gdeliver").disabled = false; return; }
-      $("#gbody").innerHTML = gsubs.map(function (r) { return '<div class="ad-part"><div class="ad-lab" style="margin:0 0 8px"><b>' + esc(r.service) + " · " + esc(r.plan) + "</b></div>" + accessHTML(r.access, r.service) + "</div>"; }).join("");
-      [].forEach.call($("#gbody").querySelectorAll(".ad-acc"), syncAccess);
+      $("#gbody").innerHTML = gsubs.map(function (r) { return '<div class="adm-part"><div class="adm-lab" style="margin:0 0 8px"><b>' + esc(r.service) + " · " + esc(r.plan) + "</b></div>" + accessHTML(r.access, r.service) + "</div>"; }).join("");
+      [].forEach.call($("#gbody").querySelectorAll(".adm-acc"), syncAccess);
       $("#gsave").disabled = $("#gdeliver").disabled = false;
     }).catch(function (er) { $("#gbody").innerHTML = '<p class="ac-note" style="padding:6px 2px">' + esc(er.message || "Could not load.") + "</p>"; });
   }
   $("#gx").addEventListener("click", closeG);
   function giveSave(deliver, btn) {
-    if (!gcur) return; var roots = [].slice.call($("#gbody").querySelectorAll(".ad-acc")), er = "";
+    if (!gcur) return; var roots = [].slice.call($("#gbody").querySelectorAll(".adm-acc")), er = "";
     roots.forEach(function (r) { var x = accessError(r); if (x && !er) er = x; });
     if (er) { toast(er, 1); return; }
     var label = btn.textContent, id = gcur.mtid; $("#gsave").disabled = $("#gdeliver").disabled = true; btn.textContent = "Saving…";
@@ -525,7 +525,7 @@
   var t; $("#q").addEventListener("input", function () { clearTimeout(t); t = setTimeout(list, 300); });
 
   $("#af").addEventListener("submit", function (e) {
-    e.preventDefault(); var f = e.target, m = $("#am"), name = f.service.value, gift = isGift(name), o = f.plan.selectedOptions[0], mo = Math.floor(Number(f.months.value)) || (o ? +o.dataset.m : 1), roots = [].slice.call($("#accbox").querySelectorAll(".ad-acc")), box = roots[0], er = "";
+    e.preventDefault(); var f = e.target, m = $("#am"), name = f.service.value, gift = isGift(name), o = f.plan.selectedOptions[0], mo = Math.floor(Number(f.months.value)) || (o ? +o.dataset.m : 1), roots = [].slice.call($("#accbox").querySelectorAll(".adm-acc")), box = roots[0], er = "";
     roots.forEach(function (r, i) { var x = accessError(r); if (x && !er) er = (roots.length > 1 ? COMBO_PARTS[i] + ": " : "") + x; });
     if (er) { m.className = "ac-msg"; m.textContent = er; return; }
     if (!gift && !(mo >= 1 && mo <= 12)) { m.className = "ac-msg"; m.textContent = "Months must be between 1 and 12."; return; }
@@ -545,7 +545,7 @@
   /* Paid with Binance means the amount is in USDT: switch the amount label to match, in every form that has a payment method. */
   function curSync() {
     document.querySelectorAll('select[name="pay_method"],#xpm,#cpm,select[data-d="pay_method"]').forEach(function (sel) {
-      var box = sel.closest("form,.ad-sec,dialog,.ad-cb") || document, am = box.querySelector('input[name="price"],#xamt,#camt,input[data-d="price"]');
+      var box = sel.closest("form,.adm-sec,dialog,.adm-cb") || document, am = box.querySelector('input[name="price"],#xamt,#camt,input[data-d="price"]');
       if (!am) return;
       var lb = am.id ? box.querySelector('label[for="' + am.id + '"]') : (am.parentElement && am.parentElement.querySelector("label"));
       if (!lb) return;
@@ -562,14 +562,14 @@
   /* Partial refund after delivery: amount, how it was sent, and why. */
   function refundHTML(s) {
     var has = Number(s.refund_amount) > 0, paid = s.price == null ? null : Number(s.price);
-    return '<div class="ad-sec" id="dref" style="margin-top:14px"><h4 style="margin:0 0 4px">Partial refund</h4><small style="display:block;margin-bottom:10px;color:var(--mut)">' +
+    return '<div class="adm-sec" id="dref" style="margin-top:14px"><h4 style="margin:0 0 4px">Partial refund</h4><small style="display:block;margin-bottom:10px;color:var(--mut)">' +
       (has ? "Refunded ৳" + esc(s.refund_amount) + (s.refunded_at ? " on " + esc(String(s.refunded_at).slice(0, 10)) : "") + (paid != null ? " · Net kept ৳" + Math.round((paid - Number(s.refund_amount)) * 100) / 100 : "") + ". Clear the amount to remove it." : "Use this when part of the payment is returned to the customer after delivery.") +
-      '</small><div class="ad-grid ad-grid2">' + fld("Refund amount (৳)", inp("refund_amount", has ? s.refund_amount : "", 'inputmode="decimal" placeholder="e.g. 150"')) +
+      '</small><div class="adm-grid adm-grid2">' + fld("Refund amount (৳)", inp("refund_amount", has ? s.refund_amount : "", 'inputmode="decimal" placeholder="e.g. 150"')) +
       fld("Refunded via", '<select class="ac-in" data-d="refund_method">' + opts(PAYM, s.refund_method) + "</select>") +
       fld("Reason", inp("refund_note", s.refund_note, 'maxlength="200" placeholder="e.g. 1 month unused after migration"'), true) + "</div></div>";
   }
   function detailsHTML(s) {
-    return '<div class="ad-sec" id="ddet"><h4 style="margin:0 0 10px">Purchase details</h4><div class="ad-grid ad-grid2">' +
+    return '<div class="adm-sec" id="ddet"><h4 style="margin:0 0 10px">Purchase details</h4><div class="adm-grid adm-grid2">' +
       fld("Customer name", inp("name", s.name, 'maxlength="60"')) + fld("Email", inp("email", s.email, 'type="email" maxlength="120"')) +
       fld("Mobile", inp("phone", s.phone, 'maxlength="25" inputmode="tel"')) + fld("Source", '<select class="ac-in" data-d="source"><option value="admin"' + (s.source !== "online" ? " selected" : "") + '>Added by you (admin)</option><option value="online"' + (s.source === "online" ? " selected" : "") + ">Website order (online)</option></select>") +
       fld("Service", inp("service", s.service, 'maxlength="80"')) + fld("Plan", inp("plan", s.plan, 'maxlength="80"')) +
@@ -690,7 +690,7 @@
     api("?view=customers&q=" + encodeURIComponent($("#cq").value.trim())).then(function (d) {
       CUS = d.rows; $("#tc4").textContent = CUS.length;
       $("#crows").innerHTML = CUS.map(function (c, i) {
-        return '<tr><td data-l="Customer"><div><b>' + esc(c.name || "No name yet") + "</b><br>" + esc(c.email) + '</div></td><td data-l="Mobile"><div>' + (c.phone ? esc(c.phone) : '<span class="ad-who">Not added</span>') + '</div></td><td data-l="Subscriptions"><div><span class="ad-pill' + (c.active ? " on" : "") + '">' + c.active + " active</span> <small>" + c.subs + ' total</small></div></td><td><button class="ac-btn ac-ghost ac-sm" type="button" data-cedit="' + i + '">Edit</button></td></tr>';
+        return '<tr><td data-l="Customer"><div><b>' + esc(c.name || "No name yet") + "</b><br>" + esc(c.email) + '</div></td><td data-l="Mobile"><div>' + (c.phone ? esc(c.phone) : '<span class="adm-who">Not added</span>') + '</div></td><td data-l="Subscriptions"><div><span class="adm-pill' + (c.active ? " on" : "") + '">' + c.active + " active</span> <small>" + c.subs + ' total</small></div></td><td><button class="ac-btn ac-ghost ac-sm" type="button" data-cedit="' + i + '">Edit</button></td></tr>';
       }).join("");
       $("#ccnt").textContent = CUS.length ? CUS.length + " shown. Pick Edit to change a name or mobile number." : "No customers found.";
     }).catch(function (e) { $("#ccnt").textContent = e.message; });
@@ -707,7 +707,7 @@
   function cPaint() {
     if (!ccur) return; var d = cDiff(), on = $("#cnt").checked;
     $("#csave").disabled = !d.length;
-    $("#cprev").className = "ad-prev" + (on ? "" : " off");
+    $("#cprev").className = "adm-prev" + (on ? "" : " off");
     $("#cprev").innerHTML = d.length ? "<b>" + (on ? "The customer will see" : "Silent change, no message sent") + "</b><ul>" + d.map(function (x) { return "<li>" + x[0] + ": " + x[1] + "</li>"; }).join("") + "</ul>" : "<b>Preview</b>Change a field to see what the customer will be told.";
   }
   $("#crows").addEventListener("click", function (e) {
@@ -758,7 +758,7 @@
   function osOf(n) { n = String(n || "").toLowerCase(); return /ipad|tablet|tab\b/.test(n) ? "tab" : /iphone|ios|apple phone/.test(n) ? "ios" : /android|pixel|samsung|galaxy|oppo|vivo|redmi|xiaomi|realme|huawei|oneplus|infinix|tecno|poco|nothing|phone/.test(n) ? "android" : /mac|imac|os ?x/.test(n) ? "mac" : /windows|win\b|pc\b|dell|hp\b|lenovo|asus|acer|surface/.test(n) ? "win" : "gen"; }
   function pkList() {
     api("?pk=list").then(function (d) {
-      $("#pklist").innerHTML = (d.rows || []).length ? d.rows.map(function (r) { return '<div class="ad-rr"><span class="ad-av ad-cd ad-os"><svg viewBox="0 0 24 24" aria-hidden="true">' + OSI[osOf(r.name)] + '</svg></span><div><b>' + esc(r.name) + "</b><p>Added " + esc(String(r.created_at || "").slice(0, 10)) + '</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ac-btn ac-sm ac-ghost" type="button" data-pkren="' + esc(r.id) + '" data-n="' + esc(r.name) + '">Rename</button><button class="ac-btn ac-sm ac-ghost" type="button" data-pkdel="' + esc(r.id) + '">Remove</button></div></div>'; }).join("") : '<p class="ac-note">No device yet.</p>';
+      $("#pklist").innerHTML = (d.rows || []).length ? d.rows.map(function (r) { return '<div class="adm-rr"><span class="adm-av adm-cd adm-os"><svg viewBox="0 0 24 24" aria-hidden="true">' + OSI[osOf(r.name)] + '</svg></span><div><b>' + esc(r.name) + "</b><p>Added " + esc(String(r.created_at || "").slice(0, 10)) + '</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ac-btn ac-sm ac-ghost" type="button" data-pkren="' + esc(r.id) + '" data-n="' + esc(r.name) + '">Rename</button><button class="ac-btn ac-sm ac-ghost" type="button" data-pkdel="' + esc(r.id) + '">Remove</button></div></div>'; }).join("") : '<p class="ac-note">No device yet.</p>';
     }).catch(function (er) { $("#pklist").innerHTML = '<p class="ac-note">' + esc(er.message) + "</p>"; });
   }
   /* Products: price / on-off / badge on top of the catalog file */
@@ -800,7 +800,7 @@
     if (row) { var pr = row.querySelector('input[type=number]').value.trim(), off = row.querySelector('input[type=checkbox]').checked; prodSave(row.dataset.k, pr, off, "", row); }
     else if (bk) prodSave(bk, "", false, e.target.value.trim(), null);
   });
-  document.querySelectorAll('.ad-tab[data-t="prod"]').forEach(function (b) { b.addEventListener("click", prodLoad); });
+  document.querySelectorAll('.adm-tab[data-t="prod"]').forEach(function (b) { b.addEventListener("click", prodLoad); });
 
   /* Netflix mail forwarder: key + who is forwarded (needs a device when several customers share one profile) */
   var FWK = "";
@@ -811,13 +811,13 @@
       $("#fwn").textContent = "(" + rs.length + ")";
       $("#fwlist").innerHTML = rs.length ? rs.map(function (r) {
         var shared = cnt[r.account + "|" + r.profile.toLowerCase()] > 1, why = !r.profile ? "No profile name" : shared && !r.devices.length ? "Needs a device name" : "";
-        return '<div class="ad-fw"><div><b>' + esc(r.userName || r.recipient) + "</b><small>" + esc(r.recipient) + "</small></div><div>" + esc(r.account || "Account not set") + "<small>Profile: " + esc(r.profile || "none") + "</small></div><div>" + (r.devices.length ? esc(r.devices.join(", ")) : '<small>No device</small>') + "</div><div" + (why ? ' class="warn">' + esc(why) + " \u2014 will be skipped" : ">Ready \u00b7 until " + esc(r.expires)) + "</div></div>";
+        return '<div class="adm-fw"><div><b>' + esc(r.userName || r.recipient) + "</b><small>" + esc(r.recipient) + "</small></div><div>" + esc(r.account || "Account not set") + "<small>Profile: " + esc(r.profile || "none") + "</small></div><div>" + (r.devices.length ? esc(r.devices.join(", ")) : '<small>No device</small>') + "</div><div" + (why ? ' class="warn">' + esc(why) + " \u2014 will be skipped" : ">Ready \u00b7 until " + esc(r.expires)) + "</div></div>";
       }).join("") : '<p class="ac-note">No active Netflix customers.</p>';
     }).catch(function (er) { $("#fwlist").innerHTML = '<p class="ac-note">' + esc(er.message) + "</p>"; });
   }
   $("#fwshow").addEventListener("click", function () { $("#fwk").value = FWK || "Loading\u2026"; if (!FWK) fwList(); setTimeout(function () { $("#fwk").value = FWK; }, 700); });
   $("#fwcopy").addEventListener("click", function () { if (!FWK) return; try { navigator.clipboard.writeText(FWK).then(function () { pkMsg($("#pkm"), "Forwarder key copied.", 1); }); } catch (e) { $("#fwk").select(); } });
-  document.querySelectorAll('.ad-tab[data-t="sec"]').forEach(function (b) { b.addEventListener("click", function () { pkList(); fwList(); }); });
+  document.querySelectorAll('.adm-tab[data-t="sec"]').forEach(function (b) { b.addEventListener("click", function () { pkList(); fwList(); }); });
   $("#pklist").addEventListener("click", function (e) {
     var rn = e.target.closest("[data-pkren]");
     if (rn) { var nn = prompt("Name this device", rn.dataset.n || ""); if (nn == null || !nn.trim()) return; api("?pk=rename", { method: "POST", body: JSON.stringify({ id: rn.dataset.pkren, name: nn }) }).then(function () { pkMsg($("#pkm"), "Renamed.", 1); pkList(); }).catch(function (er) { pkMsg($("#pkm"), er.message); }); return; }
@@ -853,14 +853,14 @@
       cpn: '<path d="M3 12V5a1 1 0 0 1 1-1h7l9 9-7 7z"/><circle cx="8" cy="8.5" r="1.3"/>',
       bal: '<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18"/><path d="M16 14.5h2"/>',
       sec: '<path d="M12 3 5 6v5.5c0 4.2 2.8 7.6 7 9.5 4.2-1.9 7-5.3 7-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>'
-    }, bar = document.querySelector(".ad-tabs");
+    }, bar = document.querySelector(".adm-tabs");
     if (!bar) return;
-    bar.querySelectorAll(".ad-tab").forEach(function (b) { var d = I[b.dataset.t]; if (d) b.insertAdjacentHTML("afterbegin", '<svg viewBox="0 0 24 24" aria-hidden="true">' + d + "</svg>"); });
+    bar.querySelectorAll(".adm-tab").forEach(function (b) { var d = I[b.dataset.t]; if (d) b.insertAdjacentHTML("afterbegin", '<svg viewBox="0 0 24 24" aria-hidden="true">' + d + "</svg>"); });
     function fade() { var more = bar.scrollWidth - bar.clientWidth > 4; bar.classList.toggle("sc", more); bar.classList.toggle("s0", more && bar.scrollLeft < 6); bar.classList.toggle("s1", more && bar.scrollLeft > bar.scrollWidth - bar.clientWidth - 6); }
-    function zeros() { bar.querySelectorAll(".ad-tab i").forEach(function (i) { i.classList.toggle("z", i.textContent.trim() === "0"); }); }
+    function zeros() { bar.querySelectorAll(".adm-tab i").forEach(function (i) { i.classList.toggle("z", i.textContent.trim() === "0"); }); }
     bar.addEventListener("scroll", fade); window.addEventListener("resize", fade); fade(); zeros();
     new MutationObserver(zeros).observe(bar, { childList: true, subtree: true, characterData: true });
-    bar.addEventListener("click", function (e) { var t = e.target.closest(".ad-tab"); if (t && t.scrollIntoView) t.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" }); });
+    bar.addEventListener("click", function (e) { var t = e.target.closest(".adm-tab"); if (t && t.scrollIntoView) t.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" }); });
   })();
   if (key || tok) list();
 })();
