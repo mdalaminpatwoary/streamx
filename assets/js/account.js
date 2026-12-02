@@ -28,13 +28,14 @@
     var label = s.plan.indexOf(" · ") > -1 ? s.plan.split(" · ")[0] : "", vr = label ? p.variants.filter(function (v) { return v.n === label; })[0] : p.variants[0];
     var pl = vr && vr.plans.filter(function (x) { return x.m === (mo || s.months); })[0];
     if (p.packs) { var pk = (label || s.plan).trim(); pl = p.variants[0].plans.filter(function (x) { return x.v === pk; })[0] || pl; vr = p.variants[0]; label = ""; } /* Entertainment Combo: priced by pack, rows are "Pack 1 · Netflix" */
-    return pl ? { name: p.name, vr: label || undefined, v: pl.v, price: pl.p } : null;
+    var o = pl && vr && DATA && DATA.ov ? DATA.ov[[p.name, vr.n, pl.v].join("|")] : null;
+    return pl ? { name: p.name, vr: label || undefined, v: pl.v, price: o && o.p > 0 ? o.p : pl.p } : null;
   }
   /* Durations the customer can renew for (1 month, 6 months, 1 year) in the same plan type. Empty when the plan has fewer than two. */
   function durOpts(s) {
     var p = PROD.filter(function (x) { return x.name === s.service; })[0]; if (!p || p.packs) return [];
     var label = s.plan.indexOf(" · ") > -1 ? s.plan.split(" · ")[0] : "", vr = label ? p.variants.filter(function (v) { return v.n === label; })[0] : p.variants[0];
-    var o = vr ? vr.plans.filter(function (x) { return !x.gc && (x.m === 1 || x.m === 6 || x.m === 12); }) : [];
+    var ov = (DATA && DATA.ov) || {}, o = vr ? vr.plans.filter(function (x) { var q = ov[[p.name, vr.n, x.v].join("|")]; return !x.gc && (x.m === 1 || x.m === 6 || x.m === 12) && !(q && q.off && x.m !== s.months); }).map(function (x) { var q = ov[[p.name, vr.n, x.v].join("|")]; return q && q.p > 0 ? { m: x.m, v: x.v, p: q.p } : x; }) : [];
     return o.length > 1 ? o : [];
   }
   var NM = { google: "Google", microsoft: "Microsoft" };
