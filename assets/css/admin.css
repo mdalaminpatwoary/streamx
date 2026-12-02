@@ -173,3 +173,7 @@
 .ad-retw{flex-basis:100%;color:#ffcf6b;font-weight:700}
 
 .ad-os{display:grid;place-items:center}.ad-os svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+.ad-mchips{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.ad-mchips button{border:1px solid var(--line);background:rgba(255,255,255,.04);color:#c5cce2;border-radius:99px;padding:6px 14px;font:700 13px Manrope,system-ui,sans-serif;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.ad-mchips button:hover{color:#fff;background:rgba(255,255,255,.08)}.ad-mchips button.on{color:#fff;border-color:rgba(255,93,79,.5);background:linear-gradient(180deg,rgba(237,49,36,.28),rgba(237,49,36,.1))}
+.ad-hint{display:block;margin-top:8px;color:#9aa3c0;font-size:12.5px;line-height:1.5}.ad-hint b{color:#e7ebf8}.ad-hint button{border:0;background:none;color:#ff8f84;font:700 12.5px Manrope,system-ui,sans-serif;cursor:pointer;padding:0 0 0 4px;text-decoration:underline}

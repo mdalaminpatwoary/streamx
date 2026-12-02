@@ -92,15 +92,42 @@
   function plans() {
     var name = $("#svc").value, p = P.filter(function (x) { return x.name === name; })[0], o = [], gift = isGift(name);
     $("#pwrap").hidden = gift; $("#mwrap").hidden = gift;
-    if (!gift) { p.variants.forEach(function (v) { v.plans.forEach(function (pl) { o.push({ t: (p.variants.length > 1 ? v.n + " · " : "") + pl.v, m: pl.m }); }); }); $("#pln").innerHTML = o.map(function (x) { return '<option data-m="' + x.m + '">' + esc(x.t) + "</option>"; }).join(""); }
+    DUR = !gift && p.variants.every(function (v) { return v.plans.every(function (pl) { return /^\d+ (Month|Months|Year)$/.test(pl.v); }); });
+    if (DUR) { /* every plan is just a length: pick the type here and the length with Months */
+      $("#pln").innerHTML = p.variants.map(function (v, i) { return '<option value="' + i + '" data-m="1">' + esc(v.n) + "</option>"; }).join("");
+      $("#pwrap").hidden = p.variants.length === 1;
+    } else if (!gift) { p.variants.forEach(function (v) { v.plans.forEach(function (pl) { o.push({ t: (p.variants.length > 1 ? v.n + " · " : "") + pl.v, m: pl.m, p: pl.p }); }); }); $("#pln").innerHTML = o.map(function (x) { return '<option data-m="' + x.m + '" data-p="' + (Number(x.p) || 0) + '">' + esc(x.t) + "</option>"; }).join(""); }
     var box = $("#accbox");
     if (isCombo(name)) { /* the combo is two separate accounts: Netflix + Prime Video, each with its own login */
       box.innerHTML = COMBO_PARTS.map(function (n) { return '<div class="ad-part"><div class="ad-lab" style="margin:0 0 8px"><b>' + esc(n) + ' account</b></div>' + accessHTML({ mode: "email_pass" }, name, false) + "</div>"; }).join("");
     } else box.innerHTML = accessHTML({ mode: "email_pass" }, name, true);
     [].forEach.call(box.querySelectorAll(".ad-acc"), syncAccess);
   }
-  var setMon = function () { var o = $("#pln").selectedOptions[0]; if (o && o.dataset.m) $("#mon").value = o.dataset.m; };
-  $("#svc").addEventListener("change", function () { plans(); setMon(); }); $("#pln").addEventListener("change", setMon); plans(); setMon();
+  var DUR = false, USDT_RATE = 120;
+  var durLabel = function (n) { return n === 12 ? "1 Year" : n + " Month" + (n === 1 ? "" : "s"); };
+  var curProd = function () { return P.filter(function (x) { return x.name === $("#svc").value; })[0]; };
+  var setMon = function () { if (DUR) { $("#mon").value = $("#mon").value || "1"; } else { var o = $("#pln").selectedOptions[0]; if (o && o.dataset.m) $("#mon").value = o.dataset.m; } paintMon(); };
+  /* The plan text that is saved: type + length ("Share Profile · 6 Months") */
+  var planText = function (mo) { var p = curProd(), o = $("#pln").selectedOptions[0]; if (DUR) return (p.variants.length > 1 && o ? p.variants[+o.value].n + " \u00b7 " : "") + durLabel(mo); return planLabel(o ? o.value : "", o ? +o.dataset.m : 1, mo); };
+  function paintMon() { var n = +$("#mon").value; document.querySelectorAll("#mchips [data-mc]").forEach(function (b) { b.classList.toggle("on", +b.dataset.mc === n); }); $("#mchips").hidden = !DUR; paintHint(); }
+  /* Website price for this plan and length, shown under the amount (you can type any amount) */
+  function paintHint() {
+    var h = $("#phint"), mo = Math.floor(+$("#mon").value) || 0, p = curProd(), o = $("#pln").selectedOptions[0], bdt = 0, how = "";
+    if (!p || isGift(p.name) || !o || mo < 1) { h.hidden = true; return; }
+    if (DUR) {
+      var v = p.variants[+o.value] || p.variants[0], ex = v.plans.filter(function (x) { return x.m === mo; })[0], one = v.plans.filter(function (x) { return x.m === 1; })[0];
+      if (ex) { bdt = Number(ex.p) || 0; how = "Website price"; } else if (one) { bdt = (Number(one.p) || 0) * mo; how = "At the 1-month rate"; }
+    } else { var pp = Number(o.dataset.p) || 0, pm = +o.dataset.m || 1; if (pp) { bdt = mo === pm ? pp : Math.round(pp / pm * mo); how = mo === pm ? "Website price" : "At this plan\u2019s rate"; } }
+    if (!bdt) { h.hidden = true; return; }
+    var usdt = /^binance/i.test(addF_pm().value), val = usdt ? Math.round(bdt / USDT_RATE * 100) / 100 : bdt;
+    h.innerHTML = how + ": <b>\u09f3" + bdt.toLocaleString("en-US") + "</b>" + (usdt ? " \u2248 <b>" + val + " USDT</b>" : "") + ' <button type="button" data-useprice="' + val + '">Use ' + (usdt ? val + " USDT" : "\u09f3" + bdt.toLocaleString("en-US")) + "</button>"; h.hidden = false;
+  }
+  var addF_pm = function () { return document.querySelector('#af [name="pay_method"]'); };
+  $("#svc").addEventListener("change", function () { plans(); $("#mon").value = ""; setMon(); }); $("#pln").addEventListener("change", setMon); $("#mon").addEventListener("input", paintMon);
+  $("#mchips").addEventListener("click", function (e) { var b = e.target.closest("[data-mc]"); if (b) { $("#mon").value = b.dataset.mc; paintMon(); } });
+  $("#phint").addEventListener("click", function (e) { var b = e.target.closest("[data-useprice]"); if (b) { $("#af").price.value = b.dataset.useprice; } });
+  addF_pm().addEventListener("change", paintHint);
+  plans(); setMon();
 
   /* ---------- Returning customer lookup (Add form) ---------- */
   var addF = $("#af"), emIn = addF.email, sugBox = $("#sug"), retBox = $("#ret"), sugT = 0, sugSeq = 0, SUG = [], RET = null;
@@ -505,10 +532,10 @@
     var acc = readAccess(box);
     if (isCombo(name) && roots.length === 2) acc = { parts: roots.map(readAccess) };
     if (gift && !acc.gifts.length) { m.className = "ac-msg"; m.textContent = "Add at least one gift card with an amount."; return; }
-    var body = Object.assign({ email: f.email.value, name: f.name.value, phone: f.phone.value, service: name, plan: gift ? "Gift card" : planLabel(o.value, +o.dataset.m, mo), months: gift ? 6 : mo, start: f.start.value || null, notes: f.notes.value, price: f.price.value, pay_method: f.pay_method.value, txn_id: f.txn_id.value, channel: f.channel.value }, acc);
+    var body = Object.assign({ email: f.email.value, name: f.name.value, phone: f.phone.value, service: name, plan: gift ? "Gift card" : planText(mo), months: gift ? 6 : mo, start: f.start.value || null, notes: f.notes.value, price: f.price.value, pay_method: f.pay_method.value, txn_id: f.txn_id.value, channel: f.channel.value }, acc);
     var sb = f.querySelector('[type="submit"]'); if (sb) sb.disabled = true; /* one click, one purchase */
     api("", { method: "POST", body: JSON.stringify(body) })
-      .then(function (d) { var n = (d.rows || [d.row]).length; m.className = "ac-msg ok"; m.textContent = d.warn ? "Added, but account details were not saved: " + d.warn : (gift && n > 1 ? n + " gift cards added. " : "Added. ") + "Expires " + d.row.end_date + "."; toast(d.warn ? "Added, but account details were not saved." : gift && n > 1 ? n + " gift cards added." : "Subscription added."); f.email.value = f.name.value = f.phone.value = f.start.value = f.notes.value = f.price.value = f.txn_id.value = ""; f.pay_method.value = ""; f.channel.value = ""; plans(); setMon(); list(); })
+      .then(function (d) { var n = (d.rows || [d.row]).length; m.className = "ac-msg ok"; m.textContent = d.warn ? "Added, but account details were not saved: " + d.warn : (gift && n > 1 ? n + " gift cards added. " : "Added. ") + "Expires " + d.row.end_date + "."; toast(d.warn ? "Added, but account details were not saved." : gift && n > 1 ? n + " gift cards added." : "Subscription added."); f.email.value = f.name.value = f.phone.value = f.start.value = f.notes.value = f.price.value = f.txn_id.value = ""; f.pay_method.value = ""; f.channel.value = ""; plans(); $("#mon").value = ""; setMon(); list(); })
       .catch(function (er) { m.className = "ac-msg"; m.textContent = er.message; })
       .then(function () { if (sb) sb.disabled = false; });
   });

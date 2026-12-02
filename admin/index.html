@@ -8,7 +8,7 @@
 <link rel="icon" href="/favicon.ico">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet"></noscript>
 <link rel="stylesheet" href="/assets/css/account.css?v=44">
-<link rel="stylesheet" href="/assets/css/admin.css?v=17">
+<link rel="stylesheet" href="/assets/css/admin.css?v=18">
 </head>
 <body>
 <div class="ac-top"><a href="/"><img src="/assets/img/brand/logo.png" alt="StreamX" width="40" height="40"></a><a class="back" href="/">Open site</a></div>
@@ -63,11 +63,11 @@
         <div class="ad-sec"><div class="ad-lab">2 · Subscription</div><div class="ad-grid2">
           <div><label>Service *</label><select class="ac-in" name="service" id="svc"></select></div>
           <div id="pwrap"><label>Plan *</label><select class="ac-in" name="plan" id="pln"></select></div>
-          <div id="mwrap"><label>Months <small>(1 to 12, change it if the customer paid for a different length)</small></label><input class="ac-in" name="months" id="mon" type="number" min="1" max="12" inputmode="numeric"></div>
+          <div id="mwrap"><label>Months</label><input class="ac-in" name="months" id="mon" type="number" min="1" max="12" inputmode="numeric"><div class="ad-mchips" id="mchips"><button type="button" data-mc="1">1</button><button type="button" data-mc="3">3</button><button type="button" data-mc="6">6</button><button type="button" data-mc="12">12</button></div></div>
           <div><label>Start date <small>(optional)</small></label><input class="ac-in" name="start" type="date"></div>
         </div></div>
         <div class="ad-sec"><div class="ad-lab">Payment <small>(optional, shown to the customer in My account → Orders)</small></div><div class="ad-grid2">
-          <div><label>Amount paid (৳)</label><input class="ac-in" name="price" inputmode="decimal" placeholder="e.g. 450"></div>
+          <div><label>Amount paid (৳)</label><input class="ac-in" name="price" inputmode="decimal" placeholder="e.g. 450"><small class="ad-hint" id="phint" hidden></small></div>
           <div><label>Paid with</label><select class="ac-in" name="pay_method"><option value="">Not recorded</option><option>Cash</option><option>bKash</option><option>Nagad</option><option>Rocket</option><option>Upay</option><option>Bank transfer</option><option>Binance (USDT)</option><option>Other</option></select></div>
           <div><label>Transaction ID</label><input class="ac-in" name="txn_id" placeholder="e.g. bKash TrxID"></div>
           <div><label>Sold through</label><select class="ac-in" name="channel"><option value="">Not recorded</option><option>WhatsApp</option><option>Facebook</option><option>Instagram</option><option>Phone call</option><option>Other</option></select></div>
@@ -254,6 +254,6 @@
 <div class="ad-toast" id="toast" role="status"></div>
 <script src="/assets/js/data/catalog.js"></script>
 <script src="/assets/js/data/countries.js?v=3"></script>
-<script src="/assets/js/admin.js?v=20261202g"></script>
+<script src="/assets/js/admin.js?v=20261202i"></script>
 </body>
 </html>
