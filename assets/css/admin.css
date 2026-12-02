@@ -171,3 +171,5 @@
 .ad-ret b{color:#5ee9a0}
 .ad-ret.new{color:#9aa6d0;background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.1)}
 .ad-retw{flex-basis:100%;color:#ffcf6b;font-weight:700}
+
+.ad-os{display:grid;place-items:center}.ad-os svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}

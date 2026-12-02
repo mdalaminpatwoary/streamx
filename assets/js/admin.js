@@ -719,9 +719,19 @@
       .catch(function (er) { pkMsg(m, er && er.name === "NotAllowedError" ? "Fingerprint was cancelled or timed out." : (er.message || "Fingerprint sign-in failed.")); })
       .then(function () { b.disabled = false; });
   });
+  /* Device icons (simple line drawings) picked from the device name */
+  var OSI = {
+    mac: '<rect x="4.5" y="5" width="15" height="10.5" rx="1.6"/><path d="M2.5 18.5h19l-1.6-3H4.1z"/><path d="M10.5 5.2h3"/>',
+    win: '<rect x="3.5" y="3.5" width="7.5" height="7.5" rx="1"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="1"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="1"/><rect x="13" y="13" width="7.5" height="7.5" rx="1"/>',
+    android: '<path d="M5 15.5a7 7 0 0 1 14 0z"/><path d="M8 7 6.6 4.8M16 7l1.4-2.2"/><circle cx="9.5" cy="12" r=".6"/><circle cx="14.5" cy="12" r=".6"/><path d="M7 18.5v1.6M17 18.5v1.6"/>',
+    ios: '<rect x="7" y="2.8" width="10" height="18.4" rx="2.6"/><path d="M10.5 5.6h3M10.8 18.6h2.4"/>',
+    tab: '<rect x="4" y="3.5" width="16" height="17" rx="2.4"/><path d="M10.8 17.6h2.4"/>',
+    gen: '<rect x="3.5" y="4.5" width="17" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/>'
+  };
+  function osOf(n) { n = String(n || "").toLowerCase(); return /ipad|tablet|tab\b/.test(n) ? "tab" : /iphone|ios|apple phone/.test(n) ? "ios" : /android|pixel|samsung|galaxy|oppo|vivo|redmi|xiaomi|realme|huawei|oneplus|infinix|tecno|poco|nothing|phone/.test(n) ? "android" : /mac|imac|os ?x/.test(n) ? "mac" : /windows|win\b|pc\b|dell|hp\b|lenovo|asus|acer|surface/.test(n) ? "win" : "gen"; }
   function pkList() {
     api("?pk=list").then(function (d) {
-      $("#pklist").innerHTML = (d.rows || []).length ? d.rows.map(function (r) { return '<div class="ad-rr"><span class="ad-av ad-cd">&#9755;</span><div><b>' + esc(r.name) + "</b><p>Added " + esc(String(r.created_at || "").slice(0, 10)) + '</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ac-btn ac-sm ac-ghost" type="button" data-pkren="' + esc(r.id) + '" data-n="' + esc(r.name) + '">Rename</button><button class="ac-btn ac-sm ac-ghost" type="button" data-pkdel="' + esc(r.id) + '">Remove</button></div></div>'; }).join("") : '<p class="ac-note">No device yet.</p>';
+      $("#pklist").innerHTML = (d.rows || []).length ? d.rows.map(function (r) { return '<div class="ad-rr"><span class="ad-av ad-cd ad-os"><svg viewBox="0 0 24 24" aria-hidden="true">' + OSI[osOf(r.name)] + '</svg></span><div><b>' + esc(r.name) + "</b><p>Added " + esc(String(r.created_at || "").slice(0, 10)) + '</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ac-btn ac-sm ac-ghost" type="button" data-pkren="' + esc(r.id) + '" data-n="' + esc(r.name) + '">Rename</button><button class="ac-btn ac-sm ac-ghost" type="button" data-pkdel="' + esc(r.id) + '">Remove</button></div></div>'; }).join("") : '<p class="ac-note">No device yet.</p>';
     }).catch(function (er) { $("#pklist").innerHTML = '<p class="ac-note">' + esc(er.message) + "</p>"; });
   }
   document.querySelectorAll('.ad-tab[data-t="sec"]').forEach(function (b) { b.addEventListener("click", pkList); });
