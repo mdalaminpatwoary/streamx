@@ -41,6 +41,10 @@
  .adm-tbl td:empty{display:none}
  .adm-tbl input[type=date]{width:100%!important}
  .adm-tbl .ac-btn,.adm-tbl .adm-x{width:100%;padding:11px}
+ .adm-tbl td[data-l=""]{grid-template-columns:1fr;padding-top:10px}
+ .adm-tbl td[data-l=""]::before{display:none}
+ .adm-tbl .adm-btns{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+ .adm-tbl .adm-btns .ac-btn,.adm-tbl .adm-btns .adm-x{white-space:nowrap;padding:11px 8px}
  .adm-scroll{overflow:visible}
 }
 
