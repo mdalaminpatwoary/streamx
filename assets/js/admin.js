@@ -424,7 +424,9 @@
   });
   function toast(m, bad) { var t = $("#toast"); t.textContent = m; t.className = "adm-toast on" + (bad ? " err" : ""); clearTimeout(toast.t); toast.t = setTimeout(function () { t.className = "adm-toast"; }, 3200); }
   var CPI = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg>';
-  function phoneCp(n) { n = String(n || "").trim(); return n ? esc(n) + ' <button type="button" class="adm-cp" data-copy="' + esc(n) + '" aria-label="Copy number" title="Copy number">' + CPI + "</button>" : ""; }
+  /* Copy the number the way the Google Sheet stores it: +8801722357095 (no spaces or dashes) */
+  function sheetPhone(n) { var d = String(n || "").replace(/\D/g, ""); if (/^880/.test(d)) return "+" + d; if (/^0/.test(d)) return "+88" + d; if (/^1\d{9}$/.test(d)) return "+880" + d; return String(n || "").trim(); }
+  function phoneCp(n) { n = String(n || "").trim(); return n ? esc(n) + ' <button type="button" class="adm-cp" data-copy="' + esc(sheetPhone(n)) + '" aria-label="Copy number" title="Copy number">' + CPI + "</button>" : ""; }
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-copy]"); if (!b) return; var v = b.dataset.copy;
     var ok = function () { b.classList.add("on"); toast("Copied " + v); setTimeout(function () { b.classList.remove("on"); }, 1200); };
