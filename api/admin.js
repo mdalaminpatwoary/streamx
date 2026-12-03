@@ -396,6 +396,13 @@ module.exports = async (req, res) => {
       const t = clean(req.query && req.query.q, 60).replace(/[(),*%]/g, "");
       const f = (withMid) => t ? `&or=(email.ilike.*${db.q(t)}*,phone.ilike.*${db.q(t)}*,name.ilike.*${db.q(t)}*,service.ilike.*${db.q(t)}*${withMid ? `,manual_id.ilike.*${db.q(t)}*` : ""})` : "";
       let rows;
+      // A typed mobile number matches however it is stored (+880 1795-840362, 01795840362, 8801795840362)
+      const dg = String(req.query && req.query.q || "").replace(/\D/g, "").replace(/^(880|0)/, "");
+      if (t && /^[+\d\s().-]+$/.test(t) && dg.length >= 6) {
+        const all = (await db.rest("GET", "subscriptions?select=*&order=created_at.desc&limit=3000")) || [];
+        rows = all.filter((r) => String(r.phone || "").replace(/\D/g, "").replace(/^(880|0)/, "").includes(dg));
+        return res.status(200).json({ rows: rows.map((r) => Object.assign({}, r, { acct_pass: undefined, acct_pin: undefined, gift_code: undefined, access: access.fromRow(r) })) });
+      }
       try { rows = await db.rest("GET", `subscriptions?select=*&order=created_at.desc&limit=300${f(true)}`); }
       catch (e) { rows = await db.rest("GET", `subscriptions?select=*&order=created_at.desc&limit=300${f(false)}`); } // manual_id column not added yet
       return res.status(200).json({ rows: (rows || []).map((r) => Object.assign({}, r, { acct_pass: undefined, acct_pin: undefined, gift_code: undefined, access: access.fromRow(r) })) });
