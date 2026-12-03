@@ -1,9 +1,9 @@
-/* StreamX: keeps the "Netflix", "Netflix Single Slot" and "Prime Video" tabs of the "Track Accounts" Google Sheet in step with the admin panel.
+/* StreamX: keeps the "Netflix", "Netflix Single Slot" and "Amazon Prime Video" tabs of the "Track Accounts" Google Sheet in step with the admin panel.
    Paste this into Extensions > Apps Script of that spreadsheet, set SECRET, then Deploy > New deployment > Web app
    (Execute as: Me, Who has access: Anyone). Put the web app URL in Vercel as TRACK_SHEET_WEBHOOK_URL and the same secret as TRACK_SHEET_WEBHOOK_SECRET.
 
    Netflix tab: 20 blocks of 10 rows, one block per Netflix account. Slot 1 = Signature, slots 2-4 = Private, slots 5-10 = Shared.
-   Prime Video tab: 20 blocks of 6 rows, one block per Prime Video account (6 profiles), every slot is type "Standard".
+   Amazon Prime Video tab: 20 blocks of 6 rows, one block per account (6 profiles). Column O ("1ST SLOT") says "First slot" for the customer who holds the OTP slot.
    Column A of slot 1 holds the account email, B/C and the days-left/status columns are formulas, the last column holds the panel's subscription id (that is how a row is found again).
    The panel sends: upsert {rows:[...]} when a user is added or changed, delete {ids:[...]} when a user is deleted.
    A delete clears the customer details of that slot and keeps the account email. */
@@ -16,7 +16,7 @@ var F9 = ["name", "pin", "phone", "channel", "plan", "start", "end", "email", "d
 var TABS = {
   "Netflix":             { blocks: 20,  size: 10, cols: 15, type: 2, first: 3, fields: F9,                id: 14 },                 // A..O, device in L
   "Netflix Single Slot": { blocks: 100, size: 1,  cols: 13, type: 1, first: 2, fields: F9.slice(0, 8),    id: 12 },                 // A..M: no slot or device columns; one profile per account
-  "Prime Video":         { blocks: 20,  size: 6,  cols: 14, type: 2, first: 3, fields: F9.slice(0, 8),    id: 13 }                  // A..N: no device column
+  "Amazon Prime Video":  { blocks: 20,  size: 6,  cols: 15, type: 2, first: 3, fields: F9.slice(0, 8),    id: 13, fs: 14 }          // A..O: no device column; O = first slot
 };
 var SHEET_NAME = "Netflix", BLOCKS = 20, BLOCK_SIZE = 10, T = TABS["Netflix"];   // set by use_() for the tab being worked on
 var FIRST_ROW = 2;
@@ -39,6 +39,7 @@ function doPost(e) {
         res = { ok: true, cleared: cleared };
       } else {
         var tab = p.sheet || "Netflix";
+        if (tab === "Prime Video") tab = "Amazon Prime Video";   // the tab used to be called "Prime Video"
         if (!use_(tab)) return out_({ ok: false, error: "unknown tab '" + tab + "'" });
         var sh = SpreadsheetApp.openById(SHEET_ID).getSheetByName(tab);
         if (!sh) return out_({ ok: false, error: "tab '" + tab + "' not found" });
@@ -70,6 +71,7 @@ function findId_(data, id) { for (var i = 0; i < data.length; i++) if (String(da
 function clearRow_(data, i) {
   for (var k = 0; k < T.fields.length; k++) data[i][T.first + k] = "";   // the customer's details. The account email in column A stays.
   data[i][T.id] = "";                                                     // subscription id
+  if (T.fs !== undefined) data[i][T.fs] = "";                             // first-slot mark
 }
 
 function fill_(data, i, r) {
@@ -80,6 +82,18 @@ function fill_(data, i, r) {
   };
   for (var k = 0; k < T.fields.length; k++) data[i][T.first + k] = v[T.fields[k]];
   data[i][T.id] = String(r.id);
+  if (T.fs !== undefined && r.first_slot !== undefined) data[i][T.fs] = r.first_slot ? "First slot" : "";
+}
+
+/* A first-slot customer always sits in slot 1 of the account block: whoever is there swaps places with them. */
+function toFirst_(data, i) {
+  if (T.fs === undefined) return;
+  var bs = i - (i % BLOCK_SIZE);
+  if (i === bs) return;
+  var cols = [], k;
+  for (k = 0; k < T.fields.length; k++) cols.push(T.first + k);
+  cols.push(T.id); cols.push(T.fs);
+  cols.forEach(function (c) { var t = data[bs][c]; data[bs][c] = data[i][c]; data[i][c] = t; });
 }
 
 function save_(sh, data) {
@@ -87,6 +101,7 @@ function save_(sh, data) {
   for (var i = 0; i < data.length; i++) { d.push(data[i].slice(T.first, T.first + w)); n.push([data[i][T.id]]); }
   sh.getRange(FIRST_ROW, T.first + 1, data.length, w).setValues(d);
   sh.getRange(FIRST_ROW, T.id + 1, data.length, 1).setValues(n);
+  if (T.fs !== undefined) sh.getRange(FIRST_ROW, T.fs + 1, data.length, 1).setValues(data.map(function (row) { return [row[T.fs]]; }));
 }
 
 function upsert_(sh, rows) {
@@ -96,8 +111,8 @@ function upsert_(sh, rows) {
     var at = findId_(data, r.id);
     if (at >= 0) {
       var bs = at - (at % BLOCK_SIZE);
-      if ((!acct || norm_(data[bs][0]) === norm_(acct)) && data[at][T.type] === r.type) { fill_(data, at, r); done++; return; }
-      if (!acct) { fill_(data, at, r); done++; return; }
+      if ((!acct || norm_(data[bs][0]) === norm_(acct)) && data[at][T.type] === r.type) { fill_(data, at, r); if (r.first_slot) toFirst_(data, at); done++; return; }
+      if (!acct) { fill_(data, at, r); if (r.first_slot) toFirst_(data, at); done++; return; }
       clearRow_(data, at);   // the account or the plan type changed: free the old slot and place it again
     }
     if (!acct) { skipped++; return; }   // no Netflix account assigned yet; it is placed when the account email is saved
@@ -116,7 +131,7 @@ function upsert_(sh, rows) {
       if (data[j][T.type] === r.type && !String(data[j][T.id])) { slot = j; break; }
     }
     if (slot < 0) { errors.push(acct + " has no free " + r.type + " slot (id " + r.id + ")"); return; }
-    fill_(data, slot, r); done++;
+    fill_(data, slot, r); if (r.first_slot) toFirst_(data, slot); done++;
   });
   save_(sh, data);
   if (created) sortBlocks_(sh);   // a new account goes into its A-Z place
