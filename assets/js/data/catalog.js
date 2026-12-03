@@ -2,7 +2,7 @@
 // ===== PRODUCT CATALOG (edit names, text and prices here) =====
 // Popular products come first (the first 8 show on the page, 4 on phone).
 const CATS=["Streaming","Music & Audio","AI Tools","Productivity","Learning","Gift Cards","Virtual Cards","Facebook","VPN","Dating","18+"];
-const DUR={.25:"1 Week",1:"1 Month",3:"3 Months",6:"6 Months",12:"1 Year",18:"18 Months",36:"3 Years"},UNIT={.25:"week",1:"month",3:"3 months",6:"6 months",12:"year",18:"18 months",36:"3 years"};
+const DUR={.25:"1 Week",.5:"14 Days",1:"1 Month",3:"3 Months",6:"6 Months",12:"1 Year",18:"18 Months",36:"3 Years"},UNIT={.25:"week",.5:"14 days",1:"month",3:"3 months",6:"6 months",12:"year",18:"18 months",36:"3 years"};
 // V(plan type, badge, one-line summary, [features], [notes], {months: price in BDT})
 const V=(n,tag,line,f,notes,pr)=>({n,tag,line,f,notes,plans:Object.entries(pr).map(([m,p])=>({m:+m,v:DUR[m],p})).sort((a,b)=>a.m-b.m)});
 const VPNN="VPN required for access",SHN="Shared profile, no customization",SLOW="Delivery takes some time",STOCK="Delivery depends on stock availability",ADULT="Adults only (18+)";
@@ -44,6 +44,8 @@ const CATALOG=[
  V("Personal · Your Email","Renewable","A personal plan activated on your own email.",["Activated on your own email","Renewable","Multi-device access"],[],{1:2550})]],
 ["Canva","Productivity","#00c4cc","Design posts, logos and presentations with premium tools via an Edu Team invite.",[
  V("Edu Team","","Premium design tools through an Edu Team invite plan.",["Edu Team invite plan","Activated on your own email","Instant delivery"],[],{1:50,6:100,12:150})]],
+["Zoom Pro","Productivity","#0b5cff","Zoom Workplace Pro activated on your own email: long meetings, up to 100 participants and AI Companion.",[
+ V("Personal · Your Email","Renewable","Zoom Workplace Pro activated on your own email for 14 days, and you can renew it.",["Activated on your own email","Renewable","Meetings of up to 30 hours each","Up to 100 participants per meeting","AI Companion for meeting summaries and notes","Docs, Clips and Mail and Calendar included"],["Features follow Zoom's current Workplace Pro plan and may change","Your Zoom account email is needed to activate it"],{.5:150})]],
 ["HBO Max","Streaming","#5b2bd6","Prestige series and blockbuster films, on a shared or private profile.",[
  V("Share Profile","Most affordable","A shared profile for everyday viewing.",["Instant delivery"],[SHN],SH),
  V("Private Profile","Private","Your own profile, name and PIN.",PRIVF,[],PR)]],
