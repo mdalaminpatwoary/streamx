@@ -452,7 +452,7 @@ module.exports = async (req, res) => {
       }
       const row = await addSub(Object.assign({}, base, { plan: clean(body.plan, 80) }));
       let fsWarn = "";
-      if (body.first_slot && row && row.id) { try { await db.rest("PATCH", `subscriptions?id=eq.${row.id}`, { first_slot: true }); } catch (e) { fsWarn = "the first-slot tag needs the new SQL in Supabase"; } }
+      if (body.first_slot && /^prime video/i.test(svc) && row && row.id) { try { await db.rest("PATCH", `subscriptions?id=eq.${row.id}`, { first_slot: true }); } catch (e) { fsWarn = "the first-slot tag needs the new SQL in Supabase"; } }
       const lg = access.toRow(body);
       if (lg && row && row.id) { try { await db.rest("PATCH", `subscriptions?id=eq.${row.id}`, lg); } catch (e) { console.error("login details not saved", e && e.message); return res.status(200).json({ row, warn: "Added, but the login details could not be saved. Run the latest SQL in Supabase." }); } }
       const payWarn = await savePay(row, body);
