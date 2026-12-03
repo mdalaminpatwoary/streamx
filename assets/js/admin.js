@@ -111,6 +111,8 @@
   var planText = function (mo) { var p = curProd(), o = $("#pln").selectedOptions[0]; if (DUR) return (p.variants.length > 1 && o ? p.variants[+o.value].n + " \u00b7 " : "") + durLabel(mo); return planLabel(o ? o.value : "", o ? +o.dataset.m : 1, mo); };
   function paintMon() { var n = +$("#mon").value; document.querySelectorAll("#mchips [data-mc]").forEach(function (b) { b.classList.toggle("on", +b.dataset.mc === n); }); $("#mchips").hidden = !DUR; paintHint(); }
   /* Website price for this plan and length, shown under the amount (you can type any amount) */
+  /* Admin discount: "200" = \u09f3200 off, "10%" = ten percent off the price */
+  function discOf(base) { var t = String(($("#af").discount || {}).value || "").trim(), n = parseFloat(t.replace(/[^0-9.]/g, "")); if (!(n > 0)) return 0; return Math.min(base, Math.round(/%/.test(t) ? base * n / 100 : n)); }
   function paintHint() {
     var h = $("#phint"), mo = Math.floor(+$("#mon").value) || 0, p = curProd(), o = $("#pln").selectedOptions[0], bdt = 0, how = "";
     if (!p || isGift(p.name) || !o || mo < 1) { h.hidden = true; return; }
@@ -119,6 +121,7 @@
       if (ex) { bdt = Number(ex.p) || 0; how = "Website price"; } else if (one) { bdt = (Number(one.p) || 0) * mo; how = "At the 1-month rate"; }
     } else { var pp = Number(o.dataset.p) || 0, pm = +o.dataset.m || 1; if (pp) { bdt = mo === pm ? pp : Math.round(pp / pm * mo); how = mo === pm ? "Website price" : "At this plan\u2019s rate"; } }
     if (!bdt) { h.hidden = true; return; }
+    var dsc = discOf(bdt); if (dsc > 0) { how += " \u09f3" + bdt.toLocaleString("en-US") + " \u2212 discount \u09f3" + dsc.toLocaleString("en-US"); bdt = Math.max(0, bdt - dsc); }
     var usdt = /^binance/i.test(addF_pm().value), val = usdt ? Math.round(bdt / USDT_RATE * 100) / 100 : bdt;
     h.innerHTML = how + ": <b>\u09f3" + bdt.toLocaleString("en-US") + "</b>" + (usdt ? " \u2248 <b>" + val + " USDT</b>" : "") + ' <button type="button" data-useprice="' + val + '">Use ' + (usdt ? val + " USDT" : "\u09f3" + bdt.toLocaleString("en-US")) + "</button>"; h.hidden = false;
   }
@@ -126,7 +129,7 @@
   $("#svc").addEventListener("change", function () { plans(); $("#mon").value = ""; setMon(); }); $("#pln").addEventListener("change", setMon); $("#mon").addEventListener("input", paintMon);
   $("#mchips").addEventListener("click", function (e) { var b = e.target.closest("[data-mc]"); if (b) { $("#mon").value = b.dataset.mc; paintMon(); } });
   $("#phint").addEventListener("click", function (e) { var b = e.target.closest("[data-useprice]"); if (b) { $("#af").price.value = b.dataset.useprice; } });
-  addF_pm().addEventListener("change", paintHint);
+  addF_pm().addEventListener("change", paintHint); $("#af").discount.addEventListener("input", paintHint);
   plans(); setMon();
 
   /* ---------- Returning customer lookup (Add form) ---------- */
@@ -540,7 +543,7 @@
     var acc = readAccess(box);
     if (isCombo(name) && roots.length === 2) acc = { parts: roots.map(readAccess) };
     if (gift && !acc.gifts.length) { m.className = "ac-msg"; m.textContent = "Add at least one gift card with an amount."; return; }
-    var body = Object.assign({ email: f.email.value, name: f.name.value, phone: f.phone.value, service: name, plan: gift ? "Gift card" : planText(mo), months: gift ? 6 : mo, start: f.start.value || null, notes: f.notes.value, price: f.price.value, pay_method: f.pay_method.value, txn_id: f.txn_id.value, channel: f.channel.value }, acc);
+    var body = Object.assign({ email: f.email.value, name: f.name.value, phone: f.phone.value, service: name, plan: gift ? "Gift card" : planText(mo), months: gift ? 6 : mo, start: f.start.value || null, notes: (f.notes.value.trim() + (f.discount.value.trim() ? (f.notes.value.trim() ? " \u00b7 " : "") + "Discount " + f.discount.value.trim() + (/%/.test(f.discount.value) ? "" : " \u09f3") + " (admin)" : "")), price: f.price.value, pay_method: f.pay_method.value, txn_id: f.txn_id.value, channel: f.channel.value }, acc);
     var sb = f.querySelector('[type="submit"]'); if (sb) sb.disabled = true; /* one click, one purchase */
     api("", { method: "POST", body: JSON.stringify(body) })
       .then(function (d) { var n = (d.rows || [d.row]).length; m.className = "ac-msg ok"; m.textContent = d.warn ? "Added, but account details were not saved: " + d.warn : (gift && n > 1 ? n + " gift cards added. " : "Added. ") + "Expires " + d.row.end_date + "."; toast(d.warn ? "Added, but account details were not saved." : gift && n > 1 ? n + " gift cards added." : "Subscription added."); f.email.value = f.name.value = f.phone.value = f.start.value = f.notes.value = f.price.value = f.txn_id.value = ""; f.pay_method.value = ""; f.channel.value = ""; plans(); $("#mon").value = ""; setMon(); list(); })
