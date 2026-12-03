@@ -186,7 +186,7 @@ module.exports.why = function why({ p, esc, ic, taka }) {
   return `<div class="sp-wrap"><span class="sp-eyebrow sp-rv">Why StreamX</span><h2 class="sp-rv">Why buy ${esc(p.name)} from StreamX</h2>
   <div class="nfw-grid">
    <article class="nfw-c nfw-a sp-rv">${i("card")}<h3>Fixed prices in BDT</h3><p>The price you see is the price you pay, with no hidden charges and no foreign card needed.</p>
-    <div class="nfw-chips" aria-hidden="true">${prices.map(x => `<span>${taka(x)}</span>`).join("")}<em>No hidden charges</em></div></article>
+    <div class="nfw-chips" aria-hidden="true">${(prices.length > 5 ? [0, 1, 2, 3, 4].map(k => prices[Math.round(k * (prices.length - 1) / 4)]) : prices).map(x => `<span>${taka(x)}</span>`).join("")}${prices.length > 5 ? `<span>+${prices.length - 5} more</span>` : ""}<em>No hidden charges</em></div></article>
    <article class="nfw-c nfw-b sp-rv">${i("bolt")}<h3>Fast delivery</h3><p>Many plans are delivered within minutes after payment is confirmed.</p>
     <ol class="nfw-flow" aria-hidden="true"><li>Pay</li><li>Confirmed</li><li class="on">Delivered</li></ol></article>
    <article class="nfw-c nfw-c3 sp-rv">${i("shield")}<h3>Replacement warranty</h3><p>If an eligible subscription has a problem during its stated period, we sort it out.</p>
