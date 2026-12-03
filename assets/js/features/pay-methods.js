@@ -27,9 +27,9 @@
     return `<ol class="mp-steps"><li>Choose how you want to pay.</li><li>Send the exact total, then enter your payment reference.</li><li>Confirm on WhatsApp. We verify the payment and deliver.</li></ol>
 <div class="mp-list">
 ${opt("bkash", "bK", "#e2136e", "bKash", "Personal or Merchant", "bKash", `<div class="mp-sub"><p>Personal · Send Money</p>${row("Number", N1)}</div><div class="mp-sub"><p>Merchant · Payment</p>${row("Number", N2)}</div>`)}
-${opt("nagad", "NG", "#f6602b", "Nagad", "Send Money", "Nagad", row("Number", N3))}
-${opt("rocket", "RK", "#8c3494", "Rocket", "Send Money", "Rocket", row("Number", N3))}
-${opt("upay", "UP", "#f5b800", "Upay", "Send Money", "Upay", row("Number", N3))}
+${opt("nagad", "NG", "#f6602b", "Nagad", "Personal", "Nagad", `<div class="mp-sub"><p>Personal · Send Money</p>${row("Number", N3)}</div>`)}
+${opt("rocket", "RK", "#8c3494", "Rocket", "Personal", "Rocket", `<div class="mp-sub"><p>Personal · Send Money</p>${row("Number", N3)}</div>`)}
+${opt("upay", "UP", "#f5b800", "Upay", "Personal", "Upay", `<div class="mp-sub"><p>Personal · Send Money</p>${row("Number", N3)}</div>`)}
 ${opt("binance", "BN", "#f0b90b", "Binance", "Binance Pay", "Binance", row("Binance ID", "766046236") + row("Name", "mdalaminpatwoary"), null, true)}
 ${opt("gp", "GP", "#00a1e0", "Mobile Recharge", "Grameenphone · +5% extra", "Grameenphone recharge", row("Number", N1), "", false)}
 ${opt("", "", "#4F6BFF", "Bank Transfer", BANKS.length + " banks", "Bank transfer", `<div class="mp-bl">${bankBody}</div>`, `<span class="mp-lgs">${BANKS.map((b) => lg(b.k, b.ini, b.c, b.name)).join("")}</span>`)}
