@@ -1,7 +1,8 @@
 {
   "functions": {
     "api/*.js": {
-      "includeFiles": "{assets/js/data/catalog.js,scripts/service-content.js}"
+      "includeFiles": "{assets/js/data/catalog.js,scripts/service-content.js}",
+      "maxDuration": 60
     }
   },
   "crons": [

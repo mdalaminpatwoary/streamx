@@ -61,7 +61,7 @@ async function post(payload, track) {
   const url = track ? process.env.TRACK_SHEET_WEBHOOK_URL : process.env.SHEETS_WEBHOOK_URL;
   const secret = (track ? process.env.TRACK_SHEET_WEBHOOK_SECRET : process.env.SHEETS_WEBHOOK_SECRET) || "";
   if (!url) return "not set up";
-  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 9000);
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), track ? 40000 : 9000);   // the Track Accounts script can take 20 s when several calls queue on its lock
   try {
     const r = await fetch(url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ secret }, payload)), redirect: "follow", signal: ctl.signal });
     const txt = await r.text();
@@ -105,7 +105,7 @@ async function syncAll(offset, size) {
   const t = rows.map(trackRow).filter(Boolean);
   const [e1, e2] = await Promise.all([
     enabled() ? post({ event: "upsert", rows: rows.map(slim) }) : "",
-    trackOn() && t.length ? Promise.all(["Netflix", "Netflix Single Slot", "Amazon Prime Video"].map((tab) => { const rs = t.filter((x) => x.tab === tab); return rs.length ? post({ event: "upsert", sheet: tab, rows: rs }, true) : ""; })).then((es) => { const e = es.find(Boolean); return e ? "Track Accounts sheet: " + e : ""; }) : "",
+    trackOn() && t.length ? (async () => { for (const tab of ["Netflix", "Netflix Single Slot", "Amazon Prime Video"]) { const rs = t.filter((x) => x.tab === tab); if (!rs.length) continue; const e = await post({ event: "upsert", sheet: tab, rows: rs }, true); if (e) return "Track Accounts sheet: " + e; } return ""; })() : "",   // one tab after another: the script handles one call at a time
   ]);
   const err = e1 ? "Active Users sheet: " + e1 : e2;
   return err ? { ok: false, count: rows.length, next: null, error: "Could not update the sheet: " + err } : { ok: true, count: rows.length, next: rows.length === n ? off + n : null };
