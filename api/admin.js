@@ -1,6 +1,7 @@
 /* Owner-only API for the /admin/ page. Every call needs the x-admin-key header (env ADMIN_KEY).
    GET    /api/admin?q=<text>       list / search subscriptions
    POST   /api/admin                add one  {email,name,phone,service,plan,months,start?,notes?}
+   GET/POST /api/admin?replace_account=<old email>   list the customers on one account / move them all to a new account
    POST   /api/admin?replace=<id>   replace the account behind a subscription {login details, reason, note}; GET gives its replacement history
    PATCH  /api/admin?id=<n>         change any purchase detail {name,email,phone,service,plan,months,start_date,end_date,price,pay_method,txn_id,channel,notes,source} and/or login details {acct_email, acct_pass, acct_otp, acct_profile, acct_pin}
    PATCH  also takes {refund_amount, refund_method, refund_note} to record a partial refund (empty amount clears it)
@@ -148,6 +149,16 @@ module.exports = async (req, res) => {
         if (a === "email") return res.status(200).json(await rm.emailOne(req, String(body.key || "")));
       } catch (e) { return res.status(400).json({ error: String(e.message || "Could not do that.").slice(0, 200) }); }
       return res.status(404).json({ error: "Not found." });
+    }
+
+    // Replace whole account: GET ?replace_account=<old email or number> lists its customers, POST moves them all to the new account.
+    if (req.query && req.query.replace_account !== undefined) {
+      const rp = require("./_replace");
+      try {
+        if (req.method === "GET") return res.status(200).json({ members: await rp.members(req.query.replace_account) });
+        if (req.method === "POST") { const r = await rp.replaceAccount(req, body, "admin"); return res.status(r.done ? 200 : 400).json(r.done ? r : { error: (r.failed[0] && r.failed[0].error) || "Nothing was moved.", failed: r.failed }); }
+      } catch (e) { return res.status(400).json({ error: String(e.message || "Could not replace the account.").slice(0, 240) }); }
+      return res.status(405).json({ error: "Method not allowed." });
     }
 
     // Replace account: POST ?replace=<sub id> {new login details, reason, note}; GET ?replace=<sub id> gives that subscription's replacement history.

@@ -73,4 +73,33 @@ async function replace(req, id, body, by) {
   return { ok: true, row: out && out[0], history: await history(cur), mailed };
 }
 
-module.exports = { replace, history, forCustomer, mask };
+/* Everyone currently on one account (by its login email or number): used by "Replace whole account". Expired plans past the 7-day grace are left out. */
+async function members(oldAcct) {
+  const key = String(oldAcct || "").trim().toLowerCase();
+  if (!key) throw new Error("Enter the old account's email or number.");
+  const min = new Date(Date.now() + 6 * 3600000 - 7 * 86400000).toISOString().slice(0, 10);
+  let rows;
+  try { rows = (await db.rest("GET", `subscriptions?end_date=gte.${min}&select=*&order=id.asc&limit=3000`)) || []; } catch (e) { throw e; }
+  const norm = (x) => String(x || "").trim().toLowerCase(), dg = (x) => String(x || "").replace(/\D/g, "").replace(/^(880|0)/, "");
+  const hit = rows.filter((r) => norm(r.acct_email) === key || (dg(key).length >= 7 && dg(r.acct_phone) === dg(key)));
+  return hit.map((r) => { const a = access.fromRow(r); return { id: r.id, name: r.name || "", email: r.email || "", service: r.service, plan: r.plan || "", end_date: r.end_date, first_slot: !!r.first_slot, profile: a.profile || "", pin: a.pin || "", mode: a.mode, acct: r.acct_email || r.acct_phone || "" }; });
+}
+
+/* Moves every customer on the old account to the new one. body = {old, acct_* (shared new login), reason, note, members:[{id, profile, pin}]}.
+   Each customer is replaced one by one (own history row, own email), first-slot customers first so they land in slot 1. */
+async function replaceAccount(req, body, by) {
+  const list = Array.isArray(body.members) ? body.members.slice(0, 12) : [];
+  if (!list.length) throw new Error("There are no customers to move.");
+  const found = await members(body.old), ok = new Set(found.map((m) => String(m.id)));
+  const order = list.filter((m) => ok.has(String(m.id))).sort((a, b) => (found.find((x) => String(x.id) === String(b.id)).first_slot ? 1 : 0) - (found.find((x) => String(x.id) === String(a.id)).first_slot ? 1 : 0));
+  if (!order.length) throw new Error("Those customers are not on that account any more.");
+  const shared = Object.assign({}, body); delete shared.members; delete shared.old;
+  const done = [], failed = [];
+  for (const m of order) {
+    try { await replace(req, m.id, Object.assign({}, shared, { acct_profile: clean(m.profile, 60), acct_pin: clean(m.pin, 20) }), by); done.push(m.id); }
+    catch (e) { failed.push({ id: m.id, error: String(e.message || "failed").slice(0, 160) }); if (/history table is missing/.test(e.message)) break; }
+  }
+  return { ok: !failed.length, done: done.length, failed };
+}
+
+module.exports = { replace, history, forCustomer, mask, members, replaceAccount };
