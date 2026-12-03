@@ -542,7 +542,6 @@
     })(0, 0);
   });
   $("#sortby").addEventListener("change", list);
-  $("#fsonly").addEventListener("change", list);
   $("#rows").addEventListener("change", function (e) {
     var c = e.target.closest("[data-fs]"); if (!c) return; var on = c.checked;
     api("?id=" + c.dataset.fs, { method: "PATCH", body: JSON.stringify({ first_slot: on }) }).then(function () { toast(on ? "Marked as first slot" : "First slot removed"); list(); }).catch(function (er) { c.checked = !on; toast(/column|schema/i.test(er.message || "") ? "Run the first-slot SQL in Supabase first." : er.message, true); });
