@@ -7,7 +7,7 @@
    PATCH  also takes {refund_amount, refund_method, refund_note} to record a partial refund (empty amount clears it)
    DELETE /api/admin?id=<n>         remove one (also needs header x-admin-confirm = the admin password)
    POST   /api/admin?reconcile=1    check unpaid orders (last 7 days) with EPS and activate the ones EPS says are paid
-   POST   /api/admin?sheetsync=1    send all hand-added purchases to the Google Sheet
+   POST   /api/admin?sheetsync=1[&only=Netflix|Netflix Single Slot|Amazon Prime Video|active]   send purchases to the Google Sheets (one tab, or all)
    GET/POST /api/admin?remind=1 | tpl | mark | bell | email   renewal reminders (due list, message texts, sent marks)
    GET    /api/admin?view=orders    list paid orders (newest first) with delivery status
    PATCH  /api/admin?review=<id>  feature or unfeature a review {popular:true|false} (shown in the home page spotlight)
@@ -179,7 +179,7 @@ module.exports = async (req, res) => {
     // Send every hand-added purchase to the Google Sheet (button on the Active Users tab)
     if (req.query && req.query.sheetsync && req.method === "POST") {
       if (!sheet.enabled() && !sheet.trackOn()) return res.status(200).json({ ok: false, error: "The Google Sheet link is not set up yet (SHEETS_WEBHOOK_URL)." });
-      const r = await sheet.syncAll(req.query.offset, req.query.size);
+      const r = await sheet.syncAll(req.query.offset, req.query.size, String(req.query.only || ""));
       return res.status(200).json(r);
     }
 

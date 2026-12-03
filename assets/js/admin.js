@@ -525,16 +525,19 @@
       .catch(function (er) { b.disabled = false; b.textContent = label; toast(er.message || "Could not update the order.", 1); });
   });
   $("#gf").addEventListener("submit", function (e) { e.preventDefault(); key = $("#ak").value; try { sessionStorage.setItem("sx_admin", key); } catch (x) {} $("#gm").textContent = ""; list(); });
-  $("#sheetsync").addEventListener("click", function (e) {
-    var b = e.currentTarget, label = b.textContent, total = 0;
-    b.disabled = true;
-    var done = function (msg, bad) { b.disabled = false; b.textContent = label; toast(msg, bad); };
+  /* Send to the Google Sheets: one tab at a time (big pages, fast) or everything. */
+  var syncing = false;
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-sync]"); if (!b || syncing) return;
+    var only = b.dataset.sync, label = b.textContent, total = 0, size = only && only !== "active" ? 40 : 5, all = [].slice.call(document.querySelectorAll("[data-sync]"));
+    syncing = true; all.forEach(function (x) { x.disabled = true; });
+    var done = function (msg, bad) { syncing = false; all.forEach(function (x) { x.disabled = false; }); b.textContent = label; toast(msg, bad); };
     (function step(off, tries) {
-      api("?sheetsync=1&size=5&offset=" + off, { method: "POST", body: "{}" }).then(function (d) {
-        if (!d.ok) { if ((tries || 0) < 2) return step(off, (tries || 0) + 1); return done(d.error || "Could not reach the sheet", true); }   // the old Active Users sheet is slow, so a page that times out is tried again (the upsert is safe to repeat)
+      api("?sheetsync=1&size=" + size + "&offset=" + off + (only ? "&only=" + encodeURIComponent(only) : ""), { method: "POST", body: "{}" }).then(function (d) {
+        if (!d.ok) { if ((tries || 0) < 2) return step(off, (tries || 0) + 1); return done(d.error || "Could not reach the sheet", true); }   // a page that times out is tried again (the upsert is safe to repeat)
         total += d.count;
-        if (d.next != null) { b.textContent = "Sending… " + total; return step(d.next); }
-        done("Sent " + total + " purchase" + (total === 1 ? "" : "s") + " to the sheet");
+        if (d.next != null) { b.textContent = "Sending\u2026 " + total; return step(d.next); }
+        done("Sent " + total + " customer" + (total === 1 ? "" : "s") + " to " + (only === "active" ? "the Active Users sheet" : only ? "the " + only + " tab" : "the sheets"));
       }).catch(function (er) { done(er.message, true); });
     })(0, 0);
   });

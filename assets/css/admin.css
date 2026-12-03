@@ -197,3 +197,4 @@
 .adm-fsw{margin-top:6px!important;font-size:12px}
 
 .adm-rh .adm-rhr{padding:9px 0;border-top:1px solid var(--line);font-size:13px}.adm-rh .adm-rhr:first-child{border-top:0}.adm-rh small{color:var(--mut,#9aa3c7)}
+.adm-sync{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}.adm-sync small{color:var(--mut,#9aa3c7);font-weight:700}
