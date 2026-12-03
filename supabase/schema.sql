@@ -358,3 +358,22 @@ grant select, insert, update, delete on public.reminder_log to service_role;
 
 -- First slot (the customer who gets the OTP for a shared account), marked in Admin > Active Users
 alter table public.subscriptions add column if not exists first_slot boolean not null default false;
+
+-- Replace account: history of account replacements (date, reason, old and new account with the middle hidden; never a password or PIN)
+create table if not exists public.replacements (
+  id          bigint generated always as identity primary key,
+  sub_id      bigint,
+  email       text not null,               -- the customer
+  service     text not null default '',
+  plan        text,
+  reason      text,
+  note        text,
+  old_account text,                        -- masked, e.g. fr***@fldubai.com
+  new_account text,                        -- masked
+  by_admin    text,
+  created_at  timestamptz not null default now()
+);
+create index if not exists replacements_email on public.replacements (email, service);
+alter table public.replacements enable row level security;
+grant select, insert, update, delete on public.replacements to service_role;
+grant usage, select on all sequences in schema public to service_role;

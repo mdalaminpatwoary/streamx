@@ -101,6 +101,16 @@
     return h + '<p class="ac-lbn ac-hint">Redeem in the App Store or at apple.com/redeem. Each code works once.</p></div>';
   }
 
+  /* Replacement history: when StreamX replaced the account behind this service (the old and new account are shown with the middle hidden). */
+  function replHist(s) {
+    var L = ((DATA && DATA.replacements) || []).filter(function (r) { return r.service === s.service; });
+    if (!L.length) return "";
+    var M = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    return '<details class="ac-rph"><summary>Replacement history <b>' + L.length + "</b></summary>" + L.map(function (r) {
+      var d = new Date(Date.parse(r.at) + 6 * 3600000), t = d.getUTCDate() + " " + M[d.getUTCMonth()] + " " + d.getUTCFullYear();
+      return '<div class="ac-rpr"><b>' + esc(t) + "</b><span>" + esc(r.reason || "Account replaced") + "</span><small>" + (r.from ? esc(r.from) + " \u2192 " : "") + esc(r.to) + "</small></div>";
+    }).join("") + "</details>";
+  }
   function loginBox(s) {
     if (isGift(s)) return giftBox(s);
     var lg = s.login || {}, vp = lg.vpn || {}, sup = '<a href="' + waLink(s, lg) + '" target="_blank" rel="noopener">talk to support</a>', h, any = false, mode = lg.mode || "none";
@@ -115,8 +125,8 @@
     if (lg.family) { any = true; h += lrow("Family mail", esc(lg.family), cp("m", s)) + '<p class="ac-lbn ac-hint">Your plan is activated from this mail.</p>'; }
     if (vp.required) { any = true; h += lrow("VPN", '<span class="ac-vpn"><b>Required</b>' + (vp.country ? flagImg(vp.country) + " " + esc(countryName(vp.country)) : "") + "</span>") + '<p class="ac-lbn ac-hint">Connect to a server in ' + (vp.country ? esc(countryName(vp.country)) : "the required country") + " before you sign in.</p>"; }
     var dv = devBlock(lg); if (dv) { any = true; h += '<div class="ac-dsep"></div>' + dv; }
-    if (!any) return h + '<p class="ac-lbn">Your login details will appear here once your account is ready. Need them now? Please ' + sup + ".</p></div>";
-    return h + "</div>";
+    if (!any) return h + '<p class="ac-lbn">Your login details will appear here once your account is ready. Need them now? Please ' + sup + ".</p>" + replHist(s) + "</div>";
+    return h + replHist(s) + "</div>";
   }
 
   /* "Need help?" panel: every topic opens WhatsApp with the subscription details already filled in. */

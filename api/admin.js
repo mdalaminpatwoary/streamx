@@ -1,6 +1,7 @@
 /* Owner-only API for the /admin/ page. Every call needs the x-admin-key header (env ADMIN_KEY).
    GET    /api/admin?q=<text>       list / search subscriptions
    POST   /api/admin                add one  {email,name,phone,service,plan,months,start?,notes?}
+   POST   /api/admin?replace=<id>   replace the account behind a subscription {login details, reason, note}; GET gives its replacement history
    PATCH  /api/admin?id=<n>         change any purchase detail {name,email,phone,service,plan,months,start_date,end_date,price,pay_method,txn_id,channel,notes,source} and/or login details {acct_email, acct_pass, acct_otp, acct_profile, acct_pin}
    PATCH  also takes {refund_amount, refund_method, refund_note} to record a partial refund (empty amount clears it)
    DELETE /api/admin?id=<n>         remove one (also needs header x-admin-confirm = the admin password)
@@ -147,6 +148,17 @@ module.exports = async (req, res) => {
         if (a === "email") return res.status(200).json(await rm.emailOne(req, String(body.key || "")));
       } catch (e) { return res.status(400).json({ error: String(e.message || "Could not do that.").slice(0, 200) }); }
       return res.status(404).json({ error: "Not found." });
+    }
+
+    // Replace account: POST ?replace=<sub id> {new login details, reason, note}; GET ?replace=<sub id> gives that subscription's replacement history.
+    if (req.query && req.query.replace) {
+      const rp = require("./_replace"), rid = parseInt(req.query.replace, 10);
+      if (!(rid > 0)) return res.status(400).json({ error: "Missing subscription." });
+      try {
+        if (req.method === "GET") { const cur = ((await db.rest("GET", `subscriptions?id=eq.${rid}&select=email,service`)) || [])[0]; return res.status(200).json({ history: await rp.history(cur) }); }
+        if (req.method === "POST") return res.status(200).json(await rp.replace(req, rid, body, "admin"));
+      } catch (e) { return res.status(400).json({ error: String(e.message || "Could not replace the account.").slice(0, 240) }); }
+      return res.status(405).json({ error: "Method not allowed." });
     }
 
     // Missed payments: EPS says "paid" but the customer's browser never came back to the result page, so the order was never marked paid.
