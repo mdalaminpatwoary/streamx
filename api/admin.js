@@ -517,6 +517,15 @@ module.exports = async (req, res) => {
       // Deleting a user is permanent, so the admin password is checked again on the server (not just at sign-in).
       const fpOk = !!req.headers["x-admin-confirm-token"] && pk.confirmOk(req.headers["x-admin-confirm-token"]);
       if (!fpOk && !crypto.timingSafeEqual(h(req.headers["x-admin-confirm"] || ""), h(k))) return res.status(403).json({ error: "Wrong admin password. Nothing was deleted." });
+      // The customer stays in Customers after their subscription is deleted: keep a profile row (never overwrites an existing one).
+      try {
+        const sr = ((await db.rest("GET", `subscriptions?id=eq.${id}&select=email,name,phone&limit=1`)) || [])[0];
+        if (sr && sr.email) {
+          const keep = (r) => db.rest("POST", "profiles?on_conflict=email", [r], "resolution=ignore-duplicates,return=minimal");
+          const base = { email: normEmail(sr.email), name: sr.name || null, updated_at: new Date().toISOString() };
+          try { await keep(Object.assign({}, base, { phone: sr.phone || null })); } catch (e) { await keep(base); }
+        }
+      } catch (e) { console.error("customer kept? no", e && e.message); }
       await db.rest("DELETE", `subscriptions?id=eq.${id}`); await sheet.removeSub(id); return res.status(200).json({ ok: true });
     }
     return res.status(405).json({ error: "Method not allowed" });
