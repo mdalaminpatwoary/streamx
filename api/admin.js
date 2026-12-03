@@ -515,7 +515,8 @@ module.exports = async (req, res) => {
     }
     if (req.method === "DELETE") {
       // Deleting a user is permanent, so the admin password is checked again on the server (not just at sign-in).
-      if (!crypto.timingSafeEqual(h(req.headers["x-admin-confirm"] || ""), h(k))) return res.status(403).json({ error: "Wrong admin password. Nothing was deleted." });
+      const fpOk = !!req.headers["x-admin-confirm-token"] && pk.confirmOk(req.headers["x-admin-confirm-token"]);
+      if (!fpOk && !crypto.timingSafeEqual(h(req.headers["x-admin-confirm"] || ""), h(k))) return res.status(403).json({ error: "Wrong admin password. Nothing was deleted." });
       await db.rest("DELETE", `subscriptions?id=eq.${id}`); await sheet.removeSub(id); return res.status(200).json({ ok: true });
     }
     return res.status(405).json({ error: "Method not allowed" });

@@ -621,7 +621,7 @@
     if (g) { cs = SUBS[+g.dataset.chg]; CP = cPlans(cs); $("#csub").textContent = (cs.name ? cs.name + " \u00b7 " : "") + cs.email + " \u00b7 " + cs.service + " \u00b7 now " + (cs.plan || ""); $("#cpl").innerHTML = CP.map(function (x, i) { return '<option value="' + i + '"' + (x.t === cs.plan ? " selected" : "") + ">" + esc(x.t) + (x.t === cs.plan ? " (current)" : "") + (x.p ? " \u00b7 \u09f3" + x.p : "") + "</option>"; }).join(""); $("#camt").value = ""; $("#ctx").value = ""; $("#cpm").value = ""; $("#cch").value = ""; $("#cerr").hidden = true; cInfo(); if (cdlg.showModal) cdlg.showModal(); else cdlg.setAttribute("open", ""); }
     if (x) { xs = SUBS[+x.dataset.ext]; $("#xsub").textContent = (xs.name ? xs.name + " \u00b7 " : "") + xs.email + " \u00b7 " + xs.service + " " + (xs.plan || ""); $("#xmo").value = "1"; $("#xamt").value = ""; $("#xtx").value = ""; $("#xpm").value = ""; $("#xch").value = ""; $("#xerr").hidden = true; xPrev(); if (xdlg.showModal) xdlg.showModal(); else xdlg.setAttribute("open", ""); }
     if (b) { cur = SUBS[+b.dataset.edit]; $("#dt").textContent = (cur.manual_id ? "Manual ID " + cur.manual_id + " · " : "") + cur.service + " · " + cur.plan; $("#ds").textContent = cur.email; $("#dbody").innerHTML = detailsHTML(cur) + accessHTML(cur.access, cur.service); syncAccess($("#ddet").nextSibling); if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); }
-    if (d) { var s = SUBS.filter(function (x) { return String(x.id) === d.dataset.del; })[0] || {}; delId = d.dataset.del; $("#delsub").textContent = (s.name ? s.name + " · " : "") + (s.email || "") + (s.service ? " · " + s.service + " " + (s.plan || "") : ""); $("#delpw").value = ""; $("#delerr").hidden = true; if (deldlg.showModal) deldlg.showModal(); else deldlg.setAttribute("open", ""); setTimeout(function () { $("#delpw").focus(); }, 50); }
+    if (d) { var s = SUBS.filter(function (x) { return String(x.id) === d.dataset.del; })[0] || {}; delId = d.dataset.del; $("#delsub").textContent = (s.name ? s.name + " · " : "") + (s.email || "") + (s.service ? " · " + s.service + " " + (s.plan || "") : ""); $("#delpw").value = ""; $("#delerr").hidden = true; $("#delfp").hidden = !pkOk; if (deldlg.showModal) deldlg.showModal(); else deldlg.setAttribute("open", ""); setTimeout(function () { $("#delpw").focus(); }, 50); }
   });
   /* Offline purchases of any length: the plan label follows the months typed ("1 Month" -> "3 Months"). */
   function planLabel(plan, pm, mo) {
@@ -696,6 +696,20 @@
       .then(function () { b.disabled = false; });
   };
   $("#delgo").addEventListener("click", doDelete);
+  /* Confirm the delete with a fingerprint instead of typing the password */
+  $("#delfp").addEventListener("click", function () {
+    var b = $("#delfp"), er = $("#delerr"); er.hidden = true; b.disabled = true;
+    api("?pk=options", { method: "POST", body: "{}" }).then(function (o) {
+      if (!o.ids || !o.ids.length) throw new Error("No fingerprint is set up on this device yet (Security tab).");
+      return navigator.credentials.get({ publicKey: { challenge: enc(o.challenge), rpId: o.rpId, allowCredentials: o.ids.map(function (id) { return { type: "public-key", id: fromB64u(id) }; }), userVerification: "required", timeout: 60000 } }).then(function (c) {
+        var r = c.response;
+        return api("?pk=login", { method: "POST", body: JSON.stringify({ id: c.id, challenge: o.challenge, clientDataJSON: toB64u(r.clientDataJSON), authenticatorData: toB64u(r.authenticatorData), signature: toB64u(r.signature) }) });
+      });
+    }).then(function (j) { return api("?id=" + delId, { method: "DELETE", headers: { "x-admin-confirm-token": j.confirm } }); })
+      .then(function () { closeDel(); toast("User deleted."); list(); })
+      .catch(function (e) { er.textContent = e && e.name === "NotAllowedError" ? "Fingerprint was cancelled or timed out." : (e.message || "Fingerprint failed."); er.hidden = false; })
+      .then(function () { b.disabled = false; });
+  });
   $("#delpw").addEventListener("keydown", function (e) { if (e.key === "Enter") doDelete(); });
   var closeDlg = function () { if (dlg.close) dlg.close(); else dlg.removeAttribute("open"); };
   $("#dx").addEventListener("click", closeDlg);

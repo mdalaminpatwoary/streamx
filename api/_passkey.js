@@ -20,6 +20,7 @@ const check = (kind, tok) => { const p = String(tok || "").split("."); if (p.len
 
 const makeToken = () => make("tok", 12 * 3600 * 1000);
 const tokenOk = (t) => check("tok", t);
+const confirmOk = (t) => check("cfm", t);   // a fingerprint check made in the last 2 minutes, used to confirm a delete
 const newChallenge = () => make("chal", 5 * 60 * 1000);
 
 function readClient(req, clientDataJSON, type, challenge) {
@@ -59,7 +60,7 @@ async function login(req, b) {
   const key = crypto.createPublicKey({ key: unb64u(rows[0].pub), format: "der", type: "spki" });
   const ok = crypto.verify("sha256", data, key, unb64u(b.signature));
   if (!ok) throw new Error("Fingerprint did not match.");
-  return { token: makeToken(), hours: 12 };
+  return { token: makeToken(), hours: 12, confirm: make("cfm", 120000) };
 }
 
 /* ---------- registration + management (signed in already) ---------- */
@@ -77,4 +78,4 @@ const list = async () => ({ rows: (await rest("GET", "admin_passkeys?select=id,n
 const rename = async (id, name) => { const n = String(name || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 40); if (!n) throw new Error("Type a name."); await rest("PATCH", `admin_passkeys?id=eq.${db.q(String(id || ""))}`, { name: n }); return { ok: true }; };
 const remove = async (id) => { await rest("DELETE", `admin_passkeys?id=eq.${db.q(String(id || ""))}`); return { ok: true }; };
 
-module.exports = { tokenOk, loginOptions, login, regOptions, register, list, remove, rename, _t: { newChallenge, makeToken, rpIdOf } };
+module.exports = { tokenOk, confirmOk, loginOptions, login, regOptions, register, list, remove, rename, _t: { newChallenge, makeToken, rpIdOf } };
