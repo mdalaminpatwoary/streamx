@@ -193,3 +193,5 @@
 .ac-btn.rm-ok{background:rgba(52,199,89,.16);border-color:#34c759;color:#9af0b3}
 .adm-cp{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;margin-left:4px;padding:0;vertical-align:middle;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.06);color:#c9d0e8;cursor:pointer}
 .adm-cp:hover{color:#fff;border-color:#ff5b4d}.adm-cp.on{color:#9af0b3;border-color:#34c759}
+.adm-fs{display:inline-block;margin-left:6px;padding:2px 9px;border-radius:99px;background:#ff5b4d;color:#fff;font-size:11px;font-weight:800;vertical-align:middle}
+.adm-fsw{margin-top:6px!important;font-size:12px}

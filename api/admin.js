@@ -451,11 +451,14 @@ module.exports = async (req, res) => {
         return res.status(200).json(warn ? { row: rows[0], rows, warn } : { row: rows[0], rows });
       }
       const row = await addSub(Object.assign({}, base, { plan: clean(body.plan, 80) }));
+      let fsWarn = "";
+      if (body.first_slot && row && row.id) { try { await db.rest("PATCH", `subscriptions?id=eq.${row.id}`, { first_slot: true }); } catch (e) { fsWarn = "the first-slot tag needs the new SQL in Supabase"; } }
       const lg = access.toRow(body);
       if (lg && row && row.id) { try { await db.rest("PATCH", `subscriptions?id=eq.${row.id}`, lg); } catch (e) { console.error("login details not saved", e && e.message); return res.status(200).json({ row, warn: "Added, but the login details could not be saved. Run the latest SQL in Supabase." }); } }
       const payWarn = await savePay(row, body);
       await sheet.syncSub(row && row.id);
-      return res.status(200).json(payWarn ? { row, warn: "Added, but " + payWarn } : { row });
+      const w2 = payWarn ? "Added, but " + payWarn : fsWarn ? "Added, but " + fsWarn : "";
+      return res.status(200).json(w2 ? { row, warn: w2 } : { row });
     }
     if (!(id > 0)) return res.status(400).json({ error: "Missing id." });
     if (req.method === "PATCH") {
@@ -475,6 +478,7 @@ module.exports = async (req, res) => {
       if (has("txn_id")) upd.txn_id = clean(body.txn_id, 60) || null;
       if (has("channel")) upd.channel = clean(body.channel, 30) || null;
       if (has("notes")) upd.notes = clean(body.notes, 200) || null;
+      if (has("first_slot")) upd.first_slot = !!body.first_slot;
       // Partial refund after delivery: the amount handed back to the customer (never more than they paid).
       if (has("refund_amount")) {
         const t = String(body.refund_amount).trim();

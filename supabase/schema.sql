@@ -355,3 +355,6 @@ alter table public.reminder_templates enable row level security;
 alter table public.reminder_log enable row level security;
 grant select, insert, update, delete on public.reminder_templates to service_role;
 grant select, insert, update, delete on public.reminder_log to service_role;
+
+-- First slot (the customer who gets the OTP for a shared account), marked in Admin > Active Users
+alter table public.subscriptions add column if not exists first_slot boolean not null default false;
