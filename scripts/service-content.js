@@ -8,8 +8,8 @@ module.exports = {
  best:["Binge-watching series on mobile or laptop","Families who want a private, PIN-protected profile","Watching on a smart TV with a single slot plan"],
  faq:[["Which Netflix plan should I pick?","For phone and web, a shared or private profile is enough. If you want to watch on a TV, choose a plan that lists TV support, such as Single Slot or Signature Edition."]]},
 "Amazon Prime Video":{h:"Prime originals and blockbusters on your own PIN-protected profile",
- about:["Prime Video brings Amazon Originals, Hollywood films, award-winning series and a wide international catalogue. StreamX offers a private, PIN-protected profile at a simple everyday price, with FHD and 4K quality and instant delivery.","Pay in BDT with bKash, Nagad, Rocket or a card, and choose a 1, 6 or 12 month plan. Longer plans cost less per month."],
- popLabel:"Popular on Prime Video",pop:["The Boys", "Reacher", "Fallout", "The Marvelous Mrs. Maisel", "Tom Clancy's Jack Ryan", "The Terminal List", "Invincible", "The Lord of the Rings: The Rings of Power", "Citadel", "Gen V", "Fleabag", "Hunters", "Bosch", "The Wheel of Time", "Upload", "Good Omens"],
+ about:["Amazon Prime Video brings Amazon Originals, Hollywood films, award-winning series and a wide international catalogue. StreamX offers a private, PIN-protected profile at a simple everyday price, with FHD and 4K quality and instant delivery.","Pay in BDT with bKash, Nagad, Rocket or a card, and choose a 1, 6 or 12 month plan. Longer plans cost less per month."],
+ popLabel:"Popular on Amazon Prime Video",pop:["The Boys", "Reacher", "Fallout", "The Marvelous Mrs. Maisel", "Tom Clancy's Jack Ryan", "The Terminal List", "Invincible", "The Lord of the Rings: The Rings of Power", "Citadel", "Gen V", "Fleabag", "Hunters", "Bosch", "The Wheel of Time", "Upload", "Good Omens"],
  best:["Fans of action and thriller series","Anyone who wants a low-cost second streaming service","Viewers who like a private profile with a PIN"],
  faq:[["Do I get my own profile?","Yes. The plan gives you a personal, PIN-protected profile that you can customize."]]},
 "Spotify":{h:"Ad-free music on your own email, in Bangladesh or Global region",
@@ -208,8 +208,8 @@ module.exports = {
  about:["Tinder Platinum adds Priority Likes and the option to message before matching to everything in Tinder Gold, including seeing who has already liked you.","StreamX activates Tinder Platinum on your own email at fixed BDT prices, from one week to a full year. Features follow Tinder's current Platinum plan."],
  popLabel:"What Platinum adds",pop:["Priority Likes","Message before matching","See Sent Likes","Likes You","Top Picks","Passport","Unlimited Likes","Super Likes and Boosts"],
  best:["People who want their Likes seen sooner","Anyone who wants to message before matching"],faq:[["What do I need to activate it?","Your Tinder account email. We activate Platinum on your own account."],["Can I try it for a short time?","Yes, there is a 1 week plan as well as 1 month, 3 months, 6 months and 1 year."]]},
-"Entertainment Combo":{h:"Netflix and Prime Video together at a lower price",
- about:["The Entertainment Combo bundles Netflix and Prime Video into one monthly price, which costs less than buying each separately.","Choose from four packs, from a shared Netflix profile to a private Signature profile with TV support."],
- popLabel:"Included",pop:["Netflix","Prime Video","Series and films","Originals"],
+"Entertainment Combo":{h:"Netflix and Amazon Prime Video together at a lower price",
+ about:["The Entertainment Combo bundles Netflix and Amazon Prime Video into one monthly price, which costs less than buying each separately.","Choose from four packs, from a shared Netflix profile to a private Signature profile with TV support."],
+ popLabel:"Included",pop:["Netflix","Amazon Prime Video","Series and films","Originals"],
  best:["Households who watch on more than one service","Anyone who wants to save money"],faq:[]}
 };

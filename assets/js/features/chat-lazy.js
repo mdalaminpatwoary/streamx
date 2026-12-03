@@ -7,7 +7,7 @@
   var btn = document.getElementById("cwBtn"), bubble = document.getElementById("cwBubble");
   var started = false, ready = null, wantOpen = false, lean = !!window.spData, cssP = null, avP = null;
   var CSS = "/assets/css/components/chatbot.css?v=44";
-  var JS = ["/assets/js/features/chatbot.js?v=20261128c", "/assets/js/features/chat-avatar.js?v=20261121j"];
+  var JS = ["/assets/js/features/chatbot.js?v=20261205", "/assets/js/features/chat-avatar.js?v=20261121j"];
   function loadCss() { return cssP || (cssP = new Promise(function (ok) { var l = document.createElement("link"); l.rel = "stylesheet"; l.href = CSS; l.onload = l.onerror = ok; document.head.appendChild(l); })); }
   function put(src) { return new Promise(function (ok) { var s = document.createElement("script"); s.src = src; s.onload = s.onerror = ok; document.body.appendChild(s); }); }
   /* Pages that fetch their catalog on demand: the small avatar/button script loads when idle; the assistant (which needs the catalog) only when its button is tapped. */

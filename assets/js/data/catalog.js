@@ -29,7 +29,7 @@ const CATALOG=[
  V("Single Slot","Most flexible","The most flexible plan, with TV support and multi-device access.",["Mobile, tablet, web and TV","Profile and PIN protected","Multi-device access","Customizable profile","4K Ultra HD streaming","Password-based login"],["Delivered within minutes to a few hours"],{1:350,6:1900,12:3600}),
  V("Signature Edition","Premium","A premium private-profile experience with TV support, instant delivery and priority service.",["Mobile, tablet, web and TV","Profile and PIN protected","Multi-device access","Customizable profile","4K Ultra HD streaming","Instant delivery","Secure OTP-based login","Hassle-free priority service for signature clients"],[],{1:400,6:2240,12:4200})]],
 ["Amazon Prime Video","Streaming","#00a8e1","Prime originals, movies and series in FHD / 4K, on your own PIN-protected profile.",[
- V("Standard","","Prime Video with a personal, PIN-protected profile at an everyday price.",["Profile and PIN protected","Customizable profile","FHD / 4K quality","Instant delivery"],[],{1:100,6:400,12:600})]],
+ V("Standard","","Amazon Prime Video with a personal, PIN-protected profile at an everyday price.",["Profile and PIN protected","Customizable profile","FHD / 4K quality","Instant delivery"],[],{1:100,6:400,12:600})]],
 ["Spotify","Music & Audio","#1db954","Ad-free music on your own email, with a Bangladesh or Global region plan.",[
  V("Bangladesh Region","Instant","Ad-free music for listeners in Bangladesh.",["Works in Bangladesh only","Activated on your own email","Instant delivery"],[],{1:135,6:780,12:1440}),
  V("Global Region","Any country","Ad-free music that works in any country.",["Works in any country","Activated on your own email"],[SLOW],{1:200,6:1000,12:1650})]],
@@ -142,16 +142,16 @@ const CATALOG=[
 ]],
 ["Facebook BIN","Facebook","#1877f2","A Facebook Business Identification Number code, with no 15% government VAT. Lifetime validity, code delivered to you.",[
  (()=>{const v=V("BIN Code","Code delivered","A Facebook BIN code with lifetime validity. The code expires after activation.",["No 15% government VAT","Lifetime validity","Code provided after payment"],["Expires after activation"],{1:300});v.plans=[{m:1,v:"BIN Code",p:300,once:1}];return v})()]],
-["Entertainment Combo","Bundle","#E50914","Netflix + Prime Video",[V("Packs","","",[],[],{1:230})]]
+["Entertainment Combo","Bundle","#E50914","Netflix + Amazon Prime Video",[V("Packs","","",[],[],{1:230})]]
 ];
 const PRODUCTS=CATALOG.map(([name,cat,color,desc,variants])=>({name,cat,color,desc,icon:name[0],variants}));
 const entry=p=>{const a=p.variants.flatMap(v=>v.plans),b=a.filter(x=>x.p>0);return (b.length?b:a).reduce((x,y)=>y.p<x.p?y:x)}; // starting (cheapest) plan
 // Entertainment Combo packs: shown when a customer opens the combo (monthly price, "old" = regular price)
 const PACKS=[
- {n:"Pack 1",sub:"Best value. Shared Netflix profile, for phone and web.",p:230,old:280,tag:"Most affordable",f:["Netflix: shared profile, no customization","Prime Video: private PIN-protected profile","Watch on mobile, tablet and web (no TV)","Netflix login by secure OTP","Instant delivery"]},
- {n:"Pack 2",sub:"Your own private Netflix profile, for phone and web.",p:350,old:400,tag:"Private",f:["Netflix: private PIN-protected profile, customizable","Prime Video: private PIN-protected profile","Watch on mobile, tablet and web (no TV)","Netflix login by secure OTP","Instant delivery"]},
- {n:"Pack 3",sub:"Netflix on your TV, with multi-device access.",p:400,old:450,tag:"Best for TV",hot:true,f:["Netflix: single slot, PIN-protected, customizable","Prime Video: private PIN-protected profile","Watch on mobile, tablet, web and TV","Netflix login by password","Delivered within minutes to a few hours"]},
- {n:"Pack 4",sub:"Private profile on TV, with instant delivery and priority service.",p:450,old:500,tag:"Premium",f:["Netflix: Signature private profile, customizable","Prime Video: private PIN-protected profile","Watch on mobile, tablet, web and TV","Netflix login by secure OTP","Instant delivery and priority service"]}
+ {n:"Pack 1",sub:"Best value. Shared Netflix profile, for phone and web.",p:230,old:280,tag:"Most affordable",f:["Netflix: shared profile, no customization","Amazon Prime Video: private PIN-protected profile","Watch on mobile, tablet and web (no TV)","Netflix login by secure OTP","Instant delivery"]},
+ {n:"Pack 2",sub:"Your own private Netflix profile, for phone and web.",p:350,old:400,tag:"Private",f:["Netflix: private PIN-protected profile, customizable","Amazon Prime Video: private PIN-protected profile","Watch on mobile, tablet and web (no TV)","Netflix login by secure OTP","Instant delivery"]},
+ {n:"Pack 3",sub:"Netflix on your TV, with multi-device access.",p:400,old:450,tag:"Best for TV",hot:true,f:["Netflix: single slot, PIN-protected, customizable","Amazon Prime Video: private PIN-protected profile","Watch on mobile, tablet, web and TV","Netflix login by password","Delivered within minutes to a few hours"]},
+ {n:"Pack 4",sub:"Private profile on TV, with instant delivery and priority service.",p:450,old:500,tag:"Premium",f:["Netflix: Signature private profile, customizable","Amazon Prime Video: private PIN-protected profile","Watch on mobile, tablet, web and TV","Netflix login by secure OTP","Instant delivery and priority service"]}
 ];
 PRODUCTS.forEach(p=>{if(p.variants.every(v=>v.plans.every(x=>x.ask)))p.ask=true;if(p.name==="Apple Gift Card"||p.name==="iTunes Gift Card")p.gift=true;if(p.name==="Entertainment Combo"){p.packs=PACKS;p.variants[0].plans=PACKS.map(k=>({m:1,v:k.n,p:k.p}))}});
 // Admin > Products changes (window.__OVR comes from /api/catalog?a=ovr, loaded just before this file). A switched-off plan becomes "ask on WhatsApp", which every page already knows how to show.

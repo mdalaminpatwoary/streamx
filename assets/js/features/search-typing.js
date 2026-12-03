@@ -1,7 +1,7 @@
 /* Typing placeholder animation in the search box. */
 // ===== Typing text in the search box (soft blinking caret, no "|" character) =====
 (function(){
-  const inp=$("#search"),box=$("#sbox"),out=$("#typedTxt"),words=["Netflix","Prime Video","Spotify","ChatGPT","YouTube Premium","Canva","NordVPN","Claude"];
+  const inp=$("#search"),box=$("#sbox"),out=$("#typedTxt"),words=["Netflix","Amazon Prime Video","Spotify","ChatGPT","YouTube Premium","Canva","NordVPN","Claude"];
   inp.addEventListener("input",()=>box.classList.toggle("has",!!inp.value));
   if(matchMedia("(prefers-reduced-motion: reduce)").matches){box.classList.add("still");return}
   let w=0,i=0,del=false;

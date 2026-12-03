@@ -8,7 +8,7 @@
   var api = function (qs, opt) { opt = opt || {}; opt.headers = Object.assign({ "x-admin-key": key, "x-admin-token": tok, "Content-Type": "application/json" }, opt.headers || {}); return fetch("/api/admin" + (qs || ""), opt).then(function (r) { return r.json().catch(function () { return { error: "Server answered " + r.status + ". The API may not be deployed yet." }; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || "Error"); e.status = r.status; throw e; } return j; }); }); };
   var today = new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10);
   var days = function (a, b) { return Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 86400000); };
-  var isPrime = function (n) { return /^prime video/i.test(n || ""); };
+  var isPrime = function (n) { return /prime video/i.test(n || ""); };
   var isGift = function (n) { return /gift card$/i.test(n || ""); };
   var isCombo = function (n) { return n === "Entertainment Combo"; }, COMBO_PARTS = ["Netflix", "Prime Video"];
   /* Devices are optional, so every service gets the Devices section (it used to need an exact catalog name match, so manual or renamed services never showed it). */

@@ -3,7 +3,7 @@
   var root=document.getElementById("exRoot"),nav=document.getElementById("exNav");if(!root)return;
   var esc=function(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
   var MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-  var PLAT=[["netflix","Netflix"],["prime-video","Prime Video"],["disneyplus","Disney+"],["hbo-max","HBO Max"],["crunchyroll","Crunchyroll"],["jiohotstar","JioHotstar"],["paramountplus","Paramount+"],["hulu","Hulu"],["apple-tv","Apple TV+"],["peacock","Peacock"],["zee5","ZEE5"],["sonyliv","SonyLIV"],["viki","Rakuten Viki"],["mubi","MUBI"]];
+  var PLAT=[["netflix","Netflix"],["prime-video","Amazon Prime Video"],["disneyplus","Disney+"],["hbo-max","HBO Max"],["crunchyroll","Crunchyroll"],["jiohotstar","JioHotstar"],["paramountplus","Paramount+"],["hulu","Hulu"],["apple-tv","Apple TV+"],["peacock","Peacock"],["zee5","ZEE5"],["sonyliv","SonyLIV"],["viki","Rakuten Viki"],["mubi","MUBI"]];
   var ANIME=[["popular","Popular"],["top","Top rated"],["new","New releases"],["crunchyroll","On Crunchyroll"]];
   var KDRAMA=[["popular","Popular"],["top","Top rated"],["new","New releases"],["netflix","On Netflix"]];
   var BOLLY=[["popular","Popular"],["top","Top rated"],["new","New releases"],["netflix","On Netflix"],["jiohotstar","On JioHotstar"]];
@@ -105,7 +105,7 @@
   var pt;new MutationObserver(function(){clearTimeout(pt);pt=setTimeout(paintStates,60)}).observe(document.body,{childList:true,subtree:true});
   if(window.sxList){sxList.onChange(paintStates);sxList.load().then(paintStates)}
   /* minimal "on StreamX" marks: logos of the services we sell that carry the title (data comes from /api/catalog for genre sections) */
-  function sxLogo(n){var L=typeof LOGOS!=="undefined"&&typeof LOGO_OF!=="undefined"&&LOGOS[LOGO_OF[n==="Prime Video"?"Amazon Prime Video":n]];
+  function sxLogo(n){var L=typeof LOGOS!=="undefined"&&typeof LOGO_OF!=="undefined"&&LOGOS[LOGO_OF[n==="Amazon Prime Video"?"Amazon Prime Video":n]];
     return L&&L.p?'<span class="tp-lg" style="background:'+esc(L.bg)+";color:"+esc(L.fg||"#fff")+'"><svg viewBox="'+esc(L.vb)+'" aria-hidden="true"><path d="'+L.p+'"/></svg></span>':'<span class="tp-lg" style="background:#1d2347">'+esc((n||"?")[0])+"</span>"}
   function onSx(m){
     if(!m.pl||!m.pl.length)return"";
