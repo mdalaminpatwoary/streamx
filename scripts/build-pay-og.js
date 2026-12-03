@@ -13,7 +13,7 @@ const html = `<!doctype html><meta charset="utf-8"><style>
 .top{display:flex;align-items:center;gap:16px;font-weight:800;font-size:28px}.top img{width:56px;height:56px;border-radius:14px}
 h1{font-size:76px;line-height:1.02;letter-spacing:-3px;font-weight:800}h1 span{color:#ed3124}
 p{margin-top:14px;font-size:30px;color:#c4cbe3;font-weight:600}
-.row{display:flex;gap:20px;margin-top:26px}.t{width:128px;height:128px;border-radius:32px;background:#fff;display:grid;place-items:center;box-shadow:0 24px 60px #000a;overflow:hidden}.t img{width:100%;height:100%;object-fit:contain;padding:10px}
+.row{display:flex;gap:44px;align-items:center;margin-top:30px}.t{height:118px;display:grid;place-items:center}.t img{height:100%;width:auto;filter:drop-shadow(0 6px 18px #000a)}
 .bot{display:flex;justify-content:space-between;align-items:center;font-size:26px;color:#98a1bc;font-weight:600}
 .pill{padding:12px 26px;border-radius:99px;background:linear-gradient(90deg,#ed3124,#ff4f3f);color:#fff;font-weight:800}
 </style><div class="bg"></div><div class="grid"></div><div class="in">
