@@ -1,9 +1,10 @@
-/* StreamX: keeps the "Netflix", "Netflix Single Slot" and "Amazon Prime Video" tabs of the "Track Accounts" Google Sheet in step with the admin panel.
+/* StreamX: keeps the "Netflix", "Netflix Single Slot", "Amazon Prime Video" and "Crunchyroll" tabs of the "Track Accounts" Google Sheet in step with the admin panel.
    Paste this into Extensions > Apps Script of that spreadsheet, set SECRET, then Deploy > New deployment > Web app
    (Execute as: Me, Who has access: Anyone). Put the web app URL in Vercel as TRACK_SHEET_WEBHOOK_URL and the same secret as TRACK_SHEET_WEBHOOK_SECRET.
 
    Netflix tab: 20 blocks of 10 rows, one block per Netflix account. Slot 1 = Signature, slots 2-4 = Private, slots 5-10 = Shared.
    Amazon Prime Video tab: 20 blocks of 6 rows, one block per account (6 profiles). Column O ("1ST SLOT") says "First slot" for the customer who holds the OTP slot.
+   Crunchyroll tab: 20 blocks of 5 rows, one block per account (5 profiles).
    Column A of slot 1 holds the account email, B/C and the days-left/status columns are formulas, the last column holds the panel's subscription id (that is how a row is found again).
    The panel sends: upsert {rows:[...]} when a user is added or changed, delete {ids:[...]} when a user is deleted.
    A delete clears the customer details of that slot and keeps the account email. */
@@ -16,7 +17,8 @@ var F9 = ["name", "pin", "phone", "channel", "plan", "start", "end", "email", "d
 var TABS = {
   "Netflix":             { blocks: 20,  size: 10, cols: 15, type: 2, first: 3, fields: F9,                id: 14 },                 // A..O, device in L
   "Netflix Single Slot": { blocks: 100, size: 1,  cols: 13, type: 1, first: 2, fields: F9.slice(0, 8),    id: 12 },                 // A..M: no slot or device columns; one profile per account
-  "Amazon Prime Video":  { blocks: 20,  size: 6,  cols: 15, type: 2, first: 3, fields: F9.slice(0, 8),    id: 13, fs: 14, noSort: true }   // A..O: no device column; O = first slot; a new account goes at the end (no A-Z sort)
+  "Amazon Prime Video":  { blocks: 20,  size: 6,  cols: 15, type: 2, first: 3, fields: F9.slice(0, 8),    id: 13, fs: 14, noSort: true },  // A..O: no device column; O = first slot; a new account goes at the end (no A-Z sort)
+  "Crunchyroll":         { blocks: 20,  size: 5,  cols: 14, type: 2, first: 3, fields: F9.slice(0, 8),    id: 13, noSort: true }    // A..N: 20 blocks of 5 rows (5 profiles per account); a new account goes at the end
 };
 var SHEET_NAME = "Netflix", BLOCKS = 20, BLOCK_SIZE = 10, T = TABS["Netflix"];   // set by use_() for the tab being worked on
 var FIRST_ROW = 2;

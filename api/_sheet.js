@@ -45,6 +45,8 @@ function trackRow(r) {
     else if (/single/.test(plan)) { tab = "Netflix Single Slot"; type = "Single Slot"; label = "Netflix Single Slot"; }
   } else if (svc === "amazon prime video") {
     tab = "Amazon Prime Video"; type = "Private"; label = "Prime Video";   // the PLAN SOLD dropdown in the sheet lists "Prime Video"; one profile type; Prime accounts have 6 profiles
+  } else if (svc === "crunchyroll") {
+    tab = "Crunchyroll"; type = "Private"; label = "Crunchyroll";   // one profile type; a Crunchyroll account has 5 profiles
   } else if (svc === "entertainment combo") {
     const m = /pack\s*(\d)/.exec(plan);
     if (m && /prime/.test(plan)) { tab = "Amazon Prime Video"; type = "Private"; label = "Entertainment Combo " + m[1]; }   // the combo's Prime Video account
@@ -97,7 +99,7 @@ async function removeSub(id) {
 /* Sends every subscription (used by the "Send all to Google Sheet" button). */
 /* Sends one page of subscriptions to the sheet(s) and says where the next page starts (null when finished).
    The admin button repeats the call, so no single request can run past the time limit however many purchases there are. */
-const TRACK_TABS = ["Netflix", "Netflix Single Slot", "Amazon Prime Video"];
+const TRACK_TABS = ["Netflix", "Netflix Single Slot", "Amazon Prime Video", "Crunchyroll"];
 async function syncAll(offset, size, only) {
   if (!enabled() && !trackOn()) return { ok: false, count: 0, next: null, error: "The Google Sheet link is not set up yet." };
   const tabOnly = TRACK_TABS.includes(only) ? only : "", activeOnly = only === "active";
@@ -105,7 +107,7 @@ async function syncAll(offset, size, only) {
   if (activeOnly && !enabled()) return { ok: false, count: 0, next: null, error: "The Active Users sheet link is not set up yet." };
   const off = Math.max(0, parseInt(offset, 10) || 0), n = Math.min(100, Math.max(5, parseInt(size, 10) || 15));
   // a single Track Accounts tab only needs the services that can appear on it, in bigger pages
-  const svc = tabOnly ? "&service=in.(Netflix,Amazon%20Prime%20Video,Entertainment%20Combo)" : "";
+  const svc = tabOnly ? "&service=in.(Netflix,Amazon%20Prime%20Video,Crunchyroll,Entertainment%20Combo)" : "";
   const rows = (await db.rest("GET", `subscriptions?select=*${svc}&order=id.asc&offset=${off}&limit=${n}`)) || [];
   if (!rows.length) return { ok: true, count: 0, next: null, scanned: off, total: off };
   const total = off ? 0 : ((await db.rest("GET", `subscriptions?select=id${svc}&order=id.asc&limit=5000`).catch(() => [])) || []).length;

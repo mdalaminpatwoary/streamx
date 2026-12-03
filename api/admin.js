@@ -7,7 +7,7 @@
    PATCH  also takes {refund_amount, refund_method, refund_note} to record a partial refund (empty amount clears it)
    DELETE /api/admin?id=<n>         remove one (also needs header x-admin-confirm = the admin password)
    POST   /api/admin?reconcile=1    check unpaid orders (last 7 days) with EPS and activate the ones EPS says are paid
-   POST   /api/admin?sheetsync=1[&only=Netflix|Netflix Single Slot|Amazon Prime Video|active]   send purchases to the Google Sheets (one tab, or all)
+   POST   /api/admin?sheetsync=1[&only=Netflix|Netflix Single Slot|Amazon Prime Video|Crunchyroll|active]   send purchases to the Google Sheets (one tab, or all)
    GET/POST /api/admin?remind=1 | tpl | mark | bell | email   renewal reminders (due list, message texts, sent marks)
    GET    /api/admin?view=orders    list paid orders (newest first) with delivery status
    PATCH  /api/admin?review=<id>  feature or unfeature a review {popular:true|false} (shown in the home page spotlight)
