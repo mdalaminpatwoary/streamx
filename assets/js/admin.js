@@ -525,18 +525,37 @@
       .catch(function (er) { b.disabled = false; b.textContent = label; toast(er.message || "Could not update the order.", 1); });
   });
   $("#gf").addEventListener("submit", function (e) { e.preventDefault(); key = $("#ak").value; try { sessionStorage.setItem("sx_admin", key); } catch (x) {} $("#gm").textContent = ""; list(); });
-  /* Send to the Google Sheets: one tab at a time (big pages, fast) or everything. */
-  var syncing = false;
+  /* Send to the Google Sheets: one tab at a time (big pages, fast) or everything, with progress on the tile. */
+  var syncing = false, SKEY = "sx_sheet_sync";
+  function saved() { try { return JSON.parse(localStorage.getItem(SKEY) || "{}"); } catch (e) { return {}; } }
+  function stamp(k, n) { var o = saved(); o[k] = { t: Date.now(), n: n }; try { localStorage.setItem(SKEY, JSON.stringify(o)); } catch (e) {} paintSync(); }
+  function paintSync() {
+    var o = saved();
+    [].forEach.call(document.querySelectorAll(".adm-st"), function (t) {
+      var r = o[t.dataset.sync]; if (!r || t.classList.contains("on")) return;
+      t.querySelector(".adm-sl").textContent = "Synced " + new Date(r.t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + " \u00b7 " + r.n + " customer" + (r.n === 1 ? "" : "s");
+    });
+  }
+  paintSync();
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-sync]"); if (!b || syncing) return;
-    var only = b.dataset.sync, label = b.textContent, total = 0, size = only && only !== "active" ? 40 : 5, all = [].slice.call(document.querySelectorAll("[data-sync]"));
-    syncing = true; all.forEach(function (x) { x.disabled = true; });
-    var done = function (msg, bad) { syncing = false; all.forEach(function (x) { x.disabled = false; }); b.textContent = label; toast(msg, bad); };
+    var only = b.dataset.sync, tile = b.classList.contains("adm-st") ? b : null, total = 0, size = only && only !== "active" ? 40 : 5, all = [].slice.call(document.querySelectorAll("[data-sync]"));
+    var nm = only === "active" ? "Active Users" : only === "Amazon Prime Video" ? "Prime Video" : only === "Netflix Single Slot" ? "Single Slot" : only || "all sheets";
+    var lab = tile && tile.querySelector(".adm-sl"), bar = tile && tile.querySelector(".adm-sb u"), old = lab ? lab.textContent : "", allBtn = $("#sheetsync"), allTxt = allBtn.textContent;
+    syncing = true; all.forEach(function (x) { x.disabled = true; }); if (tile) tile.classList.add("on");
+    var done = function (msg, bad) {
+      syncing = false; all.forEach(function (x) { x.disabled = false; }); allBtn.textContent = allTxt;
+      if (tile) { tile.classList.remove("on"); if (bar) bar.style.width = "0"; if (lab) lab.textContent = old; }
+      if (!bad) stamp(only, total); toast(msg, bad);
+    };
     (function step(off, tries) {
       api("?sheetsync=1&size=" + size + "&offset=" + off + (only ? "&only=" + encodeURIComponent(only) : ""), { method: "POST", body: "{}" }).then(function (d) {
         if (!d.ok) { if ((tries || 0) < 2) return step(off, (tries || 0) + 1); return done(d.error || "Could not reach the sheet", true); }   // a page that times out is tried again (the upsert is safe to repeat)
-        total += d.count;
-        if (d.next != null) { b.textContent = "Sending\u2026 " + total; return step(d.next); }
+        total += d.count; step.tot = d.total || step.tot || 0;
+        var txt = nm + " " + (d.scanned || 0) + (step.tot ? " / " + step.tot : "");
+        if (lab) lab.textContent = txt; else allBtn.textContent = "Sending\u2026 " + (d.scanned || 0) + (step.tot ? " / " + step.tot : "");
+        if (bar && step.tot) bar.style.width = Math.min(100, Math.round((d.scanned || 0) / step.tot * 100)) + "%";
+        if (d.next != null) return step(d.next);
         done("Sent " + total + " customer" + (total === 1 ? "" : "s") + " to " + (only === "active" ? "the Active Users sheet" : only ? "the " + only + " tab" : "the sheets"));
       }).catch(function (er) { done(er.message, true); });
     })(0, 0);

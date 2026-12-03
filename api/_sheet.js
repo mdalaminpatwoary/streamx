@@ -107,7 +107,8 @@ async function syncAll(offset, size, only) {
   // a single Track Accounts tab only needs the services that can appear on it, in bigger pages
   const svc = tabOnly ? "&service=in.(Netflix,Amazon%20Prime%20Video,Entertainment%20Combo)" : "";
   const rows = (await db.rest("GET", `subscriptions?select=*${svc}&order=id.asc&offset=${off}&limit=${n}`)) || [];
-  if (!rows.length) return { ok: true, count: 0, next: null };
+  if (!rows.length) return { ok: true, count: 0, next: null, scanned: off, total: off };
+  const total = off ? 0 : ((await db.rest("GET", `subscriptions?select=id${svc}&order=id.asc&limit=5000`).catch(() => [])) || []).length;
   const t = rows.map(trackRow).filter(Boolean);
   const [e1, e2] = await Promise.all([
     enabled() && !tabOnly ? post({ event: "upsert", rows: rows.map(slim) }) : "",
@@ -115,6 +116,6 @@ async function syncAll(offset, size, only) {
   ]);
   const err = e1 ? "Active Users sheet: " + e1 : e2;
   const shown = tabOnly ? t.filter((x) => x.tab === tabOnly).length : rows.length;
-  return err ? { ok: false, count: shown, next: null, error: "Could not update the sheet: " + err } : { ok: true, count: shown, next: rows.length === n ? off + n : null };
+  return err ? { ok: false, count: shown, next: null, error: "Could not update the sheet: " + err } : { ok: true, count: shown, next: rows.length === n ? off + n : null, scanned: off + rows.length, total };
 }
 module.exports = { enabled, trackOn, syncSub, removeSub, syncAll };

@@ -197,4 +197,18 @@
 .adm-fsw{margin-top:6px!important;font-size:12px}
 
 .adm-rh .adm-rhr{padding:9px 0;border-top:1px solid var(--line);font-size:13px}.adm-rh .adm-rhr:first-child{border-top:0}.adm-rh small{color:var(--mut,#9aa3c7)}
-.adm-sync{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}.adm-sync small{color:var(--mut,#9aa3c7);font-weight:700}
+.adm-sy{margin-bottom:20px;padding:18px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));backdrop-filter:blur(14px)}
+.adm-syh{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.adm-syh b{display:block;font-size:15px}.adm-syh small{color:var(--mut);font-size:12.5px}
+.adm-sall{border:0;border-radius:99px;padding:11px 22px;font:800 14px inherit;font-family:inherit;color:#fff;cursor:pointer;background:linear-gradient(135deg,#ed3124,#ff4f3f);box-shadow:0 8px 22px rgba(237,49,36,.35)}
+.adm-sg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.adm-st{position:relative;display:grid;gap:3px;text-align:left;padding:14px 14px 12px;border:1px solid var(--line);border-radius:16px;background:rgba(10,13,26,.55);color:inherit;font-family:inherit;cursor:pointer;transition:.15s}
+.adm-st:hover:not(:disabled){border-color:rgba(255,255,255,.28);transform:translateY(-1px)}
+.adm-st i{font-style:normal;display:grid;place-items:center;width:30px;height:30px;margin-bottom:6px;border-radius:9px;font-weight:900;font-size:14px;background:linear-gradient(135deg,rgba(237,49,36,.9),rgba(255,79,63,.7))}
+.adm-st b{font-size:14.5px}.adm-st small{color:var(--mut);font-size:12px}
+.adm-sb{display:block;height:4px;margin-top:8px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden}
+.adm-sb u{display:block;height:100%;width:0;background:linear-gradient(90deg,#ed3124,#ff4f3f);transition:width .25s}
+.adm-sl{font-size:11.5px;color:var(--mut);font-weight:700;margin-top:2px}
+.adm-st.on{border-color:#ff4f3f}.adm-st.on .adm-sl{color:#fff}
+.adm-st:disabled,.adm-sall:disabled{opacity:.5;cursor:default}
+@media(max-width:720px){.adm-sg{grid-template-columns:repeat(2,minmax(0,1fr))}.adm-sall{width:100%}}
