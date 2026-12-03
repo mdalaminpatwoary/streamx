@@ -12,7 +12,7 @@ function priceOf(s) {
     const P = eps.products(), p = P.find((x) => x.name === s.service);
     if (!p || p.gift) return null;
     const label = String(s.plan || "").indexOf(" · ") > -1 ? String(s.plan).split(" · ")[0] : "";
-    let vr = label ? p.variants.find((v) => v.n === label) : p.variants[0], pl = vr && vr.plans.find((x) => x.m === s.months);
+    let vr = label ? p.variants.find((v) => v.n === label || (v.al || []).includes(label)) : p.variants[0], pl = vr && vr.plans.find((x) => x.m === s.months);
     if (p.packs) { const pk = (label || String(s.plan)).trim(); vr = p.variants[0]; pl = vr.plans.find((x) => x.v === pk) || pl; }
     if (!pl) return null;
     const item = { name: p.name, vr: p.variants.length > 1 && vr ? vr.n : undefined, v: pl.v, q: 1 };

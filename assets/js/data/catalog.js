@@ -4,7 +4,7 @@
 const CATS=["Streaming","Music & Audio","AI Tools","Productivity","Learning","Gift Cards","Virtual Cards","Facebook","VPN","Dating","18+"];
 const DUR={.25:"1 Week",.5:"14 Days",1:"1 Month",3:"3 Months",6:"6 Months",12:"1 Year",18:"18 Months",36:"3 Years"},UNIT={.25:"week",.5:"14 days",1:"month",3:"3 months",6:"6 months",12:"year",18:"18 months",36:"3 years"};
 // V(plan type, badge, one-line summary, [features], [notes], {months: price in BDT})
-const V=(n,tag,line,f,notes,pr)=>({n,tag,line,f,notes,plans:Object.entries(pr).map(([m,p])=>({m:+m,v:DUR[m],p})).sort((a,b)=>a.m-b.m)});
+const V=(n,tag,line,f,notes,pr,al)=>({n,tag,line,f,notes,al:al||[],plans:Object.entries(pr).map(([m,p])=>({m:+m,v:DUR[m],p})).sort((a,b)=>a.m-b.m)});
 const VPNN="VPN required for access",SHN="Shared profile, no customization",SLOW="Delivery takes some time",STOCK="Delivery depends on stock availability",ADULT="Adults only (18+)";
 // Apple Gift Card (US region): price = dollars x ৳130, in steps of $5 from $5 to $500.
 const GIFT={min:5,max:500,step:5,rate:()=>130,ok:a=>Number.isInteger(a)&&a>=5&&a<=500&&a%5===0};
@@ -33,10 +33,9 @@ const CATALOG=[
 ["Spotify","Music & Audio","#1db954","Ad-free music on your own email, with a Bangladesh or Global region plan.",[
  V("Bangladesh Region","Instant","Ad-free music for listeners in Bangladesh.",["Works in Bangladesh only","Activated on your own email","Instant delivery"],[],{1:135,6:780,12:1440}),
  V("Global Region","Any country","Ad-free music that works in any country.",["Works in any country","Activated on your own email"],[SLOW],{1:200,6:1000,12:1650})]],
-["YouTube Premium","Streaming","#ff0000","Ad-free videos, background play and YouTube Music Premium included, on your own email, for Android, web or Apple.",[
- V("Android & Web","Auto renewal","Ad-free YouTube with background play and YouTube Music Premium, for Android and web.",["Includes YouTube Music Premium","Works on Android and web","Activated on your own email","Automatic renewal","Instant delivery"],[],{1:185,6:1000,12:1900}),
- V("Apple Users","iPhone & iPad","Ad-free YouTube with YouTube Music Premium for Apple users, activated on your own email.",["Includes YouTube Music Premium","Designed for Apple users","Activated on your own email"],["Invitation must be accepted every month",STOCK],{1:200,6:1100,12:2000}),
- V("Individual · Your Account","3 months","A 3-month YouTube Premium individual plan, activated directly on your own YouTube account.",["Individual plan for 3 months","Includes YouTube Music Premium","Works on Android, iOS and web","Ad-free videos, background play and offline downloads"],["Your account email and password are needed to activate it"],{3:600})]],
+["YouTube Premium","Streaming","#ff0000","Ad-free videos, background play and YouTube Music Premium included, on your own email, for Android, web or Apple, as a renewable family invite or a 3-month individual plan.",[
+ V("Family Invite","Renewable","Ad-free YouTube with background play and YouTube Music Premium, added to your own email by a family invite. Works on Android, iPhone, iPad and web, and you can renew it.",["Includes YouTube Music Premium","Works on Android, iPhone, iPad and web","Activated on your own email","Renewable","Instant delivery"],["Invitation must be accepted every month"],{1:185,6:1000,12:1900},["Android & Web","Apple Users"]),
+ V("Individual · Your Account","3 months","A 3-month YouTube Premium individual plan, activated directly on your own YouTube account.",["Individual plan for 3 months","Includes YouTube Music Premium","Works on Android, iOS and web","Ad-free videos, background play and offline downloads","No need to accept an invite every month"],["Your account email and password are needed to activate it"],{3:600})]],
 ["ChatGPT","AI Tools","#10a37f","Your everyday AI assistant, as a shared or personal account, renewable or ready-made.",[
  V("Share · Non-renewable","Lowest price","A shared account at the lowest price.",["Shared account","Single-device access"],["Non-renewable"],{1:250,6:1200,12:2000}),
  V("Share · Renewable","Renewable","A shared account that you can renew.",["Shared account","Single-device access","Renewable"],[],{1:350,6:1800,12:3000}),

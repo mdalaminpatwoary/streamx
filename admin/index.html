@@ -8,7 +8,7 @@
 <link rel="icon" href="/favicon.ico">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet"></noscript>
 <link rel="stylesheet" href="/assets/css/account.css?v=48">
-<link rel="stylesheet" href="/assets/css/admin.css?v=30">
+<link rel="stylesheet" href="/assets/css/admin.css?v=31">
 </head>
 <body>
 <div class="ac-top"><a href="/"><img src="/assets/img/brand/logo.png" alt="StreamX" width="40" height="40"></a><a class="back" href="/">Open site</a></div>
@@ -48,7 +48,7 @@
     </section>
 
     <section class="adm-pane adm-card" data-p="subs" hidden>
-      <div class="adm-sy"><div class="adm-syh"><div><b>Google Sheets sync</b><small>Adds and updates rows only, it never removes them.</small></div><button class="adm-sall" id="sheetsync" data-sync="" type="button">Sync all</button></div><div class="adm-sg"><button class="adm-st" data-sync="Netflix" type="button"><i>N</i><b>Netflix</b><small>Netflix tab</small><em class="adm-sb"><u></u></em><span class="adm-sl">Not synced yet</span></button><button class="adm-st" data-sync="Netflix Single Slot" type="button"><i>S</i><b>Single Slot</b><small>Netflix Single Slot tab</small><em class="adm-sb"><u></u></em><span class="adm-sl">Not synced yet</span></button><button class="adm-st" data-sync="Amazon Prime Video" type="button"><i>P</i><b>Prime Video</b><small>Amazon Prime Video tab</small><em class="adm-sb"><u></u></em><span class="adm-sl">Not synced yet</span></button><button class="adm-st" data-sync="Crunchyroll" type="button"><i>C</i><b>Crunchyroll</b><small>Crunchyroll tab</small><em class="adm-sb"><u></u></em><span class="adm-sl">Not synced yet</span></button><button class="adm-st" data-sync="active" type="button"><i>A</i><b>Active Users</b><small>Active Users sheet</small><em class="adm-sb"><u></u></em><span class="adm-sl">Not synced yet</span></button></div></div>
+      <div class="adm-sy"><div class="adm-syh"><div><b>Google Sheets sync</b><small>Adds and updates rows only, it never removes them.</small></div><button class="adm-sall" id="sheetsync" data-sync="" type="button">Sync all</button></div><div class="adm-sg"><button class="adm-st" data-sync="Netflix" type="button"><i>N</i><b>Netflix</b><small>Netflix tab</small><em class="adm-sb"><u></u></em><span class="adm-sl">Not synced yet</span></button><button class="adm-st" data-sync="Netflix Single Slot" type="button"><i>S</i><b>Single Slot</b><small>Netflix Single Slot tab</small><em class="adm-sb"><u></u></em><span class="adm-sl">Not synced yet</span></button><button class="adm-st" data-sync="Amazon Prime Video" type="button"><i>P</i><b>Prime Video</b><small>Amazon Prime Video tab</small><em class="adm-sb"><u></u></em><span class="adm-sl">Not synced yet</span></button><button class="adm-st" data-sync="Crunchyroll" type="button"><i>C</i><b>Crunchyroll</b><small>Crunchyroll tab</small><em class="adm-sb"><u></u></em><span class="adm-sl">Not synced yet</span></button><button class="adm-st" data-sync="Spotify" type="button"><i>S</i><b>Spotify</b><small>Spotify tab</small><em class="adm-sb"><u></u></em><span class="adm-sl">Not synced yet</span></button><button class="adm-st" data-sync="active" type="button"><i>A</i><b>Active Users</b><small>Active Users sheet</small><em class="adm-sb"><u></u></em><span class="adm-sl">Not synced yet</span></button></div></div>
       <div class="ac-bar"><input class="ac-in" id="q" placeholder="Search email, mobile, name or service" style="max-width:420px"><button class="ac-btn ac-ghost ac-sm" id="wrbtn" type="button">Replace whole account</button><select class="ac-in" id="sortby" aria-label="Sort users" style="max-width:220px"><option value="soon">Sort: Fewest days left</option><option value="late">Sort: Most days left</option><option value="new">Sort: Newest added</option><option value="old">Sort: Oldest added</option><option value="name">Sort: Name A to Z</option></select></div>
       <div class="adm-scroll"><table class="adm-tbl"><thead><tr><th>Customer</th><th>Service</th><th>Account access</th><th>Expires</th><th>Left</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
       <p class="ac-note" id="cnt"></p>
@@ -296,6 +296,6 @@
 <div class="adm-toast" id="toast" role="status"></div>
 <script src="/assets/js/data/catalog.js"></script>
 <script src="/assets/js/data/countries.js?v=3"></script>
-<script src="/assets/js/admin.js?v=41122"></script>
+<script src="/assets/js/admin.js?v=41123"></script>
 </body>
 </html>

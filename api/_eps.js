@@ -86,7 +86,7 @@ function priceCart(items, opt) {
   const P = products();
   return items.map((it) => {
     const p = P.find((x) => x.name === it.name);
-    const vr = p && (it.vr ? p.variants.find((v) => v.n === it.vr) : p.variants[0]);
+    const vr = p && (it.vr ? p.variants.find((v) => v.n === it.vr || (v.al || []).includes(it.vr)) : p.variants[0]);
     let pl = vr && vr.plans.find((x) => x.v === it.v);
     if (!pl && vr && p.gift && _gift) {
       // Apple Gift Card: $5 to $500 in steps of $5, at 130 BDT per $1. Price is computed here, never taken from the browser.

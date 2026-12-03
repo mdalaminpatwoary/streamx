@@ -201,7 +201,7 @@
 .adm-syh{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px}
 .adm-syh b{display:block;font-size:15px}.adm-syh small{color:var(--mut);font-size:12.5px}
 .adm-sall{border:0;border-radius:99px;padding:11px 22px;font:800 14px inherit;font-family:inherit;color:#fff;cursor:pointer;background:linear-gradient(135deg,#ed3124,#ff4f3f);box-shadow:0 8px 22px rgba(237,49,36,.35)}
-.adm-sg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.adm-sg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
 .adm-st{position:relative;display:grid;gap:3px;text-align:left;padding:14px 14px 12px;border:1px solid var(--line);border-radius:16px;background:rgba(10,13,26,.55);color:inherit;font-family:inherit;cursor:pointer;transition:.15s}
 .adm-st:hover:not(:disabled){border-color:rgba(255,255,255,.28);transform:translateY(-1px)}
 .adm-st i{font-style:normal;display:grid;place-items:center;width:30px;height:30px;margin-bottom:6px;border-radius:9px;font-weight:900;font-size:14px;background:linear-gradient(135deg,rgba(237,49,36,.9),rgba(255,79,63,.7))}
