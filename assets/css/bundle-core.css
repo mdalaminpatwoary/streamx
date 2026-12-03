@@ -6014,3 +6014,8 @@ a.mi{text-decoration:none;color:inherit}
   #products .trow .sort span { font-size: 11px; letter-spacing: .5px; text-transform: uppercase; }
   #products .trow .sort select { width: calc(100% + 12px); margin: 0 -12px 0 0; padding: 2px 30px 10px 0; background-position: right 14px center; }
 }
+
+/* growth services: category picker above the service tabs */
+.vcat{margin:0 0 12px}
+.vcat select{height:44px;padding:0 14px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:14px;max-width:100%;width:min(100%,420px)}
+.vcat select option{background:#0a0d1a;color:#fff}

@@ -99,7 +99,7 @@
   }
   function durHtml(p,vi){
     const v=p.variants[vi],b=pl0(v),i=idx(p);
-    return `<p>${esc(p.name)}${p.variants.length>1?" · "+esc(v.n):""}: ${p.packs?"which pack?":"how long?"}</p><div class="bt-opts">${v.plans.map((x,k)=>{const mo=x.p/x.m,sv=Math.round((1-mo/(b.p/b.m))*100);return `<button type="button" class="bt-opt" style="--i:${k}" data-act="dur" data-i="${i}" data-v="${vi}" data-k="${k}"><b>${esc(x.v)}</b><small>${p.packs&&p.packs[k]?esc(p.packs[k].tag)+" · "+taka(x.p)+" / month":taka(Math.round(mo))+" / month"+(sv>=3&&k>0?" · save "+sv+"%":"")}</small><span>${taka(x.p)}</span></button>`}).join("")}</div>`;
+    return `<p>${esc(p.name)}${p.variants.length>1?" · "+esc(v.n):""}: ${p.packs?"which pack?":"how long?"}</p><div class="bt-opts">${v.plans.map((x,k)=>{const mo=x.pk?x.p:x.p/x.m,sv=x.pk?0:Math.round((1-mo/(b.p/b.m))*100);return `<button type="button" class="bt-opt" style="--i:${k}" data-act="dur" data-i="${i}" data-v="${vi}" data-k="${k}"><b>${esc(x.v)}</b><small>${p.packs&&p.packs[k]?esc(p.packs[k].tag)+" · "+taka(x.p)+" / month":(x.pk?"one-time pack":taka(Math.round(mo))+" / month"+(sv>=3&&k>0?" · save "+sv+"%":""))}</small><span>${taka(x.p)}</span></button>`}).join("")}</div>`;
   }
   function sumHtml(i,vi,k){
     const p=PRODUCTS[i],v=p.variants[vi],x=v.plans[k],d=`data-i="${i}" data-v="${vi}" data-k="${k}"`;

@@ -60,7 +60,8 @@ const tilesOf = p => {
   if (p.ask) return [{ n: "Price on request", p: 0, f: "", tv: 0 }];
   const one = p.variants.length === 1 ? p.variants[0].plans.filter(x => !x.u) : [];
   if (one.length > 1) return one.slice(0, 5).map(x => ({ n: x.v, p: x.p, f: "", tv: hasTV(p.variants[0]) ? 1 : 0 }));
-  return p.variants.slice(0, 5).map(v => { const pl = v.plans.filter(x => x.p > 0).sort((a, b) => a.p - b.p)[0] || v.plans[0] || { p: 0, v: "" }; return { n: v.n, p: pl.p, f: pl.v ? "for " + (/^\d/.test(pl.v) ? pl.v.toLowerCase() : pl.v) : "", tv: hasTV(v) ? 1 : 0 }; });
+  const pv = p.variants.some(v => v.pop) ? p.variants.filter(v => v.pop) : p.variants;
+  return pv.slice(0, 5).map(v => { const pl = v.plans.filter(x => x.p > 0).sort((a, b) => a.p - b.p)[0] || v.plans[0] || { p: 0, v: "" }; return { n: v.n, p: pl.p, f: pl.v ? "for " + (/^\d/.test(pl.v) ? pl.v.toLowerCase() : pl.v) : "", tv: hasTV(v) ? 1 : 0 }; });
 };
 module.exports.card = function card({ p, esc, taka, logo, ic }) {
   const tiles = tilesOf(p), first = tiles[0] || { n: p.name, p: 0, f: "", tv: 0 }, watch = kind(p) === "watch";
@@ -103,6 +104,24 @@ module.exports.plans = function plans({ p, esc, taka, slug, buy, wa }) {
      <div class="nfp-price"><div class="nfp-pr"><b>${taka(650)}</b><span>for a $5 card</span></div></div>
      <ul class="nfp-ft">${ft.map(x => `<li>${chk}${esc(x)}</li>`).join("")}</ul>
      <div class="nfp-acts nfg-rows">${rows}</div><p class="nfg-note">Price = dollars × ৳130. Need another amount? Message us on WhatsApp.</p></article>`, "g");
+  }
+  /* growth services (followers, likes, views...): one card per service, a row per quantity pack, filtered by category */
+  if (p.variants.every(v => v.smm)) {
+    const key = /^(start|speed|quality|drop|refill|guarantee|warranty|complete|details|spread|delivery)/i;
+    const cats = [...new Set(p.variants.map(v => v.cat))], npop = p.variants.filter(v => v.pop).length, nall = p.variants.length;
+    const cards = p.variants.map((v, vi) => {
+      const hi = v.f.filter(x => key.test(x)), top = (hi.length >= 2 ? hi : v.f.filter(x => !/^(no password|after you pay)/i.test(x))).slice(0, 4);
+      const rows = v.plans.map((pl, k) => `<div class="nfp-act" data-k="0"><a class="sp-row" href="/#plan=${s}&v=${vi}&k=${k}"${buy(p.name, v.n, pl.v, v.n, pl.p)}><span>${esc(pl.v)}</span><i>${taka(pl.p)}</i></a></div>`).join("");
+      return `<article class="nfp-card nfs-card sp-rv" data-c="${cats.indexOf(v.cat)}" data-pop="${v.pop ? 1 : 0}" data-q="${esc((v.n + " " + v.cat).toLowerCase())}"><header><h3>${esc(v.n)}</h3>${v.tag ? `<span class="nfp-tag">${esc(v.tag)}</span>` : ""}</header><p class="nfs-line">${esc(v.line)}</p>
+       <div class="nfp-price"><div class="nfp-pr"><b>${taka(v.plans[0].p)}</b><span>for ${esc(v.plans[0].v)}</span></div></div>
+       <ul class="nfp-ft">${top.map(x => `<li>${chk}${esc(x)}</li>`).join("")}</ul>${moreBtn(v.f, v.notes, chk, esc)}
+       <div class="nfp-acts nfs-rows">${rows}</div></article>`;
+    }).join("");
+    const first = npop ? "pop" : nall <= 24 ? "all" : "0";
+    const opt = (val, label, n) => `<option value="${val}"${val === first ? " selected" : ""}>${esc(label)} (${n})</option>`;
+    const filter = nall > 6 ? `<div class="nfs-filter"><label class="sr" for="nfsCat">Category</label><select id="nfsCat">${npop ? opt("pop", "Popular picks", npop) : ""}${opt("all", "All services", nall)}${cats.map((c, i) => opt(String(i), c, p.variants.filter(v => v.cat === c).length)).join("")}</select><input id="nfsQ" type="search" placeholder="Search services" aria-label="Search services" autocomplete="off"><span class="nfs-n" id="nfsN" aria-live="polite"></span></div>` : "";
+    const js = filter ? `<script>(function(){var g=document.querySelector('.nfp-grid[data-n="s"]'),s=document.getElementById("nfsCat"),q=document.getElementById("nfsQ"),n=document.getElementById("nfsN");if(!g||!s)return;var cs=[].slice.call(g.children);function f(){var v=s.value,t=q.value.trim().toLowerCase(),k=0;cs.forEach(function(e){var ok=t?e.getAttribute("data-q").indexOf(t)>-1:v==="all"||(v==="pop"?e.getAttribute("data-pop")==="1":e.getAttribute("data-c")===v);e.hidden=!ok;if(ok)k++});n.textContent=k+(k===1?" service":" services")}s.addEventListener("change",f);q.addEventListener("input",f);f()})()</script>` : "";
+    return shell("Pick a service and a pack, then pay. After payment, send your link on WhatsApp and we start. Every price is fixed in BDT.", filter, cards, "s", js);
   }
   /* bundles: one card per pack */
   if (p.packs) return shell("Each pack is one monthly price. Cheaper than buying the services separately.", "", p.packs.map((k, i) => packCard({ k, i, p, s, buy, esc, taka, unit: "Per month", dev: false })).join(""), p.packs.length);
