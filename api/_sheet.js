@@ -44,7 +44,7 @@ function trackRow(r) {
     else if (/share/.test(plan)) { type = "Shared"; label = "Netflix Shared"; }
     else if (/single/.test(plan)) { tab = "Netflix Single Slot"; type = "Single Slot"; label = "Netflix Single Slot"; }
   } else if (svc === "amazon prime video") {
-    tab = "Amazon Prime Video"; type = "Private"; label = "Amazon Prime Video";   // one profile type; Prime accounts have 6 profiles
+    tab = "Amazon Prime Video"; type = "Private"; label = "Prime Video";   // the PLAN SOLD dropdown in the sheet lists "Prime Video"; one profile type; Prime accounts have 6 profiles
   } else if (svc === "entertainment combo") {
     const m = /pack\s*(\d)/.exec(plan);
     if (m && /prime/.test(plan)) { tab = "Amazon Prime Video"; type = "Private"; label = "Entertainment Combo " + m[1]; }   // the combo's Prime Video account

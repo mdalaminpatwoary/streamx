@@ -16,7 +16,7 @@ var F9 = ["name", "pin", "phone", "channel", "plan", "start", "end", "email", "d
 var TABS = {
   "Netflix":             { blocks: 20,  size: 10, cols: 15, type: 2, first: 3, fields: F9,                id: 14 },                 // A..O, device in L
   "Netflix Single Slot": { blocks: 100, size: 1,  cols: 13, type: 1, first: 2, fields: F9.slice(0, 8),    id: 12 },                 // A..M: no slot or device columns; one profile per account
-  "Amazon Prime Video":  { blocks: 20,  size: 6,  cols: 15, type: 2, first: 3, fields: F9.slice(0, 8),    id: 13, fs: 14 }          // A..O: no device column; O = first slot
+  "Amazon Prime Video":  { blocks: 20,  size: 6,  cols: 15, type: 2, first: 3, fields: F9.slice(0, 8),    id: 13, fs: 14, noSort: true }   // A..O: no device column; O = first slot; a new account goes at the end (no A-Z sort)
 };
 var SHEET_NAME = "Netflix", BLOCKS = 20, BLOCK_SIZE = 10, T = TABS["Netflix"];   // set by use_() for the tab being worked on
 var FIRST_ROW = 2;
@@ -134,7 +134,7 @@ function upsert_(sh, rows) {
     fill_(data, slot, r); if (r.first_slot) toFirst_(data, slot); done++;
   });
   save_(sh, data);
-  if (created) sortBlocks_(sh);   // a new account goes into its A-Z place
+  if (created && !T.noSort) sortBlocks_(sh);   // a new account goes into its A-Z place (Amazon Prime Video keeps new accounts at the end)
   return errors.length ? { ok: false, error: errors.join("; "), done: done } : { ok: true, done: done, skipped: skipped };
 }
 
@@ -151,6 +151,7 @@ function remove_(sh, ids) {
 /* Puts the account blocks in A-Z order of the account email (case does not matter). Blocks without an email stay at the bottom.
    A block moves as a whole: its slot-1 email, profile names, customers, dates, devices and subscription ids. */
 function sortBlocks_(sh) {
+  if (T.noSort) return false;   // Amazon Prime Video is kept in the order the accounts were added
   var data = read_(sh), items = [], b, k;
   for (b = 0; b < BLOCKS; b++) items.push({ b: b, key: norm_(data[b * BLOCK_SIZE][0]) });
   items.sort(function (x, y) {
