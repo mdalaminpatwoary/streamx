@@ -794,7 +794,7 @@
   $("#rows").addEventListener("change", function (e) { var i = e.target.closest("[data-end]"); if (i && i.value) api("?id=" + i.dataset.end, { method: "PATCH", body: JSON.stringify({ end_date: i.value }) }).then(function () { toast("Date saved."); list(); }).catch(function (er) { toast(er.message, 1); }); });
 
   /* ---------- Customers: edit name / mobile (never the email) ---------- */
-  var CUS = [], cdlg = $("#cdlg"), ccur = null;
+  var CUS = [], cedlg = $("#cedlg"), ccur = null;
   function custs() {
     api("?view=customers&q=" + encodeURIComponent($("#cq").value.trim())).then(function (d) {
       CUS = d.rows; $("#tc4").textContent = CUS.length;
@@ -823,28 +823,48 @@
   $("#crows").addEventListener("click", function (e) {
     var b = e.target.closest("[data-cedit]"); if (!b) return; ccur = CUS[+b.dataset.cedit];
     $("#cds").textContent = ccur.email; $("#cem").value = ccur.email; $("#cnm").value = ccur.name || ""; $("#cph").value = ccur.phone || ""; $("#cwa").value = ccur.wa_name || ""; $("#crp").checked = false; $("#cnt").checked = true; cPaint();
-    if (cdlg.showModal) cdlg.showModal(); else cdlg.setAttribute("open", "");
+    if (cedlg.showModal) cedlg.showModal(); else cedlg.setAttribute("open", "");
   });
   ["#cem", "#cnm", "#cph", "#cwa"].forEach(function (s) { $(s).addEventListener("input", cPaint); }); ["#crp", "#cnt"].forEach(function (s) { $(s).addEventListener("change", cPaint); });
-  var closeC = function () { if (cdlg.close) cdlg.close(); else cdlg.removeAttribute("open"); };
-  $("#cdx").addEventListener("click", closeC);
+  var closeCE = function () { if (cedlg.close) cedlg.close(); else cedlg.removeAttribute("open"); };
+  $("#cdx").addEventListener("click", closeCE);
+  /* permanent email change: asks for the admin password (or a fingerprint) again, the server checks it too */
+  var emdlg = $("#emdlg"), emNew = "", closeEm = function () { if (emdlg.close) emdlg.close(); else emdlg.removeAttribute("open"); };
+  function openEm(ne) {
+    emNew = ne; $("#emsub").textContent = ccur.email + "  \u2192  " + ne; $("#empw").value = ""; $("#emerr").hidden = true; $("#emfp").hidden = !pkOk;
+    if (emdlg.showModal) emdlg.showModal(); else emdlg.setAttribute("open", ""); setTimeout(function () { $("#empw").focus(); }, 50);
+  }
+  function runEm(headers) {
+    var go = $("#emgo"), fp = $("#emfp"), er = $("#emerr"); go.disabled = true; fp.disabled = true; er.hidden = true;
+    var other = $("#cnm").value.trim() !== String(ccur.name || "") || $("#cph").value.trim() !== String(ccur.phone || "") || $("#cwa").value.trim() !== String(ccur.wa_name || "") || $("#crp").checked, notify = $("#cnt").checked, f = { name: $("#cnm").value, phone: $("#cph").value, wa_name: $("#cwa").value, remove_photo: $("#crp").checked };
+    return api("?customer=" + encodeURIComponent(ccur.email), { method: "PATCH", headers: headers, body: JSON.stringify({ new_email: emNew }) }).then(function (d) {
+      ccur.email = d.email; closeEm();
+      var msg = d.warn || ("Email changed. " + (d.mailedOld ? "The old address was emailed. " : "") + "The customer signs in with " + d.email + " now.");
+      if (!other) { closeCE(); custs(); list(); toast(msg, !!d.warn); return; }
+      return api("?customer=" + encodeURIComponent(d.email), { method: "PATCH", body: JSON.stringify(Object.assign(f, { notify: notify })) }).then(function (d2) { closeCE(); custs(); list(); toast(d.warn || d2.warn || msg, !!(d.warn || d2.warn)); });
+    }).catch(function (e) { er.textContent = e.message; er.hidden = false; }).then(function () { go.disabled = false; fp.disabled = false; cPaint(); });
+  }
+  $("#emx").addEventListener("click", closeEm); $("#emno").addEventListener("click", closeEm);
+  $("#emgo").addEventListener("click", function () { var pw = $("#empw").value; if (!pw) { $("#emerr").textContent = "Enter your admin password."; $("#emerr").hidden = false; return; } runEm({ "x-admin-confirm": pw }); });
+  $("#empw").addEventListener("keydown", function (e) { if (e.key === "Enter") $("#emgo").click(); });
+  $("#emfp").addEventListener("click", function () {
+    var er = $("#emerr"); er.hidden = true;
+    api("?pk=options", { method: "POST", body: "{}" }).then(function (o) {
+      if (!o.ids || !o.ids.length) throw new Error("No fingerprint is set up on this device yet (Security tab).");
+      return navigator.credentials.get({ publicKey: { challenge: enc(o.challenge), rpId: o.rpId, allowCredentials: o.ids.map(function (id) { return { type: "public-key", id: fromB64u(id) }; }), userVerification: "required", timeout: 60000 } }).then(function (c) {
+        var r = c.response;
+        return api("?pk=login", { method: "POST", body: JSON.stringify({ id: c.id, challenge: o.challenge, clientDataJSON: toB64u(r.clientDataJSON), authenticatorData: toB64u(r.authenticatorData), signature: toB64u(r.signature) }) });
+      });
+    }).then(function (j) { return runEm({ "x-admin-confirm-token": j.confirm }); })
+      .catch(function (e) { er.textContent = e && e.name === "NotAllowedError" ? "Fingerprint was cancelled or timed out." : (e.message || "Fingerprint failed."); er.hidden = false; });
+  });
   $("#csave").addEventListener("click", function () {
     if (!ccur) return; var b = this, ne = $("#cem").value.trim().toLowerCase();
-    if (ne && ne !== String(ccur.email).toLowerCase()) {   /* permanent email change first, then any other edits under the new email */
-      if (!window.confirm("Change this customer's email for good?\n\n" + ccur.email + "  →  " + ne + "\n\nAll orders, balance and reminders move to the new email, and the customer must sign in with it.")) return;
-      var other = $("#cnm").value.trim() !== String(ccur.name || "") || $("#cph").value.trim() !== String(ccur.phone || "") || $("#cwa").value.trim() !== String(ccur.wa_name || "") || $("#crp").checked;
-      b.disabled = true;
-      api("?customer=" + encodeURIComponent(ccur.email), { method: "PATCH", body: JSON.stringify({ new_email: ne }) }).then(function (d) {
-        ccur.email = d.email;
-        if (!other) { closeC(); custs(); list(); toast(d.warn || "Email changed. The customer signs in with " + d.email + " from now on.", !!d.warn); return; }
-        return api("?customer=" + encodeURIComponent(d.email), { method: "PATCH", body: JSON.stringify({ name: $("#cnm").value, phone: $("#cph").value, wa_name: $("#cwa").value, remove_photo: $("#crp").checked, notify: $("#cnt").checked }) }).then(function (d2) { closeC(); custs(); list(); toast(d.warn || d2.warn || "Email and details saved.", !!(d.warn || d2.warn)); });
-      }).catch(function (er) { toast(er.message, 1); }).then(function () { cPaint(); });
-      return;
-    }
+    if (ne && ne !== String(ccur.email).toLowerCase()) { openEm(ne); return; }   /* permanent email change: password or fingerprint first */
     b.disabled = true;
     api("?customer=" + encodeURIComponent(ccur.email), { method: "PATCH", body: JSON.stringify({ name: $("#cnm").value, phone: $("#cph").value, wa_name: $("#cwa").value, remove_photo: $("#crp").checked, notify: $("#cnt").checked }) })
       .then(function (d) {
-        closeC(); custs(); list();
+        closeCE(); custs(); list();
         toast(d.warn || (d.mailed ? "Saved. The customer was emailed and notified in My account." : d.inapp ? "Saved. The customer was notified in My account." : "Saved."), !!d.warn);
       }).catch(function (er) { toast(er.message, 1); }).then(function () { cPaint(); });
   });

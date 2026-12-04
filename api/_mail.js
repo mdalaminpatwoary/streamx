@@ -115,6 +115,19 @@ const profileChanged = (req, d) => {
   };
 };
 
+const emailChanged = (req, d) => {
+  const S = site(req);
+  return {
+    subject: "The sign-in email on your StreamX account was changed",
+    html: layout({ req, preheader: "StreamX support changed the sign-in email on your account.", eyebrow: "Account update", title: "Your sign-in email was changed",
+      intro: "Our team changed the sign-in email on your StreamX account. Your orders, balance and reminders moved with it.",
+      body: rows([["Previous email", d.oldEmail], ["New email", d.newEmail]]),
+      cta: ["https://wa.me/" + WA + "?text=" + encodeURIComponent("Hi StreamX! I did not ask to change my account email."), "This was not me? Message us"],
+      note: "From now on sign in to StreamX with <b style=\"color:#c5cce2\">" + esc(d.newEmail || "") + "</b>. This message was sent to your previous email so you always know about a change like this." }),
+    text: `StreamX support changed the sign-in email on your account.\nPrevious email: ${d.oldEmail}\nNew email: ${d.newEmail}\nFrom now on sign in with the new email.\nNot you? WhatsApp: https://wa.me/${WA}`,
+  };
+};
+
 /* Copy of an online order for the shop mailbox. paid=false means "order placed, payment pending". */
 const orderCopy = (req, d) => {
   const list = [["Order reference", d.ref], ["Status", d.paid ? "PAID" : "Awaiting payment"], ["Amount", d.amount ? "৳" + d.amount : ""], ["Paid with", d.method], ["EPS transaction ID", d.eps], ["Date", d.date],
@@ -150,4 +163,4 @@ const refunded = (req, ord, r = {}) => {
   };
 };
 
-module.exports = { send, layout, signIn, delivered, refunded, profileChanged, orderCopy, esc, site };
+module.exports = { send, layout, signIn, delivered, refunded, profileChanged, emailChanged, orderCopy, esc, site };

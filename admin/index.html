@@ -266,7 +266,7 @@
   <p class="ac-note" id="rperr" style="margin:8px 0 0;color:#f87171" hidden></p></div>
   <div class="adm-df"><button class="ac-btn ac-ghost" id="rpno" type="button">Cancel</button><button class="ac-btn" id="rpgo" type="button">Replace account</button></div></dialog>
 <dialog id="dlg" class="adm-dlg"><div class="adm-dh"><div><b id="dt"></b><span id="ds"></span></div><button class="adm-x" id="dx" type="button" aria-label="Close">✕</button></div><div id="dbody"></div><div class="adm-df"><button class="ac-btn ac-ghost" type="button" onclick="document.getElementById('dx').click()">Cancel</button><button class="ac-btn" id="dsave" type="button">Save changes</button></div></dialog>
-<dialog id="cdlg" class="adm-dlg"><div class="adm-dh"><div><b>Edit customer</b><span id="cds"></span></div><button class="adm-x" id="cdx" type="button" aria-label="Close">✕</button></div>
+<dialog id="cedlg" class="adm-dlg"><div class="adm-dh"><div><b>Edit customer</b><span id="cds"></span></div><button class="adm-x" id="cdx" type="button" aria-label="Close">✕</button></div>
   <div id="cbody" class="adm-cb">
     <div class="adm-sec"><div class="adm-lab">Details <small>(changing the email moves every order, balance and reminder to the new email; the customer signs in with it)</small></div><div class="adm-grid2">
       <div class="adm-wide"><label>Email</label><div class="adm-lock"><input class="ac-in" id="cem" type="email" autocomplete="off" spellcheck="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div></div>
@@ -280,6 +280,14 @@
       <div class="adm-prev" id="cprev"></div></div>
   </div>
   <div class="adm-df"><button class="ac-btn ac-ghost" type="button" onclick="document.getElementById('cdx').click()">Cancel</button><button class="ac-btn" id="csave" type="button" disabled>Save changes</button></div></dialog>
+<dialog id="emdlg" class="adm-dlg" style="width:min(460px,calc(100% - 24px))"><div class="adm-dh"><div><b>Change email for good?</b><span id="emsub"></span></div><button class="adm-x" id="emx" type="button" aria-label="Close">✕</button></div>
+  <div class="adm-cb"><div class="adm-sec">
+    <p class="ac-note" style="margin:0 0 12px;color:#fca5a5">All orders, balance and reminders move to the new email, and the customer must sign in with it. A notice is emailed to the previous address.</p>
+    <label for="empw">Enter your admin password to confirm</label>
+    <input class="ac-in" id="empw" type="password" autocomplete="current-password" placeholder="Admin password">
+    <p class="ac-note" id="emerr" style="margin:8px 0 0;color:#f87171" hidden></p>
+  </div></div>
+  <div class="adm-df"><button class="ac-btn ac-ghost" id="emno" type="button">Cancel</button><button class="ac-btn ac-ghost" id="emfp" type="button" hidden>Use fingerprint</button><button class="ac-btn" id="emgo" type="button" style="background:#dc2626">Change email</button></div></dialog>
 <dialog id="gdlg" class="adm-dlg"><div class="adm-dh"><div><b>Give access</b><span id="gds"></span></div><button class="adm-x" id="gx" type="button" aria-label="Close">✕</button></div><div id="gbody"></div><div class="adm-df"><button class="ac-btn ac-ghost" type="button" onclick="document.getElementById('gx').click()">Cancel</button><button class="ac-btn ac-ghost" id="gsave" type="button">Save access</button><button class="ac-btn" id="gdeliver" type="button">Save &amp; mark delivered</button></div></dialog>
 <dialog id="rdlg" class="adm-dlg"><div class="adm-dh"><div><b>Mark as refunded</b><span id="rds"></span></div><button class="adm-x" id="rdx" type="button" aria-label="Close">✕</button></div>
   <div class="adm-cb">
@@ -298,6 +306,6 @@
 <div class="adm-toast" id="toast" role="status"></div>
 <script src="/assets/js/data/catalog.js"></script>
 <script src="/assets/js/data/countries.js?v=3"></script>
-<script src="/assets/js/admin.js?v=41131"></script>
+<script src="/assets/js/admin.js?v=41133"></script>
 </body>
 </html>

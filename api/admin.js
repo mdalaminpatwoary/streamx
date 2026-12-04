@@ -345,6 +345,9 @@ module.exports = async (req, res) => {
           const ne = normEmail(body.new_email);
           if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(ne)) return res.status(400).json({ error: "That email does not look right." });
           if (ne === email) return res.status(400).json({ error: "That is already the customer's email." });
+          // a permanent change: the admin password (or fingerprint) is checked again here, not just at sign-in
+          const fpOk2 = !!req.headers["x-admin-confirm-token"] && pk.confirmOk(req.headers["x-admin-confirm-token"]);
+          if (!fpOk2 && !crypto.timingSafeEqual(h(req.headers["x-admin-confirm"] || ""), h(k))) return res.status(403).json({ error: "Wrong admin password. The email was not changed." });
           for (const t of ["profiles", "subscriptions", "orders"]) {
             let hit = []; try { hit = (await db.rest("GET", `${t}?email=eq.${db.q(ne)}&select=email&limit=1`)) || []; } catch (e) { /* table missing */ }
             if (hit.length) return res.status(409).json({ error: ne + " already belongs to another customer. Pick a different email." });
@@ -362,7 +365,12 @@ module.exports = async (req, res) => {
             }
           } catch (e) { failed.push("reminder_log"); }
           try { for (const x of (await db.rest("GET", `subscriptions?email=eq.${db.q(ne)}&select=id&order=id.desc&limit=60`)) || []) await sheet.syncSub(x.id); } catch (e) { console.error("sheet resync after email change", e && e.message); }
-          return res.status(200).json({ ok: true, email: ne, warn: failed.length ? "Email changed, but these could not be moved: " + failed.join(", ") : "" });
+          let mailedOld = false, warn2 = failed.length ? "Email changed, but these could not be moved: " + failed.join(", ") : "";
+          if (process.env.RESEND_API_KEY) {   // tell the previous address what happened
+            try { const mail = require("./_mail"), m = mail.emailChanged(req, { oldEmail: email, newEmail: ne }); await mail.send({ to: email, subject: m.subject, html: m.html, text: m.text, idem: "emailchg-" + email + "-" + Date.now() }); mailedOld = true; }
+            catch (e) { console.error("email-change notice failed", e && e.message); warn2 = (warn2 ? warn2 + ". " : "") + "The notice to the old email could not be sent."; }
+          } else warn2 = (warn2 ? warn2 + ". " : "") + "No notice was sent to the old email (mail is not set up).";
+          return res.status(200).json({ ok: true, email: ne, mailedOld, warn: warn2 });
         }
         const name = clean(body.name, 60).replace(/[<>]/g, "").replace(/\s+/g, " ").trim();
         if (name && name.length < 2) return res.status(400).json({ error: "The name needs at least 2 letters." });
