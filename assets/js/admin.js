@@ -157,7 +157,7 @@
       if (my !== sugSeq) return;
       var c = (r[0].rows || []).filter(function (x) { return String(x.email).toLowerCase() === v; })[0] || null;
       RET = { c: c, subs: (r[1].rows || []).filter(function (x) { return String(x.email).toLowerCase() === v; }) };
-      if (c) { setIfEmpty(addF.name, c.name); setIfEmpty(addF.phone, c.phone); setIfEmpty(addF.wa, c.wa_name); } /* known email: fill only the customer details */
+      if (c || RET.subs.length) { var pick = function (k) { var v = c && c[k]; if (v) return v; var m = RET.subs.filter(function (x) { return x[k]; })[0]; return m ? m[k] : ""; }; c = c || { email: v, subs: RET.subs.length, active: 0 }; c.name = pick("name"); c.phone = pick("phone"); c.wa_name = pick("wa_name"); RET.c = c; setIfEmpty(addF.name, c.name); setIfEmpty(addF.phone, c.phone); setIfEmpty(addF.wa, c.wa_name); } /* known email: fill only the customer details (section 1), from the profile or the latest order */
       paintRet();
     }).catch(function () { RET = null; paintRet(); });
   }
