@@ -616,7 +616,7 @@
   function detailsHTML(s) {
     return '<div class="adm-sec" id="ddet"><h4 style="margin:0 0 10px">Purchase details</h4><div class="adm-grid adm-grid2">' +
       fld("Customer name", inp("name", s.name, 'maxlength="60"')) + fld("Email", inp("email", s.email, 'type="email" maxlength="120"')) +
-      fld("Mobile", inp("phone", s.phone, 'maxlength="25" inputmode="tel"')) + fld("Source", '<select class="ac-in" data-d="source"><option value="admin"' + (s.source !== "online" ? " selected" : "") + '>Added by you (admin)</option><option value="online"' + (s.source === "online" ? " selected" : "") + ">Website order (online)</option></select>") +
+      fld("Mobile", inp("phone", s.phone, 'maxlength="25" inputmode="tel"')) + fld("WhatsApp name", inp("wa_name", s.wa_name, 'maxlength="60" placeholder="The name shown in WhatsApp"')) + fld("Source", '<select class="ac-in" data-d="source"><option value="admin"' + (s.source !== "online" ? " selected" : "") + '>Added by you (admin)</option><option value="online"' + (s.source === "online" ? " selected" : "") + ">Website order (online)</option></select>") +
       fld("Service", inp("service", s.service, 'maxlength="80"')) + fld("Plan", inp("plan", s.plan, 'maxlength="80"')) +
       fld("Months", inp("months", s.months, 'type="number" min="1" max="60"')) + fld("Start date", inp("start_date", s.start_date, 'type="date"')) +
       fld("Expiry date", inp("end_date", s.end_date, 'type="date"')) + fld("Amount paid (৳)", inp("price", s.price == null ? "" : s.price, 'inputmode="decimal"')) +
@@ -789,7 +789,7 @@
   $("#dsave").addEventListener("click", function () {
     if (!cur) return; var acc = $("#ddet").nextSibling, det = readDetails(); if ((det.refund_amount || "") === (Number(cur.refund_amount) > 0 ? String(cur.refund_amount) : "") && (det.refund_method || "") === (cur.refund_method || "") && (det.refund_note || "") === (cur.refund_note || "")) { delete det.refund_amount; delete det.refund_method; delete det.refund_note; } var er = detailsError(det) || accessError(acc); if (er) { toast(er, 1); return; } var b = this; b.disabled = true;
     api("?id=" + cur.id, { method: "PATCH", body: JSON.stringify(Object.assign(det, readAccess(acc))) })
-      .then(function () { toast("Saved."); closeDlg(); list(); }).catch(function (er) { toast(er.message, 1); }).then(function () { b.disabled = false; });
+      .then(function (r) { toast(r && r.warn ? r.warn : "Saved.", r && r.warn ? 1 : 0); closeDlg(); list(); }).catch(function (er) { toast(er.message, 1); }).then(function () { b.disabled = false; });
   });
   $("#rows").addEventListener("change", function (e) { var i = e.target.closest("[data-end]"); if (i && i.value) api("?id=" + i.dataset.end, { method: "PATCH", body: JSON.stringify({ end_date: i.value }) }).then(function () { toast("Date saved."); list(); }).catch(function (er) { toast(er.message, 1); }); });
 

@@ -432,7 +432,12 @@ module.exports = async (req, res) => {
       }
       try { rows = await db.rest("GET", `subscriptions?select=*&order=created_at.desc&limit=300${f(true)}`); }
       catch (e) { rows = await db.rest("GET", `subscriptions?select=*&order=created_at.desc&limit=300${f(false)}`); } // manual_id column not added yet
-      return res.status(200).json({ rows: (rows || []).map((r) => Object.assign({}, r, { acct_pass: undefined, acct_pin: undefined, gift_code: undefined, access: access.fromRow(r) })) });
+      const waBy = {};
+      try {
+        const ems = [...new Set((rows || []).map((r) => r.email).filter(Boolean))].slice(0, 300);
+        if (ems.length) for (const p of (await db.rest("GET", `profiles?select=email,wa_name&email=in.(${ems.map((e) => db.q(e)).join(",")})`)) || []) if (p.wa_name) waBy[p.email] = p.wa_name;
+      } catch (e) { /* wa_name column not added yet */ }
+      return res.status(200).json({ rows: (rows || []).map((r) => Object.assign({}, r, { wa_name: waBy[r.email] || "", acct_pass: undefined, acct_pin: undefined, gift_code: undefined, access: access.fromRow(r) })) });
     }
     if (req.method === "POST") {
       const svc = clean(body.service, 80), gift = /gift card$/i.test(svc), email = normEmail(body.email), months = gift ? 6 : Math.floor(Number(body.months));
@@ -533,13 +538,21 @@ module.exports = async (req, res) => {
         // Tell the customer what changed the next time they open My account (never includes secrets).
         try { const cur = ((await db.rest("GET", `subscriptions?id=eq.${id}&select=*`)) || [])[0], lines = cur ? access.describeChange(cur, body) : []; if (lines.length) stamp = { acct_changed_at: new Date().toISOString(), acct_change: lines.join("\n") }; } catch (e) { console.error("change notice skipped", e && e.message); }
       }
-      if (!Object.keys(upd).length) return res.status(400).json({ error: "Nothing to change." });
+      const waGiven = has("wa_name");
+      if (!Object.keys(upd).length && !waGiven) return res.status(400).json({ error: "Nothing to change." });
       let out;
+      if (!Object.keys(upd).length) out = await db.rest("GET", `subscriptions?id=eq.${id}&select=*`);
+      else
       try { out = await db.rest("PATCH", `subscriptions?id=eq.${id}`, Object.assign({}, upd, stamp || {}), "return=representation"); }
       catch (e) {
         if (upd.refund_amount !== undefined && /refund/i.test(String(e && e.message))) return res.status(400).json({ error: "Refund columns are missing. Run the new lines at the bottom of supabase/schema.sql in Supabase (SQL Editor) once, then try again." });
         if (!stamp) throw e; out = await db.rest("PATCH", `subscriptions?id=eq.${id}`, upd, "return=representation"); } // notice columns not added yet
       await sheet.syncSub(id);
+      if (waGiven && out && out[0] && out[0].email) {
+        const wn = clean(body.wa_name, 60).replace(/[<>]/g, "").replace(/\s+/g, " ").trim();
+        try { await db.rest("POST", "profiles?on_conflict=email", [{ email: out[0].email, wa_name: wn || null, updated_at: new Date().toISOString() }], "resolution=merge-duplicates,return=minimal"); }
+        catch (e) { return res.status(200).json({ row: out[0], warn: "Saved, but the WhatsApp name needs the new SQL in Supabase (profiles.wa_name)." }); }
+      }
       return res.status(200).json({ row: out[0] });
     }
     if (req.method === "DELETE") {
