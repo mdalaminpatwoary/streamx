@@ -6,9 +6,9 @@ const subs = require("./_subs");
 
 const STAGES = { d3: { days: 3, label: "3 days before" }, d0: { days: 0, label: "Due today" }, dm1: { days: -1, label: "1 day after" } };
 const DEFAULTS = {
-  d3: "Hi {name},\n\nYour StreamX {services} subscription expires on {date} (in 3 days). Renewal price: {price}.\n\nTo renew and keep your access without any break, simply reply to this message, pay online: {paylink} or pay automatically from your StreamX account.\n\nThank you for choosing StreamX!",
-  d0: "Hi {name},\n\nYour StreamX {services} subscription expires today ({date}). Renewal price: {price}.\n\nTo avoid any interruption to your access, please renew today by replying to this message, paying online: {paylink} or paying automatically from your StreamX account.\n\nThank you for choosing StreamX!",
-  dm1: "Hi {name},\n\nYour StreamX {services} subscription expired on {date}. Renewal price: {price}.\n\nWe will be closing your account soon. To keep it active, simply reply to this message to renew, pay online: {paylink} or pay automatically from your StreamX account.\n\nThank you for choosing StreamX!",
+  d3: "Hi {name},\n\nYour {services} subscription expires on {date} (in 3 days). Renewal price: {price}.\n\nTo renew and keep your access without any break, simply reply to this message, pay here: {paylink} or pay from your StreamX account.\n\nThank you for choosing StreamX!",
+  d0: "Hi {name},\n\nYour {services} subscription expires today ({date}). Renewal price: {price}.\n\nTo avoid any interruption to your access, please renew today by replying to this message, paying here: {paylink} or paying from your StreamX account.\n\nThank you for choosing StreamX!",
+  dm1: "Hi {name},\n\nYour {services} subscription expired on {date}. Renewal price: {price}.\n\nWe will be closing your account soon. To keep it active, simply reply to this message to renew, pay here: {paylink} or pay from your StreamX account.\n\nThank you for choosing StreamX!",
 };
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const fmt = (iso) => { const d = new Date(iso + "T00:00:00Z"); return d.getUTCDate() + " " + MON[d.getUTCMonth()] + " " + d.getUTCFullYear(); };
