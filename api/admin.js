@@ -492,7 +492,7 @@ module.exports = async (req, res) => {
       let fsWarn = "", waWarn = "";
       const waName = clean(body.wa_name, 60).replace(/[<>]/g, "").replace(/\s+/g, " ").trim();
       if (waName) { try { await db.rest("POST", "profiles?on_conflict=email", [{ email, wa_name: waName, updated_at: new Date().toISOString() }], "resolution=merge-duplicates,return=minimal"); } catch (e) { waWarn = "the WhatsApp name needs the new SQL in Supabase (profiles.wa_name)"; } }
-      if (body.first_slot && /prime video/i.test(svc) && row && row.id) { try { await db.rest("PATCH", `subscriptions?id=eq.${row.id}`, { first_slot: true }); } catch (e) { fsWarn = "the first-slot tag needs the new SQL in Supabase"; } }
+      if (body.first_slot && /prime video|^spotify$/i.test(String(svc).trim()) && row && row.id) { try { await db.rest("PATCH", `subscriptions?id=eq.${row.id}`, { first_slot: true }); } catch (e) { fsWarn = "the first-slot tag needs the new SQL in Supabase"; } }
       const lg = access.toRow(body);
       if (lg && row && row.id) { try { await db.rest("PATCH", `subscriptions?id=eq.${row.id}`, lg); } catch (e) { console.error("login details not saved", e && e.message); return res.status(200).json({ row, warn: "Added, but the login details could not be saved. Run the latest SQL in Supabase." }); } }
       const payWarn = await savePay(row, body);
