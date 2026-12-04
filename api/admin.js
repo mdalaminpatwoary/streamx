@@ -327,8 +327,9 @@ module.exports = async (req, res) => {
       if (req.method === "GET") {
         const t = clean(req.query.q, 60).replace(/[(),*%]/g, "");
         const pq = t ? `&or=(email.ilike.*${db.q(t)}*,name.ilike.*${db.q(t)}*,phone.ilike.*${db.q(t)}*)` : "";
+        const pqw = t ? pq.replace(/\)$/, `,wa_name.ilike.*${db.q(t.replace(/^@+/, "") || t)}*)`) : "";
         const [pr, sb] = await Promise.all([
-          db.rest("GET", `profiles?select=email,name,phone,wa_name&order=updated_at.desc&limit=300${pq}`).catch(() => db.rest("GET", `profiles?select=email,name,phone&order=updated_at.desc&limit=300${pq}`)).catch(() => db.rest("GET", `profiles?select=email,name&order=updated_at.desc&limit=300${pq.replace(/,phone\.ilike\.\*[^)]*\*/, "")}`).catch(() => [])),
+          db.rest("GET", `profiles?select=email,name,phone,wa_name&order=updated_at.desc&limit=300${pqw}`).catch(() => db.rest("GET", `profiles?select=email,name,phone&order=updated_at.desc&limit=300${pq}`)).catch(() => db.rest("GET", `profiles?select=email,name&order=updated_at.desc&limit=300${pq.replace(/,phone\.ilike\.\*[^)]*\*/, "")}`).catch(() => [])),
           db.rest("GET", `subscriptions?select=email,name,phone,end_date&order=created_at.desc&limit=1000${pq}`).catch(() => []),
         ]);
         const today = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10), m = new Map();
@@ -421,7 +422,11 @@ module.exports = async (req, res) => {
     }
     if (req.method === "GET") {
       const t = clean(req.query && req.query.q, 60).replace(/[(),*%]/g, "");
-      const f = (withMid) => t ? `&or=(email.ilike.*${db.q(t)}*,phone.ilike.*${db.q(t)}*,name.ilike.*${db.q(t)}*,service.ilike.*${db.q(t)}*${withMid ? `,manual_id.ilike.*${db.q(t)}*` : ""})` : "";
+      // A WhatsApp name (with or without a leading @) also finds the customer's purchases.
+      let waIn = "";
+      const wt = t.replace(/^@+/, "");
+      if (wt.length >= 2) { try { const pr = (await db.rest("GET", `profiles?select=email&wa_name=ilike.*${db.q(wt)}*&limit=50`)) || []; if (pr.length) waIn = `,email.in.(${pr.map((x) => db.q(x.email)).join(",")})`; } catch (e) { waIn = ""; } }
+      const f = (withMid) => t ? `&or=(email.ilike.*${db.q(t)}*,phone.ilike.*${db.q(t)}*,name.ilike.*${db.q(t)}*,service.ilike.*${db.q(t)}*${withMid ? `,manual_id.ilike.*${db.q(t)}*` : ""}${waIn})` : "";
       let rows;
       // A typed mobile number matches however it is stored (+880 1795-840362, 01795840362, 8801795840362)
       const dg = String(req.query && req.query.q || "").replace(/\D/g, "").replace(/^(880|0)/, "");
