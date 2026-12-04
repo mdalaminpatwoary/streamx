@@ -140,12 +140,12 @@
   var todayBD = function () { return new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10); };
   function hideSug() { sugBox.hidden = true; }
   function setIfEmpty(el, v) { if (v && !el.value.trim()) el.value = v; }
-  function fillCustomer(c) { emIn.value = c.email; setIfEmpty(addF.name, c.name); setIfEmpty(addF.phone, c.phone); hideSug(); lookup(); }
+  function fillCustomer(c) { emIn.value = c.email; setIfEmpty(addF.name, c.name); setIfEmpty(addF.phone, c.phone); setIfEmpty(addF.wa, c.wa_name); hideSug(); lookup(); }
   function paintRet() {
     if (!RET) { retBox.hidden = true; return; }
     if (!RET.c) { retBox.className = "adm-ret new"; retBox.innerHTML = "<span>New customer</span>"; retBox.hidden = false; return; }
     var c = RET.c, svc = addF.service.value, t = todayBD(), dup = RET.subs.filter(function (r) { return r.service === svc && r.end_date >= t; })[0], h = "<span><b>Returning customer</b> " + esc(c.name || "") + (c.phone ? " · " + esc(c.phone) : "") + " · " + c.subs + " order" + (c.subs === 1 ? "" : "s") + (c.active ? " · " + c.active + " active" : "") + "</span>";
-    if ((c.name && !addF.name.value.trim()) || (c.phone && !addF.phone.value.trim())) h += '<button type="button" class="ac-btn ac-ghost ac-sm" data-fillc>Fill details</button>';
+    if ((c.name && !addF.name.value.trim()) || (c.phone && !addF.phone.value.trim()) || (c.wa_name && !addF.wa.value.trim())) h += '<button type="button" class="ac-btn ac-ghost ac-sm" data-fillc>Fill details</button>';
     if (dup) h += '<span class="adm-retw">Already has an active ' + esc(svc) + " plan until " + esc(dup.end_date) + "</span>";
     retBox.className = "adm-ret"; retBox.innerHTML = h; retBox.hidden = false;
   }
@@ -157,7 +157,7 @@
       if (my !== sugSeq) return;
       var c = (r[0].rows || []).filter(function (x) { return String(x.email).toLowerCase() === v; })[0] || null;
       RET = { c: c, subs: (r[1].rows || []).filter(function (x) { return String(x.email).toLowerCase() === v; }) };
-      if (c) { setIfEmpty(addF.name, c.name); setIfEmpty(addF.phone, c.phone); } /* known email: fill only the customer details */
+      if (c) { setIfEmpty(addF.name, c.name); setIfEmpty(addF.phone, c.phone); setIfEmpty(addF.wa, c.wa_name); } /* known email: fill only the customer details */
       paintRet();
     }).catch(function () { RET = null; paintRet(); });
   }
@@ -177,7 +177,7 @@
   sugBox.addEventListener("mousedown", function (e) { var b = e.target.closest("[data-si]"); if (b) { e.preventDefault(); fillCustomer(SUG[+b.dataset.si]); } });
   emIn.addEventListener("blur", function () { setTimeout(function () { hideSug(); if (RET === null) lookup(); }, 150); });
   emIn.addEventListener("keydown", function (e) { if (e.key === "Escape") hideSug(); });
-  retBox.addEventListener("click", function (e) { if (e.target.closest("[data-fillc]") && RET && RET.c) { setIfEmpty(addF.name, RET.c.name); setIfEmpty(addF.phone, RET.c.phone); paintRet(); } });
+  retBox.addEventListener("click", function (e) { if (e.target.closest("[data-fillc]") && RET && RET.c) { setIfEmpty(addF.name, RET.c.name); setIfEmpty(addF.phone, RET.c.phone); setIfEmpty(addF.wa, RET.c.wa_name); paintRet(); } });
   $("#svc").addEventListener("change", paintRet);
   addF.addEventListener("reset", function () { RET = null; hideSug(); paintRet(); });
 
@@ -577,10 +577,10 @@
     var acc = readAccess(box);
     if (isCombo(name) && roots.length === 2) acc = { parts: roots.map(readAccess) };
     if (gift && !acc.gifts.length) { m.className = "ac-msg"; m.textContent = "Add at least one gift card with an amount."; return; }
-    var body = Object.assign({ email: f.email.value, name: f.name.value, phone: f.phone.value, service: name, plan: gift ? "Gift card" : planText(mo), months: gift ? 6 : mo, start: f.start.value || null, first_slot: isPrime(name) && !!f.first_slot.checked, notes: (f.notes.value.trim() + (f.discount.value.trim() ? (f.notes.value.trim() ? " \u00b7 " : "") + "Discount " + f.discount.value.trim() + (/%/.test(f.discount.value) ? "" : " \u09f3") + " (admin)" : "")), price: f.price.value, pay_method: f.pay_method.value, txn_id: f.txn_id.value, channel: f.channel.value }, acc);
+    var body = Object.assign({ email: f.email.value, name: f.name.value, phone: f.phone.value, wa_name: f.wa.value, service: name, plan: gift ? "Gift card" : planText(mo), months: gift ? 6 : mo, start: f.start.value || null, first_slot: isPrime(name) && !!f.first_slot.checked, notes: (f.notes.value.trim() + (f.discount.value.trim() ? (f.notes.value.trim() ? " \u00b7 " : "") + "Discount " + f.discount.value.trim() + (/%/.test(f.discount.value) ? "" : " \u09f3") + " (admin)" : "")), price: f.price.value, pay_method: f.pay_method.value, txn_id: f.txn_id.value, channel: f.channel.value }, acc);
     var sb = f.querySelector('[type="submit"]'); if (sb) sb.disabled = true; /* one click, one purchase */
     api("", { method: "POST", body: JSON.stringify(body) })
-      .then(function (d) { var n = (d.rows || [d.row]).length; m.className = "ac-msg ok"; m.textContent = d.warn ? "Added, but account details were not saved: " + d.warn : (gift && n > 1 ? n + " gift cards added. " : "Added. ") + "Expires " + d.row.end_date + "."; toast(d.warn ? "Added, but account details were not saved." : gift && n > 1 ? n + " gift cards added." : "Subscription added."); f.email.value = f.name.value = f.phone.value = f.start.value = f.notes.value = f.price.value = f.txn_id.value = ""; f.pay_method.value = ""; f.channel.value = ""; plans(); $("#mon").value = ""; setMon(); list(); })
+      .then(function (d) { var n = (d.rows || [d.row]).length; m.className = "ac-msg ok"; m.textContent = d.warn ? "Added, but account details were not saved: " + d.warn : (gift && n > 1 ? n + " gift cards added. " : "Added. ") + "Expires " + d.row.end_date + "."; toast(d.warn ? "Added, but account details were not saved." : gift && n > 1 ? n + " gift cards added." : "Subscription added."); f.email.value = f.name.value = f.phone.value = f.wa.value = f.start.value = f.notes.value = f.price.value = f.txn_id.value = ""; f.pay_method.value = ""; f.channel.value = ""; plans(); $("#mon").value = ""; setMon(); list(); })
       .catch(function (er) { m.className = "ac-msg"; m.textContent = er.message; })
       .then(function () { if (sb) sb.disabled = false; });
   });
@@ -799,7 +799,7 @@
     api("?view=customers&q=" + encodeURIComponent($("#cq").value.trim())).then(function (d) {
       CUS = d.rows; $("#tc4").textContent = CUS.length;
       $("#crows").innerHTML = CUS.map(function (c, i) {
-        return '<tr><td data-l="Customer"><div><b>' + esc(c.name || "No name yet") + "</b><br>" + esc(c.email) + '</div></td><td data-l="Mobile"><div>' + (c.phone ? esc(c.phone) : '<span class="adm-who">Not added</span>') + '</div></td><td data-l="Subscriptions"><div><span class="adm-pill' + (c.active ? " on" : "") + '">' + c.active + " active</span> <small>" + c.subs + ' total</small></div></td><td><button class="ac-btn ac-ghost ac-sm" type="button" data-cedit="' + i + '">Edit</button></td></tr>';
+        return '<tr><td data-l="Customer"><div><b>' + esc(c.name || "No name yet") + "</b><br>" + esc(c.email) + (c.wa_name ? '<br><small class="adm-who">WhatsApp: ' + esc(c.wa_name) + "</small>" : "") + '</div></td><td data-l="Mobile"><div>' + (c.phone ? esc(c.phone) : '<span class="adm-who">Not added</span>') + '</div></td><td data-l="Subscriptions"><div><span class="adm-pill' + (c.active ? " on" : "") + '">' + c.active + " active</span> <small>" + c.subs + ' total</small></div></td><td><button class="ac-btn ac-ghost ac-sm" type="button" data-cedit="' + i + '">Edit</button></td></tr>';
       }).join("");
       $("#ccnt").textContent = CUS.length ? CUS.length + " shown. Pick Edit to change a name or mobile number." : "No customers found.";
     }).catch(function (e) { $("#ccnt").textContent = e.message; });
@@ -813,23 +813,24 @@
     if ($("#crp").checked) out.push(["Profile photo", "<i>removed</i>"]);
     return out;
   }
+  function waCh() { return !!ccur && $("#cwa").value.trim().replace(/\s+/g, " ") !== (ccur.wa_name || ""); }
   function cPaint() {
     if (!ccur) return; var d = cDiff(), on = $("#cnt").checked;
-    $("#csave").disabled = !d.length;
+    $("#csave").disabled = !d.length && !waCh();
     $("#cprev").className = "adm-prev" + (on ? "" : " off");
-    $("#cprev").innerHTML = d.length ? "<b>" + (on ? "The customer will see" : "Silent change, no message sent") + "</b><ul>" + d.map(function (x) { return "<li>" + x[0] + ": " + x[1] + "</li>"; }).join("") + "</ul>" : "<b>Preview</b>Change a field to see what the customer will be told.";
+    $("#cprev").innerHTML = d.length ? "<b>" + (on ? "The customer will see" : "Silent change, no message sent") + "</b><ul>" + d.map(function (x) { return "<li>" + x[0] + ": " + x[1] + "</li>"; }).join("") + "</ul>" : waCh() ? "<b>Saved for you only</b>The WhatsApp name is not shown to the customer, so no message is sent." : "<b>Preview</b>Change a field to see what the customer will be told.";
   }
   $("#crows").addEventListener("click", function (e) {
     var b = e.target.closest("[data-cedit]"); if (!b) return; ccur = CUS[+b.dataset.cedit];
-    $("#cds").textContent = ccur.email; $("#cem").value = ccur.email; $("#cnm").value = ccur.name || ""; $("#cph").value = ccur.phone || ""; $("#crp").checked = false; $("#cnt").checked = true; cPaint();
+    $("#cds").textContent = ccur.email; $("#cem").value = ccur.email; $("#cnm").value = ccur.name || ""; $("#cph").value = ccur.phone || ""; $("#cwa").value = ccur.wa_name || ""; $("#crp").checked = false; $("#cnt").checked = true; cPaint();
     if (cdlg.showModal) cdlg.showModal(); else cdlg.setAttribute("open", "");
   });
-  ["#cnm", "#cph"].forEach(function (s) { $(s).addEventListener("input", cPaint); }); ["#crp", "#cnt"].forEach(function (s) { $(s).addEventListener("change", cPaint); });
+  ["#cnm", "#cph", "#cwa"].forEach(function (s) { $(s).addEventListener("input", cPaint); }); ["#crp", "#cnt"].forEach(function (s) { $(s).addEventListener("change", cPaint); });
   var closeC = function () { if (cdlg.close) cdlg.close(); else cdlg.removeAttribute("open"); };
   $("#cdx").addEventListener("click", closeC);
   $("#csave").addEventListener("click", function () {
     if (!ccur) return; var b = this; b.disabled = true;
-    api("?customer=" + encodeURIComponent(ccur.email), { method: "PATCH", body: JSON.stringify({ name: $("#cnm").value, phone: $("#cph").value, remove_photo: $("#crp").checked, notify: $("#cnt").checked }) })
+    api("?customer=" + encodeURIComponent(ccur.email), { method: "PATCH", body: JSON.stringify({ name: $("#cnm").value, phone: $("#cph").value, wa_name: $("#cwa").value, remove_photo: $("#crp").checked, notify: $("#cnt").checked }) })
       .then(function (d) {
         closeC(); custs(); list();
         toast(d.warn || (d.mailed ? "Saved. The customer was emailed and notified in My account." : d.inapp ? "Saved. The customer was notified in My account." : "Saved."), !!d.warn);

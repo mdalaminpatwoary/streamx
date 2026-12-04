@@ -377,3 +377,6 @@ create index if not exists replacements_email on public.replacements (email, ser
 alter table public.replacements enable row level security;
 grant select, insert, update, delete on public.replacements to service_role;
 grant usage, select on all sequences in schema public to service_role;
+
+-- WhatsApp profile name of a customer, entered by the admin (never shown to the customer).
+alter table public.profiles add column if not exists wa_name text;

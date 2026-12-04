@@ -61,6 +61,7 @@
           <div class="adm-rel"><label>Email *</label><input class="ac-in" name="email" type="email" required autocomplete="off"><div class="adm-sug" id="sug" role="listbox" hidden></div></div>
           <div><label>Name</label><input class="ac-in" name="name"></div>
           <div><label>Mobile</label><input class="ac-in" name="phone" inputmode="tel"></div>
+          <div><label>WhatsApp name <small>(optional)</small></label><input class="ac-in" name="wa" maxlength="60" autocomplete="off" placeholder="The name shown in WhatsApp"></div>
           <div><label>Note</label><input class="ac-in" name="notes"></div>
         </div><div class="adm-ret" id="ret" hidden></div></div>
         <div class="adm-sec"><div class="adm-lab">2 · Subscription</div><div class="adm-grid2">
@@ -271,6 +272,7 @@
       <div class="adm-wide"><label>Email</label><div class="adm-lock"><input class="ac-in" id="cem" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div></div>
       <div><label for="cnm">Full name</label><input class="ac-in" id="cnm" maxlength="60" autocomplete="off"></div>
       <div><label for="cph">Mobile / WhatsApp</label><input class="ac-in" id="cph" maxlength="25" inputmode="tel" autocomplete="off" placeholder="01712345678 or +14155550123"></div>
+      <div><label for="cwa">WhatsApp name <small>(only you see this)</small></label><input class="ac-in" id="cwa" maxlength="60" autocomplete="off" placeholder="The name shown in WhatsApp"></div>
     </div>
     <label class="adm-sw" style="margin-top:14px"><input type="checkbox" id="crp"><b></b><span>Remove profile photo</span></label></div>
     <div class="adm-sec"><label class="adm-sw"><input type="checkbox" id="cnt" checked><b></b><span>Notify the customer</span></label>
@@ -296,6 +298,6 @@
 <div class="adm-toast" id="toast" role="status"></div>
 <script src="/assets/js/data/catalog.js"></script>
 <script src="/assets/js/data/countries.js?v=3"></script>
-<script src="/assets/js/admin.js?v=41125"></script>
+<script src="/assets/js/admin.js?v=41126"></script>
 </body>
 </html>

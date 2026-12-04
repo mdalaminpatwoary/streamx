@@ -328,13 +328,13 @@ module.exports = async (req, res) => {
         const t = clean(req.query.q, 60).replace(/[(),*%]/g, "");
         const pq = t ? `&or=(email.ilike.*${db.q(t)}*,name.ilike.*${db.q(t)}*,phone.ilike.*${db.q(t)}*)` : "";
         const [pr, sb] = await Promise.all([
-          db.rest("GET", `profiles?select=email,name,phone&order=updated_at.desc&limit=300${pq}`).catch(() => db.rest("GET", `profiles?select=email,name&order=updated_at.desc&limit=300${pq.replace(/,phone\.ilike\.\*[^)]*\*/, "")}`).catch(() => [])),
+          db.rest("GET", `profiles?select=email,name,phone,wa_name&order=updated_at.desc&limit=300${pq}`).catch(() => db.rest("GET", `profiles?select=email,name,phone&order=updated_at.desc&limit=300${pq}`)).catch(() => db.rest("GET", `profiles?select=email,name&order=updated_at.desc&limit=300${pq.replace(/,phone\.ilike\.\*[^)]*\*/, "")}`).catch(() => [])),
           db.rest("GET", `subscriptions?select=email,name,phone,end_date&order=created_at.desc&limit=1000${pq}`).catch(() => []),
         ]);
         const today = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10), m = new Map();
-        const get = (e) => { e = normEmail(e); if (!m.has(e)) m.set(e, { email: e, name: "", phone: "", subs: 0, active: 0, account: false }); return m.get(e); };
+        const get = (e) => { e = normEmail(e); if (!m.has(e)) m.set(e, { email: e, name: "", phone: "", wa_name: "", subs: 0, active: 0, account: false }); return m.get(e); };
         (sb || []).forEach((r) => { const c = get(r.email); c.name = c.name || r.name || ""; c.phone = c.phone || r.phone || ""; c.subs++; if (r.end_date >= today) c.active++; });
-        (pr || []).forEach((r) => { const c = get(r.email); c.account = true; if (r.name) c.name = r.name; if (r.phone) c.phone = r.phone; });
+        (pr || []).forEach((r) => { const c = get(r.email); c.account = true; if (r.name) c.name = r.name; if (r.phone) c.phone = r.phone; if (r.wa_name) c.wa_name = r.wa_name; });
         return res.status(200).json({ rows: [...m.values()].slice(0, 300) });
       }
       if (req.method === "PATCH") {
@@ -345,17 +345,21 @@ module.exports = async (req, res) => {
         const rawPhone = clean(body.phone, 25), phone = rawPhone ? cleanPhone(rawPhone) : "";
         if (rawPhone && !phone) return res.status(400).json({ error: "That mobile number does not look right. Use 01XXXXXXXXX or +<country code><number>." });
         // what the customer has now: their own profile first, else what the purchases say
-        let prof = null;
-        try { prof = ((await db.rest("GET", `profiles?email=eq.${db.q(email)}&select=name,phone&limit=1`)) || [])[0] || null; }
-        catch (e) { try { prof = ((await db.rest("GET", `profiles?email=eq.${db.q(email)}&select=name&limit=1`)) || [])[0] || null; } catch (e2) { return res.status(424).json({ error: "Profiles are not set up in Supabase yet." }); } }
+        const waGiven = body.wa_name !== undefined, wa = clean(body.wa_name, 60).replace(/[<>]/g, "").replace(/\s+/g, " ").trim();
+        let prof = null, waOk = true;
+        try { prof = ((await db.rest("GET", `profiles?email=eq.${db.q(email)}&select=name,phone,wa_name&limit=1`)) || [])[0] || null; }
+        catch (e0) { waOk = false; try { prof = ((await db.rest("GET", `profiles?email=eq.${db.q(email)}&select=name,phone&limit=1`)) || [])[0] || null; } catch (e) { try { prof = ((await db.rest("GET", `profiles?email=eq.${db.q(email)}&select=name&limit=1`)) || [])[0] || null; } catch (e2) { return res.status(424).json({ error: "Profiles are not set up in Supabase yet." }); } } }
         const sub = ((await db.rest("GET", `subscriptions?email=eq.${db.q(email)}&select=name,phone&order=created_at.desc&limit=1`).catch(() => [])) || [])[0] || {};
-        const was = { name: (prof && prof.name) || sub.name || "", phone: (prof && prof.phone) || sub.phone || "" };
+        const was = { name: (prof && prof.name) || sub.name || "", phone: (prof && prof.phone) || sub.phone || "", wa: (prof && prof.wa_name) || "" };
         const changes = [], show = (v) => v || "not set";
         if (name !== was.name) changes.push(["Name", was.name ? `${was.name} → ${name || "removed"}` : `set to ${name || "empty"}`]);
         if (phone !== was.phone) changes.push(["Mobile number", was.phone ? `${was.phone} → ${phone || "removed"}` : `set to ${phone || "empty"}`]);
         if (body.remove_photo) changes.push(["Profile photo", "removed"]);
-        if (!changes.length) return res.status(400).json({ error: "Nothing to change." });
-        const notify = body.notify !== false, row = { email, name: name || null, phone: phone || null, updated_at: new Date().toISOString() };
+        const waChanged = waGiven && wa !== was.wa;   // internal note: the customer is never told about it
+        if (waChanged && !waOk) return res.status(424).json({ error: "The WhatsApp name needs the new SQL in Supabase (profiles.wa_name)." });
+        if (!changes.length && !waChanged) return res.status(400).json({ error: "Nothing to change." });
+        const notify = body.notify !== false && changes.length > 0, row = { email, name: name || null, phone: phone || null, updated_at: new Date().toISOString() };
+        if (waGiven && waOk) row.wa_name = wa || null;
         if (body.remove_photo) row.picture = "";
         const stamp = { admin_changed_at: new Date().toISOString(), admin_change: changes.map((c) => c[0] + ": " + c[1]).join("\n") };
         let inapp = false, warn = "";
@@ -373,7 +377,7 @@ module.exports = async (req, res) => {
           try { const mail = require("./_mail"), m = mail.profileChanged(req, { email, name: name || was.name, changes }); await mail.send({ to: email, subject: m.subject, html: m.html, text: m.text, idem: "profile-" + email + "-" + Date.now() }); mailed = true; }
           catch (e) { console.error("profile email failed", e && e.message); warn = warn || "Saved, but the email could not be sent."; }
         }
-        return res.status(200).json({ ok: true, customer: { email, name, phone }, changes, inapp, mailed, warn });
+        return res.status(200).json({ ok: true, customer: { email, name, phone, wa_name: waGiven ? wa : was.wa }, changes, inapp, mailed, warn });
       }
     }
     const ord = clean(req.query && req.query.order, 40).replace(/[^0-9A-Za-z]/g, "");
@@ -474,13 +478,15 @@ module.exports = async (req, res) => {
         return res.status(200).json(warn ? { row: rows[0], rows, warn } : { row: rows[0], rows });
       }
       const row = await addSub(Object.assign({}, base, { plan: clean(body.plan, 80) }));
-      let fsWarn = "";
+      let fsWarn = "", waWarn = "";
+      const waName = clean(body.wa_name, 60).replace(/[<>]/g, "").replace(/\s+/g, " ").trim();
+      if (waName) { try { await db.rest("POST", "profiles?on_conflict=email", [{ email, wa_name: waName, updated_at: new Date().toISOString() }], "resolution=merge-duplicates,return=minimal"); } catch (e) { waWarn = "the WhatsApp name needs the new SQL in Supabase (profiles.wa_name)"; } }
       if (body.first_slot && /prime video/i.test(svc) && row && row.id) { try { await db.rest("PATCH", `subscriptions?id=eq.${row.id}`, { first_slot: true }); } catch (e) { fsWarn = "the first-slot tag needs the new SQL in Supabase"; } }
       const lg = access.toRow(body);
       if (lg && row && row.id) { try { await db.rest("PATCH", `subscriptions?id=eq.${row.id}`, lg); } catch (e) { console.error("login details not saved", e && e.message); return res.status(200).json({ row, warn: "Added, but the login details could not be saved. Run the latest SQL in Supabase." }); } }
       const payWarn = await savePay(row, body);
       await sheet.syncSub(row && row.id);
-      const w2 = payWarn ? "Added, but " + payWarn : fsWarn ? "Added, but " + fsWarn : "";
+      const w2 = payWarn ? "Added, but " + payWarn : fsWarn ? "Added, but " + fsWarn : waWarn ? "Added, but " + waWarn : "";
       return res.status(200).json(w2 ? { row, warn: w2 } : { row });
     }
     if (!(id > 0)) return res.status(400).json({ error: "Missing id." });
