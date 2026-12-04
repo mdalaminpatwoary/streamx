@@ -87,11 +87,11 @@ const CHK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.
 const packCard = ({ k, i, p, s, buy, esc, taka, unit, dev }) => {
   const top = (dev ? k.f.filter(notDev) : k.f).slice(0, 4), txt = [k.sub, k.tag].concat(k.f).join(" ");
   return `<article class="nfp-card nfc2-card sp-rv"><header><h3>${esc(k.n)}</h3><span class="nfp-tag">${esc(k.tag)}</span></header>
-     <div class="nfp-price nfc2-price"><small class="nfc2-unit">${esc(unit)}</small><div class="nfp-pr nfc2-line"><b>${taka(k.p)}</b>${k.old ? `<s>${taka(k.old)}</s><u>Save ${taka(k.old - k.p)}</u>` : ""}</div></div>
+     <div class="nfp-price nfc2-price"><small class="nfc2-unit">${esc(unit)}</small><div class="nfp-pr nfc2-line" data-k="0"><b>${taka(k.p)}</b>${k.old ? `<s>${taka(k.old)}</s><u>Save ${taka(k.old - k.p)}</u>` : ""}</div></div>
      ${dev ? devStrip(!/no TV/i.test(txt) && /\bTV\b/.test(txt)) : ""}
      <ul class="nfp-ft">${top.map(x => `<li>${CHK}${esc(x)}</li>`).join("")}</ul>
      ${moreBtn(k.f, [], CHK, esc)}
-     <div class="nfp-acts"><div class="nfp-act"><a class="sp-row" href="/#plan=${s}&v=0&k=${i}"${buy(p.name, "", k.n, p.variants[0].n, k.p)}><span>Buy now</span><i aria-hidden="true">→</i></a></div></div></article>`;
+     <div class="nfp-acts"><div class="nfp-act" data-k="0"><a class="sp-row" href="/#plan=${s}&v=0&k=${i}"${buy(p.name, "", k.n, p.variants[0].n, k.p)}><span>Buy now</span><i aria-hidden="true">→</i></a></div></div></article>`;
 };
 module.exports.plans = function plans({ p, esc, taka, slug, buy, wa }) {
   const s = slug(p.name), watch = kind(p) === "watch", chk = CHK;
