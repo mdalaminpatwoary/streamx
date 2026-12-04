@@ -91,14 +91,27 @@ async function waNames(rows) {
   } catch (e) { /* wa_name column not added yet */ }
   return out;
 }
+/* The customer's own profile (name, mobile, WhatsApp name), keyed by email: used when the purchase row has no mobile or name of its own. */
+async function profs(rows) {
+  const out = {}, ems = [...new Set((rows || []).map((r) => r && r.email).filter(Boolean))].slice(0, 200);
+  if (!ems.length) return out;
+  const inq = `email=in.(${ems.map((e) => db.q(e)).join(",")})`;
+  let list = [];
+  try { list = (await db.rest("GET", `profiles?select=email,name,phone,wa_name&${inq}`)) || []; }
+  catch (e) { try { list = (await db.rest("GET", `profiles?select=email,name,phone&${inq}`)) || []; } catch (e2) { list = []; } }
+  list.forEach((p) => { out[p.email] = p; });
+  return out;
+}
+const withProfile = (r, p) => (p ? Object.assign({}, r, { phone: r.phone || p.phone || "", name: r.name || p.name || "" }) : r);
 async function syncSub(id) {
   if ((!enabled() && !trackOn()) || !(id > 0)) return false;
   try {
-    const r = ((await db.rest("GET", `subscriptions?id=eq.${id}&select=*`)) || [])[0];
+    let r = ((await db.rest("GET", `subscriptions?id=eq.${id}&select=*`)) || [])[0];
     if (!r) return false;
+    const pf = (await profs([r]))[r.email]; r = withProfile(r, pf);
     const jobs = [];
     if (enabled()) jobs.push(post({ event: "upsert", rows: [slim(r)] }));
-    if (trackOn()) { const t = trackRow(r); if (t) t.wa_name = safe((await waNames([r]))[r.email] || ""); jobs.push(post(t ? { event: "upsert", sheet: t.tab, rows: [t] } : { event: "delete", ids: [id] }, true)); }
+    if (trackOn()) { const t = trackRow(r); if (t) t.wa_name = safe((pf && pf.wa_name) || ""); jobs.push(post(t ? { event: "upsert", sheet: t.tab, rows: [t] } : { event: "delete", ids: [id] }, true)); }
     return (await Promise.all(jobs)).every((x) => x === "");
   } catch (e) { console.error("sheet sync skipped", e && e.message); return false; }
 }
@@ -122,10 +135,11 @@ async function syncAll(offset, size, only) {
   const off = Math.max(0, parseInt(offset, 10) || 0), n = Math.min(100, Math.max(5, parseInt(size, 10) || 15));
   // a single Track Accounts tab only needs the services that can appear on it, in bigger pages
   const svc = tabOnly ? "&service=in.(Netflix,Amazon%20Prime%20Video,Crunchyroll,Spotify,HBO%20Max,Entertainment%20Combo)" : "";
-  const rows = (await db.rest("GET", `subscriptions?select=*${svc}&order=id.asc&offset=${off}&limit=${n}`)) || [];
+  let rows = (await db.rest("GET", `subscriptions?select=*${svc}&order=id.asc&offset=${off}&limit=${n}`)) || [];
   if (!rows.length) return { ok: true, count: 0, next: null, scanned: off, total: off };
   const total = off ? 0 : ((await db.rest("GET", `subscriptions?select=id${svc}&order=id.asc&limit=5000`).catch(() => [])) || []).length;
-  const wn = await waNames(rows), t = rows.map((r) => { const x = trackRow(r); if (x) x.wa_name = safe(wn[r.email] || ""); return x; }).filter(Boolean);
+  const pfs = await profs(rows); rows = rows.map((r) => withProfile(r, pfs[r.email]));
+  const t = rows.map((r) => { const x = trackRow(r); if (x) x.wa_name = safe((pfs[r.email] && pfs[r.email].wa_name) || ""); return x; }).filter(Boolean);
   const [e1, e2] = await Promise.all([
     enabled() && !tabOnly ? post({ event: "upsert", rows: rows.map(slim) }) : "",
     trackOn() && !activeOnly && t.length ? (async () => { for (const tab of tabOnly ? [tabOnly] : TRACK_TABS) { const rs = t.filter((x) => x.tab === tab); if (!rs.length) continue; const e = await post({ event: "upsert", sheet: tab, rows: rs }, true); if (e) return "Track Accounts sheet: " + e; } return ""; })() : "",   // one tab after another: the script handles one call at a time
