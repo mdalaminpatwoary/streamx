@@ -21,7 +21,7 @@ var TABS = {
   "Amazon Prime Video":  { blocks: 30,  size: 6,  cols: 16, type: 2, first: 3, fields: F9.slice(0, 9),    id: 14, fs: 15, noSort: true },  // A..O: no device column; O = first slot; a new account goes at the end (no A-Z sort)
   "Crunchyroll":         { blocks: 20,  size: 5,  cols: 15, type: 2, first: 3, fields: F9.slice(0, 9),    id: 14, noSort: true },  // A..N: 20 blocks of 5 rows (5 profiles per account); a new account goes at the end
   "HBO Max":             { blocks: 20,  size: 10, cols: 16, type: 2, first: 3, fields: F9,                id: 15, noSort: true },    // A..O: 20 blocks of 10 rows (slots 1-4 Private, 5-10 Shared), like Netflix with a DEVICE column in L; a new account goes at the end
-  "Spotify":             { blocks: 20,  size: 6,  cols: 15, type: 2, first: 3, fields: ["act", "name", "phone", "wa", "channel", "plan", "start", "end", "email"], id: 14, noSort: true }    // A..N: 20 blocks of 6 rows (Spotify family, 6 slots); D = ACTIVATED ON, E = profile name (no PIN column); a new account goes at the end
+  "Spotify":             { blocks: 20,  size: 6,  cols: 15, type: 2, first: 3, fields: ["act", "name", "phone", "wa", "channel", "plan", "start", "end", "email"], id: 14 }    // A..N: 20 blocks of 6 rows (Spotify family, 6 slots); D = ACTIVATED ON, E = profile name (no PIN column); a new account goes at the end
 };
 var SHEET_NAME = "Netflix", BLOCKS = 20, BLOCK_SIZE = 10, T = TABS["Netflix"];   // set by use_() for the tab being worked on
 var FIRST_ROW = 2;
@@ -92,12 +92,11 @@ function fill_(data, i, r) {
 
 /* A first-slot customer always sits in slot 1 of the account block: whoever is there swaps places with them. */
 function toFirst_(data, i) {
-  if (T.fs === undefined) return;
   var bs = i - (i % BLOCK_SIZE);
   if (i === bs) return;
   var cols = [], k;
   for (k = 0; k < T.fields.length; k++) cols.push(T.first + k);
-  cols.push(T.id); cols.push(T.fs);
+  cols.push(T.id); if (T.fs !== undefined) cols.push(T.fs);   // Spotify has no 1ST SLOT column: the customer is just moved to the first row of the account
   cols.forEach(function (c) { var t = data[bs][c]; data[bs][c] = data[i][c]; data[i][c] = t; });
 }
 
