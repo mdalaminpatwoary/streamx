@@ -105,15 +105,24 @@ module.exports = async (req, res) => {
       const phone = String(body.phone || "").trim() ? cleanPhone(body.phone) : ""; // the mobile number is optional
       if (String(body.phone || "").trim() && !phone) return res.status(400).json({ error: "That mobile number does not look right. Check the country and the digits." });
       const row = { email: normEmail(o.e), name: name || null, phone: phone || null, updated_at: new Date().toISOString() };
+      const waGiven = body.wa_name !== undefined, wa = String(body.wa_name || "").replace(/[\u0000-\u001f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 60);
+      if (waGiven) row.wa_name = wa || null;   // the customer's own WhatsApp username replaces the one on file
       if (body.picture !== undefined) {
         const pic = String(body.picture || "");
         if (pic && !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(pic)) return res.status(400).json({ error: "That image could not be used. Please choose a JPG or PNG photo." });
         if (pic.length > 60000) return res.status(400).json({ error: "That photo is too large. Please choose a smaller one." });
         row.picture = pic;
       }
+      let waWarn = "";
       try { await db.rest("POST", "profiles?on_conflict=email", [row], "resolution=merge-duplicates,return=minimal"); }
-      catch (e) { console.error("profile not saved", e && e.message); return res.status(424).json({ error: "Profile editing is not available yet. Please try again later." }); }
-      return res.status(200).json({ ok: true, profile: { name, phone, picture: row.picture !== undefined ? row.picture : undefined } });
+      catch (e) {
+        if (!waGiven) { console.error("profile not saved", e && e.message); return res.status(424).json({ error: "Profile editing is not available yet. Please try again later." }); }
+        delete row.wa_name; waWarn = "wa";   // the wa_name column is not added yet: save the rest
+        try { await db.rest("POST", "profiles?on_conflict=email", [row], "resolution=merge-duplicates,return=minimal"); }
+        catch (e2) { console.error("profile not saved", e2 && e2.message); return res.status(424).json({ error: "Profile editing is not available yet. Please try again later." }); }
+      }
+      if (waGiven && !waWarn) { try { const sh = require("./_sheet"); for (const x of (await db.rest("GET", `subscriptions?email=eq.${db.q(normEmail(o.e))}&select=id&order=id.desc&limit=30`)) || []) await sh.syncSub(x.id); } catch (e) { /* sheet sync is best effort */ } }
+      return res.status(200).json({ ok: true, profile: { name, phone, wa_name: waGiven && !waWarn ? wa : undefined, picture: row.picture !== undefined ? row.picture : undefined } });
     }
     if (a === "list") {
       const o = verify(bearer(req), "sess");
@@ -232,9 +241,10 @@ module.exports = async (req, res) => {
           .filter((n) => !n.expires_at || new Date(n.expires_at) > new Date()).map((n) => ({ id: n.id, title: n.title, message: n.message, kind: n.kind, at: n.created_at }));
       } catch (e) { /* notices table not created yet */ }
       let custom = null, editable = true; // the customer's own name and photo (profiles table; may not exist yet)
-      try { custom = ((await db.rest("GET", `profiles?email=eq.${db.q(normEmail(o.e))}&select=name,picture,phone,admin_changed_at,admin_change&limit=1`)) || [])[0] || null; }
+      try { custom = ((await db.rest("GET", `profiles?email=eq.${db.q(normEmail(o.e))}&select=name,picture,phone,wa_name,admin_changed_at,admin_change&limit=1`)) || [])[0] || null; }
+      catch (e00) { try { custom = ((await db.rest("GET", `profiles?email=eq.${db.q(normEmail(o.e))}&select=name,picture,phone,admin_changed_at,admin_change&limit=1`)) || [])[0] || null; }
       catch (e0) { try { custom = ((await db.rest("GET", `profiles?email=eq.${db.q(normEmail(o.e))}&select=name,picture,phone&limit=1`)) || [])[0] || null; }
-      catch (e) { try { custom = ((await db.rest("GET", `profiles?email=eq.${db.q(normEmail(o.e))}&select=name,picture&limit=1`)) || [])[0] || null; } catch (e2) { editable = false; } } }
+      catch (e) { try { custom = ((await db.rest("GET", `profiles?email=eq.${db.q(normEmail(o.e))}&select=name,picture&limit=1`)) || [])[0] || null; } catch (e2) { editable = false; } } } }
       // StreamX support changed the customer's details: show it in the bell for 30 days
       if (custom && custom.admin_changed_at && Date.now() - Date.parse(custom.admin_changed_at) < 30 * 86400000)
         notices.unshift({ id: "pf" + Date.parse(custom.admin_changed_at), title: "StreamX updated your profile", message: String(custom.admin_change || "").split("\n").filter(Boolean).join(" · "), kind: "important", at: custom.admin_changed_at });
@@ -245,7 +255,7 @@ module.exports = async (req, res) => {
       try { const OV = await require("./_overrides").load(); Object.keys(OV).forEach((k) => { const x = OV[k]; if (x && (x.off || x.p > 0)) ov[k] = { p: x.p > 0 ? x.p : 0, off: !!x.off }; }); } catch (e) { /* catalog defaults apply */ }
       return res.status(200).json({
         ov, notices, replacements: await require("./_replace").forCustomer(o.e).catch(() => []), email: o.e, today: dhakaToday(), geo: String(req.headers["x-vercel-ip-country"] || "").toLowerCase().slice(0, 2), contact: { name: c.name || "", phone: c.phone || "" },
-        profile: { name: (custom && custom.name) || o.n || c.name || "", phone: (custom && custom.phone) || c.phone || "", picture: custom && custom.picture !== null && custom.picture !== undefined ? custom.picture : (o.pic || ""), provider: o.pv || "", editable, custom: !!(custom && custom.picture) },
+        profile: { name: (custom && custom.name) || o.n || c.name || "", phone: (custom && custom.phone) || c.phone || "", wa_name: (custom && custom.wa_name) || "", picture: custom && custom.picture !== null && custom.picture !== undefined ? custom.picture : (o.pic || ""), provider: o.pv || "", editable, custom: !!(custom && custom.picture) },
         subscriptions: (rows || []).map((r) => ({ id: r.id, service: r.service, plan: r.plan, months: r.months, start_date: r.start_date, end_date: r.end_date, order_ref: r.order_ref || null, login: access.fromRow(r) })),
         orders: orders.map((r) => ({ id: r.mtid, date: r.paid_at || r.created_at, kind: "online", delivery: r.delivery || "pending", delivered_at: r.delivered_at || null, lines: Array.isArray(r.lines) ? r.lines : [] })).concat(offline).sort((a, b) => Date.parse(b.date) - Date.parse(a.date)),
       });
