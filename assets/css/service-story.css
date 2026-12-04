@@ -828,3 +828,5 @@ html.nfs-lock{overflow:hidden}
 @media(max-width:640px){.nfs-filter{justify-content:flex-start}.nfs-filter select,.nfs-filter input{max-width:none;flex:1 1 100%}}
 .nfs-card h3{white-space:normal;overflow-wrap:anywhere;font-size:19px;line-height:1.28;max-width:100%}
 .nfs-card header,.nfs-card header>*{min-width:0;max-width:100%}
+.nfp-card h3{white-space:normal;overflow-wrap:anywhere;line-height:1.25;max-width:100%}
+.nfp-card header,.nfp-card header>*{min-width:0;max-width:100%}
