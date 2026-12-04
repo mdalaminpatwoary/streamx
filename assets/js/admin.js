@@ -156,7 +156,9 @@
     Promise.all([api("?view=customers&q=" + encodeURIComponent(v)), api("?q=" + encodeURIComponent(v))]).then(function (r) {
       if (my !== sugSeq) return;
       var c = (r[0].rows || []).filter(function (x) { return String(x.email).toLowerCase() === v; })[0] || null;
-      RET = { c: c, subs: (r[1].rows || []).filter(function (x) { return String(x.email).toLowerCase() === v; }) }; paintRet();
+      RET = { c: c, subs: (r[1].rows || []).filter(function (x) { return String(x.email).toLowerCase() === v; }) };
+      if (c) { setIfEmpty(addF.name, c.name); setIfEmpty(addF.phone, c.phone); } /* known email: fill only the customer details */
+      paintRet();
     }).catch(function () { RET = null; paintRet(); });
   }
   emIn.addEventListener("input", function () {
