@@ -326,7 +326,10 @@ module.exports = async (req, res) => {
     if (req.query && (req.query.view === "customers" || req.query.customer)) {
       if (req.method === "GET") {
         const t = clean(req.query.q, 60).replace(/[(),*%]/g, "");
-        const pq = t ? `&or=(email.ilike.*${db.q(t)}*,name.ilike.*${db.q(t)}*,phone.ilike.*${db.q(t)}*)` : "";
+        // a mobile number is matched by its digits only (any spacing, dashes, +880 or leading 0), so +8801959646565 finds 01959646565 and 880 1959-646565
+        let dg = t.replace(/\D/g, ""); if (/^880/.test(dg) && dg.length > 10) dg = dg.slice(3); dg = dg.replace(/^0/, "");
+        const phPat = dg.length >= 6 && dg.length >= t.replace(/[\s+()-]/g, "").length - 4 ? "*" + dg.split("").join("*") + "*" : db.q(t).replace(/^/, "*").replace(/$/, "*");
+        const pq = t ? `&or=(email.ilike.*${db.q(t)}*,name.ilike.*${db.q(t)}*,phone.ilike.${phPat})` : "";
         const pqw = t ? pq.replace(/\)$/, `,wa_name.ilike.*${db.q(t.replace(/^@+/, "") || t)}*)`) : "";
         const [pr, sb] = await Promise.all([
           db.rest("GET", `profiles?select=email,name,phone,wa_name&order=updated_at.desc&limit=300${pqw}`).catch(() => db.rest("GET", `profiles?select=email,name,phone&order=updated_at.desc&limit=300${pq}`)).catch(() => db.rest("GET", `profiles?select=email,name&order=updated_at.desc&limit=300${pq.replace(/,phone\.ilike\.\*[^)]*\*/, "")}`).catch(() => [])),
