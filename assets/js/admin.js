@@ -40,7 +40,7 @@
         '<div data-m="phone_otp"><label>Account number</label><div class="adm-ph"><select class="ac-in" data-a="acct_cc">' + CCS.map(function (c) { return '<option value="' + c[0] + '"' + (c[0] === ph.cc ? " selected" : "") + ">" + c[0] + " " + c[1] + "</option>"; }).join("") + '</select><input class="ac-in" data-a="acct_local" value="' + esc(ph.local) + '" inputmode="tel" placeholder="1712345678" autocomplete="off"></div></div>' +
         '<div data-m="email_pass"><label>Password</label><input class="ac-in" data-a="acct_pass" value="' + esc(a.password) + '" autocomplete="off"></div>' +
         '<div data-m="own"><label>Activated on <small>(mail or number, blank = customer\'s email)</small></label><input class="ac-in" data-a="own_val" value="' + esc(a.email || a.phone) + '" autocomplete="off"></div>' +
-        '<div data-m="own"><label>' + (/spotify/i.test(svc) ? "Account mail" : "Family mail") + ' <small>(optional)</small></label><input class="ac-in" data-a="acct_family" value="' + esc(a.family) + '" autocomplete="off"></div>' +
+        '<div data-m="own"><label>' + "Family mail" + ' <small>(optional)</small></label><input class="ac-in" data-a="acct_family" value="' + esc(a.family) + '" autocomplete="off"></div>' +
         '<div data-m="email_pass email_otp phone_otp' + (/spotify/i.test(svc) ? " own" : "") + '"><label>Profile name <small>(optional)</small></label><input class="ac-in" data-a="acct_profile" value="' + esc(a.profile) + '" autocomplete="off"></div>' +
         '<div data-m="email_pass email_otp phone_otp"><label>Profile PIN <small>(optional)</small></label><input class="ac-in" data-a="acct_pin" value="' + esc(a.pin) + '" inputmode="numeric" autocomplete="off"></div>' +
       "</div>" +
@@ -188,7 +188,7 @@
     var m = a.mode || "none"; h = '<span class="adm-pill ' + (m === "none" ? "warn" : "ok") + '">' + esc(MODE_NAME[m] || m) + "</span>";
     var who = /phone|number/.test(m) ? a.phone : (a.email || a.phone); if (who) h += '<small class="adm-who">' + esc(who) + "</small>";
     if (v.required) h += '<span class="adm-pill">VPN ' + (v.country ? flagImg(v.country) + " " + esc(v.country) : "") + "</span>";
-    if (a.family) h += '<small class="adm-who">' + (/spotify/i.test(s.service) ? "Account mail" : "Family mail") + ': ' + esc(a.family) + "</small>";
+    if (a.family) h += '<small class="adm-who">' + "Family mail" + ': ' + esc(a.family) + "</small>";
     return h;
   }
   function list() {
