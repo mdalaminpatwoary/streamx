@@ -1,4 +1,4 @@
-/* StreamX: keeps the "Netflix", "Netflix Single Slot", "Amazon Prime Video", "Crunchyroll" and "Spotify" tabs of the "Track Accounts" Google Sheet in step with the admin panel.
+/* StreamX: keeps the "Netflix", "Netflix Single Slot", "Amazon Prime Video", "Crunchyroll", "Spotify" and "HBO Max" tabs of the "Track Accounts" Google Sheet in step with the admin panel.
    Paste this into Extensions > Apps Script of that spreadsheet, set SECRET, then Deploy > New deployment > Web app
    (Execute as: Me, Who has access: Anyone). Put the web app URL in Vercel as TRACK_SHEET_WEBHOOK_URL and the same secret as TRACK_SHEET_WEBHOOK_SECRET.
 
@@ -20,6 +20,7 @@ var TABS = {
   "Netflix Single Slot": { blocks: 100, size: 1,  cols: 13, type: 1, first: 2, fields: F9.slice(0, 8),    id: 12 },                 // A..M: no slot or device columns; one profile per account
   "Amazon Prime Video":  { blocks: 20,  size: 6,  cols: 15, type: 2, first: 3, fields: F9.slice(0, 8),    id: 13, fs: 14, noSort: true },  // A..O: no device column; O = first slot; a new account goes at the end (no A-Z sort)
   "Crunchyroll":         { blocks: 20,  size: 5,  cols: 14, type: 2, first: 3, fields: F9.slice(0, 8),    id: 13, noSort: true },  // A..N: 20 blocks of 5 rows (5 profiles per account); a new account goes at the end
+  "HBO Max":             { blocks: 20,  size: 10, cols: 15, type: 2, first: 3, fields: F9,                id: 14, noSort: true },    // A..O: 20 blocks of 10 rows (slots 1-4 Private, 5-10 Shared), like Netflix with a DEVICE column in L; a new account goes at the end
   "Spotify":             { blocks: 20,  size: 6,  cols: 14, type: 2, first: 3, fields: ["act", "name", "phone", "channel", "plan", "start", "end", "email"], id: 13, noSort: true }    // A..N: 20 blocks of 6 rows (Spotify family, 6 slots); D = ACTIVATED ON, E = profile name (no PIN column); a new account goes at the end
 };
 var SHEET_NAME = "Netflix", BLOCKS = 20, BLOCK_SIZE = 10, T = TABS["Netflix"];   // set by use_() for the tab being worked on
