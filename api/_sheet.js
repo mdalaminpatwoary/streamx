@@ -57,7 +57,8 @@ function trackRow(r) {
   }
   if (!type) return null;
   const v = (k) => (r[k] == null ? "" : safe(r[k]));
-  return { id: r.id, first_slot: !!r.first_slot, tab, type, plan: label, name: v("name"), phone: safe(intl(r.phone)), email: v("email"), acct_email: v("acct_email"), acct_profile: v("acct_profile"), pin: safe(String(cred.dec(r.acct_pin) || "")), start_date: v("start_date"), end_date: v("end_date"), channel: v("channel"), devices: devicesText(r.acct_devices) };
+  return { id: r.id, first_slot: !!r.first_slot, tab, type, plan: label, name: v("name"), phone: safe(intl(r.phone)), email: v("email"), acct_email: svc === "spotify" && r.acct_mode === "own" ? safe(r.acct_family || "") : v("acct_email"),   // Spotify: in "Customer mail/number" mode the Family mail typed in the admin is the account mail in the sheet, and the Activated on value gets its own column
+    acct_profile: v("acct_profile"), activated_on: svc === "spotify" && r.acct_mode === "own" ? safe(r.acct_email || intl(r.acct_phone) || r.email || "") : "", pin: safe(String(cred.dec(r.acct_pin) || "")), start_date: v("start_date"), end_date: v("end_date"), channel: v("channel"), devices: devicesText(r.acct_devices) };
 }
 
 /* Returns "" when the sheet accepted the data, otherwise a short reason. */

@@ -40,8 +40,8 @@
         '<div data-m="phone_otp"><label>Account number</label><div class="adm-ph"><select class="ac-in" data-a="acct_cc">' + CCS.map(function (c) { return '<option value="' + c[0] + '"' + (c[0] === ph.cc ? " selected" : "") + ">" + c[0] + " " + c[1] + "</option>"; }).join("") + '</select><input class="ac-in" data-a="acct_local" value="' + esc(ph.local) + '" inputmode="tel" placeholder="1712345678" autocomplete="off"></div></div>' +
         '<div data-m="email_pass"><label>Password</label><input class="ac-in" data-a="acct_pass" value="' + esc(a.password) + '" autocomplete="off"></div>' +
         '<div data-m="own"><label>Activated on <small>(mail or number, blank = customer\'s email)</small></label><input class="ac-in" data-a="own_val" value="' + esc(a.email || a.phone) + '" autocomplete="off"></div>' +
-        '<div data-m="own"><label>Family mail <small>(optional)</small></label><input class="ac-in" data-a="acct_family" value="' + esc(a.family) + '" autocomplete="off"></div>' +
-        '<div data-m="email_pass email_otp phone_otp"><label>Profile name <small>(optional)</small></label><input class="ac-in" data-a="acct_profile" value="' + esc(a.profile) + '" autocomplete="off"></div>' +
+        '<div data-m="own"><label>' + (/spotify/i.test(svc) ? "Account mail" : "Family mail") + ' <small>(optional)</small></label><input class="ac-in" data-a="acct_family" value="' + esc(a.family) + '" autocomplete="off"></div>' +
+        '<div data-m="email_pass email_otp phone_otp' + (/spotify/i.test(svc) ? " own" : "") + '"><label>Profile name <small>(optional)</small></label><input class="ac-in" data-a="acct_profile" value="' + esc(a.profile) + '" autocomplete="off"></div>' +
         '<div data-m="email_pass email_otp phone_otp"><label>Profile PIN <small>(optional)</small></label><input class="ac-in" data-a="acct_pin" value="' + esc(a.pin) + '" inputmode="numeric" autocomplete="off"></div>' +
       "</div>" +
       '<div class="adm-vpn"><label class="adm-sw"><input type="checkbox" data-a="vpn_required"' + (v.required ? " checked" : "") + '><b></b><span>VPN required</span></label><div class="adm-vc" hidden><span class="adm-flag"></span><select class="ac-in" data-a="vpn_country">' + vOpts(v.country) + "</select></div></div></div>" +
@@ -73,7 +73,7 @@
     }
     var m = (root.querySelector("input[type=radio]:checked") || {}).value || "email_pass", em = m === "email_pass" || m === "email_otp", ph = m === "phone_otp", own = m === "own", pw = m === "email_pass", lg = !own;
     var local = q("acct_local").replace(/\D/g, "").replace(/^0/, ""), cc = q("acct_cc") === "IN" ? "+91" : "+880", ov = q("own_val");
-    var out = { acct_mode: m, acct_email: em ? q("acct_email") : own && ov.indexOf("@") > -1 ? ov : "", acct_phone: ph ? (local ? cc + local : "") : own && ov && ov.indexOf("@") < 0 ? ov : "", acct_pass: pw ? q("acct_pass") : "", acct_profile: lg ? q("acct_profile") : "", acct_pin: lg ? q("acct_pin") : "", acct_family: own ? q("acct_family") : "", vpn_required: q("vpn_required"), vpn_country: q("vpn_required") ? q("vpn_country") : "" };
+    var out = { acct_mode: m, acct_email: em ? q("acct_email") : own && ov.indexOf("@") > -1 ? ov : "", acct_phone: ph ? (local ? cc + local : "") : own && ov && ov.indexOf("@") < 0 ? ov : "", acct_pass: pw ? q("acct_pass") : "", acct_profile: lg || /spotify/i.test(root.dataset.svc) ? q("acct_profile") : "", acct_pin: lg ? q("acct_pin") : "", acct_family: own ? q("acct_family") : "", vpn_required: q("vpn_required"), vpn_country: q("vpn_required") ? q("vpn_country") : "" };
     if (isStream(root.dataset.svc)) {
       var lim = parseInt(q("dev_limit"), 10), items = [0, 1, 2].map(function (i) { return { type: root.querySelector('[data-dt="' + i + '"]').value, name: root.querySelector('[data-dn="' + i + '"]').value.trim() }; }).filter(function (x) { return x.type || x.name; }).map(function (x) { return { type: x.type || "web", name: x.name }; });
       out.acct_devices = { items: items, limit: lim >= 1 && lim <= 20 ? lim : null };
@@ -188,7 +188,7 @@
     var m = a.mode || "none"; h = '<span class="adm-pill ' + (m === "none" ? "warn" : "ok") + '">' + esc(MODE_NAME[m] || m) + "</span>";
     var who = /phone|number/.test(m) ? a.phone : (a.email || a.phone); if (who) h += '<small class="adm-who">' + esc(who) + "</small>";
     if (v.required) h += '<span class="adm-pill">VPN ' + (v.country ? flagImg(v.country) + " " + esc(v.country) : "") + "</span>";
-    if (a.family) h += '<small class="adm-who">Family mail: ' + esc(a.family) + "</small>";
+    if (a.family) h += '<small class="adm-who">' + (/spotify/i.test(s.service) ? "Account mail" : "Family mail") + ': ' + esc(a.family) + "</small>";
     return h;
   }
   function list() {

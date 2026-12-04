@@ -459,7 +459,7 @@
       if((mode==="email_pass"||mode==="phone_pass")&&lg.password)rows.push(rowHtml("Password","",id,"pass",true));
       if(lg.profile)rows.push(rowHtml("Profile",lg.profile,id,"profile"));
       if(lg.pin)rows.push(rowHtml("PIN","",id,"pin",true));
-      if(lg.family)rows.push(rowHtml("Family mail",lg.family,id,"family"));
+      if(lg.family)rows.push(rowHtml(/spotify/i.test(x.service)?"Account mail":"Family mail",lg.family,id,"family"));
       if(mode==="email_otp"||mode==="phone_otp"||lg.otp)rows.push(`<p class="bt-cd">Login is OTP based. Ask us for your login code.</p><div class="bt-row">${btn(I_WA+" Get my login code",wa(`Hi StreamX! I need my login code for ${x.service}.\nMy StreamX email: ${ACC.email}`),"  bt-wa")}</div>`);
       if(lg.vpn&&lg.vpn.required)rows.push(`<div class="bt-kv"><span class="bt-k">VPN</span><span class="bt-v">Required${lg.vpn.country?" · connect to "+esc(lg.vpn.country):""}</span></div>`);
       const it=(lg.devices&&lg.devices.items)||[];if(it.length)rows.push(`<div class="bt-kv"><span class="bt-k">Devices</span><span class="bt-v">${it.map(d=>esc((d.name||d.type||"Device")+(d.type?" ("+d.type+")":""))).join(", ")}</span></div>`);

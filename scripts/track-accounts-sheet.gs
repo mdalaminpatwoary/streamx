@@ -20,7 +20,7 @@ var TABS = {
   "Netflix Single Slot": { blocks: 100, size: 1,  cols: 13, type: 1, first: 2, fields: F9.slice(0, 8),    id: 12 },                 // A..M: no slot or device columns; one profile per account
   "Amazon Prime Video":  { blocks: 20,  size: 6,  cols: 15, type: 2, first: 3, fields: F9.slice(0, 8),    id: 13, fs: 14, noSort: true },  // A..O: no device column; O = first slot; a new account goes at the end (no A-Z sort)
   "Crunchyroll":         { blocks: 20,  size: 5,  cols: 14, type: 2, first: 3, fields: F9.slice(0, 8),    id: 13, noSort: true },  // A..N: 20 blocks of 5 rows (5 profiles per account); a new account goes at the end
-  "Spotify":             { blocks: 20,  size: 6,  cols: 14, type: 2, first: 3, fields: F9.slice(0, 8),    id: 13, noSort: true }    // A..N: 20 blocks of 6 rows (Spotify family, 6 slots); a new account goes at the end
+  "Spotify":             { blocks: 20,  size: 6,  cols: 15, type: 2, first: 3, fields: F9.slice(0, 8).concat(["act"]), id: 14, noSort: true }    // A..O: 20 blocks of 6 rows (Spotify family, 6 slots); L = ACTIVATED ON (inserted after CUSTOMER MAIL); a new account goes at the end
 };
 var SHEET_NAME = "Netflix", BLOCKS = 20, BLOCK_SIZE = 10, T = TABS["Netflix"];   // set by use_() for the tab being worked on
 var FIRST_ROW = 2;
@@ -81,7 +81,7 @@ function clearRow_(data, i) {
 function fill_(data, i, r) {
   var v = {
     name: plain_(r.acct_profile), pin: r.pin === undefined ? data[i][T.first + 1] : plain_(r.pin), phone: plain_(r.phone), channel: plain_(r.channel) || "Website",
-    plan: r.plan, start: date_(r.start_date), end: date_(r.end_date), email: plain_(r.email),
+    plan: r.plan, start: date_(r.start_date), end: date_(r.end_date), email: plain_(r.email), act: plain_(r.activated_on),
     dev: r.devices === undefined ? data[i][T.first + 8] : plain_(r.devices)   // the panel's devices; kept as typed if the panel sends none
   };
   for (var k = 0; k < T.fields.length; k++) data[i][T.first + k] = v[T.fields[k]];
