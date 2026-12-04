@@ -341,6 +341,29 @@ module.exports = async (req, res) => {
       if (req.method === "PATCH") {
         const email = normEmail(req.query.customer);
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return res.status(400).json({ error: "Invalid customer." });
+        if (body.new_email !== undefined) {   // change the customer's email for good: every record moves to the new address
+          const ne = normEmail(body.new_email);
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(ne)) return res.status(400).json({ error: "That email does not look right." });
+          if (ne === email) return res.status(400).json({ error: "That is already the customer's email." });
+          for (const t of ["profiles", "subscriptions", "orders"]) {
+            let hit = []; try { hit = (await db.rest("GET", `${t}?email=eq.${db.q(ne)}&select=email&limit=1`)) || []; } catch (e) { /* table missing */ }
+            if (hit.length) return res.status(409).json({ error: ne + " already belongs to another customer. Pick a different email." });
+          }
+          const failed = [];
+          try { await db.rest("PATCH", `subscriptions?email=eq.${db.q(email)}`, { email: ne }); }
+          catch (e) { console.error("email change failed", e && e.message); return res.status(424).json({ error: "Could not change the email. Nothing was changed." }); }
+          for (const t of ["orders", "profiles", "watchlist", "wallet_ledger", "wallet_requests", "replacements"]) {
+            try { await db.rest("PATCH", `${t}?email=eq.${db.q(email)}`, { email: ne }); } catch (e) { failed.push(t); console.error("email change " + t, e && e.message); }
+          }
+          try {   // reminder history is keyed by email|end date|stage: move it too so reminders are not sent twice
+            for (const r of (await db.rest("GET", `reminder_log?email=eq.${db.q(email)}&select=key,channel&limit=500`)) || []) {
+              const nk = String(r.key).startsWith(email + "|") ? ne + String(r.key).slice(email.length) : r.key;
+              await db.rest("PATCH", `reminder_log?key=eq.${db.q(r.key)}&channel=eq.${db.q(r.channel)}`, { email: ne, key: nk });
+            }
+          } catch (e) { failed.push("reminder_log"); }
+          try { for (const x of (await db.rest("GET", `subscriptions?email=eq.${db.q(ne)}&select=id&order=id.desc&limit=60`)) || []) await sheet.syncSub(x.id); } catch (e) { console.error("sheet resync after email change", e && e.message); }
+          return res.status(200).json({ ok: true, email: ne, warn: failed.length ? "Email changed, but these could not be moved: " + failed.join(", ") : "" });
+        }
         const name = clean(body.name, 60).replace(/[<>]/g, "").replace(/\s+/g, " ").trim();
         if (name && name.length < 2) return res.status(400).json({ error: "The name needs at least 2 letters." });
         const rawPhone = clean(body.phone, 25), phone = rawPhone ? cleanPhone(rawPhone) : "";

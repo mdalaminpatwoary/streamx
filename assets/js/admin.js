@@ -816,7 +816,7 @@
   function waCh() { return !!ccur && $("#cwa").value.trim().replace(/\s+/g, " ") !== (ccur.wa_name || ""); }
   function cPaint() {
     if (!ccur) return; var d = cDiff(), on = $("#cnt").checked;
-    $("#csave").disabled = !d.length && !waCh();
+    var emCh = $("#cem").value.trim().toLowerCase() !== String(ccur.email).toLowerCase(); $("#csave").disabled = !d.length && !waCh() && !emCh;
     $("#cprev").className = "adm-prev" + (on ? "" : " off");
     $("#cprev").innerHTML = d.length ? "<b>" + (on ? "The customer will see" : "Silent change, no message sent") + "</b><ul>" + d.map(function (x) { return "<li>" + x[0] + ": " + x[1] + "</li>"; }).join("") + "</ul>" : waCh() ? "<b>Saved for you only</b>The WhatsApp name is not shown to the customer, so no message is sent." : "<b>Preview</b>Change a field to see what the customer will be told.";
   }
@@ -825,11 +825,23 @@
     $("#cds").textContent = ccur.email; $("#cem").value = ccur.email; $("#cnm").value = ccur.name || ""; $("#cph").value = ccur.phone || ""; $("#cwa").value = ccur.wa_name || ""; $("#crp").checked = false; $("#cnt").checked = true; cPaint();
     if (cdlg.showModal) cdlg.showModal(); else cdlg.setAttribute("open", "");
   });
-  ["#cnm", "#cph", "#cwa"].forEach(function (s) { $(s).addEventListener("input", cPaint); }); ["#crp", "#cnt"].forEach(function (s) { $(s).addEventListener("change", cPaint); });
+  ["#cem", "#cnm", "#cph", "#cwa"].forEach(function (s) { $(s).addEventListener("input", cPaint); }); ["#crp", "#cnt"].forEach(function (s) { $(s).addEventListener("change", cPaint); });
   var closeC = function () { if (cdlg.close) cdlg.close(); else cdlg.removeAttribute("open"); };
   $("#cdx").addEventListener("click", closeC);
   $("#csave").addEventListener("click", function () {
-    if (!ccur) return; var b = this; b.disabled = true;
+    if (!ccur) return; var b = this, ne = $("#cem").value.trim().toLowerCase();
+    if (ne && ne !== String(ccur.email).toLowerCase()) {   /* permanent email change first, then any other edits under the new email */
+      if (!window.confirm("Change this customer's email for good?\n\n" + ccur.email + "  →  " + ne + "\n\nAll orders, balance and reminders move to the new email, and the customer must sign in with it.")) return;
+      var other = $("#cnm").value.trim() !== String(ccur.name || "") || $("#cph").value.trim() !== String(ccur.phone || "") || $("#cwa").value.trim() !== String(ccur.wa_name || "") || $("#crp").checked;
+      b.disabled = true;
+      api("?customer=" + encodeURIComponent(ccur.email), { method: "PATCH", body: JSON.stringify({ new_email: ne }) }).then(function (d) {
+        ccur.email = d.email;
+        if (!other) { closeC(); custs(); list(); toast(d.warn || "Email changed. The customer signs in with " + d.email + " from now on.", !!d.warn); return; }
+        return api("?customer=" + encodeURIComponent(d.email), { method: "PATCH", body: JSON.stringify({ name: $("#cnm").value, phone: $("#cph").value, wa_name: $("#cwa").value, remove_photo: $("#crp").checked, notify: $("#cnt").checked }) }).then(function (d2) { closeC(); custs(); list(); toast(d.warn || d2.warn || "Email and details saved.", !!(d.warn || d2.warn)); });
+      }).catch(function (er) { toast(er.message, 1); }).then(function () { cPaint(); });
+      return;
+    }
+    b.disabled = true;
     api("?customer=" + encodeURIComponent(ccur.email), { method: "PATCH", body: JSON.stringify({ name: $("#cnm").value, phone: $("#cph").value, wa_name: $("#cwa").value, remove_photo: $("#crp").checked, notify: $("#cnt").checked }) })
       .then(function (d) {
         closeC(); custs(); list();
