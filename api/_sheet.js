@@ -82,6 +82,15 @@ async function post(payload, track) {
 }
 
 /* Re-reads the saved row (so price and payment details are included) and sends it. */
+/* The customer's WhatsApp name (profiles.wa_name) for a set of subscription rows, keyed by email. Empty when the column is not added yet. */
+async function waNames(rows) {
+  const out = {};
+  try {
+    const ems = [...new Set((rows || []).map((r) => r && r.email).filter(Boolean))].slice(0, 200);
+    if (ems.length) for (const p of (await db.rest("GET", `profiles?select=email,wa_name&email=in.(${ems.map((e) => db.q(e)).join(",")})`)) || []) if (p.wa_name) out[p.email] = p.wa_name;
+  } catch (e) { /* wa_name column not added yet */ }
+  return out;
+}
 async function syncSub(id) {
   if ((!enabled() && !trackOn()) || !(id > 0)) return false;
   try {
@@ -89,7 +98,7 @@ async function syncSub(id) {
     if (!r) return false;
     const jobs = [];
     if (enabled()) jobs.push(post({ event: "upsert", rows: [slim(r)] }));
-    if (trackOn()) { const t = trackRow(r); jobs.push(post(t ? { event: "upsert", sheet: t.tab, rows: [t] } : { event: "delete", ids: [id] }, true)); }
+    if (trackOn()) { const t = trackRow(r); if (t) t.wa_name = safe((await waNames([r]))[r.email] || ""); jobs.push(post(t ? { event: "upsert", sheet: t.tab, rows: [t] } : { event: "delete", ids: [id] }, true)); }
     return (await Promise.all(jobs)).every((x) => x === "");
   } catch (e) { console.error("sheet sync skipped", e && e.message); return false; }
 }
@@ -116,7 +125,7 @@ async function syncAll(offset, size, only) {
   const rows = (await db.rest("GET", `subscriptions?select=*${svc}&order=id.asc&offset=${off}&limit=${n}`)) || [];
   if (!rows.length) return { ok: true, count: 0, next: null, scanned: off, total: off };
   const total = off ? 0 : ((await db.rest("GET", `subscriptions?select=id${svc}&order=id.asc&limit=5000`).catch(() => [])) || []).length;
-  const t = rows.map(trackRow).filter(Boolean);
+  const wn = await waNames(rows), t = rows.map((r) => { const x = trackRow(r); if (x) x.wa_name = safe(wn[r.email] || ""); return x; }).filter(Boolean);
   const [e1, e2] = await Promise.all([
     enabled() && !tabOnly ? post({ event: "upsert", rows: rows.map(slim) }) : "",
     trackOn() && !activeOnly && t.length ? (async () => { for (const tab of tabOnly ? [tabOnly] : TRACK_TABS) { const rs = t.filter((x) => x.tab === tab); if (!rs.length) continue; const e = await post({ event: "upsert", sheet: tab, rows: rs }, true); if (e) return "Track Accounts sheet: " + e; } return ""; })() : "",   // one tab after another: the script handles one call at a time

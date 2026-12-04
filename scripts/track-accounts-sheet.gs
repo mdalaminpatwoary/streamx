@@ -14,14 +14,14 @@ var SECRET = "CHANGE_ME";
 var SHEET_ID = "1lXyphwS1UaQkDFYOYdtIZBiIsAD2ZSf0V7QfCanRJ6I";
 // Every tab lists its columns: "type" is the profile-type column, "fields" are the data columns that start at "first" (in this order; the panel's data),
 // "id" is the subscription-id column, "cols" is how many columns are read. Columns in between (days left, status bar) are formulas and are never written.
-var F9 = ["name", "pin", "phone", "channel", "plan", "start", "end", "email", "dev"];
+var F9 = ["name", "pin", "phone", "wa", "channel", "plan", "start", "end", "email", "dev"];   // "wa" = the customer's WhatsApp name, right after MOBILE
 var TABS = {
-  "Netflix":             { blocks: 20,  size: 10, cols: 15, type: 2, first: 3, fields: F9,                id: 14 },                 // A..O, device in L
-  "Netflix Single Slot": { blocks: 100, size: 1,  cols: 13, type: 1, first: 2, fields: F9.slice(0, 8),    id: 12 },                 // A..M: no slot or device columns; one profile per account
-  "Amazon Prime Video":  { blocks: 20,  size: 6,  cols: 15, type: 2, first: 3, fields: F9.slice(0, 8),    id: 13, fs: 14, noSort: true },  // A..O: no device column; O = first slot; a new account goes at the end (no A-Z sort)
-  "Crunchyroll":         { blocks: 20,  size: 5,  cols: 14, type: 2, first: 3, fields: F9.slice(0, 8),    id: 13, noSort: true },  // A..N: 20 blocks of 5 rows (5 profiles per account); a new account goes at the end
-  "HBO Max":             { blocks: 20,  size: 10, cols: 15, type: 2, first: 3, fields: F9,                id: 14, noSort: true },    // A..O: 20 blocks of 10 rows (slots 1-4 Private, 5-10 Shared), like Netflix with a DEVICE column in L; a new account goes at the end
-  "Spotify":             { blocks: 20,  size: 6,  cols: 14, type: 2, first: 3, fields: ["act", "name", "phone", "channel", "plan", "start", "end", "email"], id: 13, noSort: true }    // A..N: 20 blocks of 6 rows (Spotify family, 6 slots); D = ACTIVATED ON, E = profile name (no PIN column); a new account goes at the end
+  "Netflix":             { blocks: 20,  size: 10, cols: 16, type: 2, first: 3, fields: F9,                id: 15 },                 // A..O, device in L
+  "Netflix Single Slot": { blocks: 100, size: 1,  cols: 14, type: 1, first: 2, fields: F9.slice(0, 9),    id: 13 },                 // A..M: no slot or device columns; one profile per account
+  "Amazon Prime Video":  { blocks: 20,  size: 6,  cols: 16, type: 2, first: 3, fields: F9.slice(0, 9),    id: 14, fs: 15, noSort: true },  // A..O: no device column; O = first slot; a new account goes at the end (no A-Z sort)
+  "Crunchyroll":         { blocks: 20,  size: 5,  cols: 15, type: 2, first: 3, fields: F9.slice(0, 9),    id: 14, noSort: true },  // A..N: 20 blocks of 5 rows (5 profiles per account); a new account goes at the end
+  "HBO Max":             { blocks: 20,  size: 10, cols: 16, type: 2, first: 3, fields: F9,                id: 15, noSort: true },    // A..O: 20 blocks of 10 rows (slots 1-4 Private, 5-10 Shared), like Netflix with a DEVICE column in L; a new account goes at the end
+  "Spotify":             { blocks: 20,  size: 6,  cols: 15, type: 2, first: 3, fields: ["act", "name", "phone", "wa", "channel", "plan", "start", "end", "email"], id: 14, noSort: true }    // A..N: 20 blocks of 6 rows (Spotify family, 6 slots); D = ACTIVATED ON, E = profile name (no PIN column); a new account goes at the end
 };
 var SHEET_NAME = "Netflix", BLOCKS = 20, BLOCK_SIZE = 10, T = TABS["Netflix"];   // set by use_() for the tab being worked on
 var FIRST_ROW = 2;
@@ -81,9 +81,9 @@ function clearRow_(data, i) {
 
 function fill_(data, i, r) {
   var v = {
-    name: plain_(r.acct_profile), pin: r.pin === undefined ? data[i][T.first + 1] : plain_(r.pin), phone: plain_(r.phone), channel: plain_(r.channel) || "Website",
+    name: plain_(r.acct_profile), pin: r.pin === undefined ? data[i][T.first + T.fields.indexOf("pin")] : plain_(r.pin), phone: plain_(r.phone), wa: plain_(r.wa_name), channel: plain_(r.channel) || "Website",
     plan: r.plan, start: date_(r.start_date), end: date_(r.end_date), email: plain_(r.email), act: plain_(r.activated_on),
-    dev: r.devices === undefined ? data[i][T.first + 8] : plain_(r.devices)   // the panel's devices; kept as typed if the panel sends none
+    dev: r.devices === undefined ? data[i][T.first + T.fields.indexOf("dev")] : plain_(r.devices)   // the panel's devices; kept as typed if the panel sends none
   };
   for (var k = 0; k < T.fields.length; k++) data[i][T.first + k] = v[T.fields[k]];
   data[i][T.id] = String(r.id);

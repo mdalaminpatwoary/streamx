@@ -373,6 +373,7 @@ module.exports = async (req, res) => {
         // keep the purchase rows in step so the admin list and sheets show the same details
         const sp = {}; if (name !== was.name && name) sp.name = name; if (phone !== was.phone && phone) sp.phone = phone;
         if (Object.keys(sp).length) { try { await db.rest("PATCH", `subscriptions?email=eq.${db.q(email)}`, sp); } catch (e) { console.error("subscriptions not synced", e && e.message); } }
+        if (waChanged) { try { for (const x of (await db.rest("GET", `subscriptions?email=eq.${db.q(email)}&select=id&order=id.desc&limit=30`)) || []) await sheet.syncSub(x.id); } catch (e) { console.error("sheet resync after WhatsApp name", e && e.message); } }   // the Track Accounts tabs show the WhatsApp name too
         let mailed = false;
         if (notify && process.env.RESEND_API_KEY) {
           try { const mail = require("./_mail"), m = mail.profileChanged(req, { email, name: name || was.name, changes }); await mail.send({ to: email, subject: m.subject, html: m.html, text: m.text, idem: "profile-" + email + "-" + Date.now() }); mailed = true; }
@@ -555,7 +556,7 @@ module.exports = async (req, res) => {
       await sheet.syncSub(id);
       if (waGiven && out && out[0] && out[0].email) {
         const wn = clean(body.wa_name, 60).replace(/[<>]/g, "").replace(/\s+/g, " ").trim();
-        try { await db.rest("POST", "profiles?on_conflict=email", [{ email: out[0].email, wa_name: wn || null, updated_at: new Date().toISOString() }], "resolution=merge-duplicates,return=minimal"); }
+        try { await db.rest("POST", "profiles?on_conflict=email", [{ email: out[0].email, wa_name: wn || null, updated_at: new Date().toISOString() }], "resolution=merge-duplicates,return=minimal"); await sheet.syncSub(id); }
         catch (e) { return res.status(200).json({ row: out[0], warn: "Saved, but the WhatsApp name needs the new SQL in Supabase (profiles.wa_name)." }); }
       }
       return res.status(200).json({ row: out[0] });
