@@ -18,7 +18,7 @@ var F9 = ["name", "pin", "phone", "wa", "channel", "plan", "start", "end", "emai
 var TABS = {
   "Netflix":             { blocks: 20,  size: 10, cols: 16, type: 2, first: 3, fields: F9,                id: 15 },                 // A..O, device in L
   "Netflix Single Slot": { blocks: 100, size: 1,  cols: 14, type: 1, first: 2, fields: F9.slice(0, 9),    id: 13 },                 // A..M: no slot or device columns; one profile per account
-  "Amazon Prime Video":  { blocks: 20,  size: 6,  cols: 16, type: 2, first: 3, fields: F9.slice(0, 9),    id: 14, fs: 15, noSort: true },  // A..O: no device column; O = first slot; a new account goes at the end (no A-Z sort)
+  "Amazon Prime Video":  { blocks: 30,  size: 6,  cols: 16, type: 2, first: 3, fields: F9.slice(0, 9),    id: 14, fs: 15, noSort: true },  // A..O: no device column; O = first slot; a new account goes at the end (no A-Z sort)
   "Crunchyroll":         { blocks: 20,  size: 5,  cols: 15, type: 2, first: 3, fields: F9.slice(0, 9),    id: 14, noSort: true },  // A..N: 20 blocks of 5 rows (5 profiles per account); a new account goes at the end
   "HBO Max":             { blocks: 20,  size: 10, cols: 16, type: 2, first: 3, fields: F9,                id: 15, noSort: true },    // A..O: 20 blocks of 10 rows (slots 1-4 Private, 5-10 Shared), like Netflix with a DEVICE column in L; a new account goes at the end
   "Spotify":             { blocks: 20,  size: 6,  cols: 15, type: 2, first: 3, fields: ["act", "name", "phone", "wa", "channel", "plan", "start", "end", "email"], id: 14, noSort: true }    // A..N: 20 blocks of 6 rows (Spotify family, 6 slots); D = ACTIVATED ON, E = profile name (no PIN column); a new account goes at the end
