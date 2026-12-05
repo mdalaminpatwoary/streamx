@@ -16,16 +16,17 @@ var SECRET = "CHANGE_ME";
 var SHEET_ID = "1lXyphwS1UaQkDFYOYdtIZBiIsAD2ZSf0V7QfCanRJ6I";
 // Every tab lists its columns: "type" is the profile-type column, "fields" are the data columns that start at "first" (in this order; the panel's data),
 // "id" is the subscription-id column, "cols" is how many columns are read. Columns in between (days left, status bar) are formulas and are never written.
-var F9 = ["name", "pin", "phone", "wa", "channel", "plan", "start", "end", "email", "dev"];   // "wa" = the customer's WhatsApp name, right after MOBILE
+var F9 = ["name", "pin", "phone", "wa", "plan", "start", "end", "email", "dev"];   // "wa" = the customer's WhatsApp name, right after MOBILE
+// "ch" is the SOURCE column (the panel's channel, "Website" when it sends none); it sits after the days-left and status columns.
 var TABS = {
-  "Netflix":             { blocks: 20,  size: 10, cols: 16, type: 2, first: 3, fields: F9,                id: 15 },                 // A..O, device in L
-  "Netflix Single Slot": { blocks: 100, size: 1,  cols: 14, type: 1, first: 2, fields: F9.slice(0, 9),    id: 13 },                 // A..M: no slot or device columns; one profile per account
-  "Amazon Prime Video":  { blocks: 30,  size: 6,  cols: 16, type: 2, first: 3, fields: F9.slice(0, 9),    id: 14, fs: 15, noSort: true },  // A..O: no device column; O = first slot; a new account goes at the end (no A-Z sort)
-  "Crunchyroll":         { blocks: 20,  size: 5,  cols: 15, type: 2, first: 3, fields: F9.slice(0, 9),    id: 14, noSort: true },  // A..N: 20 blocks of 5 rows (5 profiles per account); a new account goes at the end
-  "HBO Max":             { blocks: 20,  size: 10, cols: 16, type: 2, first: 3, fields: F9,                id: 15, noSort: true },    // A..O: 20 blocks of 10 rows (slots 1-4 Private, 5-10 Shared), like Netflix with a DEVICE column in L; a new account goes at the end
-  "Hoichoi":             { blocks: 30,  size: 3,  cols: 13, type: 2, first: 3, fields: ["phone", "wa", "channel", "start", "end", "email", "dev"], id: 12, noSort: true },  // A..L: 30 blocks of 3 rows (3 profiles per account); no profile name, PIN or plan columns; J = LOGGED IN DEVICE; a new account goes at the end
-  "Spotify":             { blocks: 20,  size: 6,  cols: 15, type: 2, first: 3, fields: ["act", "name", "phone", "wa", "channel", "plan", "start", "end", "email"], id: 14 },   // A..N: 20 blocks of 6 rows (Spotify family, 6 slots); D = ACTIVATED ON, E = profile name (no PIN column); a new account goes at the end
-  "ChatGPT":             { blocks: 10,  size: 12, cols: 14, type: 2, first: 3, fields: ["phone", "wa", "plan", "start", "end", "email"], id: 12, noSort: true }   // A..N: 10 blocks of 12 rows (12 users per account); D..I = mobile, WhatsApp name, plan, start, renew, customer mail; L = source (typed by hand), M = sub id, N = pasted device line; a new account goes at the end
+  "Netflix":             { blocks: 20,  size: 10, cols: 16, type: 2, first: 3, fields: F9,             ch: 14, id: 15 },
+  "Netflix Single Slot": { blocks: 100, size: 1,  cols: 14, type: 1, first: 2, fields: F9.slice(0, 8), ch: 12, id: 13 },
+  "Amazon Prime Video":  { blocks: 30,  size: 6,  cols: 16, type: 2, first: 3, fields: F9.slice(0, 8), ch: 13, id: 14, fs: 15, noSort: true },
+  "Crunchyroll":         { blocks: 20,  size: 5,  cols: 15, type: 2, first: 3, fields: F9.slice(0, 8), ch: 13, id: 14, noSort: true },
+  "HBO Max":             { blocks: 20,  size: 10, cols: 16, type: 2, first: 3, fields: F9,             ch: 14, id: 15, noSort: true },
+  "Hoichoi":             { blocks: 30,  size: 3,  cols: 13, type: 2, first: 3, fields: ["phone", "wa", "start", "end", "email", "dev"], ch: 11, id: 12, noSort: true },
+  "Spotify":             { blocks: 20,  size: 6,  cols: 15, type: 2, first: 3, fields: ["act", "name", "phone", "wa", "plan", "start", "end", "email"], ch: 13, id: 14 },
+  "ChatGPT":             { blocks: 10,  size: 12, cols: 14, type: 2, first: 3, fields: ["phone", "wa", "plan", "start", "end", "email"], ch: 11, id: 12, noSort: true }   // 12 users per shared account; D..I = mobile, WhatsApp name, plan, start, renew, customer mail; L = source; M = sub id; N = pasted device line
 };
 var SHEET_NAME = "Netflix", BLOCKS = 20, BLOCK_SIZE = 10, T = TABS["Netflix"];   // set by use_() for the tab being worked on
 var FIRST_ROW = 2;
@@ -80,6 +81,7 @@ function findId_(data, id) { for (var i = 0; i < data.length; i++) if (String(da
 function clearRow_(data, i) {
   for (var k = 0; k < T.fields.length; k++) data[i][T.first + k] = "";   // the customer's details. The account email in column A stays.
   data[i][T.id] = "";                                                     // subscription id
+  if (T.ch !== undefined) data[i][T.ch] = "";                             // source
   if (T.fs !== undefined) data[i][T.fs] = "";                             // first-slot mark
 }
 
@@ -91,6 +93,7 @@ function fill_(data, i, r) {
   };
   for (var k = 0; k < T.fields.length; k++) data[i][T.first + k] = v[T.fields[k]];
   data[i][T.id] = String(r.id);
+  if (T.ch !== undefined) data[i][T.ch] = v.channel;
   if (T.fs !== undefined && r.first_slot !== undefined) data[i][T.fs] = r.first_slot ? "First slot" : "";
 }
 
@@ -109,6 +112,7 @@ function save_(sh, data) {
   for (var i = 0; i < data.length; i++) { d.push(data[i].slice(T.first, T.first + w)); n.push([data[i][T.id]]); }
   sh.getRange(FIRST_ROW, T.first + 1, data.length, w).setValues(d);
   sh.getRange(FIRST_ROW, T.id + 1, data.length, 1).setValues(n);
+  if (T.ch !== undefined) sh.getRange(FIRST_ROW, T.ch + 1, data.length, 1).setValues(data.map(function (row) { return [row[T.ch]]; }));
   if (T.fs !== undefined) sh.getRange(FIRST_ROW, T.fs + 1, data.length, 1).setValues(data.map(function (row) { return [row[T.fs]]; }));
 }
 
