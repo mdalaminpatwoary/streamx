@@ -1013,7 +1013,7 @@
     else if (bk) prodSave(bk, "", false, e.target.value.trim(), null);
   });
   /* ---------- Reminders ---------- */
-  var RM = null, RMT = { d3: "3 days before expiry", d0: "Expires today", dm1: "1 day after expiry" };
+  var RM = null, RMT = { d3: "3 days before expiry", d2: "2 days before expiry", d1: "1 day before expiry", d0: "Expires today", dm1: "1 day after expiry" };
   function rmMsg(t, bad) { var m = $("#rmm"); m.textContent = t || ""; m.className = "ac-msg" + (bad ? "" : " ok"); }
   function rmFill(tpl, r) {
     var mo = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"], d = new Date(r.end + "T00:00:00Z");
@@ -1035,7 +1035,7 @@
   function rmLoad() { api("?remind=1").then(function (d) { if (d.error) return rmMsg(d.error, true); RM = d; rmPaint(); }); }
   function rmEdit() {
     var box = $("#rmed"); if (!RM) return; box.hidden = !box.hidden; if (box.hidden) return;
-    box.innerHTML = ["d3", "d0", "dm1"].map(function (k) {
+    box.innerHTML = ["d3", "d2", "d1", "d0", "dm1"].map(function (k) {
       return '<label>' + RMT[k] + '</label><textarea class="ac-in" data-k="' + k + '" rows="7" style="width:100%">' + esc(RM.templates[k]) + '</textarea><div class="ac-note rm-pv" data-pv="' + k + '" style="white-space:pre-wrap"></div><div class="adm-btns" style="margin:8px 0 16px"><button class="ac-btn ac-sm" type="button" data-save="' + k + '">Save</button><button class="ac-btn ac-sm" type="button" data-reset="' + k + '">Reset to default</button></div>';
     }).join("") + '<p class="ac-note">Placeholders: {name} {services} {date} {price} {paylink}. Leave a blank line between paragraphs.</p>';
     box.querySelectorAll("textarea").forEach(function (t) { var up = function () { var s = RM.rows.find(function (r) { return r.stage === t.dataset.k; }) || { name: "Sara", services: "Netflix Single Slot", end: RM.today, price: 350 }; box.querySelector('[data-pv="' + t.dataset.k + '"]').textContent = rmFill(t.value, s); }; t.addEventListener("input", up); up(); });

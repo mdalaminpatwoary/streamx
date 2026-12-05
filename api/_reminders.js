@@ -4,9 +4,11 @@
 const db = require("./_db");
 const subs = require("./_subs");
 
-const STAGES = { d3: { days: 3, label: "3 days before" }, d0: { days: 0, label: "Due today" }, dm1: { days: -1, label: "1 day after" } };
+const STAGES = { d3: { days: 3, label: "3 days before" }, d2: { days: 2, label: "2 days before" }, d1: { days: 1, label: "1 day before" }, d0: { days: 0, label: "Due today" }, dm1: { days: -1, label: "1 day after" } };
 const DEFAULTS = {
   d3: "Hi {name},\n\nYour {services} subscription expires on {date} (in 3 days). Renewal price: {price}.\n\nTo renew and keep your access without any break, simply reply to this message, pay here: {paylink} or pay from your StreamX account.\n\nThank you for choosing StreamX!",
+  d2: "Hi {name},\n\nYour {services} subscription expires on {date} (in 2 days). Renewal price: {price}.\n\nTo renew and keep your access without any break, simply reply to this message, pay here: {paylink} or pay from your StreamX account.\n\nThank you for choosing StreamX!",
+  d1: "Hi {name},\n\nYour {services} subscription expires tomorrow ({date}). Renewal price: {price}.\n\nTo renew and keep your access without any break, simply reply to this message, pay here: {paylink} or pay from your StreamX account.\n\nThank you for choosing StreamX!",
   d0: "Hi {name},\n\nYour {services} subscription expires today ({date}). Renewal price: {price}.\n\nTo avoid any interruption to your access, please renew today by replying to this message, paying here: {paylink} or paying from your StreamX account.\n\nThank you for choosing StreamX!",
   dm1: "Hi {name},\n\nYour {services} subscription expired on {date}. Renewal price: {price}.\n\nWe will be closing your account soon. To keep it active, simply reply to this message to renew, pay here: {paylink} or pay from your StreamX account.\n\nThank you for choosing StreamX!",
 };
@@ -30,7 +32,7 @@ function fill(tpl, r) {
     .split("{price}").join(r.price > 0 ? "৳" + Number(Math.round(r.price)).toLocaleString("en-US") : "the same as your current plan").split("{paylink}").join(pay);
 }
 
-/* Customers whose plan ends in 3 days, today or ended yesterday, and who have not renewed. One row per customer + expiry date. */
+/* Customers whose plan ends in 3, 2 or 1 days, today or ended yesterday, and who have not renewed. One row per customer + expiry date. */
 async function due() {
   const today = subs.dhakaToday(), renew = require("./_renew"), eps = require("./_eps");
   await require("./_overrides").load();
@@ -43,7 +45,7 @@ async function due() {
   rows.forEach((r) => { const k = norm(r.email) + "|" + r.service; if (!later[k] || r.end_date > later[k]) later[k] = r.end_date; });
   const groups = {};
   rows.forEach((r) => {
-    const days = diff(today, r.end_date), stage = days === 3 ? "d3" : days === 0 ? "d0" : days === -1 ? "dm1" : null;
+    const days = diff(today, r.end_date), stage = days === 3 ? "d3" : days === 2 ? "d2" : days === 1 ? "d1" : days === 0 ? "d0" : days === -1 ? "dm1" : null;
     if (!stage || !r.email || gift(r.service)) return;
     if (later[norm(r.email) + "|" + r.service] > r.end_date) return; // already renewed
     const key = norm(r.email) + "|" + r.end_date + "|" + stage, g = groups[key] || (groups[key] = { key, stage, label: STAGES[stage].label, days, email: norm(r.email), end: r.end_date, services: [], price: 0, name: "", phone: "", ids: [] });
@@ -133,7 +135,7 @@ async function bellFor(email, rows, today) {
     const renewed = names.length && names.every((n) => rows.some((r) => r.service === n && r.end_date > l.end_date));
     if (renewed || !STAGES[l.stage]) return;
     const hit = rows.find((r) => names.indexOf(r.service) > -1 && r.end_date === l.end_date);
-    const when = l.stage === "d3" ? "ends in 3 days" : l.stage === "d0" ? "ends today" : "has ended";
+    const when = l.stage === "d3" ? "ends in 3 days" : l.stage === "d2" ? "ends in 2 days" : l.stage === "d1" ? "ends tomorrow" : l.stage === "d0" ? "ends today" : "has ended";
     out.push({
       id: "rm" + l.key, kind: "important", at: l.sent_at, link: hit ? hit.id : null,
       title: "Your " + l.services + " " + when,

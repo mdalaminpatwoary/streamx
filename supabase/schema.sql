@@ -335,7 +335,7 @@ notify pgrst, 'reload schema';
 
 -- Renewal reminders (Admin > Reminders): edited message texts and what was already sent
 create table if not exists public.reminder_templates (
-  stage      text primary key,                 -- d3 | d0 | dm1
+  stage      text primary key,                 -- d3 | d2 | d1 | d0 | dm1
   body       text not null,
   updated_at timestamptz not null default now()
 );
