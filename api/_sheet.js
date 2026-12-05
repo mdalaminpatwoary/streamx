@@ -35,6 +35,14 @@ function devicesText(d) {
   return items.slice(0, 3).map((x) => safe(String((x && x.name) || "").trim())).filter(Boolean).join(" · ");
 }
 
+/* A phone number without the country code, e.g. "+8801731881393" -> "01731881393". */
+function localNo(p) {
+  let d = String(p || "").replace(/\D/g, "");
+  if (!d) return "";
+  if (/^880/.test(d) && d.length > 10) d = d.slice(3);
+  return d.startsWith("0") ? d : "0" + d;
+}
+
 function trackRow(r) {
   const svc = String(r.service || "").trim().toLowerCase(), plan = String(r.plan || "").trim().toLowerCase();
   let type = "", label = "", tab = "Netflix";
@@ -61,7 +69,7 @@ function trackRow(r) {
   }
   if (!type) return null;
   const v = (k) => (r[k] == null ? "" : safe(r[k]));
-  return { id: r.id, first_slot: !!r.first_slot, tab, type, plan: label, name: v("name"), phone: safe(intl(r.phone)), email: v("email"), acct_email: svc === "hoichoi" ? safe(r.acct_email || intl(r.acct_phone) || "") : svc === "spotify" && r.first_slot ? safe(r.acct_email || r.acct_family || "") : svc === "spotify" && r.acct_mode === "own" ? safe(r.acct_family || "") : v("acct_email"),   // Spotify: in "Customer mail/number" mode the Family mail typed in the admin is the account mail in the sheet, and the Activated on value gets its own column
+  return { id: r.id, first_slot: !!r.first_slot, tab, type, plan: label, name: v("name"), phone: safe(intl(r.phone)), email: v("email"), acct_email: svc === "hoichoi" ? safe(r.acct_email || localNo(r.acct_phone) || "") : svc === "spotify" && r.first_slot ? safe(r.acct_email || r.acct_family || "") : svc === "spotify" && r.acct_mode === "own" ? safe(r.acct_family || "") : v("acct_email"),   // Spotify: in "Customer mail/number" mode the Family mail typed in the admin is the account mail in the sheet, and the Activated on value gets its own column
     acct_profile: v("acct_profile"), activated_on: svc === "spotify" && r.first_slot ? "" : svc === "spotify" && r.acct_mode === "own" ? safe(r.acct_email || intl(r.acct_phone) || r.email || "") : "", pin: safe(String(cred.dec(r.acct_pin) || "")), start_date: v("start_date"), end_date: v("end_date"), channel: v("channel"), devices: devicesText(r.acct_devices) };
 }
 
