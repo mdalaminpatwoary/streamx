@@ -44,8 +44,8 @@ const CATALOG=[
 ["ChatGPT","AI Tools","#10a37f","Your everyday AI assistant, as a shared or personal account, renewable or ready-made.",[
  V("Share · Non-renewable","Lowest price","A shared account at the lowest price.",["Shared account","Single-device access"],["Non-renewable"],{1:250,6:1200,12:2000}),
  V("Share · Renewable","Renewable","A shared account that you can renew.",["Shared account","Single-device access","Renewable"],[],{1:350,6:1800,12:3000}),
- V("Personal · Ready-made","Personal","A personal, ready-made account with multi-device access.",["Personal account","Ready-made account","Multi-device access"],["Non-renewable"],{1:1800}),
- V("Personal · Your Email","Renewable","A personal plan activated on your own email.",["Activated on your own email","Renewable","Multi-device access"],[],{1:2550})]],
+ V("Personal · Ready-made","Personal","A personal, ready-made account with multi-device access.",["Personal account","Ready-made account","Multi-device access"],["Non-renewable"],{1:1500}),
+ V("Personal · Your Email","Renewable","A personal plan activated on your own email.",["Activated on your own email","Renewable","Multi-device access"],[],{1:2500})]],
 ["Canva","Productivity","#00c4cc","Design posts, logos and presentations with premium tools via an Edu Team invite.",[
  V("Edu Team","","Premium design tools through an Edu Team invite plan.",["Edu Team invite plan","Activated on your own email","Instant delivery"],[],{1:50,6:100,12:150})]],
 ["Zoom Pro","Productivity","#0b5cff","Zoom Workplace Pro activated on your own email: long meetings, up to 100 participants and AI Companion.",[

@@ -842,8 +842,16 @@ html.nfs-lock{overflow:hidden}
   -webkit-box-decoration-break:clone;box-decoration-break:clone;padding:0 .04em .12em;margin:0 -.04em -.12em;
   animation:nfhName 1.5s cubic-bezier(.16,1,.3,1) .16s both,nfhShine 7s ease-in-out 1.15s 2}
 .nf .sp-hero h1 span{animation-delay:.28s}
+/* the carved line under the name: two ink strokes drawn left to right (SVG, so it also sits correctly under a name that wraps) */
+.nf .sp-hero h1 .nfh-top{display:block;position:relative;width:fit-content;max-width:100%;font-weight:inherit;margin-bottom:.2em}
+.nf .sp-hero h1 .nfh-ln{position:absolute;left:0;bottom:-.19em;width:100%;height:.17em;overflow:visible;pointer-events:none}
+.nf .sp-hero h1 .nfh-ln path{fill:none;stroke-linecap:round;stroke-dasharray:1 1;stroke-dashoffset:1;
+  animation:nfhDraw 1s cubic-bezier(.65,0,.2,1) .8s both}
+.nf .sp-hero h1 .nfh-ln .l1{stroke:var(--nm,#fff);stroke-width:3.6;filter:drop-shadow(0 0 7px color-mix(in srgb,var(--nm,#fff) 60%,transparent))}
+.nf .sp-hero h1 .nfh-ln .l2{stroke:var(--nm,#fff);stroke-width:1.8;opacity:.5;animation-delay:1.05s;animation-duration:.85s}
+@keyframes nfhDraw{to{stroke-dashoffset:0}}
 .nf .sp-hero .sp-lead{animation:nfhRise .8s cubic-bezier(.16,1,.3,1) .5s both}
 @keyframes nfhRise{from{opacity:0;transform:translateY(.32em);filter:blur(7px)}to{opacity:1;transform:none;filter:none}}
 @keyframes nfhName{0%{opacity:0;transform:translateY(.32em);filter:blur(7px) drop-shadow(0 0 0 transparent)}35%{opacity:1;transform:none;filter:blur(0) drop-shadow(0 0 30px color-mix(in srgb,var(--nm,#fff) 55%,transparent))}100%{opacity:1;transform:none;filter:blur(0) drop-shadow(0 0 22px color-mix(in srgb,var(--nm,#fff) 24%,transparent))}}
 @keyframes nfhShine{0%{background-position:100% 0}26%,100%{background-position:0 0}}
-@media(prefers-reduced-motion:reduce){.nf .sp-hero h1 .nfh-b,.nf .sp-hero h1 .nfh-n,.nf .sp-hero h1 span,.nf .sp-hero .sp-lead{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.nf .sp-hero h1 .nfh-b,.nf .sp-hero h1 .nfh-n,.nf .sp-hero h1 span,.nf .sp-hero .sp-lead,.nf .sp-hero h1 .nfh-ln path{animation:none!important}.nf .sp-hero h1 .nfh-ln path{stroke-dashoffset:0}}

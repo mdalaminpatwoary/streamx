@@ -200,7 +200,7 @@ ${nav([["Home", "/"], ["Pricing", "#plans"], ...(combo ? [["Combo", "#combo"]] :
  <div class="sp-wrap sp-herogrid">
   <div class="sp-rv"><nav class="sp-crumb" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/services/">Services</a><span>/</span><b>${esc(p.name)}</b></nav>
    <span class="sp-eyebrow">${esc(p.cat === "Bundle" ? "Bundle" : p.cat)}</span>
-   <h1><i class="nfh-b">Buy</i> <em class="nfh-n">${esc(p.name)}</em> <span>in Bangladesh</span></h1>
+   <h1><b class="nfh-top"><i class="nfh-b">Buy</i> <em class="nfh-n">${esc(p.name)}</em><svg class="nfh-ln" viewBox="0 0 300 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path class="l1" pathLength="1" d="M2 9 C 70 2, 190 1, 298 6"/><path class="l2" pathLength="1" d="M26 12.5 C 90 8.5, 170 8, 236 10.5"/></svg></b> <span>in Bangladesh</span></h1>
    <p class="sp-lead">${esc(c.h)}.</p>
    <div class="sp-cta"><a class="sp-btn" href="#plans">See plans and prices</a><a class="sp-btn sp-ghost" href="${wa(orderMsg)}" rel="noopener">Order on WhatsApp</a></div>
    <ul class="sp-trust"><li>${ic("bolt")}<span><b>Fast delivery</b><small>Minutes after payment</small></span></li><li>${ic("card")}<span><b>Local payments</b><small>bKash, Nagad, Rocket</small></span></li><li>${ic("shield")}<span><b>Warranty</b><small>Replacement included</small></span></li><li>${ic("chat")}<span><b>Live support</b><small>Real people, in real time</small></span></li></ul>
