@@ -527,38 +527,57 @@
       .catch(function (er) { b.disabled = false; b.textContent = label; toast(er.message || "Could not update the order.", 1); });
   });
   $("#gf").addEventListener("submit", function (e) { e.preventDefault(); key = $("#ak").value; try { sessionStorage.setItem("sx_admin", key); } catch (x) {} $("#gm").textContent = ""; list(); });
-  /* Send to the Google Sheets: one tab at a time (big pages, fast) or everything, with progress on the tile. */
-  var syncing = false, SKEY = "sx_sheet_sync";
+  /* Send to the Google Sheets: one tab at a time (big pages, fast) or everything, with progress on the row. */
+  var syncing = false, SKEY = "sx_sheet_sync", sfilter = "all";
   function saved() { try { return JSON.parse(localStorage.getItem(SKEY) || "{}"); } catch (e) { return {}; } }
   function stamp(k, n) { var o = saved(); o[k] = { t: Date.now(), n: n }; try { localStorage.setItem(SKEY, JSON.stringify(o)); } catch (e) {} paintSync(); }
+  function clock(t) { return new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
   function paintSync() {
-    var o = saved();
-    [].forEach.call(document.querySelectorAll(".adm-st"), function (t) {
-      var r = o[t.dataset.sync]; if (!r || t.classList.contains("on")) return;
-      t.querySelector(".adm-sl").textContent = "Synced " + new Date(r.t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + " \u00b7 " + r.n + " customer" + (r.n === 1 ? "" : "s");
+    var o = saved(), full = o[""], rows = [].slice.call(document.querySelectorAll(".adm-sr")), ok = 0, sent = 0;
+    rows.forEach(function (r) {
+      var own = o[r.dataset.key], last = own && (!full || own.t >= full.t) ? own : full || own;   // a "Sync all" covers every tab too
+      if (last) ok++;
+      if (own && own === last) sent += own.n;
+      r.classList.toggle("ok", !!last);
+      if (!r.classList.contains("on")) r.querySelector(".adm-sl").textContent = last ? "Synced" : "Not synced yet";
+      r.querySelector(".adm-stm").textContent = last ? clock(last.t) : "Never";
+      var n = r.querySelector(".adm-sn");
+      if (own && own === last) n.innerHTML = "<b>" + own.n + "</b>customer" + (own.n === 1 ? "" : "s"); else n.textContent = last ? "All tabs" : "—";
+      r.hidden = sfilter === "ok" ? !last : sfilter === "no" ? !!last : false;
     });
+    if (!$("#syn")) return;
+    $("#syn").textContent = ok; $("#syc").textContent = sent; $("#syw").textContent = rows.length - ok;
+    $("#sybar").style.width = (rows.length ? Math.round(ok / rows.length * 100) : 0) + "%";
+    $("#sfa").textContent = rows.length; $("#sfo").textContent = ok; $("#sfn").textContent = rows.length - ok;
   }
   paintSync();
   document.addEventListener("click", function (e) {
+    var f = e.target.closest("[data-sf]"); if (!f) return;
+    sfilter = f.dataset.sf;
+    [].forEach.call(document.querySelectorAll("[data-sf]"), function (x) { x.classList.toggle("on", x === f); });
+    paintSync();
+  });
+  document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-sync]"); if (!b || syncing) return;
-    var only = b.dataset.sync, tile = b.classList.contains("adm-st") ? b : null, total = 0, size = only && only !== "active" ? 40 : 5, all = [].slice.call(document.querySelectorAll("[data-sync]"));
+    var only = b.dataset.sync, tile = only ? b.closest(".adm-sr") : null, total = 0, size = only && only !== "active" ? 40 : 5, all = [].slice.call(document.querySelectorAll("[data-sync]"));
     var nm = only === "active" ? "Active Users" : only === "Amazon Prime Video" ? "Prime Video" : only === "Netflix Single Slot" ? "Single Slot" : only || "all sheets";
-    var lab = tile && tile.querySelector(".adm-sl"), bar = tile && tile.querySelector(".adm-sb u"), old = lab ? lab.textContent : "", allBtn = $("#sheetsync"), allTxt = allBtn.textContent;
-    syncing = true; all.forEach(function (x) { x.disabled = true; }); if (tile) tile.classList.add("on");
+    var lab = tile && tile.querySelector(".adm-sl"), bar = tile && tile.querySelector(".adm-sb u"), allBtn = $("#sheetsync"), allLab = allBtn.querySelector("span") || allBtn, allTxt = allLab.textContent;
+    syncing = true; all.forEach(function (x) { x.disabled = true; }); if (tile) { tile.classList.add("on"); if (lab) lab.textContent = "Sending…"; }
     var done = function (msg, bad) {
-      syncing = false; all.forEach(function (x) { x.disabled = false; }); allBtn.textContent = allTxt;
-      if (tile) { tile.classList.remove("on"); if (bar) bar.style.width = "0"; if (lab) lab.textContent = old; }
-      if (!bad) stamp(only, total); toast(msg, bad);
+      syncing = false; all.forEach(function (x) { x.disabled = false; }); allLab.textContent = allTxt;
+      if (tile) { tile.classList.remove("on"); if (bar) bar.style.width = "0"; }
+      if (!bad) stamp(only, total); else paintSync();
+      toast(msg, bad);
     };
     (function step(off, tries) {
       api("?sheetsync=1&size=" + size + "&offset=" + off + (only ? "&only=" + encodeURIComponent(only) : ""), { method: "POST", body: "{}" }).then(function (d) {
         if (!d.ok) { if ((tries || 0) < 2) return step(off, (tries || 0) + 1); return done(d.error || "Could not reach the sheet", true); }   // a page that times out is tried again (the upsert is safe to repeat)
         total += d.count; step.tot = d.total || step.tot || 0;
-        var txt = nm + " " + (d.scanned || 0) + (step.tot ? " / " + step.tot : "");
-        if (lab) lab.textContent = txt; else allBtn.textContent = "Sending\u2026 " + (d.scanned || 0) + (step.tot ? " / " + step.tot : "");
+        var prog = (d.scanned || 0) + (step.tot ? " / " + step.tot : "");
+        if (lab) lab.textContent = "Sending " + prog; else allLab.textContent = "Sending… " + prog;
         if (bar && step.tot) bar.style.width = Math.min(100, Math.round((d.scanned || 0) / step.tot * 100)) + "%";
         if (d.next != null) return step(d.next);
-        done("Sent " + total + " customer" + (total === 1 ? "" : "s") + " to " + (only === "active" ? "the Active Users sheet" : only ? "the " + only + " tab" : "the sheets"));
+        done("Sent " + total + " customer" + (total === 1 ? "" : "s") + " to " + (only === "active" ? "the Active Users sheet" : only ? "the " + nm + " tab" : "the sheets"));
       }).catch(function (er) { done(er.message, true); });
     })(0, 0);
   });
