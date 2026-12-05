@@ -25,14 +25,15 @@
 .pp-amt small{display:block;margin-top:2px;font-size:13px;color:#c3cae3}
 .pp-box{padding:22px 20px;border:1px solid var(--line);border-radius:22px;background:rgba(14,18,38,.7)}
 .pp-box[hidden]{display:none}
-.pp-help{display:flex;align-items:center;gap:14px;margin-top:18px;padding:16px 18px;border:1px solid rgba(37,211,102,.22);border-radius:18px;background:linear-gradient(135deg,rgba(37,211,102,.08),rgba(14,18,38,.7) 60%)}
-.pp-help-ic{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:rgba(37,211,102,.14);color:#25d366}
-.pp-help-ic svg{width:22px;height:22px}
+.pp-help{display:flex;align-items:center;gap:12px;margin-top:16px;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.025)}
+.pp-help-ic{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.05);color:#8fdcaa}
+.pp-help-ic svg{width:18px;height:18px}
 .pp-help-tx{flex:1;min-width:0}
-.pp-help-tx b{display:block;font-size:15px;color:#fff}
-.pp-help-tx span{display:block;margin-top:2px;font-size:13.5px;color:var(--mut)}
-.pp-help-btn{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;background:#25d366;color:#06240f;font:800 14px Manrope,system-ui,sans-serif;text-decoration:none;transition:background .15s,transform .15s}
-.pp-help-btn:hover{background:#3ae07a;transform:translateY(-1px)}
+.pp-help-tx b{display:block;font-size:14px;font-weight:700;color:#dfe4f5}
+.pp-help-tx span{display:block;margin-top:1px;font-size:13px;color:var(--mut)}
+.pp-help-btn{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border:1px solid rgba(255,255,255,.16);border-radius:11px;background:transparent;color:#dfe4f5;font:700 13.5px Manrope,system-ui,sans-serif;text-decoration:none;transition:border-color .15s,background .15s,color .15s}
+.pp-help-btn::after{content:"\2197";font-size:12px;opacity:.7}
+.pp-help-btn:hover{border-color:rgba(255,255,255,.32);background:rgba(255,255,255,.05);color:#fff}
 .pp-help-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .pp-legal{display:flex;align-items:center;justify-content:center;gap:7px;margin:16px 0 0;font-size:12px;color:#7f88a6;text-align:center}
 .pp-legal svg{flex:none;width:14px;height:14px}
