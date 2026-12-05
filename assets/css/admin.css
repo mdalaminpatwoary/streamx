@@ -43,10 +43,16 @@ body:has(#panel:not([hidden])) .adm-gtop,.adm-wrap:has(#panel:not([hidden])) .ad
 .adm-pane>.ac-bar>b:first-child{margin-right:auto;font-size:17px}
 .adm-pane>.ac-bar{justify-content:flex-end}
 /* Sign-in screen: one centred card. */
-.adm-wrap:has(#panel[hidden]){width:min(440px,100% - 32px);padding-top:6vh}
+.adm-wrap:has(#panel[hidden]){width:min(460px,100% - 32px);padding-top:6vh}
 .adm-wrap:has(#panel[hidden]) .adm-head{justify-content:center;text-align:center}
 .adm-wrap:has(#panel[hidden]) .adm-head .ac-eyebrow{justify-content:center}
 .adm-wrap:has(#panel[hidden]) #gate{margin:0 auto}
+.adm-gate{max-width:460px;padding:32px}
+.adm-gate .ac-in{display:block}
+.adm-gate .ac-msg:not(:empty){margin:12px 0 0}
+.adm-gbtns{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+.adm-gbtns .ac-btn{flex:1 1 auto;min-height:48px}
+@media(max-width:480px){.adm-gate{padding:24px 20px}.adm-gbtns .ac-btn{flex-basis:100%}}
 @media(max-width:980px){
  .adm-app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
  .adm-side{position:sticky;top:0;z-index:20;height:auto;flex-direction:row;align-items:center;gap:10px;padding:10px 12px;border-right:0;border-bottom:1px solid var(--line);background:rgba(12,16,34,.96);backdrop-filter:blur(12px)}
