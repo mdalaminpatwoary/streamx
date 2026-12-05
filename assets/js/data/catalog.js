@@ -126,6 +126,8 @@ const CATALOG=[
  V("Standard","","Unlimited reading on your own email.",["Activated on your own email"],[SLOW],{1:200})]],
 ["Skillshare","Learning","#0f766e","A full year of creative classes, activated on your own email.",[
  V("Annual","","A full year of creative classes.",["Activated on your own email"],[SLOW],{12:2000})]],
+["Duolingo","Learning","#58cc02","Learn languages with Duolingo Super: no ads, unlimited Energy and Personalized Practice, activated on your own email.",[
+ V("Super · Your Email","Your own email","Duolingo Super for a full year, activated on your own email.",["Activated on your own email","1 year of Super",...["No ads","Unlimited Energy (Hearts on web), so mistakes never stop a lesson","Personalized Practice built from your own mistakes","Unlimited Legendary challenge attempts","Monthly Streak Repair","Works on the Duolingo app (iOS and Android) and on the web"]],[SLOW,"Features follow Duolingo's current Super plan and may change"],{12:1000})]],
 ["Brazzers","18+","#374151","An adults-only (18+) premium video service, on a 1-device share account.",[
  V("Share Account · 1 Device","1 device","A shared account for one device at an affordable price.",["Share account","1-device access"],[ADULT],{1:300})]],
 ["Ullu","18+","#374151","An adults-only (18+) streaming service on an affordable plan.",[
