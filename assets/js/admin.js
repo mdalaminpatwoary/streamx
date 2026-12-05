@@ -622,7 +622,13 @@
   }
   function sdPlanHTML(service, s) {
     var p = sdProd(service), plan = s.plan || "";
-    if (!p || isGift(service) || isCombo(service)) return inp("plan", plan, 'maxlength="80"');   /* combo rows are one line each ("Pack 1 \u00b7 Netflix"): free text */
+    if (!p || isGift(service)) return inp("plan", plan, 'maxlength="80"');
+    if (isCombo(service)) {   /* a combo row is one line of a pack ("Pack 1 \u00b7 Netflix"): pick the pack, the line stays */
+      var lm = /\s\u00b7\s(Netflix|Prime Video)$/.exec(plan); if (!lm) return inp("plan", plan, 'maxlength="80"');
+      var co = [], ch = false; p.variants[0].plans.forEach(function (pl) { var t = pl.v + " \u00b7 " + lm[1], on = t === plan; ch = ch || on; co.push('<option value="' + esc(t) + '" data-m="' + pl.m + '" data-p="' + (Number(pl.p) || 0) + '"' + (on ? " selected" : "") + ">" + esc(t) + (Number(pl.p) ? " \u00b7 \u09f3" + pl.p : "") + "</option>"); });
+      if (!ch) co.unshift('<option value="__keep" data-keep="1" selected>' + esc(plan) + " (current)</option>");
+      return '<select class="ac-in" data-d="plan">' + co.join("") + "</select>";
+    }
     var dur = sdDur(p), o = [], hit = false;
     if (dur) { var mv = sdVar(p, plan); p.variants.forEach(function (v, i) { var on = v === mv; hit = hit || on; o.push('<option value="' + i + '" data-dur="1"' + (on ? " selected" : "") + ">" + esc(v.n) + "</option>"); }); }
     else p.variants.forEach(function (v) { v.plans.forEach(function (pl) { var t = (p.variants.length > 1 ? v.n + " · " : "") + pl.v, on = t === plan; hit = hit || on; o.push('<option value="' + esc(t) + '" data-m="' + pl.m + '" data-p="' + (Number(pl.p) || 0) + '"' + (on ? " selected" : "") + ">" + esc(t) + (Number(pl.p) ? " · ৳" + pl.p : "") + "</option>"); }); });
@@ -847,8 +853,13 @@
   $("#dx").addEventListener("click", closeDlg);
   $("#dsave").addEventListener("click", function () {
     if (!cur) return; var acc = $("#ddet").nextSibling, det = readDetails(); if ((det.refund_amount || "") === (Number(cur.refund_amount) > 0 ? String(cur.refund_amount) : "") && (det.refund_method || "") === (cur.refund_method || "") && (det.refund_note || "") === (cur.refund_note || "")) { delete det.refund_amount; delete det.refund_method; delete det.refund_note; } var er = detailsError(det) || accessError(acc); if (er) { toast(er, 1); return; } var b = this; b.disabled = true;
+    var sib = isCombo(cur.service) && cur.order_ref && det.plan !== cur.plan ? SUBS.filter(function (x) { return x.order_ref === cur.order_ref && x.id !== cur.id; })[0] : null, sl = sib && /\s\u00b7\s(Netflix|Prime Video)$/.exec(sib.plan || "");
     api("?id=" + cur.id, { method: "PATCH", body: JSON.stringify(Object.assign(det, readAccess(acc))) })
-      .then(function (r) { toast(r && r.warn ? r.warn : "Saved.", r && r.warn ? 1 : 0); closeDlg(); list(); }).catch(function (er) { toast(er.message, 1); }).then(function () { b.disabled = false; });
+      .then(function (r) {   /* the other line of the same combo order follows the new pack and dates */
+        if (!sl) return r;
+        return api("?id=" + sib.id, { method: "PATCH", body: JSON.stringify({ plan: det.plan.replace(/\s\u00b7\s(Netflix|Prime Video)$/, " \u00b7 " + sl[1]), months: det.months, end_date: det.end_date }) }).then(function () { return r; });
+      })
+      .then(function (r) { toast(r && r.warn ? r.warn : sl ? "Saved. The other line of this combo was updated too." : "Saved.", r && r.warn ? 1 : 0); closeDlg(); list(); }).catch(function (er) { toast(er.message, 1); }).then(function () { b.disabled = false; });
   });
   $("#rows").addEventListener("change", function (e) { var i = e.target.closest("[data-end]"); if (i && i.value) api("?id=" + i.dataset.end, { method: "PATCH", body: JSON.stringify({ end_date: i.value }) }).then(function () { toast("Date saved."); list(); }).catch(function (er) { toast(er.message, 1); }); });
 
