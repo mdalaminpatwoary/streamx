@@ -1127,6 +1127,7 @@
       cpn: '<path d="M3 12V5a1 1 0 0 1 1-1h7l9 9-7 7z"/><circle cx="8" cy="8.5" r="1.3"/>',
       bal: '<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18"/><path d="M16 14.5h2"/>',
       rmd: '<path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6z"/><path d="M10 19a2 2 0 0 0 4 0"/>',
+      prod: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
       sec: '<path d="M12 3 5 6v5.5c0 4.2 2.8 7.6 7 9.5 4.2-1.9 7-5.3 7-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>'
     }, bar = document.querySelector(".adm-tabs");
     if (!bar) return;
@@ -1135,7 +1136,20 @@
     function zeros() { bar.querySelectorAll(".adm-tab i").forEach(function (i) { i.classList.toggle("z", i.textContent.trim() === "0"); }); }
     bar.addEventListener("scroll", fade); window.addEventListener("resize", fade); fade(); zeros();
     new MutationObserver(zeros).observe(bar, { childList: true, subtree: true, characterData: true });
-    bar.addEventListener("click", function (e) { var t = e.target.closest(".adm-tab"); if (t && t.scrollIntoView) t.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" }); });
+    bar.addEventListener("click", function (e) { var t = e.target.closest(".adm-tab"); if (t && t.scrollIntoView && bar.scrollWidth - bar.clientWidth > 4) t.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" }); });
+  })();
+  /* Console header: the open section's group, name and a line on what it holds. */
+  (function () {
+    function head(b) {
+      var g = b, grp = ""; while ((g = g.previousElementSibling)) if (g.classList.contains("adm-ng")) { grp = g.textContent; break; }
+      var name = [].map.call(b.childNodes, function (n) { return n.nodeType === 3 ? n.textContent : ""; }).join("").trim();
+      if ($("#pgt")) { $("#pgt").textContent = name; $("#pgg").textContent = grp; $("#pgd").textContent = b.dataset.d || ""; }
+      document.title = name + " \u00b7 StreamX admin";
+    }
+    document.querySelectorAll(".adm-tab").forEach(function (b) { b.addEventListener("click", function () { head(b); window.scrollTo({ top: 0 }); }); });
+    var on = document.querySelector('.adm-tab[aria-selected="true"]'); if (on) head(on);
+    var day = $("#pgday"); if (day) day.textContent = new Date().toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Dhaka" });
+    var so = $("#sideout"); if (so) so.addEventListener("click", function () { $("#pkout").click(); });
   })();
   if (key || tok) list();
 })();
