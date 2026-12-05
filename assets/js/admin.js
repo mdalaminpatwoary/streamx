@@ -613,19 +613,78 @@
       fld("Refunded via", '<select class="ac-in" data-d="refund_method">' + opts(PAYM, s.refund_method) + "</select>") +
       fld("Reason", inp("refund_note", s.refund_note, 'maxlength="200" placeholder="e.g. 1 month unused after migration"'), true) + "</div></div>";
   }
+  /* Plan dropdown in Purchase details: the service's real plans, like the Add form. Changing it fills the length, moves the expiry when the length changes, and suggests the price difference. */
+  function sdProd(name) { return P.filter(function (x) { return x.name === name; })[0]; }
+  function sdDur(p) { return !!p && !isGift(p.name) && p.variants.every(function (v) { return v.plans.every(function (pl) { return /^\d+ (Month|Months|Year)$/.test(pl.v); }); }); }
+  function sdVar(p, plan) {
+    var m = p.variants.filter(function (v) { return plan === v.n || String(plan).indexOf(v.n + " · ") === 0; })[0];
+    return m || (p.variants.length === 1 && /^\d+ (Month|Months|Year)$/.test(plan) ? p.variants[0] : null);
+  }
+  function sdPlanHTML(service, s) {
+    var p = sdProd(service), plan = s.plan || "";
+    if (!p || isGift(service) || isCombo(service)) return inp("plan", plan, 'maxlength="80"');   /* combo rows are one line each ("Pack 1 \u00b7 Netflix"): free text */
+    var dur = sdDur(p), o = [], hit = false;
+    if (dur) { var mv = sdVar(p, plan); p.variants.forEach(function (v, i) { var on = v === mv; hit = hit || on; o.push('<option value="' + i + '" data-dur="1"' + (on ? " selected" : "") + ">" + esc(v.n) + "</option>"); }); }
+    else p.variants.forEach(function (v) { v.plans.forEach(function (pl) { var t = (p.variants.length > 1 ? v.n + " · " : "") + pl.v, on = t === plan; hit = hit || on; o.push('<option value="' + esc(t) + '" data-m="' + pl.m + '" data-p="' + (Number(pl.p) || 0) + '"' + (on ? " selected" : "") + ">" + esc(t) + (Number(pl.p) ? " · ৳" + pl.p : "") + "</option>"); }); });
+    if (!hit) o.unshift('<option value="__keep" data-keep="1" selected>' + esc(plan || "Not set") + " (current)</option>");
+    return '<select class="ac-in" data-d="plan">' + o.join("") + "</select>";
+  }
+  function sdPrice(p, opt, mo) {
+    if (!p || !opt || opt.dataset.keep || !(mo >= 1)) return 0;
+    if (opt.dataset.dur) { var v = p.variants[+opt.value] || p.variants[0], ex = v.plans.filter(function (x) { return x.m === mo; })[0], one = v.plans.filter(function (x) { return x.m === 1; })[0]; return ex ? Number(ex.p) || 0 : one ? (Number(one.p) || 0) * mo : 0; }
+    var pp = Number(opt.dataset.p) || 0, pm = +opt.dataset.m || 1; return pp ? (mo === pm ? pp : Math.round(pp / pm * mo)) : 0;
+  }
+  function sdText(o, sel) {   /* the plan text that is saved: unchanged when nothing was changed */
+    var so = sel.selectedOptions[0], mo = parseInt(o.months, 10) || 0, p = sdProd(o.service);
+    if (!so || so.dataset.keep || !p) return cur.plan;
+    if (so.dataset.dur) { var v = p.variants[+so.value], mv = sdVar(p, cur.plan); return mv === v && mo === parseInt(cur.months, 10) ? cur.plan : (p.variants.length > 1 ? v.n + " · " : "") + durLabel(mo); }
+    return so.value === cur.plan && mo === parseInt(cur.months, 10) ? cur.plan : planLabel(so.value, +so.dataset.m || 1, mo);
+  }
+  function sdHint() {
+    var h = $("#dphint"), sel = $("#dbody").querySelector('select[data-d="plan"]'); if (!h || !sel) { if (h) h.hidden = true; return; }
+    var g = function (k) { return $("#dbody").querySelector('[data-d="' + k + '"]'); }, o = { service: g("service").value.trim(), months: g("months").value }, mo = parseInt(o.months, 10) || 0, p = sdProd(o.service), so = sel.selectedOptions[0];
+    if (!so || so.dataset.keep || sdText(o, sel) === cur.plan && mo === parseInt(cur.months, 10) && o.service === cur.service) { h.hidden = true; return; }
+    var np = sdPrice(p, so, mo), op = 0;
+    if (p && o.service === cur.service) { var oc = [].filter.call(sel.options, function (x) { return !x.dataset.keep && (x.dataset.dur ? sdVar(p, cur.plan) === p.variants[+x.value] : x.value === cur.plan); })[0]; op = sdPrice(p, oc, parseInt(cur.months, 10) || 0); }
+    var diff = op && np ? np - op : null, tk = function (n) { return "৳" + Math.abs(n).toLocaleString("en-US"); };
+    h.innerHTML = (op && np ? "Plan price <b>" + tk(op) + "</b> → <b>" + tk(np) + "</b>. " : np ? "Plan price <b>" + tk(np) + "</b>. " : "") +
+      "Expiry <b>" + esc(g("end_date").value || cur.end_date || "") + "</b>." +
+      (diff != null ? (diff > 0 ? ' <button type="button" class="ac-btn ac-ghost ac-sm" data-sdadd="' + diff + '">Add ' + tk(diff) + " to amount paid</button>" : diff < 0 ? " The new plan costs " + tk(diff) + " less." : "") : np ? ' <button type="button" data-sdadd="' + np + '" data-sdset="1">Use ' + tk(np) + " as amount paid</button>" : "");
+    h.hidden = false;
+  }
+  function sdMonths(m) { var st = $("#dbody").querySelector('[data-d="start_date"]'), en = $("#dbody").querySelector('[data-d="end_date"]'); if (st && en && st.value && m >= 1) en.value = addMo(st.value, m); }
+  $("#dbody").addEventListener("change", function (e) {
+    var t = e.target, d = t.dataset && t.dataset.d; if (!d) return;
+    var mon = $("#dbody").querySelector('[data-d="months"]');
+    if (d === "service") {
+      $("#dpl").innerHTML = sdPlanHTML(t.value.trim(), { plan: "", service: t.value.trim() });
+      var ps2 = $("#dpl").querySelector("select"), kp = ps2 && ps2.querySelector("[data-keep]");   /* a different service: start from its first real plan */
+      if (kp && ps2.options.length > 1) { kp.remove(); ps2.selectedIndex = 0; var f0 = ps2.options[0]; if (f0.dataset.m) { mon.value = f0.dataset.m; sdMonths(+f0.dataset.m); } }
+    }
+    if (d === "plan") { var so = t.selectedOptions[0]; if (so && so.dataset.m && mon.value !== so.dataset.m) { mon.value = so.dataset.m; sdMonths(+so.dataset.m); } }
+    if (d === "service" || d === "plan" || d === "months" || d === "start_date") sdHint();
+  });
+  $("#dbody").addEventListener("input", function (e) { var t = e.target; if (t.dataset && t.dataset.d === "months") { sdMonths(parseInt(t.value, 10) || 0); sdHint(); } });
+  $("#dbody").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-sdadd]"); if (!b) return; var pr = $("#dbody").querySelector('[data-d="price"]'), n = Number(b.dataset.sdadd) || 0;
+    pr.value = String(b.dataset.sdset ? n : Math.round(((Number(String(pr.value).replace(/[^0-9.]/g, "")) || 0) + n) * 100) / 100); b.remove();
+  });
   function detailsHTML(s) {
     return '<div class="adm-sec" id="ddet"><h4 style="margin:0 0 10px">Purchase details</h4><div class="adm-grid adm-grid2">' +
       fld("Customer name", inp("name", s.name, 'maxlength="60"')) + fld("Email", inp("email", s.email, 'type="email" maxlength="120"')) +
       fld("Mobile", inp("phone", s.phone, 'maxlength="25" inputmode="tel"')) + fld("WhatsApp name", inp("wa_name", s.wa_name, 'maxlength="60" placeholder="The name shown in WhatsApp"')) + fld("Source", '<select class="ac-in" data-d="source"><option value="admin"' + (s.source !== "online" ? " selected" : "") + '>Added by you (admin)</option><option value="online"' + (s.source === "online" ? " selected" : "") + ">Website order (online)</option></select>") +
-      fld("Service", inp("service", s.service, 'maxlength="80"')) + fld("Plan", inp("plan", s.plan, 'maxlength="80"')) +
+      fld("Service", inp("service", s.service, 'maxlength="80"')) + fld("Plan", '<div id="dpl">' + sdPlanHTML(s.service, s) + "</div>")  +
       fld("Months", inp("months", s.months, 'type="number" min="1" max="60"')) + fld("Start date", inp("start_date", s.start_date, 'type="date"')) +
       fld("Expiry date", inp("end_date", s.end_date, 'type="date"')) + fld("Amount paid (৳)", inp("price", s.price == null ? "" : s.price, 'inputmode="decimal"')) +
-      fld("Paid with", '<select class="ac-in" data-d="pay_method">' + opts(PAYM, s.pay_method) + "</select>") + fld("Transaction ID", inp("txn_id", s.txn_id, 'maxlength="60"')) +
+      fld("Paid with", '<select class="ac-in" data-d="pay_method">' + opts(PAYM, s.pay_method) + "</select>") +
+      '<div id="dphint" class="ac-note" style="grid-column:1/-1;margin:-4px 0 6px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center" hidden></div>' + fld("Transaction ID", inp("txn_id", s.txn_id, 'maxlength="60"')) +
       fld("Sold through", '<select class="ac-in" data-d="channel">' + opts(CHAN, s.channel) + "</select>") + fld("Notes", inp("notes", s.notes, 'maxlength="200"')) +
       "</div>" + refundHTML(s) + (s.order_ref ? '<small style="display:block;margin-top:8px;color:var(--mut)">Order reference: ' + esc(s.order_ref) + "</small>" : "") + "</div>";
   }
   function readDetails() {
-    var o = {}; [].forEach.call($("#dbody").querySelectorAll("[data-d]"), function (e) { o[e.dataset.d] = e.value.trim(); }); return o;
+    var o = {}; [].forEach.call($("#dbody").querySelectorAll("[data-d]"), function (e) { o[e.dataset.d] = e.value.trim(); });
+    var ps = $("#dbody").querySelector('select[data-d="plan"]'); if (ps && cur) o.plan = sdText(o, ps);
+    return o;
   }
   function detailsError(o) {
     if (!o.email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(o.email)) return "Enter a valid email address.";
