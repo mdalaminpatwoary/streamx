@@ -90,6 +90,14 @@ const glowHex = c => {
   for (let i = 0; i < 12 && L(r, g, bl) < 0.34; i++) { r += (255 - r) * 0.12; g += (255 - g) * 0.12; bl += (255 - bl) * 0.12; }
   return "#" + [r, g, bl].map(x => Math.round(x).toString(16).padStart(2, "0")).join("");
 };
+/* Colour of the service name in the hero heading: bright enough to read on the dark page; neutral (black/grey) brands stay white */
+const nameHex = c => {
+  let n = parseInt(glowHex(c).replace("#", ""), 16), r = n >> 16, g = (n >> 8) & 255, bl = n & 255;
+  if ((Math.max(r, g, bl) - Math.min(r, g, bl)) / 255 < 0.16) return "#ffffff";
+  const L = (r, g, b) => (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  for (let i = 0; i < 12 && L(r, g, bl) < 0.5; i++) { r += (255 - r) * 0.1; g += (255 - g) * 0.1; bl += (255 - bl) * 0.1; }
+  return "#" + [r, g, bl].map(x => Math.round(x).toString(16).padStart(2, "0")).join("");
+};
 const NAVIC = { Home: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/>', Pricing: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.2"/>', Combo: '<path d="M12 3 3 8l9 5 9-5-9-5z"/><path d="m3 13 9 5 9-5"/>', Trending: '<path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/>', About: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', Reviews: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>', FAQ: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/>', Contact: '<path d="M4 13v-1a8 8 0 0 1 16 0v1"/><rect x="3" y="13" width="4" height="6" rx="1.5"/><rect x="17" y="13" width="4" height="6" rx="1.5"/>' };
 const navIc = l => !NAVIC[l] ? "" : `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAVIC[l]}</svg>`;
 const nav = (items) => `<header class="sp-nav" id="spNav"><script>if(matchMedia("(max-width:640px)").matches)document.getElementById("spNav").classList.add("sp-compact")</script><div class="sp-wrap sp-navin"><a class="sp-brand" href="/" aria-label="StreamX home"><img src="/assets/img/brand/logo-80.webp" alt="StreamX" width="40" height="40"></a><nav aria-label="Page sections">${items.map(([l, h]) => `<a href="${h}"${h === "#trending" ? " hidden" : ""}>${navIc(l)}<span>${l}</span></a>`).join("")}</nav><div class="sp-nr"><button type="button" class="sp-acct sp-cartb" id="spCart" aria-label="Open cart" title="Cart"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg><em id="spCartN" hidden>0</em></button><a class="sp-acct" href="/account/" aria-label="My subscriptions" title="My subscriptions"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg></a></div></div></header>`;
@@ -185,14 +193,14 @@ function servicePage(p) {
 
 ${reviewsHtml(p)}`;
   return head({ title, desc, url, img, noindex: isAdult(p), bundle: STORY.has(p.name) ? STORY_CSS : "", extra: (isAdult(p) ? "" : `<script type="application/ld+json">${JSON.stringify(ld)}</script>`) + "" }) + `
-<body style="--c:${GLOW[p.name] || p.color};--gl:${glowHex(GLOW[p.name] || p.color)}"${isAdult(p) ? ' class="sp-adult"' : STORY.has(p.name) ? ' class="nf"' : ""}>${isAdult(p) ? AGE : ""}
+<body style="--c:${GLOW[p.name] || p.color};--gl:${glowHex(GLOW[p.name] || p.color)};--nm:${nameHex(GLOW[p.name] || p.color)}"${isAdult(p) ? ' class="sp-adult"' : STORY.has(p.name) ? ' class="nf"' : ""}>${isAdult(p) ? AGE : ""}
 ${nav([["Home", "/"], ["Pricing", "#plans"], ...(combo ? [["Combo", "#combo"]] : []), ...(TREND[p.name] ? [["Trending", "#trending"]] : []), ["About", "#about"], ["Reviews", "#reviews"], ["FAQ", "#faq"], ["Contact", "#contact"]])}
 <main>
 <section class="sp-hero"><div class="sp-grid" aria-hidden="true"></div><div class="hx-fx" aria-hidden="true"><i class="hx-b1"></i><i class="hx-b2"></i></div>
  <div class="sp-wrap sp-herogrid">
   <div class="sp-rv"><nav class="sp-crumb" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/services/">Services</a><span>/</span><b>${esc(p.name)}</b></nav>
    <span class="sp-eyebrow">${esc(p.cat === "Bundle" ? "Bundle" : p.cat)}</span>
-   <h1>Buy ${esc(p.name)} <span>in Bangladesh</span></h1>
+   <h1><i class="nfh-b">Buy</i> <em class="nfh-n">${esc(p.name)}</em> <span>in Bangladesh</span></h1>
    <p class="sp-lead">${esc(c.h)}.</p>
    <div class="sp-cta"><a class="sp-btn" href="#plans">See plans and prices</a><a class="sp-btn sp-ghost" href="${wa(orderMsg)}" rel="noopener">Order on WhatsApp</a></div>
    <ul class="sp-trust"><li>${ic("bolt")}<span><b>Fast delivery</b><small>Minutes after payment</small></span></li><li>${ic("card")}<span><b>Local payments</b><small>bKash, Nagad, Rocket</small></span></li><li>${ic("shield")}<span><b>Warranty</b><small>Replacement included</small></span></li><li>${ic("chat")}<span><b>Live support</b><small>Real people, in real time</small></span></li></ul>
