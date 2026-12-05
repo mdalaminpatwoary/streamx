@@ -134,3 +134,17 @@ header.ac-id .ac-acts{align-self:flex-end}
 
 /* Billing tab: balance-only blocks stay hidden unless the balance feature is on */
 html:not(.has-bal) .bl-only{display:none}
+
+/* Phones: profile card centred (photo, then greeting, name, email and sign-in badge underneath); desktop keeps the side-by-side layout */
+@media(max-width:600px){
+  header.ac-id{flex-direction:column;flex-wrap:nowrap;align-items:center;text-align:center;gap:12px;padding:24px 16px 20px}
+  header.ac-id .ac-av{width:72px;height:72px;font-size:28px}
+  header.ac-id .ac-pi{flex:none;width:100%;padding:0}
+  header.ac-id .ac-gr{padding:0}
+  header.ac-id .ac-hi{max-width:100%;font-size:21px;white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
+  header.ac-id .ac-meta{flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:0}
+  header.ac-id .ac-meta .ac-em{flex:none;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  header.ac-id .ac-acts{position:static;flex:0 0 0;width:0;height:0;margin:0;padding:0;border:0}
+}
+/* No "Good morning/evening" line on the profile card: just photo, name, email and sign-in badge */
+header.ac-id .ac-gr{display:none}
