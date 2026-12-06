@@ -390,3 +390,10 @@
 .hx-trust li{transition:transform .25s cubic-bezier(.22,.8,.3,1)}
 @media(hover:hover){.hx-trust li:hover{transform:translateY(-2px)}}
 @media(prefers-reduced-motion:reduce){.hx-orbit.flat .hx-row{animation:none}.hero .btn,.hx-trust li{transition:none}}
+
+/* Reserve the flat carousel's exact size before the script builds it, so the page below does not jump when it appears (Cumulative Layout Shift).
+   Same conditions the script uses: width <= 860px or a touch screen. Heights match the built rows (2 tile rows + gap + padding). */
+@media (max-width:860px){.hx-stage:not(.flat-on){height:258px!important;margin-top:10px!important;margin-bottom:10px;display:block}}
+@media (pointer:coarse){.hx-stage:not(.flat-on){height:258px!important;margin-top:10px!important;margin-bottom:10px;display:block}}
+@media (min-width:521px) and (max-width:860px){.hx-stage:not(.flat-on){height:316px!important}}
+@media (min-width:521px) and (pointer:coarse){.hx-stage:not(.flat-on){height:316px!important}}
