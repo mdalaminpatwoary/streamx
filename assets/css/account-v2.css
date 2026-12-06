@@ -300,3 +300,9 @@ button.ac-stat{cursor:pointer}button.ac-stat:hover{background:rgba(255,255,255,.
 #pm.phone .pf-t{margin-bottom:14px}
 .pp-m ul{max-height:220px}
 .pp-m li{animation-delay:calc(var(--i,0)*18ms)}
+
+/* Profile popup: even spacing between fields, and no big empty gap above the save button */
+.pf label[for=pwa],#pm:not(.setup) .pf label[for=pphone]{margin-top:16px}
+.pf .ac-msg{min-height:0;margin:10px 0 0}
+.pf .ac-msg:empty{margin:0}
+.pf .rn-go{margin-top:16px}
