@@ -26,7 +26,7 @@ var TABS = {
   "HBO Max":             { blocks: 20,  size: 10, cols: 16, type: 2, first: 3, fields: F9,             ch: 14, id: 15, noSort: true },
   "Hoichoi":             { blocks: 30,  size: 3,  cols: 13, type: 2, first: 3, fields: ["phone", "wa", "start", "end", "email", "dev"], ch: 11, id: 12, noSort: true },
   "Spotify":             { blocks: 20,  size: 6,  cols: 15, type: 2, first: 3, fields: ["act", "name", "phone", "wa", "plan", "start", "end", "email"], ch: 13, id: 14 },
-  "ChatGPT":             { blocks: 10,  size: 12, cols: 14, type: 2, first: 3, fields: ["phone", "wa", "plan", "start", "end", "email"], ch: 11, id: 12, noSort: true }   // 12 users per shared account; D..I = mobile, WhatsApp name, plan, start, renew, customer mail; L = source; M = sub id; N = pasted device line
+  "ChatGPT":             { blocks: 10,  size: 12, cols: 14, type: 2, first: 3, fields: ["phone", "wa", "plan", "start", "end", "email", "dev"], ch: 12, id: 13, noSort: true }   // 12 users per shared account; D..J = mobile, WhatsApp name, plan, start, renew, customer mail, logged-in device; L = source; M = sub id; N = pasted device line
 };
 var SHEET_NAME = "Netflix", BLOCKS = 20, BLOCK_SIZE = 10, T = TABS["Netflix"];   // set by use_() for the tab being worked on
 var FIRST_ROW = 2;
