@@ -29,7 +29,8 @@ var TABS = {
   "ChatGPT":             { blocks: 10,  size: 12, cols: 14, type: 2, first: 3, fields: ["phone", "wa", "plan", "start", "end", "email", "dev"], ch: 12, id: 13, noSort: true }   // 12 users per shared account; D..J = mobile, WhatsApp name, plan, start, renew, customer mail, logged-in device; L = source; M = sub id; N = pasted device line
 };
 // Every other service has its own tab with one customer per row (A account email, B "Standard", C..K name, PIN, mobile, WhatsApp, plan, start, renew, customer mail, logged-in device; L days left; M status bar; N source; O sub id).
-["YouTube Premium", "Disney+", "Apple Music", "Paramount+", "Hulu", "JioHotstar", "ZEE5", "SonyLIV", "Apple TV+", "Chorki", "IPTV", "Audible", "Claude", "Gemini Plus", "Canva", "Zoom Pro", "Adobe Express", "Adobe Lightroom", "Microsoft 365", "Google One", "CapCut", "Grammarly", "Gamma AI", "Quetext", "Truecaller", "Udemy", "Coursera", "Scribd", "Skillshare", "Duolingo", "NordVPN", "Surfshark", "ExpressVPN", "Tinder Platinum", "Brazzers", "Ullu", "ALTT", "Atrangii", "FapHouse"].forEach(function (n) { TABS[n] = { blocks: 100, size: 1, cols: 15, type: 1, first: 2, fields: F9, ch: 13, id: 14, noSort: true }; });
+["YouTube Premium", "Disney+", "Apple Music", "Paramount+", "Hulu", "JioHotstar", "ZEE5", "SonyLIV", "Apple TV+", "Chorki", "IPTV", "Audible", "Claude", "Gemini Plus", "Zoom Pro", "Adobe Express", "Adobe Lightroom", "Microsoft 365", "Google One", "CapCut", "Grammarly", "Gamma AI", "Quetext", "Truecaller", "Udemy", "Coursera", "Scribd", "Skillshare", "Duolingo", "NordVPN", "Surfshark", "ExpressVPN", "Tinder Platinum", "Brazzers", "Ullu", "ALTT", "Atrangii", "FapHouse"].forEach(function (n) { TABS[n] = { blocks: 100, size: 1, cols: 15, type: 1, first: 2, fields: F9, ch: 13, id: 14, noSort: true }; });
+TABS["Canva"] = { blocks: 100, size: 1, cols: 12, first: 1, fields: ["phone", "wa", "plan", "act", "start", "end", "email"], ch: 10, id: 11, noSort: true };   // Canva: no profile columns (A account email, B mobile, C WhatsApp, D plan, E activated on, F start, G renew, H customer mail; I days left; J status bar; K source; L sub id)
 var SHEET_NAME = "Netflix", BLOCKS = 20, BLOCK_SIZE = 10, T = TABS["Netflix"];   // set by use_() for the tab being worked on
 var FIRST_ROW = 2;
 function use_(name) { var t = TABS[name]; if (!t) return false; SHEET_NAME = name; BLOCKS = t.blocks; BLOCK_SIZE = t.size; T = t; return true; }
@@ -125,7 +126,7 @@ function upsert_(sh, rows) {
     var at = findId_(data, r.id);
     if (at >= 0) {
       var bs = at - (at % BLOCK_SIZE);
-      if ((!acct || norm_(data[bs][0]) === norm_(acct)) && data[at][T.type] === r.type) { fill_(data, at, r); if (r.first_slot) toFirst_(data, at); done++; return; }
+      if ((!acct || norm_(data[bs][0]) === norm_(acct)) && (T.type === undefined || data[at][T.type] === r.type)) { fill_(data, at, r); if (r.first_slot) toFirst_(data, at); done++; return; }
       if (!acct) { fill_(data, at, r); if (r.first_slot) toFirst_(data, at); done++; return; }
       clearRow_(data, at);   // the account or the plan type changed: free the old slot and place it again
     }
@@ -142,7 +143,7 @@ function upsert_(sh, rows) {
     var slot = -1;
     for (var k = 0; k < BLOCK_SIZE; k++) {
       var j = block * BLOCK_SIZE + k;
-      if (data[j][T.type] === r.type && !String(data[j][T.id])) { slot = j; break; }
+      if ((T.type === undefined || data[j][T.type] === r.type) && !String(data[j][T.id])) { slot = j; break; }
     }
     if (slot < 0) { errors.push(acct + " has no free " + r.type + " slot (id " + r.id + ")"); return; }
     fill_(data, slot, r); if (r.first_slot) toFirst_(data, slot); done++;
