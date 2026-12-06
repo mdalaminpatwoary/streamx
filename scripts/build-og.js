@@ -7,7 +7,7 @@ const logoBrand = "data:image/png;base64," + fs.readFileSync(path.join(ROOT, "as
 const png = n => "data:image/png;base64," + fs.readFileSync(path.join(ROOT, "assets/img/logos/" + n + ".png")).toString("base64");
 const tile = it => {
   if (it.pair) { const [a, b] = it.pair.map(s => list.find(x => x.slug === s)); return `<div class="pr">${[a, b].map(x => tile(Object.assign({}, x, { pair: null, small: true }))).join("")}</div>`; }
-  if (it.img) return `<div class="lg" style="background:#fff;overflow:hidden"><img src="${png(it.img)}" style="width:100%;height:100%;object-fit:cover"></div>`;
+  if (it.img) return `<div class="lg" style="background:#000;overflow:hidden"><img src="${png(it.img)}" style="width:100%;height:100%;object-fit:cover"></div>`;
   const L = it.logo;
   if (!L) return `<div class="lg" style="background:${it.color}"><b>${esc(it.name[0])}</b></div>`;
   return `<div class="lg${L.r ? " r" : ""}" style="background:${L.bg}"><svg viewBox="${L.vb}" fill="${L.fg}" style="width:${L.a > 2.4 ? 80 : 62}%;${L.a > 2.4 ? "height:auto" : "height:62%"}"><path d="${L.p}"/></svg></div>`;
