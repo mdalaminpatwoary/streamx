@@ -5,7 +5,8 @@ const MAX = 8, WINDOW = 15 * 60 * 1000;
 const mem = new Map();
 let tableOk = true;
 
-const ipOf = (req) => String((req.headers["cf-connecting-ip"] || req.headers["x-real-ip"] || String(req.headers["x-forwarded-for"] || "").split(",")[0] || "unknown")).trim().slice(0, 64) || "unknown";
+/* Vercel sets x-real-ip / x-vercel-forwarded-for itself, so a visitor cannot fake them. cf-connecting-ip is only a last resort, because anyone can send that header. */
+const ipOf = (req) => String((req.headers["x-vercel-forwarded-for"] || req.headers["x-real-ip"] || String(req.headers["x-forwarded-for"] || "").split(",")[0] || req.headers["cf-connecting-ip"] || "unknown")).split(",")[0].trim().slice(0, 64) || "unknown";
 
 async function load(ip) {
   if (tableOk) {
@@ -32,4 +33,18 @@ async function clear(ip) {
   mem.delete(ip);
   if (tableOk) { try { await db.rest("DELETE", `admin_attempts?ip=eq.${db.q(ip)}`); } catch (e) { /* optional */ } }
 }
-module.exports = { ipOf, locked, fail, clear };
+/* Counts one request for `key` (e.g. "login:1.2.3.4") and returns the seconds to wait if more than `max` came in `windowMs`, otherwise 0.
+   Shares the admin_attempts table; falls back to memory per instance. It never blocks a request because of its own error. */
+async function hit(key, max, windowMs) {
+  try {
+    const r = await load(key), fresh = !r || Date.now() - r.t >= windowMs, n = fresh ? 1 : r.n + 1, t = fresh ? Date.now() : r.t;
+    if (!fresh && r.n >= max) return Math.ceil((r.t + windowMs - Date.now()) / 1000);
+    if (tableOk) {
+      try { await db.rest("POST", "admin_attempts?on_conflict=ip", [{ ip: key, n, first_at: new Date(t).toISOString() }], "resolution=merge-duplicates,return=minimal"); return 0; }
+      catch (e) { if (/admin_attempts|42P01|PGRST205/.test(String(e && e.message))) tableOk = false; }
+    }
+    mem.set(key, { n, t }); if (mem.size > 5000) mem.clear();
+  } catch (e) { /* fail open */ }
+  return 0;
+}
+module.exports = { ipOf, locked, fail, clear, hit };

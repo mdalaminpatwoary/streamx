@@ -13,6 +13,7 @@ module.exports = async (req, res) => {
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
   try {
     const b = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
+    if (!b.check) { const th = require("./_throttle"), wait = await th.hit("checkout:" + th.ipOf(req), 30, 600000); if (wait) { res.setHeader("Retry-After", String(wait)); return res.status(429).json({ error: "Too many orders from your connection. Please wait a few minutes and try again." }); } }
     // A signed-in customer (checkout or renewal): the email always comes from their verified session, never from the request.
     const sess = auth.verify(auth.bearer(req), "sess");
     if (b.renew && !sess) return res.status(401).json({ error: "Please sign in again." });
