@@ -27,6 +27,9 @@ const trackOn = () => !!process.env.TRACK_SHEET_WEBHOOK_URL;
 
 /* Netflix profile slots in the Track Accounts sheet: each account has 1 Signature, 3 Private and 6 Shared profiles.
    Entertainment Combo packs 1, 2 and 4 use a Shared, Private and Signature Netflix profile. Other plans (for example Single Slot) are not tracked there. */
+/* Services with their own one-customer-per-row tab in Track Accounts (tab name = service name). */
+const GEN_TABS = ["YouTube Premium","Disney+","Apple Music","Paramount+","Hulu","JioHotstar","ZEE5","SonyLIV","Apple TV+","Chorki","IPTV","Audible","Claude","Gemini Plus","Canva","Zoom Pro","Adobe Express","Adobe Lightroom","Microsoft 365","Google One","CapCut","Grammarly","Gamma AI","Quetext","Truecaller","Udemy","Coursera","Scribd","Skillshare","Duolingo","NordVPN","Surfshark","ExpressVPN","Tinder Platinum","Brazzers","Ullu","ALTT","Atrangii","FapHouse"];
+const GEN = {}; GEN_TABS.forEach((n) => { GEN[n.toLowerCase()] = n; });
 const COMBO_TYPE = { 1: "Shared", 2: "Private", 4: "Signature" };
 /* The device names only (up to 3), e.g. "Redmi - Android phone · Samsung - Smart TV". */
 function devicesText(d) {
@@ -70,9 +73,10 @@ function trackRow(r) {
     else if (m && m[1] === "3") { tab = "Netflix Single Slot"; type = "Single Slot"; label = "Entertainment Combo 3"; }   // pack 3 has a single-slot Netflix profile
     else if (m && COMBO_TYPE[m[1]]) { type = COMBO_TYPE[m[1]]; label = "Entertainment Combo " + m[1]; }                  // the combo's Netflix account
   }
+  else if (GEN[svc]) { tab = GEN[svc]; type = "Standard"; label = String(r.plan || "").trim() || tab; }   // one row per customer; the account email falls back to the customer's own mail
   if (!type) return null;
   const v = (k) => (r[k] == null ? "" : safe(r[k]));
-  return { id: r.id, first_slot: !!r.first_slot, tab, type, plan: label, name: v("name"), phone: safe(intl(r.phone)), email: v("email"), acct_email: svc === "hoichoi" ? safe(r.acct_email || localNo(r.acct_phone) || "") : svc === "spotify" && r.first_slot ? safe(r.acct_email || r.acct_family || "") : svc === "spotify" && r.acct_mode === "own" ? safe(r.acct_family || "") : v("acct_email"),   // Spotify: in "Customer mail/number" mode the Family mail typed in the admin is the account mail in the sheet, and the Activated on value gets its own column
+  return { id: r.id, first_slot: !!r.first_slot, tab, type, plan: label, name: v("name"), phone: safe(intl(r.phone)), email: v("email"), acct_email: svc === "hoichoi" ? safe(r.acct_email || localNo(r.acct_phone) || "") : svc === "spotify" && r.first_slot ? safe(r.acct_email || r.acct_family || "") : svc === "spotify" && r.acct_mode === "own" ? safe(r.acct_family || "") : GEN[svc] ? safe(r.acct_email || r.email || "sub" + r.id) : v("acct_email"),   // Spotify: in "Customer mail/number" mode the Family mail typed in the admin is the account mail in the sheet, and the Activated on value gets its own column
     acct_profile: v("acct_profile"), activated_on: svc === "spotify" && r.first_slot ? "" : svc === "spotify" && r.acct_mode === "own" ? safe(r.acct_email || intl(r.acct_phone) || r.email || "") : "", pin: safe(String(cred.dec(r.acct_pin) || "")), start_date: v("start_date"), end_date: v("end_date"), channel: v("channel"), devices: devicesText(r.acct_devices) };
 }
 
@@ -139,7 +143,7 @@ async function removeSub(id) {
 /* Sends every subscription (used by the "Send all to Google Sheet" button). */
 /* Sends one page of subscriptions to the sheet(s) and says where the next page starts (null when finished).
    The admin button repeats the call, so no single request can run past the time limit however many purchases there are. */
-const TRACK_TABS = ["Netflix", "Netflix Single Slot", "Amazon Prime Video", "Crunchyroll", "Spotify", "HBO Max", "Hoichoi", "ChatGPT"];
+const TRACK_TABS = ["Netflix", "Netflix Single Slot", "Amazon Prime Video", "Crunchyroll", "Spotify", "HBO Max", "Hoichoi", "ChatGPT"].concat(GEN_TABS);
 async function syncAll(offset, size, only) {
   if (!enabled() && !trackOn()) return { ok: false, count: 0, next: null, error: "The Google Sheet link is not set up yet." };
   const tabOnly = TRACK_TABS.includes(only) ? only : "", activeOnly = only === "active";
@@ -147,7 +151,7 @@ async function syncAll(offset, size, only) {
   if (activeOnly && !enabled()) return { ok: false, count: 0, next: null, error: "The Active Users sheet link is not set up yet." };
   const off = Math.max(0, parseInt(offset, 10) || 0), n = Math.min(100, Math.max(5, parseInt(size, 10) || 15));
   // a single Track Accounts tab only needs the services that can appear on it, in bigger pages
-  const svc = tabOnly ? "&service=in.(Netflix,Amazon%20Prime%20Video,Crunchyroll,Spotify,HBO%20Max,Hoichoi,ChatGPT,Entertainment%20Combo)" : "";
+  const svc = tabOnly ? "&service=in.(" + ["Netflix", "Amazon Prime Video", "Crunchyroll", "Spotify", "HBO Max", "Hoichoi", "ChatGPT", "Entertainment Combo"].concat(GEN_TABS).map((n) => encodeURIComponent(n)).join(",") + ")" : "";
   let rows = (await db.rest("GET", `subscriptions?select=*${svc}&order=id.asc&offset=${off}&limit=${n}`)) || [];
   if (!rows.length) return { ok: true, count: 0, next: null, scanned: off, total: off };
   const total = off ? 0 : ((await db.rest("GET", `subscriptions?select=id${svc}&order=id.asc&limit=5000`).catch(() => [])) || []).length;

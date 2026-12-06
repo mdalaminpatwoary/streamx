@@ -28,6 +28,8 @@ var TABS = {
   "Spotify":             { blocks: 20,  size: 6,  cols: 15, type: 2, first: 3, fields: ["act", "name", "phone", "wa", "plan", "start", "end", "email"], ch: 13, id: 14 },
   "ChatGPT":             { blocks: 10,  size: 12, cols: 14, type: 2, first: 3, fields: ["phone", "wa", "plan", "start", "end", "email", "dev"], ch: 12, id: 13, noSort: true }   // 12 users per shared account; D..J = mobile, WhatsApp name, plan, start, renew, customer mail, logged-in device; L = source; M = sub id; N = pasted device line
 };
+// Every other service has its own tab with one customer per row (A account email, B "Standard", C..K name, PIN, mobile, WhatsApp, plan, start, renew, customer mail, logged-in device; L days left; M status bar; N source; O sub id).
+["YouTube Premium", "Disney+", "Apple Music", "Paramount+", "Hulu", "JioHotstar", "ZEE5", "SonyLIV", "Apple TV+", "Chorki", "IPTV", "Audible", "Claude", "Gemini Plus", "Canva", "Zoom Pro", "Adobe Express", "Adobe Lightroom", "Microsoft 365", "Google One", "CapCut", "Grammarly", "Gamma AI", "Quetext", "Truecaller", "Udemy", "Coursera", "Scribd", "Skillshare", "Duolingo", "NordVPN", "Surfshark", "ExpressVPN", "Tinder Platinum", "Brazzers", "Ullu", "ALTT", "Atrangii", "FapHouse"].forEach(function (n) { TABS[n] = { blocks: 100, size: 1, cols: 15, type: 1, first: 2, fields: F9, ch: 13, id: 14, noSort: true }; });
 var SHEET_NAME = "Netflix", BLOCKS = 20, BLOCK_SIZE = 10, T = TABS["Netflix"];   // set by use_() for the tab being worked on
 var FIRST_ROW = 2;
 function use_(name) { var t = TABS[name]; if (!t) return false; SHEET_NAME = name; BLOCKS = t.blocks; BLOCK_SIZE = t.size; T = t; return true; }
