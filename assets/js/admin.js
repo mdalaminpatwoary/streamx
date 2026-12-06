@@ -1047,7 +1047,7 @@
     if (!RM.rows.length) { L.innerHTML = warn + '<p class="ac-note">Nobody is due for a reminder today.</p>'; return; }
     L.innerHTML = warn + RM.rows.map(function (r, i) {
       function ch(c, lab) { var t = r.sent[c]; return '<button class="ac-btn ac-sm' + (t ? " rm-ok" : "") + '" type="button" data-i="' + i + '" data-c="' + c + '" title="' + (t ? "Sent " + esc(new Date(t).toLocaleString()) + " (tap to undo)" : "") + '">' + (t ? "\u2713 " : "") + lab + "</button>"; }
-      return '<div class="adm-r"><div class="adm-rh"><b>' + esc(r.name || r.email) + '</b><span class="adm-chip">' + esc(r.label) + '</span></div><div class="ac-note">' + esc(r.services) + " \u00b7 ends " + esc(r.end) + (r.price > 0 ? " \u00b7 \u09f3" + Math.round(r.price) : "") + '</div><div class="ac-note">' + esc(r.email) + (r.phone ? " \u00b7 " + phoneCp(r.phone) : " \u00b7 no phone") + '</div><div class="adm-btns" style="margin-top:8px">' +
+      return '<div class="adm-r"><div class="adm-rh"><b>' + esc(r.name || r.email) + '</b><span class="adm-chip' + (r.days < 0 ? " adm-chip-exp" : "") + '">' + esc(r.days < 0 ? "Expired " + (-r.days) + (r.days === -1 ? " day ago" : " days ago") : r.label) + '</span></div><div class="ac-note">' + esc(r.services) + " \u00b7 ends " + esc(r.end) + (r.price > 0 ? " \u00b7 \u09f3" + Math.round(r.price) : "") + '</div><div class="ac-note">' + esc(r.email) + (r.phone ? " \u00b7 " + phoneCp(r.phone) : " \u00b7 no phone") + '</div><div class="adm-btns" style="margin-top:8px">' +
         (r.wa ? ch("wa", "WhatsApp") : '<button class="ac-btn ac-sm" disabled>No phone</button>') + ch("email", "Email") + ch("bell", "Bell") + "</div></div>";
     }).join("");
   }
