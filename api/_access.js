@@ -33,7 +33,7 @@ function devicesOf(d) {
     items = Array.from({ length: Math.max(pl.length, nm.length) }, (_, i) => ({ type: pl[i], name: nm[i] }));
   }
   return {
-    items: items.map((x) => ({ type: PLATFORMS.includes(x && x.type) ? x.type : "web", name: clean(x && x.name, 30) })).filter((x, i) => x.name || (items[i] && PLATFORMS.includes(items[i].type))).slice(0, 3),
+    items: items.map((x) => ({ type: PLATFORMS.includes(x && x.type) ? x.type : "web", name: clean(x && x.name, 120) })).filter((x, i) => x.name || (items[i] && PLATFORMS.includes(items[i].type))).slice(0, 3),
     limit: lim >= 1 && lim <= 20 ? lim : null,
   };
 }
