@@ -331,8 +331,8 @@
     $("#csv").innerHTML = names.map(function (n) { return '<label class="adm-chip"><input type="checkbox" value="' + esc(n) + '"><span>' + esc(n) + "</span></label>"; }).join("");
   })();
   /* Balance: manual top-up requests wait here until you check the payment and press Approve. */
-  var KD = { topup: "Top-up", spend: "Spent", refund: "Refund", adjust: "Adjusted" };
-  function taka(n) { return (n < 0 ? "−" : "+") + "৳" + Math.abs(n).toLocaleString("en-US"); }
+  var KD = { topup: "Top-up", spend: "Spent", refund: "Refund", adjust: "Adjusted", cashback: "Renewal bonus" };
+  function taka(n) { return (n < 0 ? "−" : "+") + "৳" + Math.abs(n).toLocaleString("en-US", { maximumFractionDigits: 2 }); }
   function led(r, who) { return '<div class="adm-rr"><span class="adm-av adm-cd">৳</span><div><b>' + taka(r.amount) + "</b> <span class=\"adm-pill " + (r.amount < 0 ? "warn" : "ok") + '">' + esc(KD[r.kind] || r.kind) + "</span><p>" + (who ? esc(r.email) + " · " : "") + esc(r.note || "") + " · " + esc(String(r.created_at || "").slice(0, 16).replace("T", " ")) + "</p></div></div>"; }
   function balance(q) {
     api("?view=wallet" + (q ? "&q=" + encodeURIComponent(q) : "")).then(function (j) {
@@ -343,7 +343,7 @@
           '<div class="adm-ra"><button type="button" class="ac-btn ac-sm" data-wok="' + r.id + '">Approve</button><button type="button" class="ac-btn ac-ghost ac-sm" data-wno="' + r.id + '">Reject</button></div></div>';
       }).join("") : '<p class="ac-note">No requests waiting.</p>';
       $("#wled").innerHTML = (j.ledger || []).length ? j.ledger.map(function (r) { return led(r, true); }).join("") : '<p class="ac-note">Nothing yet.</p>';
-      if (j.look) $("#wlook-out").innerHTML = '<div class="adm-rr" style="margin-top:12px"><span class="adm-av adm-cd">৳</span><div><b>' + esc(j.look.email) + "</b><p>Balance: <b>৳" + j.look.balance.toLocaleString("en-US") + "</b></p></div></div>" + (j.look.ledger || []).map(function (r) { return led(r, false); }).join("");
+      if (j.look) $("#wlook-out").innerHTML = '<div class="adm-rr" style="margin-top:12px"><span class="adm-av adm-cd">৳</span><div><b>' + esc(j.look.email) + "</b><p>Balance: <b>৳" + j.look.balance.toLocaleString("en-US", { maximumFractionDigits: 2 }) + "</b></p></div></div>" + (j.look.ledger || []).map(function (r) { return led(r, false); }).join("");
     }).catch(function (e) { $("#wpend").innerHTML = '<p class="ac-msg err" style="display:block">' + esc(e.message) + "</p>"; });
   }
   document.addEventListener("click", function (e) {

@@ -252,8 +252,8 @@ notify pgrst, 'reload schema';
 create table if not exists public.wallet_ledger (
   id         bigserial primary key,
   email      text not null,
-  amount     integer not null,                 -- whole taka: + added, - spent
-  kind       text not null,                    -- topup | spend | refund | adjust
+  amount     numeric(12,2) not null,           -- taka, to the paisa: + added, - spent
+  kind       text not null,                    -- topup | spend | refund | adjust | cashback
   ref        text not null default '',         -- order number or request id, so the same payment can never be counted twice
   note       text not null default '',
   created_at timestamptz not null default now()
@@ -279,13 +279,13 @@ alter table public.wallet_requests enable row level security;
 grant select, insert, update, delete on public.wallet_ledger, public.wallet_requests to service_role;
 grant usage, select on sequence public.wallet_ledger_id_seq, public.wallet_requests_id_seq to service_role;
 
-create or replace function public.wallet_balance(p_email text) returns integer
-language sql stable as $$ select coalesce(sum(amount), 0)::integer from public.wallet_ledger where email = lower(p_email) $$;
+create or replace function public.wallet_balance(p_email text) returns numeric
+language sql stable as $$ select coalesce(sum(amount), 0)::numeric from public.wallet_ledger where email = lower(p_email) $$;
 
 -- Adds or spends in one safe step: locks the customer's balance, refuses to go below zero, and ignores a repeated ref.
-create or replace function public.wallet_post(p_email text, p_amount integer, p_kind text, p_ref text, p_note text) returns jsonb
+create or replace function public.wallet_post(p_email text, p_amount numeric, p_kind text, p_ref text, p_note text) returns jsonb
 language plpgsql as $$
-declare e text := lower(p_email); bal integer;
+declare e text := lower(p_email); bal numeric;
 begin
   perform pg_advisory_xact_lock(hashtext('wallet:' || e));
   bal := public.wallet_balance(e);
@@ -298,8 +298,8 @@ begin
   insert into public.wallet_ledger (email, amount, kind, ref, note) values (e, p_amount, p_kind, coalesce(p_ref, ''), coalesce(p_note, ''));
   return jsonb_build_object('ok', true, 'balance', bal + p_amount);
 end $$;
-revoke execute on function public.wallet_balance(text), public.wallet_post(text, integer, text, text, text) from public, anon, authenticated;
-grant execute on function public.wallet_balance(text), public.wallet_post(text, integer, text, text, text) to service_role;
+revoke execute on function public.wallet_balance(text), public.wallet_post(text, numeric, text, text, text) from public, anon, authenticated;
+grant execute on function public.wallet_balance(text), public.wallet_post(text, numeric, text, text, text) to service_role;
 
 alter table public.orders add column if not exists paid_with text;   -- 'balance' when the customer paid from their balance
 notify pgrst, 'reload schema';

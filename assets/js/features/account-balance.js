@@ -4,12 +4,12 @@
 (function () {
   var $ = function (s) { return document.querySelector(s); };
   var esc = function (t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
-  var tk = function (n) { return "৳" + Number(n).toLocaleString("en-US"); };
+  var tk = function (n) { return "৳" + Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 }); };
   var tok = function () { try { return localStorage.getItem("sx_session") || ""; } catch (e) { return ""; } };
   var H = function () { return { "Content-Type": "application/json", Authorization: "Bearer " + tok() }; };
   var N1 = "01309009329", N3 = "01956476739";
   var WAYS = [["bkash", "bKash", "#e2136e", N1, "Send Money"], ["nagad", "Nagad", "#f6602b", N3, "Send Money"], ["rocket", "Rocket", "#8c3494", N3, "Send Money"], ["upay", "Upay", "#f5b800", N3, "Send Money"]];
-  var KIND = { topup: "Balance added", spend: "Paid an order", refund: "Refunded", adjust: "Adjusted by StreamX" };
+  var KIND = { topup: "Balance added", spend: "Paid an order", refund: "Refunded", adjust: "Adjusted by StreamX", cashback: "On-time renewal bonus" };
   var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   function addM(iso, n) { var a = String(iso).split("-").map(Number), t = new Date(Date.UTC(a[0], a[1] - 1 + n, 1)), last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate(); t.setUTCDate(Math.min(a[2], last)); return t.toISOString().slice(0, 10); }
   function fd(iso) { var a = String(iso).split("-"); return +a[2] + " " + MON[+a[1] - 1] + " " + a[0]; }

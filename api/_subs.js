@@ -60,6 +60,9 @@ async function activateOrder(mtid) {
     const gift = /gift card$/i.test(String(l.name || ""));
     if (!gift && !(l.months >= 1)) continue;
     for (let k = 0; k < (l.q || 1); k++) {
+      // Renewing on time (the plan is still running, or ends today) earns 1% of the plan price back as balance.
+      let onTime = false;
+      if (!gift && l.price > 0) { try { const cur = await rest("GET", `subscriptions?email=eq.${q(normEmail(ord.email))}&service=eq.${q(l.name)}&select=end_date&order=end_date.desc&limit=1`); onTime = !!(cur && cur[0] && cur[0].end_date && cur[0].end_date >= dhakaToday()); } catch (e) { /* no cashback if this cannot be checked */ } }
       // A gift card is valid for 6 months from purchase and never stacks on an earlier one.
       const combo = l.name === "Entertainment Combo";   // two accounts (Netflix + Prime Video): one row each, same dates
       const row = await addSub({ email: ord.email, name: ord.name, phone: ord.phone, service: l.name, plan: combo ? l.plan + " · Netflix" : l.plan, months: gift ? 6 : l.months, nostack: gift, source: "online", order_ref: mtid, line_idx: i * 20 + k });
@@ -67,6 +70,10 @@ async function activateOrder(mtid) {
       if (gift && row && row.id) {
         const m = /\$\s?(\d+)/.exec(String(l.plan || ""));
         try { await rest("PATCH", `subscriptions?id=eq.${row.id}`, { gift_region: "US", gift_amount: m ? "$" + m[1] : null }); } catch (e) { console.error("gift details not saved", e && e.message); }
+      }
+      if (row && row.id && onTime) {   // a repeated call finds the row already there (row is empty) and the ledger ignores a repeated ref, so it is credited once
+        const bonus = Math.round(Number(l.price) * 1) / 100;   // exactly 1%, to the paisa (250 -> 2.50)
+        if (bonus > 0) { try { await require("./_wallet").post(ord.email, bonus, "cashback", "ontime-" + mtid + "-" + i + "-" + k, "1% back for renewing " + l.name + " on time"); } catch (e) { console.error("cashback not added", e && e.message); } }
       }
       if (row && row.id) { try { await require("./_sheet").syncSub(row.id); } catch (e) { /* the sheet is optional */ } }
       n++;

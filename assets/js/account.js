@@ -39,7 +39,7 @@
     return o.length > 1 ? o : [];
   }
   var NM = { google: "Google", microsoft: "Microsoft" };
-  var DATA = null, taka = function (n) { return "৳" + n.toLocaleString("en-US"); };
+  var DATA = null, taka = function (n) { return "৳" + n.toLocaleString("en-US", { maximumFractionDigits: 2 }); };
   var LG = typeof LOGOS !== "undefined" ? LOGOS : {}, LO = typeof LOGO_OF !== "undefined" ? LOGO_OF : {};
   function tile(s) {
     var p = PROD.filter(function (x) { return x.name === s.service; })[0], L = LG[LO[s.service]];
