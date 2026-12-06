@@ -284,3 +284,8 @@ body:has(#panel:not([hidden])) .adm-gtop,.adm-wrap:has(#panel:not([hidden])) .ad
 @media(max-width:820px){.adm-sh{display:none}.adm-sk{grid-template-columns:1fr}.adm-sr{grid-template-columns:minmax(0,1fr) auto;padding:14px 16px}.adm-sv{grid-column:1/-1}.adm-sa{grid-column:2;grid-row:2/4}.adm-sall{width:100%}}
 
 .adm-chip.adm-chip-exp{color:#ff6b6b;background:rgba(255,107,107,.14);border-color:rgba(255,107,107,.6)}
+
+.adm-syi2{background:#26203d;border-color:#4a3d7a}.adm-syi2 svg{stroke:#b79cff}
+.adm-sf{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.adm-ss{max-width:260px;min-height:44px}
+#sytabs{max-height:none}

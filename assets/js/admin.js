@@ -532,24 +532,39 @@
   function saved() { try { return JSON.parse(localStorage.getItem(SKEY) || "{}"); } catch (e) { return {}; } }
   function stamp(k, n) { var o = saved(); o[k] = { t: Date.now(), n: n }; try { localStorage.setItem(SKEY, JSON.stringify(o)); } catch (e) {} paintSync(); }
   function clock(t) { return new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
+  var TTABS = ["Adobe Express", "Adobe Lightroom", "ALTT", "Amazon Prime Video", "Apple Music", "Apple TV+", "Atrangii", "Audible", "Brazzers", "Canva", "CapCut", "ChatGPT", "Chorki", "Claude", "Coursera", "Crunchyroll", "Disney+", "Duolingo", "ExpressVPN", "FapHouse", "Gamma AI", "Gemini Plus", "Google One", "Grammarly", "HBO Max", "Hoichoi", "Hulu", "IPTV", "JioHotstar", "Microsoft 365", "Netflix", "Netflix Single Slot", "NordVPN", "Paramount+", "Quetext", "Scribd", "Skillshare", "SonyLIV", "Spotify", "Surfshark", "Tinder Platinum", "Truecaller", "Udemy", "Ullu", "YouTube Premium", "ZEE5", "Zoom Pro"], sq = "";
+  (function () {   /* one row per Track Accounts tab, built from the list above */
+    var g = $("#sytabs"); if (!g) return;
+    var ring = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5L20 16M20 20v-4h-4"/></svg>';
+    g.innerHTML = TTABS.map(function (n) {
+      var h = 0; for (var c = 0; c < n.length; c++) h = (h * 31 + n.charCodeAt(c)) % 360;
+      return '<div class="adm-sr" data-key="' + esc(n) + '"><div class="adm-sv"><i style="color:hsl(' + h + ',85%,75%);background:hsl(' + h + ',45%,16%)">' + esc(n.charAt(0).toUpperCase()) + '</i><div><b>' + esc(n) + '</b><small>' + esc(n) + ' tab</small></div></div><div class="adm-sc"><span class="adm-sp"><span class="adm-sl">Not synced yet</span></span></div><div class="adm-sc adm-stm">Never</div><div class="adm-sc adm-sn">\u2014</div><div class="adm-sc adm-sa"><button class="adm-sbtn" data-sync="' + esc(n) + '" type="button" aria-label="Sync ' + esc(n) + '">' + ring + 'Sync</button></div><em class="adm-sb"><u></u></em></div>';
+    }).join("");
+    if ($("#syt2")) $("#syt2").textContent = TTABS.length;
+  })();
   function paintSync() {
-    var o = saved(), full = o[""], rows = [].slice.call(document.querySelectorAll(".adm-sr")), ok = 0, sent = 0;
-    rows.forEach(function (r) {
-      var own = o[r.dataset.key], last = own && (!full || own.t >= full.t) ? own : full || own;   // a "Sync all" covers every tab too
-      if (last) ok++;
-      if (own && own === last) sent += own.n;
+    var o = saved(), full = o.tracks || o[""], rows = [].slice.call(document.querySelectorAll("#sytabs .adm-sr")), act = document.querySelector('.adm-sr[data-key="active"]'), ok = 0, sent = 0;
+    function paint(r, own, last, vis) {
       r.classList.toggle("ok", !!last);
       if (!r.classList.contains("on")) r.querySelector(".adm-sl").textContent = last ? "Synced" : "Not synced yet";
       r.querySelector(".adm-stm").textContent = last ? clock(last.t) : "Never";
       var n = r.querySelector(".adm-sn");
-      if (own && own === last) n.innerHTML = "<b>" + own.n + "</b>customer" + (own.n === 1 ? "" : "s"); else n.textContent = last ? "All tabs" : "—";
-      r.hidden = sfilter === "ok" ? !last : sfilter === "no" ? !!last : false;
+      if (own && own === last) n.innerHTML = "<b>" + own.n + "</b>customer" + (own.n === 1 ? "" : "s"); else n.textContent = last ? "All tabs" : "\u2014";
+      r.hidden = !vis;
+    }
+    if (act) { var ao = o.active || o[""]; paint(act, ao, ao, true); }
+    rows.forEach(function (r) {
+      var own = o[r.dataset.key], last = own && (!full || own.t >= full.t) ? own : full || own;   // "Sync all tabs" covers every tab too
+      if (last) ok++;
+      if (own && own === last) sent += own.n;
+      paint(r, own, last, (sfilter === "ok" ? !!last : sfilter === "no" ? !last : true) && (!sq || r.dataset.key.toLowerCase().indexOf(sq) >= 0));
     });
     if (!$("#syn")) return;
     $("#syn").textContent = ok; $("#syc").textContent = sent; $("#syw").textContent = rows.length - ok;
     $("#sybar").style.width = (rows.length ? Math.round(ok / rows.length * 100) : 0) + "%";
     $("#sfa").textContent = rows.length; $("#sfo").textContent = ok; $("#sfn").textContent = rows.length - ok;
   }
+  if ($("#syq")) $("#syq").addEventListener("input", function () { sq = this.value.trim().toLowerCase(); paintSync(); });
   paintSync();
   document.addEventListener("click", function (e) {
     var f = e.target.closest("[data-sf]"); if (!f) return;
@@ -560,7 +575,7 @@
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-sync]"); if (!b || syncing) return;
     var only = b.dataset.sync, tile = only ? b.closest(".adm-sr") : null, total = 0, size = only && only !== "active" ? 40 : 5, all = [].slice.call(document.querySelectorAll("[data-sync]"));
-    var nm = only === "active" ? "Active Users" : only === "Amazon Prime Video" ? "Prime Video" : only === "Netflix Single Slot" ? "Single Slot" : only || "all sheets";
+    var nm = only === "active" ? "Active Users" : only || "Track Accounts";
     var lab = tile && tile.querySelector(".adm-sl"), bar = tile && tile.querySelector(".adm-sb u"), allBtn = $("#sheetsync"), allLab = allBtn.querySelector("span") || allBtn, allTxt = allLab.textContent;
     syncing = true; all.forEach(function (x) { x.disabled = true; }); if (tile) { tile.classList.add("on"); if (lab) lab.textContent = "Sending…"; }
     var done = function (msg, bad) {
@@ -577,7 +592,7 @@
         if (lab) lab.textContent = "Sending " + prog; else allLab.textContent = "Sending… " + prog;
         if (bar && step.tot) bar.style.width = Math.min(100, Math.round((d.scanned || 0) / step.tot * 100)) + "%";
         if (d.next != null) return step(d.next);
-        done("Sent " + total + " customer" + (total === 1 ? "" : "s") + " to " + (only === "active" ? "the Active Users sheet" : only ? "the " + nm + " tab" : "the sheets"));
+        done("Sent " + total + " customer" + (total === 1 ? "" : "s") + " to " + (only === "active" ? "the Active Users sheet" : only === "tracks" ? "Track Accounts (all tabs)" : "the " + nm + " tab"));
       }).catch(function (er) { done(er.message, true); });
     })(0, 0);
   });
@@ -1128,6 +1143,7 @@
       bal: '<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18"/><path d="M16 14.5h2"/>',
       rmd: '<path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6z"/><path d="M10 19a2 2 0 0 0 4 0"/>',
       prod: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
+      sheets: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 9v12"/>',
       sec: '<path d="M12 3 5 6v5.5c0 4.2 2.8 7.6 7 9.5 4.2-1.9 7-5.3 7-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>'
     }, bar = document.querySelector(".adm-tabs");
     if (!bar) return;

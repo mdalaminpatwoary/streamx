@@ -144,25 +144,28 @@ async function removeSub(id) {
 /* Sends one page of subscriptions to the sheet(s) and says where the next page starts (null when finished).
    The admin button repeats the call, so no single request can run past the time limit however many purchases there are. */
 const TRACK_TABS = ["Netflix", "Netflix Single Slot", "Amazon Prime Video", "Crunchyroll", "Spotify", "HBO Max", "Hoichoi", "ChatGPT"].concat(GEN_TABS);
+/* The services whose customers can land on a Track Accounts tab (a combo pack fills Netflix and Prime Video tabs). */
+function svcFor(tab) { return ["Netflix", "Netflix Single Slot", "Amazon Prime Video"].includes(tab) ? [tab === "Netflix Single Slot" ? "Netflix" : tab, "Entertainment Combo"] : [tab]; }
 async function syncAll(offset, size, only) {
   if (!enabled() && !trackOn()) return { ok: false, count: 0, next: null, error: "The Google Sheet link is not set up yet." };
-  const tabOnly = TRACK_TABS.includes(only) ? only : "", activeOnly = only === "active";
-  if (tabOnly && !trackOn()) return { ok: false, count: 0, next: null, error: "The Track Accounts sheet link is not set up yet." };
+  const tabOnly = TRACK_TABS.includes(only) ? only : "", activeOnly = only === "active", tracksOnly = only === "tracks";
+  if ((tabOnly || tracksOnly) && !trackOn()) return { ok: false, count: 0, next: null, error: "The Track Accounts sheet link is not set up yet." };
   if (activeOnly && !enabled()) return { ok: false, count: 0, next: null, error: "The Active Users sheet link is not set up yet." };
   const off = Math.max(0, parseInt(offset, 10) || 0), n = Math.min(100, Math.max(5, parseInt(size, 10) || 15));
-  // a single Track Accounts tab only needs the services that can appear on it, in bigger pages
-  const svc = tabOnly ? "&service=in.(" + ["Netflix", "Amazon Prime Video", "Crunchyroll", "Spotify", "HBO Max", "Hoichoi", "ChatGPT", "Entertainment Combo"].concat(GEN_TABS).map((n) => encodeURIComponent(n)).join(",") + ")" : "";
+  // one tab, or all tabs: only the services that can appear on them are read, in bigger pages
+  const svcList = tabOnly ? svcFor(tabOnly) : tracksOnly ? ["Netflix", "Amazon Prime Video", "Crunchyroll", "Spotify", "HBO Max", "Hoichoi", "ChatGPT", "Entertainment Combo"].concat(GEN_TABS) : null;
+  const svc = svcList ? "&service=in.(" + svcList.map((n) => encodeURIComponent(n)).join(",") + ")" : "";
   let rows = (await db.rest("GET", `subscriptions?select=*${svc}&order=id.asc&offset=${off}&limit=${n}`)) || [];
   if (!rows.length) return { ok: true, count: 0, next: null, scanned: off, total: off };
   const total = off ? 0 : ((await db.rest("GET", `subscriptions?select=id${svc}&order=id.asc&limit=5000`).catch(() => [])) || []).length;
   const pfs = await profs(rows); rows = rows.map((r) => withProfile(r, pfs[r.email]));
   const t = rows.map((r) => { const x = trackRow(r); if (x) x.wa_name = safe((pfs[r.email] && pfs[r.email].wa_name) || ""); return x; }).filter(Boolean);
   const [e1, e2] = await Promise.all([
-    enabled() && !tabOnly ? post({ event: "upsert", rows: rows.map(slim) }) : "",
+    enabled() && !tabOnly && !tracksOnly ? post({ event: "upsert", rows: rows.map(slim) }) : "",
     trackOn() && !activeOnly && t.length ? (async () => { for (const tab of tabOnly ? [tabOnly] : TRACK_TABS) { const rs = t.filter((x) => x.tab === tab); if (!rs.length) continue; const e = await post({ event: "upsert", sheet: tab, rows: rs }, true); if (e) return "Track Accounts sheet: " + e; } return ""; })() : "",   // one tab after another: the script handles one call at a time
   ]);
   const err = e1 ? "Active Users sheet: " + e1 : e2;
-  const shown = tabOnly ? t.filter((x) => x.tab === tabOnly).length : rows.length;
+  const shown = tabOnly ? t.filter((x) => x.tab === tabOnly).length : tracksOnly ? t.length : rows.length;
   return err ? { ok: false, count: shown, next: null, error: "Could not update the sheet: " + err } : { ok: true, count: shown, next: rows.length === n ? off + n : null, scanned: off + rows.length, total };
 }
 module.exports = { enabled, trackOn, syncSub, removeSub, syncAll };
