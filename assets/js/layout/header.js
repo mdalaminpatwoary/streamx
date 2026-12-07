@@ -16,14 +16,18 @@ function frame(){
 addEventListener("scroll",()=>{if(!ticking){ticking=true;requestAnimationFrame(frame)}},{passive:true});
 const spy=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)setActive(links.find(a=>a.getAttribute("href")==="#"+e.target.id))}),{rootMargin:"-35% 0px -60% 0px"});
 links.forEach(a=>{const h=a.getAttribute("href");const s=h[0]==="#"&&document.querySelector(h);s&&spy.observe(s)});
-addEventListener("resize",()=>setActive(curLink));
-if(window.ResizeObserver){const m=$("#menu");if(m){const ro=new ResizeObserver(()=>setActive(curLink));ro.observe(m);links.forEach(l=>ro.observe(l))}}
+/* One layout read per frame, however many resize notifications arrive (each used to force its own reflow) */
+const oncePerFrame=f=>{let q=0;return()=>{if(!q)q=requestAnimationFrame(()=>{q=0;f()})}};
+const activeSoon=oncePerFrame(()=>setActive(curLink));
+addEventListener("resize",activeSoon);
+if(window.ResizeObserver){const m=$("#menu");if(m){const ro=new ResizeObserver(activeSoon);ro.observe(m);links.forEach(l=>ro.observe(l))}}
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>setActive(curLink));
 /* Width of the shrunk pill = logo + buttons (measured, so it follows the cart/bell/burger that are showing) */
 const bar=nav.querySelector(".navbar"),lg=bar.querySelector(".logo"),nr=bar.querySelector(".nr");
 function measure(){const c=getComputedStyle(bar),gap=parseFloat(c.columnGap)||14,ks=[...nr.children].filter(e=>(e.id!=="burger"||innerWidth<=860)&&e.id!=="ntBell"&&getComputedStyle(e).display!=="none"),nw=ks.reduce((t,e)=>t+e.offsetWidth,0)+10*Math.max(0,ks.length-1);nav.style.setProperty("--pw",Math.ceil(14+lg.offsetWidth+gap+nw+(parseFloat(c.paddingRight)||10)+(parseFloat(c.borderLeftWidth)||0)*2)+"px")}
-measure();addEventListener("resize",measure);addEventListener("load",measure);
-if(window.ResizeObserver){new ResizeObserver(measure).observe(nr);new ResizeObserver(measure).observe(lg)}
+const measureSoon=oncePerFrame(measure);
+measure();addEventListener("resize",measureSoon);addEventListener("load",measureSoon);
+if(window.ResizeObserver){const mro=new ResizeObserver(measureSoon);mro.observe(nr);mro.observe(lg)}
 setActive(links[0]);frame();
 
 /* Opening the site with #section (e.g. from a service page): keep the section in view while images, fonts and the Trending block finish loading, until the visitor scrolls. */
