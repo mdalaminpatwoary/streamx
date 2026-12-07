@@ -19,7 +19,7 @@ $("#pickProduct").onchange=e=>showPlans(+e.target.value);
   sc.addEventListener("click",e=>{if(moved){e.stopPropagation();e.preventDefault();moved=false;return}const b=e.target.closest(".pkchip");if(b)showPlans(+b.dataset.i)},true);
   sc.addEventListener("keydown",e=>{if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft")return;const c=[...sc.querySelectorAll(".pkchip")],k=c.indexOf(document.activeElement);if(k<0)return;e.preventDefault();const n=c[Math.max(0,Math.min(c.length-1,k+(e.key==="ArrowRight"?1:-1)))];n.focus();n.scrollIntoView({inline:"center",block:"nearest",behavior:"smooth"})});
   window.markRail=i=>{sc.querySelectorAll(".pkchip").forEach(b=>{const on=+b.dataset.i===i;b.classList.toggle("on",on);b.setAttribute("aria-selected",on);if(on){const x=b.offsetLeft-sc.clientWidth/2+b.offsetWidth/2;sc.scrollTo({left:x,behavior:"smooth"})}});setTimeout(edge,350)};
-  edge();
+  requestAnimationFrame(edge); /* after the first paint, so it reads a layout the browser already has */
 })();
 let cur={i:0,v:0};
 function showPlans(i,scroll,v=0){

@@ -40,7 +40,7 @@ function setPop(n,instant){
       <div class="rs-act"><button class="btn grad-bg" onclick="openReview(${i})">View full story →</button></div></div>
     <div class="rs-nav" role="tablist">${POP.map((j,x)=>`<button type="button" role="tab" aria-selected="${x===pk}" class="${x===pk?"on":""}" onclick="setPop(${x})" style="${grad(j)}"><span class="rs-mini"><i>${initials(REVIEWS[j].n)}</i>${ph(REVIEWS[j])}</span><span class="rs-nm"><b>${REVIEWS[j].n}</b><small>${REVIEWS[j].role||"Customer"}</small></span><span class="rs-bar"><i></i></span></button>`).join("")}</div></div>`;
     pBusy=false;
-    const nv=box.querySelector(".rs-nav"),ab=nv&&nv.querySelector("button.on");if(ab&&nv.scrollWidth>nv.clientWidth)nv.scrollTo({left:ab.offsetLeft-nv.clientWidth/2+ab.offsetWidth/2,behavior:instant?"auto":"smooth"});
+    const centre=()=>{const nv=box.querySelector(".rs-nav"),ab=nv&&nv.querySelector("button.on");if(ab&&nv.scrollWidth>nv.clientWidth)nv.scrollTo({left:ab.offsetLeft-nv.clientWidth/2+ab.offsetWidth/2,behavior:instant?"auto":"smooth"})};if(instant)requestAnimationFrame(centre);else centre();
   };
   if(prev&&!instant){pBusy=true;prev.classList.add("out");setTimeout(paint,480)}else paint();
 }
