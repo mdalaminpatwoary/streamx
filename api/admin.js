@@ -154,7 +154,7 @@ module.exports = async (req, res) => {
       try {
         if (req.method === "GET") return res.status(200).json(await rm.list());
         if (a === "tpl") return res.status(200).json(await rm.saveTemplate(body.stage, body.body));
-        if (a === "mark") return res.status(200).json(await rm.mark(String(body.key || ""), String(body.channel || ""), body.on !== false));
+        if (a === "mark") return res.status(200).json(await rm.mark(String(body.key || ""), String(body.channel || ""), body.on !== false, undefined, String(body.date || "")));
         if (a === "bell") return res.status(200).json(await rm.bellAll());
         if (a === "email") return res.status(200).json(await rm.emailOne(req, String(body.key || "")));
       } catch (e) { return res.status(400).json({ error: String(e.message || "Could not do that.").slice(0, 200) }); }

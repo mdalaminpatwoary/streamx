@@ -1084,29 +1084,40 @@
     else if (bk) prodSave(bk, "", false, e.target.value.trim(), null);
   });
   /* ---------- Reminders ---------- */
-  var RM = null, RMT = { d3: "3 days before expiry", d2: "2 days before expiry", d1: "1 day before expiry", d0: "Expires today", dm1: "1 day after expiry" };
+  var RM = null, RMT = { d3: "3 days before expiry", d0: "Expires today", dm1: "1 day after expiry" };
   function rmMsg(t, bad) { var m = $("#rmm"); m.textContent = t || ""; m.className = "ac-msg" + (bad ? "" : " ok"); }
   function rmFill(tpl, r) {
     var mo = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"], d = new Date(r.end + "T00:00:00Z");
-    var pay = "https://www.streamx.bd/pay?" + (r.price > 0 ? "amt=" + Math.round(r.price) + "&" : "") + "for=" + encodeURIComponent(r.services) + (r.name ? "&name=" + encodeURIComponent(r.name) : "");
+    var pay = "www.streamx.bd/pay?" + (r.price > 0 ? "amt=" + Math.round(r.price) + "&" : "") + "for=" + encodeURIComponent(r.services) + (r.name ? "&name=" + encodeURIComponent(r.name) : "");
     return tpl.split("{name}").join(r.name || "there").split("{services}").join(r.services).split("{date}").join(d.getUTCDate() + " " + mo[d.getUTCMonth()] + " " + d.getUTCFullYear())
       .split("{price}").join(r.price > 0 ? "\u09f3" + Math.round(r.price).toLocaleString("en-US") : "the same as your current plan").split("{paylink}").join(pay);
   }
   function rmPaint() {
     var L = $("#rml"); if (!RM) return;
-    $("#tc8").textContent = RM.rows.length;
-    var warn = RM.logOk ? "" : '<p class="ac-note" style="color:#ffb86b">Sent ticks and the bell need the new SQL (reminder tables) pasted into Supabase first.</p>';
-    if (!RM.rows.length) { L.innerHTML = warn + '<p class="ac-note">Nobody is due for a reminder today.</p>'; return; }
-    L.innerHTML = warn + RM.rows.map(function (r, i) {
-      function ch(c, lab) { var t = r.sent[c]; return '<button class="ac-btn ac-sm' + (t ? " rm-ok" : "") + '" type="button" data-i="' + i + '" data-c="' + c + '" title="' + (t ? "Sent " + esc(new Date(t).toLocaleString()) + " (tap to undo)" : "") + '">' + (t ? "\u2713 " : "") + lab + "</button>"; }
-      return '<div class="adm-r"><div class="adm-rh"><b>' + esc(r.name || r.email) + '</b><span class="adm-chip' + (r.days < 0 ? " adm-chip-exp" : "") + '">' + esc(r.days < 0 ? "Expired " + (-r.days) + (r.days === -1 ? " day ago" : " days ago") : r.label) + '</span></div><div class="ac-note">' + esc(r.services) + " \u00b7 ends " + esc(r.end) + (r.price > 0 ? " \u00b7 \u09f3" + Math.round(r.price) : "") + '</div><div class="ac-note">' + esc(r.email) + (r.phone ? " \u00b7 " + phoneCp(r.phone) : " \u00b7 no phone") + '</div><div class="adm-btns" style="margin-top:8px">' +
-        (r.wa ? ch("wa", "WhatsApp") : '<button class="ac-btn ac-sm" disabled>No phone</button>') + ch("email", "Email") + ch("bell", "Bell") + "</div></div>";
-    }).join("");
+    var later = function (r) { return r.later && r.later >= RM.today; };
+    var grp = { today: [], exp: [], soon: [], wait: [] };
+    RM.rows.forEach(function (r, i) { grp[later(r) ? "wait" : r.days < 0 ? "exp" : r.days === 0 ? "today" : "soon"].push(i); });
+    $("#tc8").textContent = grp.today.length + grp.exp.length + grp.soon.length;
+    var warn = RM.logOk ? "" : '<p class="ac-note" style="color:#ffb86b">Sent ticks, the bell and "Pays later" need the new SQL (reminder tables) pasted into Supabase first.</p>';
+    var addD = function (n) { var d = new Date(RM.today + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+    var ago = function (r) { return r.days < 0 ? "Expired " + (-r.days) + (r.days === -1 ? " day ago" : " days ago") : r.days === 0 ? "Expires today" : "Expires in " + r.days + " days"; };
+    function ch(i, c, lab) { var t = RM.rows[i].sent[c]; return '<button class="rmx-b' + (t ? " rm-ok" : "") + '" type="button" data-i="' + i + '" data-c="' + c + '" title="' + (t ? "Sent " + esc(new Date(t).toLocaleString()) + " (tap to undo)" : "") + '">' + (t ? "\u2713 " : "") + lab + "</button>"; }
+    function row(i, tone) {
+      var r = RM.rows[i], missed = r.later && r.later < RM.today, init = String(r.name || r.email || "?").trim().charAt(0).toUpperCase();
+      var pills = '<span class="rmx-pill">' + esc(tone === "wait" ? "Pays by " + r.later : ago(r)) + "</span>" + (missed ? '<span class="rmx-pill rmx-warn">Promised ' + esc(r.later) + ", not paid</span>" : tone === "wait" ? '<span class="rmx-sub">' + esc(ago(r)) + "</span>" : "");
+      var acts = tone === "wait" ? '<button class="rmx-b rmx-g" type="button" data-i="' + i + '" data-c="later" data-undo="1">Cancel, remind again</button>'
+        : (r.wa ? ch(i, "wa", "WhatsApp") : '<button class="rmx-b" disabled>No phone</button>') + ch(i, "email", "Email") + ch(i, "bell", "Bell") + '<button class="rmx-b rmx-g" type="button" data-i="' + i + '" data-c="later">Pays later</button>';
+      var pick = tone === "wait" ? "" : '<div class="rmx-pick" data-lp="' + i + '" hidden><span>Will pay by</span><button class="rmx-b" type="button" data-lq="' + addD(1) + '" data-i="' + i + '">Tomorrow</button><button class="rmx-b" type="button" data-lq="' + addD(3) + '" data-i="' + i + '">3 days</button><button class="rmx-b" type="button" data-lq="' + addD(7) + '" data-i="' + i + '">1 week</button><input class="ac-in" type="date" data-ld="' + i + '" min="' + RM.today + '" max="' + addD(60) + '" aria-label="Pay-by date"><button class="rmx-b rmx-p" type="button" data-lq="" data-i="' + i + '">Save date</button></div>';
+      return '<div class="rmx-row rmx-' + tone + '"><div class="rmx-who"><span class="rmx-av" aria-hidden="true">' + esc(init) + '</span><div class="rmx-info"><b>' + esc(r.name || r.email) + '</b><span class="rmx-sub">' + esc(r.services) + " \u00b7 ends " + esc(r.end) + (r.price > 0 ? " \u00b7 \u09f3" + Math.round(r.price) : "") + '</span><span class="rmx-sub">' + esc(r.email) + (r.phone ? " \u00b7 " + phoneCp(r.phone) : " \u00b7 no phone") + '</span></div></div><div class="rmx-side">' + pills + '</div><div class="rmx-act">' + acts + "</div>" + pick + "</div>";
+    }
+    var sec = function (t, k, tone) { return grp[k].length ? '<div class="rmx-h">' + t + " <b>" + grp[k].length + "</b></div>" + grp[k].map(function (i) { return row(i, tone); }).join("") : ""; };
+    var h = sec("Expires today", "today", "today") + sec("Expired, not renewed", "exp", "exp") + sec("Coming up", "soon", "soon") + sec("Will pay later", "wait", "wait");
+    L.innerHTML = warn + (h || '<p class="ac-note">Nobody is due for a reminder today.</p>');
   }
   function rmLoad() { api("?remind=1").then(function (d) { if (d.error) return rmMsg(d.error, true); RM = d; rmPaint(); }); }
   function rmEdit() {
     var box = $("#rmed"); if (!RM) return; box.hidden = !box.hidden; if (box.hidden) return;
-    box.innerHTML = ["d3", "d2", "d1", "d0", "dm1"].map(function (k) {
+    box.innerHTML = ["d3", "d0", "dm1"].map(function (k) {
       return '<label>' + RMT[k] + '</label><textarea class="ac-in" data-k="' + k + '" rows="7" style="width:100%">' + esc(RM.templates[k]) + '</textarea><div class="ac-note rm-pv" data-pv="' + k + '" style="white-space:pre-wrap"></div><div class="adm-btns" style="margin:8px 0 16px"><button class="ac-btn ac-sm" type="button" data-save="' + k + '">Save</button><button class="ac-btn ac-sm" type="button" data-reset="' + k + '">Reset to default</button></div>';
     }).join("") + '<p class="ac-note">Placeholders: {name} {services} {date} {price} {paylink}. Leave a blank line between paragraphs.</p>';
     box.querySelectorAll("textarea").forEach(function (t) { var up = function () { var s = RM.rows.find(function (r) { return r.stage === t.dataset.k; }) || { name: "Sara", services: "Netflix Single Slot", end: RM.today, price: 350 }; box.querySelector('[data-pv="' + t.dataset.k + '"]').textContent = rmFill(t.value, s); }; t.addEventListener("input", up); up(); });
@@ -1121,7 +1132,11 @@
     api("?remind=tpl", { method: "POST", body: JSON.stringify({ stage: k, body: r ? "" : ta.value }) }).then(function (d) { if (d.error) return rmMsg(d.error, true); RM.templates[k] = d.text; ta.value = d.text; ta.dispatchEvent(new Event("input")); rmMsg(r ? "Reset to the default." : "Message saved."); });
   });
   $("#rml").addEventListener("click", function (e) {
+    var lq = e.target.closest("[data-lq]");
+    if (lq) { var li = +lq.dataset.i, dt = lq.dataset.lq || ($('[data-ld="' + li + '"]') || {}).value; if (!dt) { rmMsg("Pick the pay-by date first.", true); return; }
+      return api("?remind=mark", { method: "POST", body: JSON.stringify({ key: RM.rows[li].key, channel: "later", on: true, date: dt }) }).then(function (d) { if (d.error) rmMsg(d.error, true); else rmMsg("Saved: they will reappear after " + dt + " if they have not renewed."); rmLoad(); }); }
     var b = e.target.closest("[data-c]"); if (!b || b.disabled) return; var r = RM.rows[+b.dataset.i], c = b.dataset.c, done = !!r.sent[c];
+    if (c === "later") { if (b.dataset.undo) return api("?remind=mark", { method: "POST", body: JSON.stringify({ key: r.key, channel: "later", on: false }) }).then(function (d) { if (d.error) rmMsg(d.error, true); rmLoad(); }); var lp = $('[data-lp="' + b.dataset.i + '"]'); if (lp) lp.hidden = !lp.hidden; return; }
     if (c === "wa") { if (!done) window.open(r.wa, "_blank", "noopener"); return api("?remind=mark", { method: "POST", body: JSON.stringify({ key: r.key, channel: "wa", on: !done }) }).then(function (d) { if (d.error) rmMsg(d.error, true); rmLoad(); }); }
     if (c === "email" && !done) { b.disabled = true; return api("?remind=email", { method: "POST", body: JSON.stringify({ key: r.key }) }).then(function (d) { if (d.error) rmMsg(d.error, true); else rmMsg("Email sent to " + r.email + "."); rmLoad(); }); }
     api("?remind=mark", { method: "POST", body: JSON.stringify({ key: r.key, channel: c, on: !done }) }).then(function (d) { if (d.error) rmMsg(d.error, true); rmLoad(); });

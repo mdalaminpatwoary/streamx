@@ -4,14 +4,14 @@
 const db = require("./_db");
 const subs = require("./_subs");
 
-const STAGES = { d3: { days: 3, label: "3 days before" }, d2: { days: 2, label: "2 days before" }, d1: { days: 1, label: "1 day before" }, d0: { days: 0, label: "Due today" }, dm1: { days: -1, label: "1 day after" } };
+const STAGES = { d3: { days: 3, label: "3 days before" }, d0: { days: 0, label: "Due today" }, dm1: { days: -1, label: "1 day after" } };   // three reminders only
 const DEFAULTS = {
   d3: "Hi {name},\n\nYour {services} subscription expires on {date} (in 3 days). Renewal price: {price}.\n\nTo renew and keep your access without any break, simply reply to this message, pay here: {paylink} or pay from your StreamX account.\n\nThank you for choosing StreamX!",
-  d2: "Hi {name},\n\nYour {services} subscription expires on {date} (in 2 days). Renewal price: {price}.\n\nTo renew and keep your access without any break, simply reply to this message, pay here: {paylink} or pay from your StreamX account.\n\nThank you for choosing StreamX!",
-  d1: "Hi {name},\n\nYour {services} subscription expires tomorrow ({date}). Renewal price: {price}.\n\nTo renew and keep your access without any break, simply reply to this message, pay here: {paylink} or pay from your StreamX account.\n\nThank you for choosing StreamX!",
   d0: "Hi {name},\n\nYour {services} subscription expired today ({date}), and we haven't heard back from you. We'll have to remove your account from our active list soon.\n\nWant to continue? Just reply to this message or pay {price} here: {paylink} (or from your StreamX account).\n\nThank you for choosing StreamX!",
   dm1: "Hi {name},\n\nYour {services} subscription expired on {date}. Renewal price: {price}.\n\nWe will be closing your account soon. To keep it active, simply reply to this message to renew, pay here: {paylink} or pay from your StreamX account.\n\nThank you for choosing StreamX!",
 };
+/* Expired plans stay on the list this many days (not renewed yet), so nobody is forgotten. Only yesterday's expiries get the automatic bell. */
+const OVERDUE_DAYS = 30;
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const fmt = (iso) => { const d = new Date(iso + "T00:00:00Z"); return d.getUTCDate() + " " + MON[d.getUTCMonth()] + " " + d.getUTCFullYear(); };
 const diff = (a, b) => Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 86400000);
@@ -26,17 +26,17 @@ async function templates() {
 }
 
 function fill(tpl, r) {
-  const pay = "https://www.streamx.bd/pay?" + (r.price > 0 ? "amt=" + Math.round(r.price) + "&" : "") + "for=" + encodeURIComponent(r.services) + (r.name ? "&name=" + encodeURIComponent(r.name) : "");
+  const pay = "www.streamx.bd/pay?" + (r.price > 0 ? "amt=" + Math.round(r.price) + "&" : "") + "for=" + encodeURIComponent(r.services) + (r.name ? "&name=" + encodeURIComponent(r.name) : "");
   return String(tpl)
     .split("{name}").join(r.name || "there").split("{services}").join(r.services).split("{date}").join(fmt(r.end))
     .split("{price}").join(r.price > 0 ? "৳" + Number(Math.round(r.price)).toLocaleString("en-US") : "the same as your current plan").split("{paylink}").join(pay);
 }
 
-/* Customers whose plan ends in 3, 2 or 1 days, today or ended yesterday, and who have not renewed. One row per customer + expiry date. */
+/* Customers whose plan ends in 3 days, today, or has already ended (up to 30 days ago), and who have not renewed. One row per customer + expiry date. */
 async function due() {
   const today = subs.dhakaToday(), renew = require("./_renew"), eps = require("./_eps");
   await require("./_overrides").load();
-  const rows = (await db.rest("GET", `subscriptions?end_date=gte.${addDays(today, -1)}&select=id,email,name,phone,service,plan,months,end_date&order=end_date.asc&limit=3000`)) || [];
+  const rows = (await db.rest("GET", `subscriptions?end_date=gte.${addDays(today, -OVERDUE_DAYS)}&select=id,email,name,phone,service,plan,months,end_date&order=end_date.asc&limit=3000`)) || [];
   let profiles = [];
   try { profiles = (await db.rest("GET", "profiles?select=email,name,phone&limit=5000")) || []; } catch (e) { /* optional */ }
   const prof = {}; profiles.forEach((p) => { prof[norm(p.email)] = p; });
@@ -45,7 +45,7 @@ async function due() {
   rows.forEach((r) => { const k = norm(r.email) + "|" + r.service; if (!later[k] || r.end_date > later[k]) later[k] = r.end_date; });
   const groups = {};
   rows.forEach((r) => {
-    const days = diff(today, r.end_date), stage = days === 3 ? "d3" : days === 2 ? "d2" : days === 1 ? "d1" : days === 0 ? "d0" : days === -1 ? "dm1" : null;
+    const days = diff(today, r.end_date), stage = days === 3 ? "d3" : days === 0 ? "d0" : days <= -1 && days >= -OVERDUE_DAYS ? "dm1" : null;   // everything already expired (up to 30 days) uses the "after expiry" message
     if (!stage || !r.email || gift(r.service)) return;
     if (later[norm(r.email) + "|" + r.service] > r.end_date) return; // already renewed
     const key = norm(r.email) + "|" + r.end_date + "|" + stage, g = groups[key] || (groups[key] = { key, stage, label: STAGES[stage].label, days, email: norm(r.email), end: r.end_date, services: [], price: 0, name: "", phone: "", ids: [] });
@@ -66,15 +66,18 @@ const waLink = (phone, msg) => {
 
 async function sentMap(today) {
   const m = {};
-  try { ((await db.rest("GET", `reminder_log?end_date=gte.${addDays(today, -3)}&select=key,channel,sent_at&limit=5000`)) || []).forEach((r) => { (m[r.key] = m[r.key] || {})[r.channel] = r.sent_at; }); return { m, ok: true }; }
+  try { ((await db.rest("GET", `reminder_log?end_date=gte.${addDays(today, -OVERDUE_DAYS - 1)}&select=key,channel,sent_at&limit=5000`)) || []).forEach((r) => { (m[r.key] = m[r.key] || {})[r.channel] = r.sent_at; }); return { m, ok: true }; }
   catch (e) { return { m, ok: false }; }
 }
+
+/* "Will pay later": the promised pay-by date is kept in reminder_log (channel "later", sent_at = that day), so no new SQL is needed. */
+const payBy = (m) => (m && m.later ? new Date(Date.parse(m.later) + 6 * 3600 * 1000).toISOString().slice(0, 10) : null);
 
 async function list() {
   const today = subs.dhakaToday(), [t, d, s] = await Promise.all([templates(), due(), sentMap(today)]);
   return {
     today, logOk: s.ok, templates: t.text, custom: t.custom, defaults: DEFAULTS,
-    rows: d.map((r) => { const msg = fill(t.text[r.stage], r); return { key: r.key, stage: r.stage, label: r.label, days: r.days, name: r.name, email: r.email, phone: r.phone, services: r.services, end: r.end, price: r.price, msg, wa: waLink(r.phone, msg), sent: s.m[r.key] || {} }; }),
+    rows: d.map((r) => { const msg = fill(t.text[r.stage], r); return { key: r.key, stage: r.stage, label: r.label, days: r.days, name: r.name, email: r.email, phone: r.phone, services: r.services, end: r.end, price: r.price, msg, wa: waLink(r.phone, msg), sent: s.m[r.key] || {}, later: payBy(s.m[r.key]) }; }),
   };
 }
 
@@ -89,13 +92,21 @@ async function saveTemplate(stage, body) {
 }
 
 /* Mark one channel as sent (on:true) or undo it (on:false). The row is looked up here, so only real due reminders can be logged. */
-async function mark(key, channel, on, rowsIn) {
-  if (!["wa", "email", "bell"].includes(channel)) throw new Error("Unknown channel.");
+async function mark(key, channel, on, rowsIn, date) {
+  if (!["wa", "email", "bell", "later"].includes(channel)) throw new Error("Unknown channel.");
   const r = (rowsIn || await due()).find((x) => x.key === key);
   if (!r) throw new Error("That reminder is no longer due.");
   try {
     if (on === false) await db.rest("DELETE", `reminder_log?key=eq.${db.q(key)}&channel=eq.${channel}`);
-    else await db.rest("POST", "reminder_log?on_conflict=key,channel", [{ key, channel, email: r.email, end_date: r.end, stage: r.stage, services: r.services, price: r.price > 0 ? r.price : null, sent_at: new Date().toISOString() }], "resolution=merge-duplicates");
+    else {
+      let at = new Date().toISOString();
+      if (channel === "later") {
+        const today = subs.dhakaToday();
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || "")) || date < today || date > addDays(today, 60)) throw new Error("Pick a pay-by date from today up to 60 days ahead.");
+        at = date + "T12:00:00+06:00";   // midday Dhaka time on the promised day
+      }
+      await db.rest("POST", "reminder_log?on_conflict=key,channel", [{ key, channel, email: r.email, end_date: r.end, stage: r.stage, services: r.services, price: r.price > 0 ? r.price : null, sent_at: at }], "resolution=merge-duplicates");
+    }
   } catch (e) { throw new Error(missing(e) ? "Run the latest SQL in Supabase first (reminder tables)." : String(e.message || "Could not save.").slice(0, 160)); }
   return { ok: true };
 }
@@ -104,7 +115,7 @@ async function mark(key, channel, on, rowsIn) {
 async function bellAll() {
   const d = await due(), s = await sentMap(subs.dhakaToday());
   if (!s.ok) throw new Error("Run the latest SQL in Supabase first (reminder tables).");
-  const todo = d.filter((r) => !(s.m[r.key] && s.m[r.key].bell));
+  const today = subs.dhakaToday(), todo = d.filter((r) => r.days >= -1 && !(s.m[r.key] && s.m[r.key].bell) && !(payBy(s.m[r.key]) >= today));   // not for customers who promised to pay later   // the bell is for 3 days before, today and yesterday; older expiries are handled by hand
   if (!todo.length) return { ok: true, sent: 0 };
   const now = new Date().toISOString();
   try { await db.rest("POST", "reminder_log?on_conflict=key,channel", todo.map((r) => ({ key: r.key, channel: "bell", email: r.email, end_date: r.end, stage: r.stage, services: r.services, price: r.price > 0 ? r.price : null, sent_at: now })), "resolution=merge-duplicates"); }
@@ -135,7 +146,7 @@ async function bellFor(email, rows, today) {
     const renewed = names.length && names.every((n) => rows.some((r) => r.service === n && r.end_date > l.end_date));
     if (renewed || !STAGES[l.stage]) return;
     const hit = rows.find((r) => names.indexOf(r.service) > -1 && r.end_date === l.end_date);
-    const when = l.stage === "d3" ? "ends in 3 days" : l.stage === "d2" ? "ends in 2 days" : l.stage === "d1" ? "ends tomorrow" : l.stage === "d0" ? "ends today" : "has ended";
+    const when = l.stage === "d3" ? "ends in 3 days" : l.stage === "d0" ? "ends today" : "has ended";
     out.push({
       id: "rm" + l.key, kind: "important", at: l.sent_at, link: hit ? hit.id : null,
       title: "Your " + l.services + " " + when,
