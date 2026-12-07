@@ -857,7 +857,7 @@
     if (pm) body.pay_method = pm; if (tx) body.txn_id = tx; if (ch) body.channel = ch;
     if (add > 0) body.price = String(Math.round(((Number(xs.price) || 0) + add) * 100) / 100);
     b.disabled = true;
-    api("?id=" + xs.id, { method: "PATCH", body: JSON.stringify(body) }).then(function () { closeX(); toast("Extended until " + body.end_date + "."); list(); })
+    api("?id=" + xs.id, { method: "PATCH", body: JSON.stringify(body) }).then(function (j) { closeX(); toast("Extended until " + body.end_date + (j && j.both ? " (Netflix and Prime Video both updated)." : ".")); list(); })
       .catch(function (er) { $("#xerr").textContent = er.message; $("#xerr").hidden = false; }).then(function () { b.disabled = false; });
   });
   /* Change plan (upgrade / downgrade): picks one of the service's real plans, keeps the expiry date, adds any amount received, and the server re-sends the row to the Google Sheets. */

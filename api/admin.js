@@ -639,6 +639,11 @@ module.exports = async (req, res) => {
       }
       const waGiven = has("wa_name");
       if (!Object.keys(upd).length && !waGiven) return res.status(400).json({ error: "Nothing to change." });
+      // An Entertainment Combo is two rows (Netflix + Prime Video) with the same dates: remember the pair before the change so both can move together.
+      let comboOld = null;
+      if (upd.end_date !== undefined || upd.start_date !== undefined || upd.months !== undefined) {
+        try { const c = ((await db.rest("GET", `subscriptions?id=eq.${id}&select=id,email,service,plan,start_date,end_date&limit=1`)) || [])[0]; if (c && c.service === "Entertainment Combo" && /\s·\s(Netflix|Prime Video)$/.test(String(c.plan || ""))) comboOld = c; } catch (e) { comboOld = null; }
+      }
       let out;
       if (!Object.keys(upd).length) out = await db.rest("GET", `subscriptions?id=eq.${id}&select=*`);
       else
@@ -646,13 +651,24 @@ module.exports = async (req, res) => {
       catch (e) {
         if (upd.refund_amount !== undefined && /refund/i.test(String(e && e.message))) return res.status(400).json({ error: "Refund columns are missing. Run the new lines at the bottom of supabase/schema.sql in Supabase (SQL Editor) once, then try again." });
         if (!stamp) throw e; out = await db.rest("PATCH", `subscriptions?id=eq.${id}`, upd, "return=representation"); } // notice columns not added yet
+      let both = false;
+      if (comboOld) {
+        try {
+          const base = String(comboOld.plan).replace(/\s·\s(Netflix|Prime Video)$/, ""), other = /Netflix$/.test(comboOld.plan) ? "Prime Video" : "Netflix";
+          const sib = ((await db.rest("GET", `subscriptions?email=eq.${db.q(comboOld.email)}&service=eq.${db.q("Entertainment Combo")}&plan=eq.${db.q(base + " · " + other)}&start_date=eq.${comboOld.start_date}&end_date=eq.${comboOld.end_date}&id=neq.${id}&select=id&limit=1`)) || [])[0];
+          if (sib) {
+            const dates = {}; for (const k of ["start_date", "end_date", "months"]) if (upd[k] !== undefined) dates[k] = upd[k];
+            await db.rest("PATCH", `subscriptions?id=eq.${sib.id}`, dates); await sheet.syncSub(sib.id); both = true;
+          }
+        } catch (e) { console.error("combo partner not updated", e && e.message); }
+      }
       await sheet.syncSub(id);
       if (waGiven && out && out[0] && out[0].email) {
         const wn = clean(body.wa_name, 60).replace(/[<>]/g, "").replace(/\s+/g, " ").trim();
         try { await db.rest("POST", "profiles?on_conflict=email", [{ email: out[0].email, wa_name: wn || null, updated_at: new Date().toISOString() }], "resolution=merge-duplicates,return=minimal"); await sheet.syncSub(id); }
         catch (e) { return res.status(200).json({ row: out[0], warn: "Saved, but the WhatsApp name needs the new SQL in Supabase (profiles.wa_name)." }); }
       }
-      return res.status(200).json({ row: out[0] });
+      return res.status(200).json(both ? { row: out[0], both: true } : { row: out[0] });
     }
     if (req.method === "DELETE") {
       // Deleting a user is permanent, so the admin password is checked again on the server (not just at sign-in).
