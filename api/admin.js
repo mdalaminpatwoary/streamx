@@ -241,6 +241,49 @@ module.exports = async (req, res) => {
         return res.status(200).json({ ok: true });
       }
     }
+    // Account vault: single-slot accounts waiting for their next customer (see _vault.js)
+    if (req.query && (req.query.view === "vault" || req.query.vault)) {
+      const vault = require("./_vault"), cred = require("./_cred"), lc = (x) => String(x || "").trim().toLowerCase();
+      if (req.method === "GET") {
+        const rows = (await db.rest("GET", "vault_accounts?select=*&order=updated_at.desc&limit=500")) || [];
+        return res.status(200).json({ rows: rows.map(vault.view) });
+      }
+      const secret = (v) => { const t = clean(v, 120); if (t && !cred.ready()) throw new Error("AUTH_SECRET is not set, so passwords cannot be stored safely."); return cred.enc(t); };
+      if (req.method === "POST") {
+        const email = clean(body.email, 120), svc = clean(body.service, 40) || "Netflix", plan = clean(body.plan, 60) || "Single Slot", pw = clean(body.password, 120);
+        if (!/^\S+@\S+\.\S+$/.test(email)) return res.status(400).json({ error: "Enter the account's login email." });
+        if ((await db.rest("GET", `vault_accounts?service=eq.${db.q(svc)}&select=acct_email&limit=500`) || []).some((v) => lc(v.acct_email) === lc(email))) return res.status(409).json({ error: "That account is already in the vault." });
+        const row = { service: svc, plan, acct_email: email, acct_pass: secret(pw), acct_pin: secret(body.pin), acct_profile: clean(body.profile, 60), note: clean(body.note, 160), status: pw && body.ready !== false ? "ready" : "needs_password" };
+        const out = (await db.rest("POST", "vault_accounts", [row], "return=representation"))[0];
+        return res.status(200).json({ row: vault.view(out) });
+      }
+      const vid = parseInt(req.query.vault, 10);
+      if (!(vid > 0)) return res.status(400).json({ error: "Missing id." });
+      if (req.method === "PATCH") {
+        const cur = ((await db.rest("GET", `vault_accounts?id=eq.${vid}&select=*&limit=1`)) || [])[0];
+        if (!cur) return res.status(404).json({ error: "Not found." });
+        const upd = { updated_at: new Date().toISOString() }, has = (k) => body[k] !== undefined;
+        if (has("email")) { const e = clean(body.email, 120); if (!/^\S+@\S+\.\S+$/.test(e)) return res.status(400).json({ error: "Enter a valid login email." }); upd.acct_email = e; }
+        if (has("profile")) upd.acct_profile = clean(body.profile, 60);
+        if (has("note")) upd.note = clean(body.note, 160);
+        if (has("pin")) upd.acct_pin = secret(body.pin);
+        if (has("password")) {
+          const pw = clean(body.password, 120);
+          if (!pw) return res.status(400).json({ error: "Enter the new password." });
+          if (cur.status !== "used") {
+            upd.acct_pass = secret(pw);
+            // A new password on an account that was waiting for one makes it ready for the next customer.
+            if (cur.status === "needs_password") { if (pw === cred.dec(cur.acct_pass)) return res.status(400).json({ error: "That is the old password. Change it on Netflix first, then enter the new one here." }); upd.status = "ready"; }
+          }
+        }
+        if (body.status === "needs_password" && cur.status === "ready") upd.status = "needs_password";
+        if (body.status === "ready" && cur.status === "needs_password" && !has("password")) return res.status(400).json({ error: "Enter the new password to make it ready." });
+        const out = (await db.rest("PATCH", `vault_accounts?id=eq.${vid}`, upd, "return=representation"))[0];
+        return res.status(200).json({ row: vault.view(out) });
+      }
+      if (req.method === "DELETE") { await db.rest("DELETE", `vault_accounts?id=eq.${vid}`); return res.status(200).json({ ok: true }); }
+      return res.status(405).json({ error: "Method not allowed" });
+    }
     // Coupon codes: create, pause and delete (the discount itself is always calculated at checkout, on the server)
     if (req.query && (req.query.view === "coupons" || req.query.coupon)) {
       if (req.method === "GET") {
@@ -611,7 +654,17 @@ module.exports = async (req, res) => {
           try { await keep(Object.assign({}, base, { phone: sr.phone || null })); } catch (e) { await keep(base); }
         }
       } catch (e) { console.error("customer kept? no", e && e.message); }
-      await db.rest("DELETE", `subscriptions?id=eq.${id}`); await sheet.removeSub(id); return res.status(200).json({ ok: true });
+      // Single-slot accounts go to the vault (login kept, status "needs password") before the row is removed, so the account is never lost.
+      let vaultState = "none", full = null;
+      try { full = ((await db.rest("GET", `subscriptions?id=eq.${id}&select=id,email,service,plan,end_date,acct_email,acct_pass,acct_pin,acct_profile&limit=1`)) || [])[0] || null; } catch (e) { /* older database without login columns: nothing to keep */ }
+      if (full) {
+        try { vaultState = (await require("./_vault").archive(full)).state; }
+        catch (e) {
+          const missing = /vault_accounts|relation|42P01/i.test(String(e && e.message)), single = full.acct_email && require("./_vault").isSingle(full.plan);
+          if (!missing || single) return res.status(missing ? 409 : 500).json({ error: missing ? "Set up the account vault first (run the vault SQL in Supabase), otherwise this account's login would be lost. Nothing was deleted." : "The account could not be saved to the vault, so nothing was deleted. Try again." });
+        }
+      }
+      await db.rest("DELETE", `subscriptions?id=eq.${id}`); await sheet.removeSub(id); return res.status(200).json({ ok: true, vault: vaultState });
     }
     return res.status(405).json({ error: "Method not allowed" });
   } catch (e) {

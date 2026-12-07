@@ -380,3 +380,28 @@ grant usage, select on all sequences in schema public to service_role;
 
 -- WhatsApp profile name of a customer, entered by the admin (never shown to the customer).
 alter table public.profiles add column if not exists wa_name text;
+
+-- Account vault: single-slot accounts (e.g. Netflix Single Slot) waiting for their next customer.
+-- needs_password = just returned, change the password on the service then enter it in Admin > Vault; ready = delivered automatically to the next buyer; used = with a customer.
+create table if not exists public.vault_accounts (
+  id             bigint generated always as identity primary key,
+  service        text not null default 'Netflix',
+  plan           text not null default 'Single Slot',
+  acct_email     text not null,
+  acct_pass      text,                         -- encrypted by the server
+  acct_pin       text,                         -- encrypted by the server
+  acct_profile   text,
+  status         text not null default 'needs_password' check (status in ('needs_password','ready','used')),
+  note           text,
+  prev_customer  text,
+  assigned_email text,
+  assigned_order text,
+  assigned_sub   bigint,
+  assigned_at    timestamptz,
+  created_at     timestamptz not null default now(),
+  updated_at     timestamptz not null default now()
+);
+create unique index if not exists vault_accounts_acct on public.vault_accounts (service, lower(acct_email));
+create index if not exists vault_accounts_ready on public.vault_accounts (status, updated_at);
+alter table public.vault_accounts enable row level security;
+grant select, insert, update, delete on public.vault_accounts to service_role;

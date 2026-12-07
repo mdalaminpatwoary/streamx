@@ -193,7 +193,7 @@
   }
   function list() {
     api("?q=" + encodeURIComponent($("#q").value.trim())).then(function (d) {
-      $("#gate").hidden = true; $("#panel").hidden = false; orders(); notices(); reviews(); coupons(); balance(); custs(); prodPrefetch();
+      $("#gate").hidden = true; $("#panel").hidden = false; orders(); notices(); reviews(); coupons(); balance(); vaultList(); custs(); prodPrefetch();
       var by = $("#sortby").value, cmp = {
         soon: function (a, b) { return String(a.end_date).localeCompare(String(b.end_date)) || a.id - b.id; },
         late: function (a, b) { return String(b.end_date).localeCompare(String(a.end_date)) || b.id - a.id; },
@@ -423,6 +423,43 @@
     var t = e.target.closest("[data-ctog]"), d = e.target.closest("[data-cdel]");
     if (t) { api("?coupon=" + t.dataset.ctog, { method: "PATCH", body: JSON.stringify({ active: t.dataset.on !== "1" }) }).then(function () { toast("Coupon updated"); coupons(); }).catch(function (er) { toast(er.message, true); }); }
     if (d && confirm("Delete this coupon? Past orders keep their discount.")) api("?coupon=" + d.dataset.cdel, { method: "DELETE" }).then(function () { toast("Coupon deleted"); coupons(); }).catch(function (er) { toast(er.message, true); });
+  });
+
+  /* ---------- Account vault: single-slot accounts waiting for their next customer ---------- */
+  var VAULT = [];
+  function vaultList() {
+    return api("?view=vault").then(function (j) {
+      VAULT = j.rows || []; var rd = VAULT.filter(function (v) { return v.status === "ready"; }).length, np = VAULT.filter(function (v) { return v.status === "needs_password"; }).length, us = VAULT.filter(function (v) { return v.status === "used"; }).length;
+      $("#tc9").textContent = rd; $("#vsum").textContent = rd + " ready · " + np + " need a new password · " + us + " with customers";
+      var grp = [["needs_password", "Needs new password"], ["ready", "Ready for the next customer"], ["used", "With a customer"]];
+      $("#vlist").innerHTML = VAULT.length ? grp.map(function (g) {
+        var r = VAULT.filter(function (v) { return v.status === g[0]; }); if (!r.length) return "";
+        return '<div class="adm-lab" style="margin-top:18px">' + g[1] + " (" + r.length + ")</div>" + r.map(function (v) {
+          var cp = function (t, val, l) { return val ? ' <button type="button" class="adm-cp" data-copy="' + esc(val) + '" aria-label="Copy ' + l + '" title="Copy ' + l + '">' + CPI + "</button>" : ""; };
+          var who = v.status === "used" ? "With " + esc(v.assigned_email || "a customer") + (v.assigned_at ? " since " + esc(String(v.assigned_at).slice(0, 10)) : "") : v.prev_customer ? "Last customer: " + esc(v.prev_customer) : "";
+          var act = v.status === "used" ? "" : '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><input class="ac-in" data-vpw="' + v.id + '" placeholder="' + "New password" + '" maxlength="120" autocomplete="off" style="flex:1;min-width:180px"><button type="button" class="ac-btn" data-vsave="' + v.id + '">' + (v.status === "ready" ? "Change password" : "Save · mark ready") + "</button></div>";
+          return '<div class="adm-rr" style="align-items:flex-start"><div style="flex:1;min-width:0"><b>' + esc(v.service) + " · " + esc(v.plan) + '</b> <span class="adm-pill ' + (v.status === "ready" ? "ok" : v.status === "used" ? "" : "warn") + '">' + (v.status === "ready" ? "Ready" : v.status === "used" ? "In use" : "Needs password") + "</span>" +
+            "<p>" + esc(v.email) + cp("e", v.email, "email") + " · password: <code>" + esc(v.password || "(none)") + "</code>" + cp("p", v.password, "password") + (v.profile ? " · profile " + esc(v.profile) : "") + (v.pin ? " · PIN " + esc(v.pin) : "") + "</p>" +
+            (who ? "<small>" + who + "</small>" : "") + act + '</div><button type="button" class="ac-btn" data-vdel="' + v.id + '" style="background:transparent;border:1px solid rgba(255,255,255,.18)">Delete</button></div>';
+        }).join("");
+      }).join("") : '<p class="ac-note">The vault is empty. Expired Single Slot accounts appear here when you delete the customer, or add one by hand above.</p>';
+    }).catch(function (e) { $("#vlist").innerHTML = '<p class="ac-msg err" style="display:block">' + esc(/vault_accounts|relation|DB/i.test(e.message) ? "The vault is not set up yet. Run the new SQL (vault_accounts) in Supabase first." : e.message) + "</p>"; });
+  }
+  document.querySelectorAll('.adm-tab[data-t="vault"]').forEach(function (b) { b.addEventListener("click", vaultList); });
+  document.addEventListener("submit", function (e) {
+    if (e.target.id !== "vf") return; e.preventDefault();
+    var f = e.target, m = $("#vm"), b = f.querySelector("button[type=submit]"); m.className = "ac-msg"; m.textContent = "";
+    if (!/^\S+@\S+\.\S+$/.test(f.email.value.trim())) { m.className = "ac-msg err"; m.textContent = "Enter the account's login email."; return; }
+    b.disabled = true;
+    api("?vault=new", { method: "POST", body: JSON.stringify({ service: f.service.value, plan: f.plan.value, email: f.email.value.trim(), password: f.password.value, profile: f.profile.value, pin: f.pin.value }) })
+      .then(function (j) { f.email.value = f.password.value = f.profile.value = f.pin.value = ""; toast(j.row && j.row.status === "ready" ? "Added and ready" : "Added: needs a new password"); vaultList(); })
+      .catch(function (er) { m.className = "ac-msg err"; m.textContent = er.message; }).then(function () { b.disabled = false; });
+  });
+  document.addEventListener("click", function (e) {
+    var sv = e.target.closest("[data-vsave]"), dl = e.target.closest("[data-vdel]");
+    if (sv) { var id = sv.dataset.vsave, inp = document.querySelector('[data-vpw="' + id + '"]'), pw = inp && inp.value.trim(); if (!pw) { toast("Enter the new password first.", true); return; }
+      sv.disabled = true; api("?vault=" + id, { method: "PATCH", body: JSON.stringify({ password: pw }) }).then(function () { toast("Saved: ready for the next customer"); vaultList(); }).catch(function (er) { toast(er.message, true); sv.disabled = false; }); }
+    if (dl && confirm("Delete this account from the vault? Its login details will be gone for good.")) api("?vault=" + dl.dataset.vdel, { method: "DELETE" }).then(function () { toast("Removed from the vault"); vaultList(); }).catch(function (er) { toast(er.message, true); });
   });
   function toast(m, bad) { var t = $("#toast"); t.textContent = m; t.className = "adm-toast on" + (bad ? " err" : ""); clearTimeout(toast.t); toast.t = setTimeout(function () { t.className = "adm-toast"; }, 3200); }
   var CPI = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg>';
@@ -863,7 +900,7 @@
   var doDelete = function () {
     var pw = $("#delpw").value, b = $("#delgo"); if (!pw) { $("#delerr").textContent = "Enter your admin password."; $("#delerr").hidden = false; return; }
     b.disabled = true;
-    api("?id=" + delId, { method: "DELETE", headers: { "x-admin-confirm": pw } }).then(function () { closeDel(); toast("User deleted."); list(); })
+    api("?id=" + delId, { method: "DELETE", headers: { "x-admin-confirm": pw } }).then(function (j) { closeDel(); toast(j && j.vault === "archived" ? "User deleted. The account is in the Vault, set a new password there." : j && j.vault === "kept" ? "User deleted. The account stays with the customer\u2019s other plan, so it was not added to the Vault." : "User deleted."); list(); vaultList(); })
       .catch(function (er) { $("#delerr").textContent = er.message; $("#delerr").hidden = false; $("#delpw").select(); })
       .then(function () { b.disabled = false; });
   };
@@ -878,7 +915,7 @@
         return api("?pk=login", { method: "POST", body: JSON.stringify({ id: c.id, challenge: o.challenge, clientDataJSON: toB64u(r.clientDataJSON), authenticatorData: toB64u(r.authenticatorData), signature: toB64u(r.signature) }) });
       });
     }).then(function (j) { return api("?id=" + delId, { method: "DELETE", headers: { "x-admin-confirm-token": j.confirm } }); })
-      .then(function () { closeDel(); toast("User deleted."); list(); })
+      .then(function (j) { closeDel(); toast(j && j.vault === "archived" ? "User deleted. The account is in the Vault, set a new password there." : j && j.vault === "kept" ? "User deleted. The account stays with the customer\u2019s other plan, so it was not added to the Vault." : "User deleted."); list(); vaultList(); })
       .catch(function (e) { er.textContent = e && e.name === "NotAllowedError" ? "Fingerprint was cancelled or timed out." : (e.message || "Fingerprint failed."); er.hidden = false; })
       .then(function () { b.disabled = false; });
   });
@@ -1144,6 +1181,7 @@
       rmd: '<path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6z"/><path d="M10 19a2 2 0 0 0 4 0"/>',
       prod: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
       sheets: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 9v12"/>',
+      vault: '<rect x="4" y="3" width="16" height="18" rx="2.5"/><circle cx="12" cy="12" r="3"/><path d="M12 9v-1M12 16v1M9 12H8M16 12h1"/>',
       sec: '<path d="M12 3 5 6v5.5c0 4.2 2.8 7.6 7 9.5 4.2-1.9 7-5.3 7-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>'
     }, bar = document.querySelector(".adm-tabs");
     if (!bar) return;

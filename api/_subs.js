@@ -75,6 +75,14 @@ async function activateOrder(mtid) {
         const bonus = Math.round(Number(l.price) * 1) / 100;   // exactly 1%, to the paisa (250 -> 2.50)
         if (bonus > 0) { try { await require("./_wallet").post(ord.email, bonus, "cashback", "ontime-" + mtid + "-" + i + "-" + k, "1% back for renewing " + l.name + " on time"); } catch (e) { console.error("cashback not added", e && e.message); } }
       }
+      // Single-slot plans: hand over a ready account from the vault (skipped for renewals, which keep their account, and when the vault is empty: you deliver by hand as before)
+      if (row && row.id && !gift && !combo && require("./_vault").isSingle(l.plan)) {
+        try {
+          const prior = await rest("GET", `subscriptions?email=eq.${q(normEmail(ord.email))}&service=eq.${q(l.name)}&id=neq.${row.id}&select=plan,end_date&limit=50`);
+          const renewal = (prior || []).some((p) => /single/i.test(String(p.plan || "")) && Math.round((Date.parse(dhakaToday() + "T00:00:00Z") - Date.parse(String(p.end_date) + "T00:00:00Z")) / 86400000) <= 7);
+          if (!renewal) await require("./_vault").claim({ service: l.name, plan: l.plan, subId: row.id, email: ord.email, mtid });
+        } catch (e) { console.error("vault delivery skipped", e && e.message); }   // not set up yet or a hiccup: the order is still delivered by hand
+      }
       if (row && row.id) { try { await require("./_sheet").syncSub(row.id); } catch (e) { /* the sheet is optional */ } }
       n++;
     }
