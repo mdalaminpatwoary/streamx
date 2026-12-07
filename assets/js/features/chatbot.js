@@ -35,7 +35,7 @@
   const waBtn=t=>btn("Chat on WhatsApp",wa(t||"Hi StreamX!"),"  bt-wa");
   const chips=a=>`<div class="bt-chips">${a.map((x,i)=>`<button type="button" class="bt-chip" style="--i:${i}" data-q="${esc(x)}">${esc(x)}</button>`).join("")}</div>`;
   /* FAQ answers are found by their question text (not by position), so reordering the FAQ never breaks the chat */
-  const FAQK={0:/how do i order/i,1:/how long does delivery/i,2:/login details/i,4:/safe to buy/i,5:/try the service/i,6:/account stops working/i,7:/need a vpn/i,8:/gift cards/i,9:/choose how long/i};
+  const FAQK={0:/how do i order/i,1:/how long does delivery/i,2:/login details/i,4:/safe to buy/i,5:/try the service/i,6:/account stops working/i,7:/need a vpn/i,8:/gift cards/i,9:/choose how long/i,10:/renewing on time/i};
   const faq=i=>{const re=FAQK[i],f=re?FAQS.find(x=>re.test(x[0])):FAQS[i];return f?`<p>${esc(f[1])}</p>`:""};
   const cheap=n=>LIST.map(p=>[p,minOf(p)]).filter(x=>x[1]>0&&(!n||x[1]<=n)).sort((a,b)=>a[1]-b[1]);
   const logo=(f,a)=>`<img src="/assets/img/pay/${f}" alt="${a}" height="22" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:this.alt}))">`;
@@ -197,7 +197,8 @@
    ["problem",["not working","doesn't work","does not work","stopped","problem","issue","error","wrong password","cannot","can't","cant","failed","expired","কাজ করছে না","সমস্যা","কাজ করে না","kaj korche na","kaj kore na","hocche na"],q=>({h:faq(6)+`<p>Send us the service name, your email and a screenshot and we will sort it out.</p>`+waBtn("Hi StreamX! I need help: "+q),c:["My login details","Refund policy","Renew my plan"]})],
    ["vpn",["vpn","location block","geo"],()=>({h:faq(7),c:["NordVPN","Surfshark","ExpressVPN"]})],
    ["gift",["gift","redeem","itunes","app store","apple card","গিফট"],()=>({h:faq(8),c:["Apple Gift Card","How to redeem","Gift card price"]})],
-   ["renew",["renew","renewal","extend","duration","validity","expire","how many month","1 year","6 month","long plan","auto","নবায়ন","রিনিউ","মেয়াদ"],()=>({h:faq(9)+`<p>Most plans do not renew by themselves. Plans that include automatic renewal say so on their plan card.</p><div class="bt-row">${btn("Open My account","/account/")}</div>`,c:["Prices & plans","Talk to a human"]})],
+   ["balance",["balance","wallet","cashback","cash back","bonus","reward","store credit","credit balance","1%","1 percent","top up","topup","top-up","ব্যালেন্স","ক্যাশব্যাক","বোনাস","রিওয়ার্ড"],()=>({h:faq(10)+`<p>Your balance and its history are in My account, and you can pay for orders with it.</p><div class="bt-row">${btn("Open My account","/account/")}</div>`,c:["How do I renew?","Payment methods"]})],
+   ["renew",["renew","renewal","extend","duration","validity","expire","how many month","1 year","6 month","long plan","auto","নবায়ন","রিনিউ","মেয়াদ"],()=>({h:faq(9)+`<p>Most plans do not renew by themselves. Plans that include automatic renewal say so on their plan card. Renew before the plan ends and 1% of the price is added to your balance.</p><div class="bt-row">${btn("Open My account","/account/")}</div>`,c:["Prices & plans","Talk to a human"]})],
    ["devices",["device","tv","phone","mobile","tablet","laptop","android","ios","iphone","ipad","web","screen","smart tv","firestick","ডিভাইস","টিভি","মোবাইল"],()=>({h:`<p>Every plan lists the devices it supports, for example mobile, tablet, web or TV. Tell me the service and I'll show it.</p>`,c:["Netflix devices","Amazon Prime Video devices","Spotify devices"]})],
    ["bundle",["bundle","combo","together","discount","offer","deal","coupon","promo","ডিসকাউন্ট","অফার","কম্বো"],()=>({h:`<p>Bundles cost less than buying each service alone.</p>`+(byCat("Bundles")||"")+`<p>Looking for a custom combo? Message us.</p>`+waBtn("Hi StreamX! Can you suggest a combo for me?"),c:["Prices & plans","Talk to a human"]})],
    ["cheap",["cheap","cheapest","lowest","affordable","budget","under","below","less than","within","price list","দাম কম","সস্তা","বাজেট"],q=>{const m=q.match(/(\d{2,5})/);return{h:budgetList(m?+m[1]:0),c:["Under 200","Under 500","Bundles"]}}],
@@ -206,7 +207,7 @@
   ];
   const RULES=KB.concat(INT);
   const CATNAMES={"streaming":"Streaming","ai tools":"AI Tools","music & audio":"Music & Audio","music":"Music & Audio","productivity":"Productivity","learning":"Learning","gift cards":"Gift Cards","virtual cards":"Virtual Cards","bundles":"Bundles"};
-  const LITE=["bundle","catalog","cheap","devices","renew","order","delivery","greet","payment","login"];
+  const LITE=["bundle","catalog","cheap","devices","renew","balance","order","delivery","greet","payment","login"];
 
   function ctxChips(p){return [p.name+" devices","How do I pay online?","Talk to a human"]}
   /* ---------- Banglish (Bangla typed in English letters) -> English hints, so routing and search understand it ---------- */
@@ -631,7 +632,7 @@
   /* returns {p:Promise<reply>} for signed-in account questions, a sign-in prompt when signed out, or null */
   function acctRoute(q,ql,ps){
     const A=ks=>any(q,ks)>0;
-    if(/forgot|reset|how (do|to|can)|change (my )?(password|email)|\bcart\b|checkout/.test(ql))return null;
+    if(/forgot|reset|how (do|to|can)|change (my )?(password|email)|\bcart\b|checkout|cash ?back|bonus|reward|wallet|\bbalance\b|1%/.test(ql))return null;
     const SUBS=A(["my subscription","my subscriptions","my plans","my plan","my services","active subscription","what do i have","my account","my active","my accounts"])||/^my subscriptions?$/.test(ql);
     const LOGIN=A(["login details","my login","my password","password","my pin","credentials","show my","copy my","my profile","login code","my email","my number","my devices","signed in devices"]);
     const DAYS=A(["days left","how many days","expire","expiry","when does","how long left","end date","valid until","time left"]);

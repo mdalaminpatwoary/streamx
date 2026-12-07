@@ -59,11 +59,10 @@
 .hx-title .w {
   display: inline-block;
   opacity: 0;
-  filter: blur(14px);
   transform: translateY(0.45em) rotateX(-40deg);
   transform-origin: 50% 100%;
-  animation: hx-word 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  animation-delay: calc(0.15s + var(--i) * 0.07s);
+  animation: hx-word 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation-delay: calc(0.05s + var(--i) * 0.05s);
 }
 .hx-title .grad {
   background: none;
@@ -190,22 +189,22 @@
 /* Copy reveal (everything except the title, which animates per word) */
 .hero-text > :not(.hx-title) {
   opacity: 0;
-  animation: hx-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: hx-rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 .hero-text > :nth-child(1) {
   animation-delay: 0.05s;
 }
 .hero-text > :nth-child(3) {
-  animation-delay: 0.55s;
+  animation-delay: 0.2s;
 }
 .hero-text > :nth-child(4) {
-  animation-delay: 0.7s;
+  animation-delay: 0.28s;
 }
 .hero-text > :nth-child(5) {
-  animation-delay: 0.85s;
+  animation-delay: 0.36s;
 }
 .hero-text > :nth-child(6) {
-  animation-delay: 1s;
+  animation-delay: 0.44s;
 }
 
 
@@ -254,8 +253,8 @@
 @media(prefers-reduced-motion:reduce){.hx-title .w,.hero-text>:not(.hx-title),.hx-stage{opacity:1!important;filter:none!important;transform:none!important;animation:none!important}.hx-stage::before{animation:none}.hero-text{translate:none!important}}
 
 /* ---------- Keyframes ---------- */
-@keyframes hx-rise{from{opacity:0;transform:translateY(22px);filter:blur(2px)}to{opacity:1;transform:none;filter:none}}
-@keyframes hx-word{from{opacity:0;transform:translateY(.7em) rotate(4deg);filter:blur(2px)}to{opacity:1;transform:none;filter:none}}
+@keyframes hx-rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+@keyframes hx-word{from{opacity:0;transform:translateY(.7em) rotate(4deg)}to{opacity:1;transform:none}}
 @keyframes hx-ping{0%{box-shadow:0 0 0 0 rgba(237,49,36,.55)}80%,100%{box-shadow:0 0 0 9px rgba(237,49,36,0)}}
 @keyframes hx-shimmer{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
 
@@ -397,3 +396,4 @@
 @media (pointer:coarse){.hx-stage:not(.flat-on){height:258px!important;margin-top:10px!important;margin-bottom:10px;display:block}}
 @media (min-width:521px) and (max-width:860px){.hx-stage:not(.flat-on){height:316px!important}}
 @media (min-width:521px) and (pointer:coarse){.hx-stage:not(.flat-on){height:316px!important}}
+
