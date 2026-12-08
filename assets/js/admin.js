@@ -808,29 +808,40 @@
   /* Replace whole account: find everyone on the old account, fill in each one's profile name and PIN on the new account, move them all at once. */
   var wrdlg = $("#wrdlg"), WRM = [], closeWr = function () { WRM = []; if (wrdlg.close) wrdlg.close(); else wrdlg.removeAttribute("open"); };
   function wrErr(t) { $("#wrerr").textContent = t || ""; $("#wrerr").hidden = !t; }
-  $("#wrbtn").addEventListener("click", function () { $("#wrold").value = ""; $("#wrlist").innerHTML = ""; $("#wrmsg").hidden = true; $("#wrrest").hidden = true; $("#wrgo").hidden = true; $("#wracc").innerHTML = ""; $("#wrnt").value = ""; wrErr(""); WRM = []; if (wrdlg.showModal) wrdlg.showModal(); else wrdlg.setAttribute("open", ""); setTimeout(function () { $("#wrold").focus(); }, 50); });
+  $("#wrbtn").addEventListener("click", function () { $("#wrold").value = ""; $("#wrlist").innerHTML = ""; $("#wrsv").innerHTML = ""; WRALL = []; WRSV = ""; $("#wrmsg").hidden = true; $("#wrrest").hidden = true; $("#wrgo").hidden = true; $("#wracc").innerHTML = ""; $("#wrnt").value = ""; wrErr(""); WRM = []; if (wrdlg.showModal) wrdlg.showModal(); else wrdlg.setAttribute("open", ""); setTimeout(function () { $("#wrold").focus(); }, 50); });
   $("#wrx").addEventListener("click", closeWr); $("#wrno").addEventListener("click", closeWr);
+  var WRALL = [], WRSV = "";
+  function wrPaint() {
+    var m = $("#wrmsg"), ok = !!WRSV;
+    WRM = WRALL.filter(function (x) { return x.service === WRSV; });
+    $("#wrlist").innerHTML = WRM.map(function (x, i) { return '<div class="adm-rhr" style="display:grid;gap:6px"><div><b>' + esc(x.name || x.email) + "</b>" + (x.first_slot ? ' <span class="adm-fs">1st slot</span>' : "") + " <small>" + esc(x.service) + " \u00b7 " + esc(x.plan) + " \u00b7 ends " + esc(x.end_date) + '</small></div><div class="adm-grid2"><input class="ac-in" data-wp="' + i + '" placeholder="Profile name" value="' + esc(x.profile) + '" autocomplete="off"><input class="ac-in" data-wn="' + i + '" placeholder="Profile PIN" value="' + esc(x.pin) + '" inputmode="numeric" autocomplete="off"></div></div>'; }).join("");
+    if (ok) { m.textContent = WRM.length + " " + WRSV + " customer" + (WRM.length > 1 ? "s" : "") + " will move. Set each one's profile name and PIN on the new account (they start as the current ones)."; m.hidden = false; $("#wracc").innerHTML = accessHTML({}, WRSV); var a = $("#wracc").firstChild; syncAccess(a);
+      [].forEach.call(a.querySelectorAll('[data-a="acct_profile"],[data-a="acct_pin"]'), function (e) { e.parentNode.style.display = "none"; }); }
+    $("#wrrest").hidden = !ok; $("#wrgo").hidden = !ok; $("#wrgo").textContent = ok ? "Move " + WRM.length + " " + WRSV + " customer" + (WRM.length > 1 ? "s" : "") : "Move customers";
+  }
   $("#wrfind").addEventListener("click", function () {
     var v = $("#wrold").value.trim(), b = $("#wrfind"); if (!v) { wrErr("Enter the old account's email or number."); return; } wrErr(""); b.disabled = true;
     api("?replace_account=" + encodeURIComponent(v)).then(function (d) {
-      WRM = d.members || []; var m = $("#wrmsg");
-      if (!WRM.length) { m.textContent = "No active customers are on that account."; m.hidden = false; $("#wrlist").innerHTML = ""; $("#wrrest").hidden = true; $("#wrgo").hidden = true; return; }
-      m.textContent = WRM.length + " customer" + (WRM.length > 1 ? "s" : "") + " on " + (WRM[0].acct || v) + ". Set each one's profile name and PIN on the new account (they start as the current ones)."; m.hidden = false;
-      $("#wrlist").innerHTML = WRM.map(function (x, i) { return '<div class="adm-rhr" style="display:grid;gap:6px"><div><b>' + esc(x.name || x.email) + "</b>" + (x.first_slot ? ' <span class="adm-fs">1st slot</span>' : "") + " <small>" + esc(x.service) + " \u00b7 " + esc(x.plan) + " \u00b7 ends " + esc(x.end_date) + '</small></div><div class="adm-grid2"><input class="ac-in" data-wp="' + i + '" placeholder="Profile name" value="' + esc(x.profile) + '" autocomplete="off"><input class="ac-in" data-wn="' + i + '" placeholder="Profile PIN" value="' + esc(x.pin) + '" inputmode="numeric" autocomplete="off"></div></div>'; }).join("");
-      $("#wracc").innerHTML = accessHTML({}, WRM[0].service); var a = $("#wracc").firstChild; syncAccess(a);
-      [].forEach.call(a.querySelectorAll('[data-a="acct_profile"],[data-a="acct_pin"]'), function (e) { e.parentNode.style.display = "none"; });
-      $("#wrrest").hidden = false; $("#wrgo").hidden = false;
+      WRALL = d.members || []; WRM = []; WRSV = ""; var m = $("#wrmsg"), sv = {};
+      WRALL.forEach(function (x) { sv[x.service] = (sv[x.service] || 0) + 1; }); var names = Object.keys(sv);
+      $("#wrlist").innerHTML = ""; $("#wrrest").hidden = true; $("#wrgo").hidden = true;
+      if (!names.length) { m.textContent = "No active customers are on that account."; m.hidden = false; $("#wrsv").innerHTML = ""; return; }
+      m.textContent = names.length > 1 ? "This login is shared by " + WRALL.length + " customers across " + names.length + " services. Choose the service to replace; the others stay on this login." : WRALL.length + " customer" + (WRALL.length > 1 ? "s" : "") + " on " + (WRALL[0].acct || v) + ".";
+      m.hidden = false;
+      $("#wrsv").innerHTML = names.map(function (n) { return '<label class="adm-chip" style="display:inline-flex;gap:6px;align-items:center;margin:8px 8px 0 0;padding:6px 12px;border:1px solid var(--line,#334155);border-radius:999px;cursor:pointer"><input type="radio" name="wrsv" value="' + esc(n) + '"> ' + esc(n) + " <small>(" + sv[n] + ")</small></label>"; }).join("");
+      var rs = [].slice.call($("#wrsv").querySelectorAll("input")); rs.forEach(function (r) { r.addEventListener("change", function () { WRSV = r.value; wrPaint(); }); });
+      if (names.length === 1) { rs[0].checked = true; WRSV = names[0]; wrPaint(); }
     }).catch(function (e) { wrErr(e.message); }).then(function () { b.disabled = false; });
   });
   $("#wrgo").addEventListener("click", function () {
     if (!WRM.length) return; var acc = $("#wracc").firstChild, b = $("#wrgo"), body = readAccess(acc), er = accessError(acc);
     if (!er && !(body.acct_email || body.acct_phone)) er = "Enter the new account's email or number.";
     if (er) { wrErr(er); return; } wrErr("");
-    body.old = $("#wrold").value.trim(); body.reason = $("#wrrs").value; body.note = $("#wrnt").value.trim();
+    body.old = $("#wrold").value.trim(); body.service = WRSV; body.reason = $("#wrrs").value; body.note = $("#wrnt").value.trim();
     body.members = WRM.map(function (x, i) { return { id: x.id, profile: ($('[data-wp="' + i + '"]') || {}).value || "", pin: ($('[data-wn="' + i + '"]') || {}).value || "" }; });
     b.disabled = true; b.textContent = "Moving\u2026";
     api("?replace_account=1", { method: "POST", body: JSON.stringify(body) }).then(function (d) { closeWr(); toast("Moved " + d.done + " customer" + (d.done > 1 ? "s" : "") + (d.failed && d.failed.length ? ", " + d.failed.length + " failed: " + d.failed[0].error : ".")); list(); })
-      .catch(function (e) { wrErr(e.message); list(); }).then(function () { b.disabled = false; b.textContent = "Move all customers"; });
+      .catch(function (e) { wrErr(e.message); list(); }).then(function () { b.disabled = false; wrPaint(); });
   });
   /* Offline purchases of any length: the plan label follows the months typed ("1 Month" -> "3 Months"). */
   function planLabel(plan, pm, mo) {

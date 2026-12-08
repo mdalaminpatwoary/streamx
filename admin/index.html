@@ -261,9 +261,9 @@
     <p class="ac-note" id="delerr" style="margin:8px 0 0;color:#f87171" hidden></p>
   </div></div>
   <div class="adm-df"><button class="ac-btn ac-ghost" id="delno" type="button">Keep user</button><button class="ac-btn ac-ghost" id="delfp" type="button" hidden>Use fingerprint</button><button class="ac-btn" id="delgo" type="button" style="background:#dc2626">Delete permanently</button></div></dialog>
-<dialog id="wrdlg" class="adm-dlg"><div class="adm-dh"><div><b>Replace whole account</b><span>Move every customer from a broken account to a new one</span></div><button class="adm-x" id="wrx" type="button" aria-label="Close">✕</button></div>
+<dialog id="wrdlg" class="adm-dlg"><div class="adm-dh"><div><b>Replace whole account</b><span>Move the customers of one service (e.g. Netflix) from a broken login to a new one</span></div><button class="adm-x" id="wrx" type="button" aria-label="Close">✕</button></div>
   <div class="adm-cb"><div class="adm-sec"><div class="adm-lab">1. The old account</div><div class="adm-bar" style="display:flex;gap:8px;flex-wrap:wrap"><input class="ac-in" id="wrold" placeholder="Old account email or number" autocomplete="off" style="flex:1;min-width:200px"><button class="ac-btn ac-sm" id="wrfind" type="button">Find customers</button></div>
-    <p class="ac-note" id="wrmsg" style="margin:10px 0 0" hidden></p><div id="wrlist"></div></div>
+    <p class="ac-note" id="wrmsg" style="margin:10px 0 0" hidden></p><div id="wrsv"></div><div id="wrlist"></div></div>
   <div id="wrrest" hidden><div class="adm-sec"><div class="adm-lab">2. Why is it being replaced?</div><div class="adm-grid adm-grid2">
     <div><label for="wrrs">Reason</label><select class="ac-in" id="wrrs"><option>Account banned or suspended</option><option>Password stopped working</option><option>Account expired or removed</option><option>Wrong region</option><option>Customer request</option><option>Other</option></select></div>
     <div><label for="wrnt">Note <small>(optional, shown to customers)</small></label><input class="ac-in" id="wrnt" maxlength="200" autocomplete="off"></div></div></div>
@@ -320,6 +320,6 @@
 <div class="adm-toast" id="toast" role="status"></div>
 <script src="/assets/js/data/catalog.js?v=20261207a" defer></script>
 <script src="/assets/js/data/countries.js?v=3" defer></script>
-<script src="/assets/js/admin.js?v=41152" defer></script>
+<script src="/assets/js/admin.js?v=41153" defer></script>
 </body>
 </html>
