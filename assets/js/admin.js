@@ -828,7 +828,7 @@
       if (!names.length) { m.textContent = "No active customers are on that account."; m.hidden = false; $("#wrsv").innerHTML = ""; return; }
       m.textContent = names.length > 1 ? "This login is shared by " + WRALL.length + " customers across " + names.length + " services. Tick the services to replace; the others stay on this login." : WRALL.length + " customer" + (WRALL.length > 1 ? "s" : "") + " on " + (WRALL[0].acct || v) + ".";
       m.hidden = false;
-      $("#wrsv").innerHTML = names.map(function (n) { return '<label class="adm-chip" style="display:inline-flex;gap:6px;align-items:center;margin:8px 8px 0 0;padding:6px 12px;border:1px solid var(--line,#334155);border-radius:999px;cursor:pointer"><input type="checkbox" name="wrsv" value="' + esc(n) + '"> ' + esc(n) + " <small>(" + sv[n] + ")</small></label>"; }).join("");
+      $("#wrsv").className = "adm-chips"; $("#wrsv").style.margin = "10px 0 0"; $("#wrsv").innerHTML = names.map(function (n) { return '<label class="adm-chip" style="border:0;padding:0"><input type="checkbox" name="wrsv" value="' + esc(n) + '"><span>' + esc(n) + " (" + sv[n] + ")</span></label>"; }).join("");
       var rs = [].slice.call($("#wrsv").querySelectorAll("input")); rs.forEach(function (r) { r.addEventListener("change", function () { WRSV = rs.filter(function (q) { return q.checked; }).map(function (q) { return q.value; }); wrPaint(); }); });
       if (names.length === 1) { rs[0].checked = true; WRSV = [names[0]]; wrPaint(); }
     }).catch(function (e) { wrErr(e.message); }).then(function () { b.disabled = false; });
