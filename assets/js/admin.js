@@ -838,10 +838,16 @@
     if (!er && !(body.acct_email || body.acct_phone)) er = "Enter the new account's email or number.";
     if (er) { wrErr(er); return; } wrErr("");
     body.old = $("#wrold").value.trim(); body.service = WRSV; body.reason = $("#wrrs").value; body.note = $("#wrnt").value.trim();
-    body.members = WRM.map(function (x, i) { return { id: x.id, profile: ($('[data-wp="' + i + '"]') || {}).value || "", pin: ($('[data-wn="' + i + '"]') || {}).value || "" }; });
-    b.disabled = true; b.textContent = "Moving\u2026";
-    api("?replace_account=1", { method: "POST", body: JSON.stringify(body) }).then(function (d) { closeWr(); toast("Moved " + d.done + " customer" + (d.done > 1 ? "s" : "") + (d.failed && d.failed.length ? ", " + d.failed.length + " failed: " + d.failed[0].error : ".")); list(); })
-      .catch(function (e) { wrErr(e.message); list(); }).then(function () { b.disabled = false; wrPaint(); });
+    var ms = WRM.map(function (x, i) { return { id: x.id, fs: x.first_slot, profile: ($('[data-wp="' + i + '"]') || {}).value || "", pin: ($('[data-wn="' + i + '"]') || {}).value || "" }; });
+    ms.sort(function (p, q) { return (q.fs ? 1 : 0) - (p.fs ? 1 : 0); });
+    var done = 0, failed = [], k = 0; b.disabled = true;
+    /* one customer per request: each move syncs the sheet and sends an email, so a big batch would hit the server time limit */
+    (function next() {
+      if (k >= ms.length) { b.disabled = false; closeWr(); toast("Moved " + done + " customer" + (done === 1 ? "" : "s") + (failed.length ? ", " + failed.length + " failed: " + failed[0] : ".")); list(); return; }
+      b.textContent = "Moving " + (k + 1) + " of " + ms.length + "\u2026";
+      var one = Object.assign({}, body, { members: [ms[k]] }); k++;
+      api("?replace_account=1", { method: "POST", body: JSON.stringify(one) }).then(function (d) { done += d.done || 0; }).catch(function (e) { failed.push(e.message); }).then(next);
+    })();
   });
   /* Offline purchases of any length: the plan label follows the months typed ("1 Month" -> "3 Months"). */
   function planLabel(plan, pm, mo) {
