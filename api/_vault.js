@@ -26,7 +26,9 @@ async function archive(sub) {
   const email = lc(sub.email), svc = sub.service;
   try {
     const others = (await rest("GET", `subscriptions?service=eq.${q(svc)}&id=neq.${sub.id}&select=email,acct_email,end_date,plan&limit=500`)) || [];
-    if (others.some((o) => lc(o.acct_email) === lc(sub.acct_email) || (lc(o.email) === email && isSingle(o.plan) && String(o.end_date) >= String(sub.end_date)))) return { state: "kept" };
+    const today = now().slice(0, 10);
+    // Kept only when someone ELSE still uses this login, or the same customer has a later single-slot plan. The customer's own older (renewed) rows never block it.
+    if (others.some((o) => (lc(o.acct_email) === lc(sub.acct_email) && lc(o.email) !== email && String(o.end_date) >= today) || (lc(o.email) === email && isSingle(o.plan) && String(o.end_date) > String(sub.end_date)))) return { state: "kept" };
   } catch (e) { /* if the check fails, still keep the account: better a duplicate than a lost login */ }
   const fields = { acct_pass: sub.acct_pass || "", acct_pin: sub.acct_pin || "", acct_profile: sub.acct_profile || "", status: "needs_password", prev_customer: lc(sub.email), assigned_email: null, assigned_order: null, assigned_sub: null, assigned_at: null, updated_at: now() };
   const ex = ((await rest("GET", `vault_accounts?service=eq.${q(svc)}&select=id,acct_email&limit=500`)) || []).find((v) => lc(v.acct_email) === lc(sub.acct_email));

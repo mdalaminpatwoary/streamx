@@ -917,7 +917,7 @@
   var doDelete = function () {
     var pw = $("#delpw").value, b = $("#delgo"); if (!pw) { $("#delerr").textContent = "Enter your admin password."; $("#delerr").hidden = false; return; }
     b.disabled = true;
-    api("?id=" + delId, { method: "DELETE", headers: { "x-admin-confirm": pw } }).then(function (j) { closeDel(); toast(j && j.vault === "archived" ? "User deleted. The account is in the Vault, set a new password there." : j && j.vault === "kept" ? "User deleted. The account stays with the customer\u2019s other plan, so it was not added to the Vault." : "User deleted."); list(); vaultList(); })
+    api("?id=" + delId, { method: "DELETE", headers: { "x-admin-confirm": pw } }).then(function (j) { closeDel(); toast(j && j.vault === "archived" ? "User deleted. The account is in the Vault, set a new password there." : j && j.vault === "kept" ? "User deleted. This login is still in use by another active plan, so it was not added to the Vault." : "User deleted. Not added to the Vault: it needs a Single Slot plan with a saved login email."); list(); vaultList(); })
       .catch(function (er) { $("#delerr").textContent = er.message; $("#delerr").hidden = false; $("#delpw").select(); })
       .then(function () { b.disabled = false; });
   };
@@ -932,7 +932,7 @@
         return api("?pk=login", { method: "POST", body: JSON.stringify({ id: c.id, challenge: o.challenge, clientDataJSON: toB64u(r.clientDataJSON), authenticatorData: toB64u(r.authenticatorData), signature: toB64u(r.signature) }) });
       });
     }).then(function (j) { return api("?id=" + delId, { method: "DELETE", headers: { "x-admin-confirm-token": j.confirm } }); })
-      .then(function (j) { closeDel(); toast(j && j.vault === "archived" ? "User deleted. The account is in the Vault, set a new password there." : j && j.vault === "kept" ? "User deleted. The account stays with the customer\u2019s other plan, so it was not added to the Vault." : "User deleted."); list(); vaultList(); })
+      .then(function (j) { closeDel(); toast(j && j.vault === "archived" ? "User deleted. The account is in the Vault, set a new password there." : j && j.vault === "kept" ? "User deleted. This login is still in use by another active plan, so it was not added to the Vault." : "User deleted. Not added to the Vault: it needs a Single Slot plan with a saved login email."); list(); vaultList(); })
       .catch(function (e) { er.textContent = e && e.name === "NotAllowedError" ? "Fingerprint was cancelled or timed out." : (e.message || "Fingerprint failed."); er.hidden = false; })
       .then(function () { b.disabled = false; });
   });
