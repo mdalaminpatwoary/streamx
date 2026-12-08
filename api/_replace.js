@@ -82,14 +82,14 @@ async function members(oldAcct, service) {
   try { rows = (await db.rest("GET", `subscriptions?end_date=gte.${min}&select=*&order=id.asc&limit=3000`)) || []; } catch (e) { throw e; }
   const norm = (x) => String(x || "").trim().toLowerCase(), dg = (x) => String(x || "").replace(/\D/g, "").replace(/^(880|0)/, "");
   const hit = rows.filter((r) => norm(r.acct_email) === key || (dg(key).length >= 7 && dg(r.acct_phone) === dg(key)));
-  const sv = norm(service);
-  return hit.filter((r) => !sv || norm(r.service) === sv).map((r) => { const a = access.fromRow(r); return { id: r.id, name: r.name || "", email: r.email || "", service: r.service, plan: r.plan || "", end_date: r.end_date, first_slot: !!r.first_slot, profile: a.profile || "", pin: a.pin || "", mode: a.mode, acct: r.acct_email || r.acct_phone || "" }; });
+  const sv = (Array.isArray(service) ? service : [service]).map(norm).filter(Boolean);
+  return hit.filter((r) => !sv.length || sv.includes(norm(r.service))).map((r) => { const a = access.fromRow(r); return { id: r.id, name: r.name || "", email: r.email || "", service: r.service, plan: r.plan || "", end_date: r.end_date, first_slot: !!r.first_slot, profile: a.profile || "", pin: a.pin || "", mode: a.mode, acct: r.acct_email || r.acct_phone || "" }; });
 }
 
 /* Moves every customer on the old account to the new one. body = {old, acct_* (shared new login), reason, note, members:[{id, profile, pin}]}.
    Each customer is replaced one by one (own history row, own email), first-slot customers first so they land in slot 1. */
 async function replaceAccount(req, body, by) {
-  if (!String(body.service || "").trim()) throw new Error("Choose which service to replace.");
+  if (!(Array.isArray(body.service) ? body.service.length : String(body.service || "").trim())) throw new Error("Choose which service to replace.");
   const list = Array.isArray(body.members) ? body.members.slice(0, 12) : [];
   if (!list.length) throw new Error("There are no customers to move.");
   const found = await members(body.old, body.service), ok = new Set(found.map((m) => String(m.id)));
