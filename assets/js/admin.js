@@ -750,7 +750,7 @@
     return '<div class="adm-sec" id="ddet"><h4 style="margin:0 0 10px">Purchase details</h4><div class="adm-grid adm-grid2">' +
       fld("Customer name", inp("name", s.name, 'maxlength="60"')) + fld("Email", inp("email", s.email, 'type="email" maxlength="120"')) +
       fld("Mobile", inp("phone", s.phone, 'maxlength="25" inputmode="tel"')) + fld("WhatsApp name", inp("wa_name", s.wa_name, 'maxlength="60" placeholder="The name shown in WhatsApp"')) + fld("Source", '<select class="ac-in" data-d="source"><option value="admin"' + (s.source !== "online" ? " selected" : "") + '>Added by you (admin)</option><option value="online"' + (s.source === "online" ? " selected" : "") + ">Website order (online)</option></select>") +
-      fld("Service", inp("service", s.service, 'maxlength="80"')) + fld("Plan", '<div id="dpl">' + sdPlanHTML(s.service, s) + "</div>")  +
+      fld("Service", '<select class="ac-in" data-d="service">' + (P.some(function (x) { return x.name === s.service; }) ? "" : '<option selected>' + esc(s.service) + "</option>") + P.map(function (x) { return "<option" + (x.name === s.service ? " selected" : "") + ">" + esc(x.name) + "</option>"; }).join("") + "</select>") + fld("Plan", '<div id="dpl">' + sdPlanHTML(s.service, s) + "</div>")  +
       fld("Months", inp("months", s.months, 'type="number" min="1" max="60"')) + fld("Start date", inp("start_date", s.start_date, 'type="date"')) +
       fld("Expiry date", inp("end_date", s.end_date, 'type="date"')) + fld("Amount paid (৳)", inp("price", s.price == null ? "" : s.price, 'inputmode="decimal"')) +
       fld("Paid with", '<select class="ac-in" data-d="pay_method">' + opts(PAYM, s.pay_method) + "</select>") +

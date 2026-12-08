@@ -640,6 +640,9 @@ module.exports = async (req, res) => {
       const waGiven = has("wa_name");
       if (!Object.keys(upd).length && !waGiven) return res.status(400).json({ error: "Nothing to change." });
       // An Entertainment Combo is two rows (Netflix + Prime Video) with the same dates: remember the pair before the change so both can move together.
+      // A different service moves the customer to another Track Accounts tab: remember the old one so the stale row can be cleared.
+      let svcWas = null;
+      if (upd.service !== undefined) { try { const c0 = ((await db.rest("GET", `subscriptions?id=eq.${id}&select=service&limit=1`)) || [])[0]; if (c0 && c0.service !== upd.service) svcWas = c0.service; } catch (e) { svcWas = null; } }
       let comboOld = null;
       if (upd.end_date !== undefined || upd.start_date !== undefined || upd.months !== undefined) {
         try { const c = ((await db.rest("GET", `subscriptions?id=eq.${id}&select=id,email,service,plan,start_date,end_date&limit=1`)) || [])[0]; if (c && c.service === "Entertainment Combo" && /\s·\s(Netflix|Prime Video)$/.test(String(c.plan || ""))) comboOld = c; } catch (e) { comboOld = null; }
@@ -662,6 +665,7 @@ module.exports = async (req, res) => {
           }
         } catch (e) { console.error("combo partner not updated", e && e.message); }
       }
+      if (svcWas) { try { await sheet.removeSub(id); } catch (e) { /* the re-sync below still writes the row to its new tab */ } }
       await sheet.syncSub(id);
       if (waGiven && out && out[0] && out[0].email) {
         const wn = clean(body.wa_name, 60).replace(/[<>]/g, "").replace(/\s+/g, " ").trim();
