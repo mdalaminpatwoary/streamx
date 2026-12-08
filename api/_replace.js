@@ -18,7 +18,7 @@ function mask(v) {
 const who = (r) => r.acct_email || r.acct_phone || r.acct_family || "";
 
 /* Everything the old account had. The vpn_* and gift_* columns are about the plan, not the account, so they stay. */
-const CLEAR = { acct_email: null, acct_pass: null, acct_otp: false, acct_profile: null, acct_pin: null, acct_mode: null, acct_phone: null, acct_family: null, acct_devices: null };
+const CLEAR = { acct_email: null, acct_pass: null, acct_otp: false, acct_profile: null, acct_pin: null, acct_mode: null, acct_phone: null, acct_family: null };   // acct_devices stays: the customer's device list is theirs, not the account's
 
 async function history(sub) {
   if (!sub) return [];
@@ -40,6 +40,7 @@ async function replace(req, id, body, by) {
   const cur = ((await db.rest("GET", `subscriptions?id=eq.${db.q(id)}&select=*`)) || [])[0];
   if (!cur) throw new Error("That subscription was not found.");
   const row = access.toRow(body) || {};
+  if (!row.acct_devices && cur.acct_devices) row.acct_devices = cur.acct_devices;   // no devices typed in the form: the customer keeps theirs
   const nu = row.acct_email || row.acct_phone || "";
   if (!nu) throw new Error("Enter the new account's email or number.");
   const reason = clean(body.reason, 80) || "Account replaced", note = clean(body.note, 200);
