@@ -13,15 +13,25 @@ function addMonths(iso, m) {
 const validDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s + "T00:00:00Z"));
 const normEmail = (e) => String(e || "").trim().toLowerCase();
 
+/* Latest end date of this customer's plan for a service: found by login email, or by mobile number when the email differs (the same person paying with another email). */
+async function latestEnd(email, phone, service) {
+  let best = null;
+  const eq = normEmail(email), ph = require("./_phone").cleanPhone(phone);
+  const qs = [`subscriptions?email=eq.${q(eq)}&service=eq.${q(service)}&select=end_date&order=end_date.desc&limit=1`];
+  if (ph) qs.push(`subscriptions?phone=eq.${q(ph)}&service=eq.${q(service)}&select=end_date&order=end_date.desc&limit=1`);
+  for (const u of qs) { try { const r = await rest("GET", u); if (r && r[0] && r[0].end_date && (!best || String(r[0].end_date) > best)) best = String(r[0].end_date); } catch (e) { /* phone column missing: email match only */ } }
+  return best;
+}
+
 /* If the customer already has this service running, the new period starts when it ends (a renewal never loses days; one expired up to 7 days ago still continues from its expiry date). */
 async function addSub(s) {
   const email = normEmail(s.email);
   let start = s.start && validDate(s.start) ? s.start : null;
   if (!start) {
     start = dhakaToday();
-    const cur = s.nostack ? null : await rest("GET", `subscriptions?email=eq.${q(email)}&service=eq.${q(s.service)}&select=end_date&order=end_date.desc&limit=1`);
+    const curEnd = s.nostack ? null : await latestEnd(email, s.phone, s.service);
     // Still running, or expired within the 7-day renewal window: the new period continues from the old expiry (30 Nov + 1 month = 30 Dec), whenever the customer pays.
-    if (cur && cur[0] && cur[0].end_date && Math.round((Date.parse(start + "T00:00:00Z") - Date.parse(cur[0].end_date + "T00:00:00Z")) / 86400000) <= 7) start = cur[0].end_date;
+    if (curEnd && Math.round((Date.parse(start + "T00:00:00Z") - Date.parse(curEnd + "T00:00:00Z")) / 86400000) <= 7) start = curEnd;
   }
   const row = {
     email, name: s.name || null, phone: s.phone || null, service: s.service, plan: s.plan, months: s.months,
@@ -62,7 +72,7 @@ async function activateOrder(mtid) {
     for (let k = 0; k < (l.q || 1); k++) {
       // Renewing on time (the plan is still running, or ends today) earns 1% of the plan price back as balance.
       let onTime = false;
-      if (!gift && l.price > 0) { try { const cur = await rest("GET", `subscriptions?email=eq.${q(normEmail(ord.email))}&service=eq.${q(l.name)}&select=end_date&order=end_date.desc&limit=1`); onTime = !!(cur && cur[0] && cur[0].end_date && cur[0].end_date >= dhakaToday()); } catch (e) { /* no cashback if this cannot be checked */ } }
+      if (!gift && l.price > 0) { try { const ce = await latestEnd(ord.email, ord.phone, l.name); onTime = !!(ce && ce >= dhakaToday()); } catch (e) { /* no cashback if this cannot be checked */ } }
       // A gift card is valid for 6 months from purchase and never stacks on an earlier one.
       const combo = l.name === "Entertainment Combo";   // two accounts (Netflix + Prime Video): one row each, same dates
       const row = await addSub({ email: ord.email, name: ord.name, phone: ord.phone, service: l.name, plan: combo ? l.plan + " · Netflix" : l.plan, months: gift ? 6 : l.months, nostack: gift, source: "online", order_ref: mtid, line_idx: i * 20 + k });
