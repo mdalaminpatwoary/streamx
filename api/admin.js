@@ -59,6 +59,17 @@ async function reconcile(req, days, cap) {
   const since = new Date(Date.now() - (days || 7) * 86400000).toISOString();
   const rows = (await db.rest("GET", `orders?paid=eq.false&created_at=gte.${db.q(since)}&select=mtid,email,name,created_at&order=created_at.desc&limit=${cap || 24}`)) || [];
   const found = [];
+  // Paid orders that never got their purchase record (activation failed after the payment was marked paid): create it now. Safe to repeat, an order only ever creates its record once.
+  try {
+    const paid = (await db.rest("GET", `orders?paid=eq.true&created_at=gte.${db.q(new Date(Date.now() - 14 * 86400000).toISOString())}&select=mtid,email,name,lines&order=created_at.desc&limit=60`)) || [];
+    const need = paid.filter((o) => Array.isArray(o.lines) && o.lines.some((l) => l && (l.months >= 1 || /gift card$/i.test(String(l.name || "")))));
+    if (need.length) {
+      const have = new Set(((await db.rest("GET", `subscriptions?order_ref=in.(${need.map((o) => db.q(o.mtid)).join(",")})&select=order_ref&limit=500`)) || []).map((r) => String(r.order_ref)));
+      for (const o of need.filter((x) => !have.has(String(x.mtid)))) {
+        try { const n = await subs.activateOrder(o.mtid); if (n) found.push({ mtid: o.mtid, email: o.email, name: o.name, amount: "", subs: n, fixed: true }); } catch (e) { console.error("re-activate failed", o.mtid, e && e.message); }
+      }
+    }
+  } catch (e) { console.error("missing-record check skipped", e && e.message); }
   if (!rows.length) return { checked: 0, found };
   const c = eps.config(), token = await eps.getToken(c);
   await Promise.all(rows.map(async (o) => {

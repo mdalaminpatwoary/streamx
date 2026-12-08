@@ -477,7 +477,7 @@
     var b = this; b.disabled = true; b.textContent = "Checking EPS…";
     api("?reconcile=1", { method: "POST" }).then(function (d) {
       var f = d.found || [];
-      toast(f.length ? f.length + " missed payment(s) found and activated: " + f.map(function (x) { return (x.name || x.email) + " ৳" + (x.amount || ""); }).join(", ") : "Checked " + d.checked + " unpaid order(s): none are paid on EPS.");
+      toast(f.length ? f.length + " missed payment(s) or missing purchase record(s) fixed: " + f.map(function (x) { return (x.name || x.email) + (x.amount ? " ৳" + x.amount : ""); }).join(", ") : "Checked " + d.checked + " unpaid order(s): none are paid on EPS.");
       orders(); list();
     }).catch(function (e) { toast(e.message || "Could not check EPS.", 1); }).then(function () { b.disabled = false; b.textContent = "Check EPS for missed payments"; });
   });
