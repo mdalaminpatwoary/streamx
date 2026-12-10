@@ -23,6 +23,7 @@
 const crypto = require("crypto");
 const db = require("./_db");
 const { addSub, validDate, normEmail } = require("./_subs");
+const activity = require("./_activity");
 const access = require("./_access");
 const sheet = require("./_sheet");
 const throttle = require("./_throttle");
@@ -88,6 +89,8 @@ async function reconcile(req, days, cap) {
   return { checked: rows.length, found };
 }
 
+const logAdd = (row, body, extra) => row ? activity.log(body.pay_later ? "Added (pay later)" : "Added", { email: row.email, name: row.name, service: row.service, sub_id: row.id, detail: (row.plan || "") + " \u00b7 until " + row.end_date + (Number(String(body.price || "").replace(/[^0-9.]/g, "")) > 0 ? " \u00b7 \u09f3" + String(body.price).replace(/[^0-9.]/g, "") : "") + (body.pay_later && body.pay_due ? " \u00b7 pay by " + body.pay_due : "") + (extra || "") }) : null;
+
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   try {
@@ -127,6 +130,17 @@ module.exports = async (req, res) => {
     }
     if (req.headers["x-admin-key"]) throttle.clear(ip).catch(() => {});
     const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
+    // Activity log: what was changed from this panel. GET ?activity=1&q=<search>&type=<action>
+    if (req.query && req.query.activity !== undefined) {
+      if (req.method !== "GET") return res.status(405).json({ error: "Method not allowed." });
+      const t = clean(req.query.q, 60).replace(/[(),*%]/g, ""), ty = clean(req.query.type, 40).replace(/[(),*%]/g, "");
+      const f = (t ? `&or=(email.ilike.*${db.q(t)}*,name.ilike.*${db.q(t)}*,service.ilike.*${db.q(t)}*,detail.ilike.*${db.q(t)}*)` : "") + (ty ? `&action=eq.${db.q(ty)}` : "");
+      try {
+        db.rest("DELETE", `admin_activity?at=lt.${encodeURIComponent(new Date(Date.now() - 90 * 864e5).toISOString())}`).catch(() => {});   // entries older than 90 days are dropped
+        return res.status(200).json({ rows: (await db.rest("GET", `admin_activity?select=*&order=at.desc&limit=300${f}`)) || [] });
+      }
+      catch (e) { return res.status(200).json({ rows: [], setup: /admin_activity|relation|42P01/i.test(String(e && e.message)) }); }
+    }
     // Products: price / on-off / badge overrides on top of the catalog file (signed in)
     if (req.query && req.query.ovr !== undefined) {
       const ov = require("./_overrides");
@@ -179,7 +193,11 @@ module.exports = async (req, res) => {
       const rp = require("./_replace");
       try {
         if (req.method === "GET") return res.status(200).json({ members: await rp.members(req.query.replace_account) });
-        if (req.method === "POST") { const r = await rp.replaceAccount(req, body, "admin"); return res.status(r.done ? 200 : 400).json(r.done ? r : { error: (r.failed[0] && r.failed[0].error) || "Nothing was moved.", failed: r.failed }); }
+        if (req.method === "POST") {
+          const r = await rp.replaceAccount(req, body, "admin");
+          if (r.done) { let c0 = null; try { const m0 = Array.isArray(body.members) && body.members[0]; if (m0) c0 = ((await db.rest("GET", `subscriptions?id=eq.${parseInt(m0.id, 10) || 0}&select=email,name,service`)) || [])[0] || null; } catch (e) { c0 = null; }
+            await activity.log("Whole account replaced", { email: c0 && c0.email, name: c0 && c0.name, service: [].concat(body.service || []).join(", "), detail: body.old + " \u2192 " + (body.acct_email || body.acct_phone || "?") + " \u00b7 " + r.done + " customer" + (r.done > 1 ? "s" : "") + " moved" }); }
+          return res.status(r.done ? 200 : 400).json(r.done ? r : { error: (r.failed[0] && r.failed[0].error) || "Nothing was moved.", failed: r.failed }); }
       } catch (e) { return res.status(400).json({ error: String(e.message || "Could not replace the account.").slice(0, 240) }); }
       return res.status(405).json({ error: "Method not allowed." });
     }
@@ -190,7 +208,12 @@ module.exports = async (req, res) => {
       if (!(rid > 0)) return res.status(400).json({ error: "Missing subscription." });
       try {
         if (req.method === "GET") { const cur = ((await db.rest("GET", `subscriptions?id=eq.${rid}&select=email,service`)) || [])[0]; return res.status(200).json({ history: await rp.history(cur) }); }
-        if (req.method === "POST") return res.status(200).json(await rp.replace(req, rid, body, "admin"));
+        if (req.method === "POST") {
+          let was = null; try { was = ((await db.rest("GET", `subscriptions?id=eq.${rid}&select=acct_email,acct_phone`)) || [])[0] || null; } catch (e) { was = null; }
+          const out = await rp.replace(req, rid, body, "admin"), r0 = out && out.row || {};
+          await activity.log("Account replaced", { email: r0.email, name: r0.name, service: r0.service, sub_id: rid, detail: ((was && (was.acct_email || was.acct_phone)) || "?") + " \u2192 " + (body.acct_email || body.acct_phone || "?") + (body.reason ? " \u00b7 " + body.reason : "") });
+          return res.status(200).json(out);
+        }
       } catch (e) { return res.status(400).json({ error: String(e.message || "Could not replace the account.").slice(0, 240) }); }
       return res.status(405).json({ error: "Method not allowed." });
     }
@@ -577,6 +600,7 @@ module.exports = async (req, res) => {
         }
         { const pw = await savePay(rows[0], body); if (pw) warn = warn || "Added, but " + pw; }
         for (let i = 0; i < rows.length; i++) await sheet.syncSub(rows[i] && rows[i].id);
+        await logAdd(rows[0], body, rows.length > 1 ? " \u00b7 " + rows.length + " cards" : "");
         return res.status(200).json(warn ? { row: rows[0], rows, warn } : { row: rows[0], rows });
       }
       if (!svc || !clean(body.plan, 80) || !(months >= 1 && months <= 60)) return res.status(400).json({ error: "Choose a service and plan." });
@@ -592,6 +616,7 @@ module.exports = async (req, res) => {
         }
         { const pw = await savePay(rows[0], body); if (pw) warn = warn || "Added, but " + pw; }
         for (let i = 0; i < rows.length; i++) await sheet.syncSub(rows[i] && rows[i].id);
+        await logAdd(rows[0], body, " \u00b7 Netflix + Prime Video");
         return res.status(200).json(warn ? { row: rows[0], rows, warn } : { row: rows[0], rows });
       }
       const row = await addSub(Object.assign({}, base, { plan: clean(body.plan, 80) }));
@@ -603,6 +628,7 @@ module.exports = async (req, res) => {
       if (lg && row && row.id) { try { await db.rest("PATCH", `subscriptions?id=eq.${row.id}`, lg); } catch (e) { console.error("login details not saved", e && e.message); return res.status(200).json({ row, warn: "Added, but the login details could not be saved. Run the latest SQL in Supabase." }); } }
       const payWarn = await savePay(row, body);
       await sheet.syncSub(row && row.id);
+      await logAdd(row, body, "");
       const w2 = payWarn ? "Added, but " + payWarn : fsWarn ? "Added, but " + fsWarn : waWarn ? "Added, but " + waWarn : "";
       return res.status(200).json(w2 ? { row, warn: w2 } : { row });
     }
@@ -663,6 +689,7 @@ module.exports = async (req, res) => {
       if (upd.end_date !== undefined || upd.start_date !== undefined || upd.months !== undefined) {
         try { const c = ((await db.rest("GET", `subscriptions?id=eq.${id}&select=id,email,service,plan,start_date,end_date&limit=1`)) || [])[0]; if (c && c.service === "Entertainment Combo" && /\s·\s(Netflix|Prime Video)$/.test(String(c.plan || ""))) comboOld = c; } catch (e) { comboOld = null; }
       }
+      let before = null; try { before = ((await db.rest("GET", `subscriptions?id=eq.${id}&select=*`)) || [])[0] || null; } catch (e) { before = null; }
       let out;
       if (!Object.keys(upd).length) out = await db.rest("GET", `subscriptions?id=eq.${id}&select=*`);
       else
@@ -681,6 +708,7 @@ module.exports = async (req, res) => {
           }
         } catch (e) { console.error("combo partner not updated", e && e.message); }
       }
+      { const d = activity.diff(before, upd); if (d.length) await activity.log(activity.actionOf(before, upd, d), { email: (out && out[0] && out[0].email) || (before && before.email), name: (out && out[0] && out[0].name) || (before && before.name), service: (out && out[0] && out[0].service) || (before && before.service), sub_id: id, detail: d.join(" \u00b7 ") }); }
       if (svcWas) { try { await sheet.removeSub(id); } catch (e) { /* the re-sync below still writes the row to its new tab */ } }
       await sheet.syncSub(id);
       if (waGiven && out && out[0] && out[0].email) {
@@ -713,7 +741,10 @@ module.exports = async (req, res) => {
           if (!missing || single) return res.status(missing ? 409 : 500).json({ error: missing ? "Set up the account vault first (run the vault SQL in Supabase), otherwise this account's login would be lost. Nothing was deleted." : "The account could not be saved to the vault, so nothing was deleted. Try again." });
         }
       }
-      await db.rest("DELETE", `subscriptions?id=eq.${id}`); await sheet.removeSub(id); return res.status(200).json({ ok: true, vault: vaultState });
+      let gone = null; try { gone = ((await db.rest("GET", `subscriptions?id=eq.${id}&select=email,name,service,plan,end_date`)) || [])[0] || null; } catch (e) { gone = null; }
+      await db.rest("DELETE", `subscriptions?id=eq.${id}`); await sheet.removeSub(id);
+      await activity.log("Deleted", { email: gone && gone.email, name: gone && gone.name, service: gone && gone.service, sub_id: id, detail: gone ? (gone.plan || "") + " \u00b7 was valid until " + gone.end_date + (vaultState && vaultState !== "none" ? " \u00b7 vault: " + vaultState : "") : "" });
+      return res.status(200).json({ ok: true, vault: vaultState });
     }
     return res.status(405).json({ error: "Method not allowed" });
   } catch (e) {

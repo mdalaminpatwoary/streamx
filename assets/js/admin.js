@@ -446,6 +446,23 @@
       }).join("") : '<p class="ac-note">The vault is empty. Expired Single Slot accounts appear here when you delete the customer, or add one by hand above.</p>';
     }).catch(function (e) { $("#vlist").innerHTML = '<p class="ac-msg err" style="display:block">' + esc(/vault_accounts|relation|DB/i.test(e.message) ? "The vault is not set up yet. Run the new SQL (vault_accounts) in Supabase first." : e.message) + "</p>"; });
   }
+  /* ---------- Activity log ---------- */
+  function actList() {
+    var q = $("#actq").value.trim(), ty = $("#actt").value;
+    api("?activity=1&q=" + encodeURIComponent(q) + "&type=" + encodeURIComponent(ty)).then(function (d) {
+      var r = d.rows || [], M = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      if (d.setup) { $("#actrows").innerHTML = ""; $("#actn").textContent = "The activity log is not set up yet. Run the new SQL at the bottom of supabase/schema.sql in Supabase first."; return; }
+      $("#actrows").innerHTML = r.map(function (x) {
+        var t = new Date(Date.parse(x.at) + 6 * 3600000), hh = t.getUTCHours(), tm = (hh % 12 || 12) + ":" + ("0" + t.getUTCMinutes()).slice(-2) + (hh < 12 ? " am" : " pm");
+        var tone = /Deleted|Refund|shortened/.test(x.action) ? "bad" : /Added|paid|extended/.test(x.action) ? "ok" : "warn";
+        return '<tr><td data-l="When"><b>' + t.getUTCDate() + " " + M[t.getUTCMonth()] + "</b><br><small>" + esc(tm) + '</small></td><td data-l="Action"><span class="adm-pill ' + tone + '">' + esc(x.action) + '</span></td><td data-l="Customer"><div><b>' + esc(x.name || "") + "</b><br>" + esc(x.email || "") + '</div></td><td data-l="Service">' + esc(x.service || "") + '</td><td data-l="Details"><small>' + esc(x.detail || "") + "</small></td></tr>";
+      }).join("");
+      $("#actn").textContent = r.length ? r.length + " shown (latest 300, kept for 90 days). Times are Bangladesh time." : "No activity yet. Changes made from this panel from now on will appear here.";
+    }).catch(function (e) { $("#actn").textContent = e.message || "Could not load."; });
+  }
+  var actT; $("#actq").addEventListener("input", function () { clearTimeout(actT); actT = setTimeout(actList, 300); });
+  $("#actt").addEventListener("change", actList); $("#actr").addEventListener("click", actList);
+  document.querySelectorAll('.adm-tab[data-t="act"]').forEach(function (b) { b.addEventListener("click", actList); });
   document.querySelectorAll('.adm-tab[data-t="vault"]').forEach(function (b) { b.addEventListener("click", vaultList); });
   document.addEventListener("submit", function (e) {
     if (e.target.id !== "vf") return; e.preventDefault();

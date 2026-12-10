@@ -409,3 +409,20 @@ grant select, insert, update, delete on public.vault_accounts to service_role;
 -- Pay later: access is given now, the customer pays by the due date
 alter table public.subscriptions add column if not exists unpaid  boolean not null default false;
 alter table public.subscriptions add column if not exists pay_due date;
+
+-- Admin activity log: what was changed from the admin panel (never passwords, PINs or codes)
+create table if not exists public.admin_activity (
+  id      bigserial primary key,
+  at      timestamptz not null default now(),
+  action  text not null,
+  email   text,
+  name    text,
+  service text,
+  sub_id  bigint,
+  detail  text
+);
+create index if not exists admin_activity_at on public.admin_activity (at desc);
+create index if not exists admin_activity_email on public.admin_activity (lower(email));
+alter table public.admin_activity enable row level security;
+grant select, insert, update, delete on public.admin_activity to service_role;
+grant usage, select on sequence public.admin_activity_id_seq to service_role;
