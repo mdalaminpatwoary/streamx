@@ -117,8 +117,8 @@
     h = '<div class="ac-lbx"><div class="ac-lbh">' + LOCK + "Account login</div>";
     var ph = lg.phone ? phoneFlag(lg.phone) + " " + esc(lg.phone) : "<em>Not added yet</em>", em = lg.email ? esc(lg.email) : "<em>Not added yet</em>";
     var otp = '<span class="ac-ot">OTP based. Please ' + sup + " for your login code.</span>";
-    if (mode === "email_pass" || mode === "email_otp") { any = true; h += lrow("Email", em, lg.email ? cp("e", s) : ""); h += mode === "email_pass" ? (lg.password ? secret("pass", s, "••••••••••") : lrow("Password", "<em>Not added yet</em>")) : lrow("Login", otp); }
-    else if (mode === "phone_otp" || mode === "phone_pass" || mode === "number") { any = true; h += lrow("Number", ph, lg.phone ? cp("t", s) : ""); h += mode === "phone_otp" ? lrow("Login", otp) : mode === "phone_pass" ? (lg.password ? secret("pass", s, "••••••••••") : lrow("Password", "<em>Not added yet</em>")) : '<p class="ac-lbn ac-hint">Activated on this number. No password needed.</p>'; }
+    if (mode === "email_pass" || mode === "email_otp") { any = true; h += lrow("Email", em, lg.email ? cp("e", s) : ""); h += mode === "email_pass" ? (lg.password ? secret("pass", s, "••••••••••") : lrow("Password", "<em>Not added yet</em>")) : lrow("Password", otp); }
+    else if (mode === "phone_otp" || mode === "phone_pass" || mode === "number") { any = true; h += lrow("Number", ph, lg.phone ? cp("t", s) : ""); h += mode === "phone_otp" ? lrow("Password", otp) : mode === "phone_pass" ? (lg.password ? secret("pass", s, "••••••••••") : lrow("Password", "<em>Not added yet</em>")) : '<p class="ac-lbn ac-hint">Activated on this number. No password needed.</p>'; }
     else if (mode === "own") { any = true; var onNum = !lg.email && lg.phone, v = lg.email || lg.phone || (DATA && DATA.email) || ""; h += lrow("Activated on", (onNum ? phoneFlag(lg.phone) + " " : "") + esc(v), cp("e0", s)); h += '<p class="ac-lbn ac-hint">Activated on your own ' + (onNum ? "number" : "mail") + ". No password needed.</p>"; }
     if (lg.profile) { any = true; h += lrow("Profile", esc(lg.profile), cp("f", s)); }
     if (lg.pin) { any = true; h += secret("pin", s, "••••"); }
