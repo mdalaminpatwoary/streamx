@@ -360,6 +360,14 @@ module.exports = async (req, res) => {
     if (req.method !== "GET") return res.status(405).json({ error: "Method not allowed" });
     const k = req.query.k === "tv" ? "tv" : "movie";
     const cc = countryOf(req);
+    // Speed check: how long one database round trip takes from this server's region (shows whether server and database are far apart). Returns numbers only.
+    if (req.query.a === "dbping") {
+      const t0 = Date.now(); let ok = true;
+      try { await db.rest("GET", "reviews?select=id&limit=1"); } catch (e) { ok = false; }
+      const t1 = Date.now(); try { await db.rest("GET", "reviews?select=id&limit=1"); } catch (e) { ok = false; }
+      res.setHeader("Cache-Control", "no-store");
+      return res.status(200).end(JSON.stringify({ first_ms: t1 - t0, second_ms: Date.now() - t1, ok, region: process.env.VERCEL_REGION || "" }));
+    }
     // Reviews (managed in Admin): public list, and the screenshot of one review's original
     if (req.query.a === "reviews") {
       if (!db.enabled()) return res.status(503).json({ error: "off" });
