@@ -1,5 +1,5 @@
 {
-  "regions": ["sin1"],
+  "regions": ["hnd1"],
   "functions": {
     "api/*.js": {
       "includeFiles": "{assets/js/data/catalog.js,scripts/service-content.js}",
