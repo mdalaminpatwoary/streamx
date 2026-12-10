@@ -50,13 +50,31 @@ async function addSub(s) {
   return (out && out[0]) || null;
 }
 
+/* A renewal keeps the customer's account: copy the login (email/number, password, profile, PIN, devices) from their latest earlier purchase of the same plan onto the new row.
+   Returns true when the new row now has an account, so the order needs no hand delivery. */
+const ACCT_COPY = "acct_email,acct_pass,acct_otp,acct_profile,acct_pin,acct_mode,acct_phone,acct_family,acct_devices,first_slot,vpn_required,vpn_country";
+async function carryAccount(row, email, phone) {
+  try {
+    if (!row || !row.id) return false;
+    const base = `subscriptions?service=eq.${q(row.service)}&plan=eq.${q(row.plan)}&id=neq.${row.id}&select=${ACCT_COPY},end_date&order=end_date.desc&limit=5`;
+    const lists = [await rest("GET", base + `&email=eq.${q(normEmail(email))}`)];
+    const ph = require("./_phone").cleanPhone(phone);
+    if (ph && !(lists[0] || []).length) { try { lists.push(await rest("GET", base + `&phone=eq.${q(ph)}`)); } catch (e) { /* no phone column */ } }
+    const prev = [].concat(...lists.map((x) => x || [])).find((p) => p.acct_email || p.acct_phone || p.acct_family);
+    if (!prev) return false;
+    const patch = {}; ACCT_COPY.split(",").forEach((k) => { if (prev[k] != null && prev[k] !== "") patch[k] = prev[k]; });
+    await rest("PATCH", `subscriptions?id=eq.${row.id}`, patch);
+    return true;
+  } catch (e) { console.error("renewal account not copied", e && e.message); return false; }
+}
+
 /* Called when EPS confirms a payment: turns the saved order into subscription records (safe to call many times). */
 async function activateOrder(mtid) {
   const o = await rest("GET", `orders?mtid=eq.${q(mtid)}&select=*`);
   if (!o || !o[0]) return 0;
   const ord = o[0];
   if (!ord.paid) { try { await rest("PATCH", `orders?mtid=eq.${q(mtid)}`, { paid: true, paid_at: new Date().toISOString() }); } catch (e) { console.error("mark paid failed", e && e.message); } }
-  let n = 0;
+  let n = 0, allCarried = true, subLines = 0;
   const lines = Array.isArray(ord.lines) ? ord.lines : [];
   // "Balance top-up" lines add to the customer's balance (the ledger ignores a repeated order number, so refreshing the result page never credits twice).
   for (const l of lines) {
@@ -76,7 +94,7 @@ async function activateOrder(mtid) {
       // A gift card is valid for 6 months from purchase and never stacks on an earlier one.
       const combo = l.name === "Entertainment Combo";   // two accounts (Netflix + Prime Video): one row each, same dates
       const row = await addSub({ email: ord.email, name: ord.name, phone: ord.phone, service: l.name, plan: combo ? l.plan + " · Netflix" : l.plan, months: gift ? 6 : l.months, nostack: gift, source: "online", order_ref: mtid, line_idx: i * 20 + k });
-      if (combo && row) { try { const r2 = await addSub({ email: ord.email, name: ord.name, phone: ord.phone, service: l.name, plan: l.plan + " · Prime Video", months: l.months, nostack: true, start: row.start_date, source: "online", order_ref: mtid, line_idx: 1000 + i * 20 + k }); if (r2 && r2.id) { try { await require("./_sheet").syncSub(r2.id); } catch (e) { /* optional */ } } } catch (e) { console.error("combo second row not saved", e && e.message); } }
+      if (combo && row) { try { const r2 = await addSub({ email: ord.email, name: ord.name, phone: ord.phone, service: l.name, plan: l.plan + " · Prime Video", months: l.months, nostack: true, start: row.start_date, source: "online", order_ref: mtid, line_idx: 1000 + i * 20 + k }); if (r2 && r2.id) { if (!(await carryAccount(r2, ord.email, ord.phone))) allCarried = false; try { await require("./_sheet").syncSub(r2.id); } catch (e) { /* optional */ } } } catch (e) { console.error("combo second row not saved", e && e.message); } }
       if (gift && row && row.id) {
         const m = /\$\s?(\d+)/.exec(String(l.plan || ""));
         try { await rest("PATCH", `subscriptions?id=eq.${row.id}`, { gift_region: "US", gift_amount: m ? "$" + m[1] : null }); } catch (e) { console.error("gift details not saved", e && e.message); }
@@ -93,9 +111,17 @@ async function activateOrder(mtid) {
           if (!renewal) await require("./_vault").claim({ service: l.name, plan: l.plan, subId: row.id, email: ord.email, mtid });
         } catch (e) { console.error("vault delivery skipped", e && e.message); }   // not set up yet or a hiccup: the order is still delivered by hand
       }
-      if (row && row.id) { try { await require("./_sheet").syncSub(row.id); } catch (e) { /* the sheet is optional */ } }
+      if (row && row.id) {
+        if (!gift) { subLines++; if (!(await carryAccount(row, ord.email, ord.phone))) { const v = await rest("GET", `subscriptions?id=eq.${row.id}&select=acct_email,acct_phone,acct_family`).catch(() => []); if (!(v && v[0] && (v[0].acct_email || v[0].acct_phone || v[0].acct_family))) allCarried = false; } }
+        else allCarried = false;
+        try { await require("./_sheet").syncSub(row.id); } catch (e) { /* the sheet is optional */ }
+      }
       n++;
     }
+  }
+  // Every purchase in this order was a renewal that kept its account (or got one from the vault): nothing to deliver by hand, so the order is marked delivered.
+  if (n > 0 && subLines > 0 && allCarried && (ord.delivery || "pending") === "pending") {
+    try { await rest("PATCH", `orders?mtid=eq.${q(mtid)}`, { delivery: "delivered", delivered_at: new Date().toISOString() }); } catch (e) { console.error("auto-delivery not saved", e && e.message); }
   }
   return n;
 }
