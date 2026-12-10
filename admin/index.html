@@ -42,7 +42,7 @@
 
     <section class="adm-pane adm-card" data-p="subs" hidden>
       
-      <div class="ac-bar"><input class="ac-in" id="q" placeholder="Search email, mobile, name, WhatsApp @username or service" style="max-width:420px"><button class="ac-btn ac-ghost ac-sm" id="wrbtn" type="button">Replace whole account</button><select class="ac-in" id="sortby" aria-label="Sort users" style="max-width:220px"><option value="soon">Sort: Fewest days left</option><option value="late">Sort: Most days left</option><option value="new">Sort: Newest added</option><option value="old">Sort: Oldest added</option><option value="name">Sort: Name A to Z</option></select></div>
+      <div class="ac-bar"><input class="ac-in" id="q" placeholder="Search email, mobile, name, WhatsApp @username or service" style="max-width:420px"><button class="ac-btn ac-ghost ac-sm" id="wrbtn" type="button">Replace whole account</button><select class="ac-in" id="sortby" aria-label="Sort users" style="max-width:220px"><option value="unpaid">Sort: Unpaid first</option><option value="soon">Sort: Fewest days left</option><option value="late">Sort: Most days left</option><option value="new">Sort: Newest added</option><option value="old">Sort: Oldest added</option><option value="name">Sort: Name A to Z</option></select></div>
       <div class="adm-scroll"><table class="adm-tbl"><thead><tr><th>Customer</th><th>Service</th><th>Account access</th><th>Expires</th><th>Left</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
       <p class="ac-note" id="cnt"></p>
     </section>
@@ -69,7 +69,9 @@
           <div><label>Start date <small>(optional)</small></label><input class="ac-in" name="start" type="date"></div>
         </div></div>
         <div class="adm-sec"><div class="adm-lab">Payment <small>(optional, shown to the customer in My account → Orders)</small></div><div class="adm-grid2">
-          <div><label>Amount paid (৳)</label><input class="ac-in" name="price" inputmode="decimal" placeholder="e.g. 450"><small class="adm-hint" id="phint" hidden></small></div>
+          <div class="adm-wide"><label class="adm-sw"><input type="checkbox" name="pay_later" id="plater"><b></b><span>Pay later <small>(access now, the customer pays by a due date)</small></span></label></div>
+          <div id="pdwrap" hidden><label>Pay by *</label><input class="ac-in" name="pay_due" type="date"></div>
+          <div><label>Amount paid (৳) <small id="plhint" hidden>(the agreed price)</small></label><input class="ac-in" name="price" inputmode="decimal" placeholder="e.g. 450"><small class="adm-hint" id="phint" hidden></small></div>
           <div class="adm-wide"><label class="adm-sw"><input type="checkbox" name="first_slot"><b></b><span>First slot <small>(this customer gets the OTP for the shared account)</small></span></label></div>
           <div><label>Discount <small>(optional, ৳ or %)</small></label><input class="ac-in" name="discount" inputmode="decimal" placeholder="e.g. 200 or 10%" autocomplete="off"></div>
           <div><label>Paid with</label><select class="ac-in" name="pay_method"><option value="">Not recorded</option><option>Cash</option><option>bKash</option><option>Nagad</option><option>Rocket</option><option>Upay</option><option>Bank transfer</option><option>Binance (USDT)</option><option>Other</option></select></div>
@@ -320,6 +322,6 @@
 <div class="adm-toast" id="toast" role="status"></div>
 <script src="/assets/js/data/catalog.js?v=20261207a" defer></script>
 <script src="/assets/js/data/countries.js?v=3" defer></script>
-<script src="/assets/js/admin.js?v=41158" defer></script>
+<script src="/assets/js/admin.js?v=41159" defer></script>
 </body>
 </html>

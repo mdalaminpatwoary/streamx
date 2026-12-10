@@ -48,9 +48,11 @@ async function savePay(row, body) {
   const pm = clean(body.pay_method, 30); if (pm) pay.pay_method = pm;
   const tx = clean(body.txn_id, 60); if (tx) pay.txn_id = tx;
   const ch = clean(body.channel, 30); if (ch) pay.channel = ch;
+  // Pay later: access is given now, the money comes by the due date. Method and transaction ID are filled in when it is marked paid.
+  if (body.pay_later) { if (!validDate(body.pay_due)) return "the due date is not valid."; pay.unpaid = true; pay.pay_due = body.pay_due; delete pay.pay_method; delete pay.txn_id; }
   if (!Object.keys(pay).length || !row || !row.id) return "";
   try { await db.rest("PATCH", `subscriptions?id=eq.${row.id}`, pay); return ""; }
-  catch (e) { console.error("payment details not saved", e && e.message); return "the payment details could not be saved. Run the latest SQL in Supabase."; }
+  catch (e) { console.error("payment details not saved", e && e.message); return body.pay_later ? "the unpaid flag could not be saved. Run the latest SQL in Supabase (Pay later columns)." : "the payment details could not be saved. Run the latest SQL in Supabase."; }
 }
 
 /* Asks EPS about every unpaid order of the last 7 days and activates the ones EPS says are paid (shared by the admin button and the automatic check). */
@@ -623,6 +625,9 @@ module.exports = async (req, res) => {
       if (has("channel")) upd.channel = clean(body.channel, 30) || null;
       if (has("notes")) upd.notes = clean(body.notes, 200) || null;
       if (has("first_slot")) upd.first_slot = !!body.first_slot;
+      // Pay later: unpaid=true keeps the due date; marking it paid clears both.
+      if (has("unpaid")) { upd.unpaid = !!body.unpaid; if (!upd.unpaid) upd.pay_due = null; }
+      if (has("pay_due") && upd.unpaid !== false) { if (body.pay_due && !validDate(body.pay_due)) return res.status(400).json({ error: "Due date is not valid." }); upd.pay_due = body.pay_due || null; }
       // Partial refund after delivery: the amount handed back to the customer (never more than they paid).
       if (has("refund_amount")) {
         const t = String(body.refund_amount).trim();
