@@ -17,7 +17,7 @@
   const tk = (n) => "৳" + Number(n).toLocaleString("en-US");
   const COPY = '<svg class="i-cp" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/></svg><svg class="i-ok" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
   const cp = (v, l) => `<button type="button" class="mp-cp" data-cp="${esc(v)}" aria-label="Copy ${esc(l)}" title="Copy">${COPY}</button>`;
-  const lg = (k, ini, c, alt) => `<span class="mp-lg" style="--c:${c}"><img src="/assets/img/pay/${LOGO[k]}" alt="${esc(alt)}" loading="lazy" onerror="this.remove()"><i>${ini}</i></span>`;
+  const lg = (k, ini, c, alt) => `<span class="mp-lg" style="--c:${c}"><img src="/assets/img/pay/${LOGO[k]}" alt="${esc(alt)}" ${k === "bkash" || k === "nagad" || k === "rocket" || k === "upay" ? 'decoding="async"' : 'loading="lazy"'} onerror="this.remove()"><i>${ini}</i></span>`;
   const row = (l, v) => `<div class="mp-r"><span>${esc(l)}</span><b>${esc(v)}</b>${cp(v, l)}</div>`;
 
   const amtNote = '<div class="mp-amt" data-amt hidden></div>';
