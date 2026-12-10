@@ -1196,7 +1196,7 @@
     api("?forwarder=1").then(function (d) {
       FWK = d.key || ""; var rs = d.rules || [], cnt = {};
       rs.forEach(function (r) { var k = r.account + "|" + r.profile.toLowerCase(); cnt[k] = (cnt[k] || 0) + 1; });
-      $("#fwn").textContent = "(" + rs.length + ")";
+      $("#fwn").textContent = "(" + rs.length + ")"; $("#tc10").textContent = rs.length;
       $("#fwlist").innerHTML = rs.length ? rs.map(function (r) {
         var shared = cnt[r.account + "|" + r.profile.toLowerCase()] > 1, why = !r.profile ? "No profile name" : shared && !r.devices.length ? "Needs a device name" : "";
         return '<div class="adm-fw"><div><b>' + esc(r.userName || r.recipient) + "</b><small>" + esc(r.recipient) + "</small></div><div>" + esc(r.account || "Account not set") + "<small>Profile: " + esc(r.profile || "none") + "</small></div><div>" + (r.devices.length ? esc(r.devices.join(", ")) : '<small>No device</small>') + "</div><div" + (why ? ' class="warn">' + esc(why) + " \u2014 will be skipped" : ">Ready \u00b7 until " + esc(r.expires)) + "</div></div>";
@@ -1205,7 +1205,8 @@
   }
   $("#fwshow").addEventListener("click", function () { $("#fwk").value = FWK || "Loading\u2026"; if (!FWK) fwList(); setTimeout(function () { $("#fwk").value = FWK; }, 700); });
   $("#fwcopy").addEventListener("click", function () { if (!FWK) return; try { navigator.clipboard.writeText(FWK).then(function () { pkMsg($("#pkm"), "Forwarder key copied.", 1); }); } catch (e) { $("#fwk").select(); } });
-  document.querySelectorAll('.adm-tab[data-t="sec"]').forEach(function (b) { b.addEventListener("click", function () { pkList(); fwList(); }); });
+  document.querySelectorAll('.adm-tab[data-t="sec"]').forEach(function (b) { b.addEventListener("click", pkList); });
+  document.querySelectorAll('.adm-tab[data-t="fwd"]').forEach(function (b) { b.addEventListener("click", fwList); });
   $("#pklist").addEventListener("click", function (e) {
     var rn = e.target.closest("[data-pkren]");
     if (rn) { var nn = prompt("Name this device", rn.dataset.n || ""); if (nn == null || !nn.trim()) return; api("?pk=rename", { method: "POST", body: JSON.stringify({ id: rn.dataset.pkren, name: nn }) }).then(function () { pkMsg($("#pkm"), "Renamed.", 1); pkList(); }).catch(function (er) { pkMsg($("#pkm"), er.message); }); return; }
@@ -1244,6 +1245,8 @@
       prod: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
       sheets: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 9v12"/>',
       vault: '<rect x="4" y="3" width="16" height="18" rx="2.5"/><circle cx="12" cy="12" r="3"/><path d="M12 9v-1M12 16v1M9 12H8M16 12h1"/>',
+      act: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+      fwd: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7 8.5 6.5L20.5 7"/>',
       sec: '<path d="M12 3 5 6v5.5c0 4.2 2.8 7.6 7 9.5 4.2-1.9 7-5.3 7-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>'
     }, bar = document.querySelector(".adm-tabs");
     if (!bar) return;
