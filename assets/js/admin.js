@@ -105,7 +105,7 @@
     [].forEach.call(box.querySelectorAll(".adm-acc"), syncAccess);
   }
   var DUR = false, USDT_RATE = 120;
-  var durLabel = function (n) { return n === 12 ? "1 Year" : n + " Month" + (n === 1 ? "" : "s"); };
+  var durLabel = function (n) { return n === 0.25 ? "1 Week" : n === 0.5 ? "14 Days" : n === 12 ? "1 Year" : n + " Month" + (n === 1 ? "" : "s"); };
   var curProd = function () { return P.filter(function (x) { return x.name === $("#svc").value; })[0]; };
   var setMon = function () { if (DUR) { $("#mon").value = $("#mon").value || "1"; } else { var o = $("#pln").selectedOptions[0]; if (o && o.dataset.m) $("#mon").value = o.dataset.m; } paintMon(); };
   /* The plan text that is saved: type + length ("Share Profile · 6 Months") */
@@ -660,10 +660,10 @@
 
   if ($("#plater")) $("#plater").addEventListener("change", function () { var on = this.checked; if ($("#pdwrap")) $("#pdwrap").hidden = !on; if ($("#plhint")) $("#plhint").hidden = !on; if (on && !$("#af").pay_due.value) { var d = new Date(Date.now() + 3 * 864e5); $("#af").pay_due.value = d.toISOString().slice(0, 10); } });
   $("#af").addEventListener("submit", function (e) {
-    e.preventDefault(); var f = e.target, m = $("#am"), name = f.service.value, gift = isGift(name), o = f.plan.selectedOptions[0], mo = Math.floor(Number(f.months.value)) || (o ? +o.dataset.m : 1), roots = [].slice.call($("#accbox").querySelectorAll(".adm-acc")), box = roots[0], er = "";
+    e.preventDefault(); var f = e.target, m = $("#am"), name = f.service.value, gift = isGift(name), o = f.plan.selectedOptions[0], mo = (function (n) { return n > 0 && n < 1 ? Math.round(n * 100) / 100 : Math.floor(n); })(Number(f.months.value)) || (o ? +o.dataset.m : 1), roots = [].slice.call($("#accbox").querySelectorAll(".adm-acc")), box = roots[0], er = "";
     roots.forEach(function (r, i) { var x = accessError(r); if (x && !er) er = (roots.length > 1 ? COMBO_PARTS[i] + ": " : "") + x; });
     if (er) { m.className = "ac-msg"; m.textContent = er; return; }
-    if (!gift && !(mo >= 1 && mo <= 12)) { m.className = "ac-msg"; m.textContent = "Months must be between 1 and 12."; return; }
+    if (!gift && !(mo > 0 && mo <= 12)) { m.className = "ac-msg"; m.textContent = "Months must be between 1 and 12."; return; }
     if (f.pay_later && f.pay_later.checked && !f.pay_due.value) { m.className = "ac-msg"; m.textContent = "Pick the date the customer will pay by."; return; }
     var acc = readAccess(box);
     if (isCombo(name) && roots.length === 2) acc = { parts: roots.map(readAccess) };
@@ -732,24 +732,24 @@
     var pp = Number(opt.dataset.p) || 0, pm = +opt.dataset.m || 1; return pp ? (mo === pm ? pp : Math.round(pp / pm * mo)) : 0;
   }
   function sdText(o, sel) {   /* the plan text that is saved: unchanged when nothing was changed */
-    var so = sel.selectedOptions[0], mo = parseInt(o.months, 10) || 0, p = sdProd(o.service);
+    var so = sel.selectedOptions[0], mo = parseFloat(o.months) || 0, p = sdProd(o.service);
     if (!so || so.dataset.keep || !p) return cur.plan;
-    if (so.dataset.dur) { var v = p.variants[+so.value], mv = sdVar(p, cur.plan); return mv === v && mo === parseInt(cur.months, 10) ? cur.plan : (p.variants.length > 1 ? v.n + " · " : "") + durLabel(mo); }
-    return so.value === cur.plan && mo === parseInt(cur.months, 10) ? cur.plan : planLabel(so.value, +so.dataset.m || 1, mo);
+    if (so.dataset.dur) { var v = p.variants[+so.value], mv = sdVar(p, cur.plan); return mv === v && mo === parseFloat(cur.months) ? cur.plan : (p.variants.length > 1 ? v.n + " · " : "") + durLabel(mo); }
+    return so.value === cur.plan && mo === parseFloat(cur.months) ? cur.plan : planLabel(so.value, +so.dataset.m || 1, mo);
   }
   function sdHint() {
     var h = $("#dphint"), sel = $("#dbody").querySelector('select[data-d="plan"]'); if (!h || !sel) { if (h) h.hidden = true; return; }
-    var g = function (k) { return $("#dbody").querySelector('[data-d="' + k + '"]'); }, o = { service: g("service").value.trim(), months: g("months").value }, mo = parseInt(o.months, 10) || 0, p = sdProd(o.service), so = sel.selectedOptions[0];
-    if (!so || so.dataset.keep || sdText(o, sel) === cur.plan && mo === parseInt(cur.months, 10) && o.service === cur.service) { h.hidden = true; return; }
+    var g = function (k) { return $("#dbody").querySelector('[data-d="' + k + '"]'); }, o = { service: g("service").value.trim(), months: g("months").value }, mo = parseFloat(o.months) || 0, p = sdProd(o.service), so = sel.selectedOptions[0];
+    if (!so || so.dataset.keep || sdText(o, sel) === cur.plan && mo === parseFloat(cur.months) && o.service === cur.service) { h.hidden = true; return; }
     var np = sdPrice(p, so, mo), op = 0;
-    if (p && o.service === cur.service) { var oc = [].filter.call(sel.options, function (x) { return !x.dataset.keep && (x.dataset.dur ? sdVar(p, cur.plan) === p.variants[+x.value] : x.value === cur.plan); })[0]; op = sdPrice(p, oc, parseInt(cur.months, 10) || 0); }
+    if (p && o.service === cur.service) { var oc = [].filter.call(sel.options, function (x) { return !x.dataset.keep && (x.dataset.dur ? sdVar(p, cur.plan) === p.variants[+x.value] : x.value === cur.plan); })[0]; op = sdPrice(p, oc, parseFloat(cur.months) || 0); }
     var diff = op && np ? np - op : null, tk = function (n) { return "৳" + Math.abs(n).toLocaleString("en-US"); };
     h.innerHTML = (op && np ? "Plan price <b>" + tk(op) + "</b> → <b>" + tk(np) + "</b>. " : np ? "Plan price <b>" + tk(np) + "</b>. " : "") +
       "Expiry <b>" + esc(g("end_date").value || cur.end_date || "") + "</b>." +
       (diff != null ? (diff > 0 ? ' <button type="button" class="ac-btn ac-ghost ac-sm" data-sdadd="' + diff + '">Add ' + tk(diff) + " to amount paid</button>" : diff < 0 ? " The new plan costs " + tk(diff) + " less." : "") : np ? ' <button type="button" data-sdadd="' + np + '" data-sdset="1">Use ' + tk(np) + " as amount paid</button>" : "");
     h.hidden = false;
   }
-  function sdMonths(m) { var st = $("#dbody").querySelector('[data-d="start_date"]'), en = $("#dbody").querySelector('[data-d="end_date"]'); if (st && en && st.value && m >= 1) en.value = addMo(st.value, m); }
+  function sdMonths(m) { var st = $("#dbody").querySelector('[data-d="start_date"]'), en = $("#dbody").querySelector('[data-d="end_date"]'); var sv = $("#dbody").querySelector('[data-d="service"]'); if (st && en && st.value && m > 0) en.value = addFor(sv ? sv.value.trim() : "", st.value, m); }
   $("#dbody").addEventListener("change", function (e) {
     var t = e.target, d = t.dataset && t.dataset.d; if (!d) return;
     var mon = $("#dbody").querySelector('[data-d="months"]');
@@ -761,7 +761,7 @@
     if (d === "plan") { var so = t.selectedOptions[0]; if (so && so.dataset.m && mon.value !== so.dataset.m) { mon.value = so.dataset.m; sdMonths(+so.dataset.m); } }
     if (d === "service" || d === "plan" || d === "months" || d === "start_date") sdHint();
   });
-  $("#dbody").addEventListener("input", function (e) { var t = e.target; if (t.dataset && t.dataset.d === "months") { sdMonths(parseInt(t.value, 10) || 0); sdHint(); } });
+  $("#dbody").addEventListener("input", function (e) { var t = e.target; if (t.dataset && t.dataset.d === "months") { sdMonths(parseFloat(t.value) || 0); sdHint(); } });
   $("#dbody").addEventListener("click", function (e) {
     var b = e.target.closest("[data-sdadd]"); if (!b) return; var pr = $("#dbody").querySelector('[data-d="price"]'), n = Number(b.dataset.sdadd) || 0;
     pr.value = String(b.dataset.sdset ? n : Math.round(((Number(String(pr.value).replace(/[^0-9.]/g, "")) || 0) + n) * 100) / 100); b.remove();
@@ -786,7 +786,7 @@
   function detailsError(o) {
     if (!o.email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(o.email)) return "Enter a valid email address.";
     if (!o.service || !o.plan) return "Service and plan cannot be empty.";
-    var m = parseInt(o.months, 10); if (!(m >= 1 && m <= 60)) return "Months must be between 1 and 60.";
+    var m = parseFloat(o.months); if (!(m > 0 && m <= 60)) return "Months must be between 1 and 60.";
     if (!o.start_date || !o.end_date) return "Start and expiry dates are required.";
     if (o.end_date < o.start_date) return "The expiry date is before the start date.";
     if (o.price && !(Number(o.price.replace(/[^0-9.]/g, "")) >= 0)) return "Amount paid is not valid.";
@@ -885,6 +885,12 @@
     var n = mo + " Month" + (mo > 1 ? "s" : "");
     return /\b\d+ Months?$/i.test(plan) ? plan.replace(/\d+ Months?$/i, n) : plan + " \u00b7 " + n;
   }
+  /* Zoom Pro: 1 month = 28 days (14 days = 0.5, 1 year = 336 days). Part months of other services count 28 days a month too. */
+  function addFor(service, iso, m) {
+    m = Number(m); var per = service === "Zoom Pro" ? 28 : (m > 0 && m < 1 ? 28 : 0);
+    if (per) return new Date(Date.parse(iso + "T00:00:00Z") + Math.round(m * per) * 86400000).toISOString().slice(0, 10);
+    return addMo(iso, m);
+  }
   function addMo(iso, m) {
     var a = iso.split("-").map(Number), t = new Date(Date.UTC(a[0], a[1] - 1 + m, 1)), last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
     t.setUTCDate(Math.min(a[2], last)); return t.toISOString().slice(0, 10);
@@ -892,7 +898,7 @@
   /* Extend: adds 1-12 months after the current expiry (even if it already ended), optionally records the amount received. */
   var xdlg = $("#xdlg"), xs = null, closeX = function () { xs = null; if (xdlg.close) xdlg.close(); else xdlg.removeAttribute("open"); };
   var xBase = function () { return xs.end_date || today; };   // always counted from the current expiry date, even when it already ended
-  var xPrev = function () { var n = +$("#xmo").value; $("#xprev").innerHTML = "Now expires <b>" + xs.end_date + "</b> \u2192 will expire <b>" + addMo(xBase(), n) + "</b>" + (xs.end_date < today ? " (counted from the date it expired)" : "") + "."; };
+  var xPrev = function () { var n = +$("#xmo").value; $("#xprev").innerHTML = "Now expires <b>" + xs.end_date + "</b> \u2192 will expire <b>" + addFor(xs.service, xBase(), n) + "</b>" + (xs.end_date < today ? " (counted from the date it expired)" : "") + "."; };
   $("#xmo").innerHTML = Array.apply(null, Array(12)).map(function (_, i) { return '<option value="' + (i + 1) + '">' + (i + 1) + " month" + (i ? "s" : "") + "</option>"; }).join("");
   $("#xpm").innerHTML = opts(PAYM, ""); $("#xch").innerHTML = opts(CHAN, "");
   $("#xmo").addEventListener("change", function () { if (xs) xPrev(); });
@@ -900,7 +906,7 @@
   $("#xgo").addEventListener("click", function () {
     if (!xs) return; var n = +$("#xmo").value, amt = $("#xamt").value.trim(), pm = $("#xpm").value, tx = $("#xtx").value.trim(), ch = $("#xch").value, b = $("#xgo");
     if (amt && !(Number(amt.replace(/[^0-9.]/g, "")) >= 0)) { $("#xerr").textContent = "Enter a valid amount, or leave it empty."; $("#xerr").hidden = false; return; }
-    var add = amt ? Number(amt.replace(/[^0-9.]/g, "")) : 0, body = { end_date: addMo(xBase(), n), months: Math.min(60, (parseInt(xs.months, 10) || 0) + n), notes: ((xs.notes ? xs.notes + " | " : "") + "Extended +" + n + " month" + (n > 1 ? "s" : "") + " on " + today + (pm ? " \u00b7 " + pm : "") + (tx ? " \u00b7 " + tx : "") + (ch ? " \u00b7 " + ch : "")).slice(-200) };
+    var add = amt ? Number(amt.replace(/[^0-9.]/g, "")) : 0, body = { end_date: addFor(xs.service, xBase(), n), months: Math.min(60, (parseFloat(xs.months) || 0) + n), notes: ((xs.notes ? xs.notes + " | " : "") + "Extended +" + n + " month" + (n > 1 ? "s" : "") + " on " + today + (pm ? " \u00b7 " + pm : "") + (tx ? " \u00b7 " + tx : "") + (ch ? " \u00b7 " + ch : "")).slice(-200) };
     if (pm) body.pay_method = pm; if (tx) body.txn_id = tx; if (ch) body.channel = ch;
     if (add > 0) body.price = String(Math.round(((Number(xs.price) || 0) + add) * 100) / 100);
     b.disabled = true;
@@ -910,7 +916,7 @@
   /* Change plan (upgrade / downgrade): picks one of the service's real plans, keeps the expiry date, adds any amount received, and the server re-sends the row to the Google Sheets. */
   var cdlg = $("#cdlg"), cs = null, CP = [], closeC = function () { cs = null; if (cdlg.close) cdlg.close(); else cdlg.removeAttribute("open"); };
   var cPlans = function (s) {
-    var p = P.filter(function (x) { return x.name === s.service; })[0], o = [], mo = parseInt(s.months, 10) || 0;
+    var p = P.filter(function (x) { return x.name === s.service; })[0], o = [], mo = parseFloat(s.months) || 0;
     if (p) p.variants.forEach(function (v) { v.plans.forEach(function (pl) { o.push({ t: (p.variants.length > 1 ? v.n + " \u00b7 " : "") + pl.v, m: pl.m, p: Number(pl.p) || 0 }); }); });
     var same = o.filter(function (x) { return x.m === mo; }); if (same.length) o = same;
     if (!o.some(function (x) { return x.t === s.plan; })) o.unshift({ t: s.plan, m: mo, p: 0, cur: true });

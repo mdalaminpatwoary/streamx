@@ -22,6 +22,8 @@
    PATCH  /api/admin?customer=<email>          change name / mobile / remove photo {name, phone, remove_photo, notify}. The email can never be changed. */
 const crypto = require("crypto");
 const db = require("./_db");
+/* Months as typed: whole months, or a part month (0.5 = 14 days, 0.25 = 1 week) kept to two decimals. */
+const monthsOf = (v) => { const n = Number(v); return n > 0 && n < 1 ? Math.round(n * 100) / 100 : Math.floor(n); };
 const { addSub, validDate, normEmail } = require("./_subs");
 const activity = require("./_activity");
 const access = require("./_access");
@@ -65,7 +67,7 @@ async function reconcile(req, days, cap) {
   // Paid orders that never got their purchase record (activation failed after the payment was marked paid): create it now. Safe to repeat, an order only ever creates its record once.
   try {
     const paid = (await db.rest("GET", `orders?paid=eq.true&created_at=gte.${db.q(new Date(Date.now() - 14 * 86400000).toISOString())}&select=mtid,email,name,lines&order=created_at.desc&limit=60`)) || [];
-    const need = paid.filter((o) => Array.isArray(o.lines) && o.lines.some((l) => l && (l.months >= 1 || /gift card$/i.test(String(l.name || "")))));
+    const need = paid.filter((o) => Array.isArray(o.lines) && o.lines.some((l) => l && (l.months > 0 || /gift card$/i.test(String(l.name || "")))));
     if (need.length) {
       const have = new Set(((await db.rest("GET", `subscriptions?order_ref=in.(${need.map((o) => db.q(o.mtid)).join(",")})&select=order_ref&limit=500`)) || []).map((r) => String(r.order_ref)));
       for (const o of need.filter((x) => !have.has(String(x.mtid)))) {
@@ -576,7 +578,7 @@ module.exports = async (req, res) => {
       return res.status(200).json({ rows: (rows || []).map((r) => Object.assign({}, r, { phone: r.phone || (pfBy[r.email] && pfBy[r.email].phone) || r.phone, name: r.name || (pfBy[r.email] && pfBy[r.email].name) || r.name, wa_name: waBy[r.email] || "", acct_pass: undefined, acct_pin: undefined, gift_code: undefined, access: access.fromRow(r) })) });
     }
     if (req.method === "POST") {
-      const svc = clean(body.service, 80), gift = /gift card$/i.test(svc), email = normEmail(body.email), months = gift ? 6 : Math.floor(Number(body.months));
+      const svc = clean(body.service, 80), gift = /gift card$/i.test(svc), email = normEmail(body.email), months = gift ? 6 : monthsOf(body.months);
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return res.status(400).json({ error: "Enter a valid email." });
       if (body.start && !validDate(body.start)) return res.status(400).json({ error: "Start date is not valid." });
       const base = { email, name: clean(body.name, 60), phone: clean(body.phone, 20), service: svc, months, nostack: gift, start: body.start || null, notes: clean(body.notes, 200), source: "admin" };
@@ -604,7 +606,7 @@ module.exports = async (req, res) => {
         await logAdd(rows[0], body, rows.length > 1 ? " \u00b7 " + rows.length + " cards" : "");
         return res.status(200).json(warn ? { row: rows[0], rows, warn } : { row: rows[0], rows });
       }
-      if (!svc || !clean(body.plan, 80) || !(months >= 1 && months <= 60)) return res.status(400).json({ error: "Choose a service and plan." });
+      if (!svc || !clean(body.plan, 80) || !(months > 0 && months <= 60)) return res.status(400).json({ error: "Choose a service and plan." });
       if (svc === "Entertainment Combo" && Array.isArray(body.parts) && body.parts.length === 2) {
         // The combo is two accounts (Netflix + Prime Video): one subscription row each, same dates, grouped by a shared order reference.
         const ref = "ADM" + Date.now().toString(36).toUpperCase(), names = ["Netflix", "Prime Video"], rows = [];
@@ -644,7 +646,7 @@ module.exports = async (req, res) => {
       if (has("phone")) { const raw = clean(body.phone, 25); upd.phone = raw ? cleanPhone(raw) || raw : ""; }
       if (has("service")) { const v = clean(body.service, 80); if (!v) return res.status(400).json({ error: "Service cannot be empty." }); upd.service = v; }
       if (has("plan")) { const v = clean(body.plan, 80); if (!v) return res.status(400).json({ error: "Plan cannot be empty." }); upd.plan = v; }
-      if (has("months")) { const m = parseInt(body.months, 10); if (!(m >= 1 && m <= 60)) return res.status(400).json({ error: "Months must be between 1 and 60." }); upd.months = m; }
+      if (has("months")) { const m = monthsOf(body.months); if (!(m > 0 && m <= 60)) return res.status(400).json({ error: "Months must be between 1 and 60." }); upd.months = m; }
       if (has("start_date")) { if (!validDate(body.start_date)) return res.status(400).json({ error: "Start date is not valid." }); upd.start_date = body.start_date; }
       if (has("price")) { const t = String(body.price).trim(); if (!t) upd.price = null; else { const n = Number(t.replace(/[^0-9.]/g, "")); if (!(n >= 0 && n < 10000000)) return res.status(400).json({ error: "Price is not valid." }); upd.price = Math.round(n * 100) / 100; } }
       if (has("pay_method")) upd.pay_method = clean(body.pay_method, 30) || null;

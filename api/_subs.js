@@ -10,6 +10,17 @@ function addMonths(iso, m) {
   t.setUTCDate(Math.min(d, last));
   return t.toISOString().slice(0, 10);
 }
+/* Days in one "month" for services sold on a fixed 28-day month (Zoom Pro: 14 days = 0.5, 1 month = 28 days, 1 year = 336 days).
+   Any other service: whole months are calendar months, and a part month (0.5, 0.25) is counted as 28 days a month (14 / 7 days). */
+const MONTH_DAYS = { "Zoom Pro": 28 };
+function addDaysIso(iso, n) { return new Date(Date.parse(iso + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10); }
+function endFor(service, iso, m) {
+  m = Number(m);
+  const per = MONTH_DAYS[service];
+  if (per) return addDaysIso(iso, Math.round(m * per));
+  if (m > 0 && m < 1) return addDaysIso(iso, Math.round(m * 28));
+  return addMonths(iso, m);
+}
 const validDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s + "T00:00:00Z"));
 const normEmail = (e) => String(e || "").trim().toLowerCase();
 
@@ -35,7 +46,7 @@ async function addSub(s) {
   }
   const row = {
     email, name: s.name || null, phone: s.phone || null, service: s.service, plan: s.plan, months: s.months,
-    start_date: start, end_date: addMonths(start, s.months), source: s.source || "admin", order_ref: s.order_ref || null, line_idx: s.line_idx == null ? null : s.line_idx, notes: s.notes || null,
+    start_date: start, end_date: endFor(s.service, start, s.months), source: s.source || "admin", order_ref: s.order_ref || null, line_idx: s.line_idx == null ? null : s.line_idx, notes: s.notes || null,
   };
   const url = "subscriptions" + (row.order_ref ? "?on_conflict=order_ref,line_idx" : ""), pref = row.order_ref ? "return=representation,resolution=ignore-duplicates" : "return=representation";
   // Hand-added purchases get a Manual ID: 1, 2, 3, ... (needs the manual_id column; without it the purchase is still saved, just without the ID)
@@ -86,7 +97,7 @@ async function activateOrder(mtid) {
     const l = lines[i];
     if (!l) continue;
     const gift = /gift card$/i.test(String(l.name || ""));
-    if (!gift && !(l.months >= 1)) continue;
+    if (!gift && !(l.months > 0)) continue;
     for (let k = 0; k < (l.q || 1); k++) {
       // Renewing on time (the plan is still running, or ends today) earns 1% of the plan price back as balance.
       let onTime = false;
@@ -125,4 +136,4 @@ async function activateOrder(mtid) {
   }
   return n;
 }
-module.exports = { dhakaToday, addMonths, validDate, normEmail, addSub, activateOrder };
+module.exports = { dhakaToday, addMonths, endFor, validDate, normEmail, addSub, activateOrder };

@@ -285,7 +285,7 @@
   function renewBar(s, msg) {
     var L = s._left, wa = "https://wa.me/" + WA + "?text=" + encodeURIComponent(msg);
     if (isGift(s)) return '<div class="ac-rn"><div class="ac-rni"><span>Need another?</span><b>Gift cards are one-time</b></div><div class="ac-rnb"><a class="ac-rp" href="/#pricing"><span>Buy another</span>' + ARW + "</a></div></div>";
-    var pl = planOf(s), mo = s.months === 12 ? "1 year" : s.months + (s.months === 1 ? " month" : " months"), dd = function (n) { return n + (n === 1 ? " day" : " days"); };
+    var pl = planOf(s), mo = monthsText(s.months), dd = function (n) { return n + (n === 1 ? " day" : " days"); };
     var tier = L < 0 ? "late" : L === 0 ? "today" : L <= 7 ? "soon" : "calm", cost = pl ? " " + taka(pl.price) + " for " + mo + "." : "";
     var T = {
       calm: ["Renew anytime", "Keep your plan going", "Renew early whenever you like." + cost],
@@ -499,13 +499,20 @@
       .catch(function (x) { if (x.message !== "signed out") er.textContent = x.message; })
       .then(function () { b.disabled = false; b.textContent = phoneMode ? "Save number" : setup ? "Save" : "Save changes"; });
   });
+  /* Zoom Pro: 1 month = 28 days. Others: calendar months (a part month counts 28 days a month). */
+  function endAfter(service, base, m) {
+    var d = new Date(Date.parse(base + "T00:00:00Z")); m = Number(m);
+    if (service === "Zoom Pro" || (m > 0 && m < 1)) return new Date(d.getTime() + Math.round(m * 28) * 86400000);
+    d.setUTCMonth(d.getUTCMonth() + m); return d;
+  }
+  var monthsText = function (m) { return m === 0.25 ? "1 week" : m === 0.5 ? "14 days" : m === 12 ? "1 year" : m + (m === 1 ? " month" : " months"); };
   /* Renew: confirm the contact details, then open the EPS payment page. Expiry is extended automatically once payment is confirmed. */
   var rm = $("#rm"), cur = null;
   function closeRenew() { rm.hidden = true; document.documentElement.style.overflow = ""; }
   var selM = 0; /* months chosen in the single renew popup */
   function paintDur() {
     var pl = planOf(cur, selM) || planOf(cur), opts = durOpts(cur), box = $("#rdur"); if (!pl) return;
-    var base = cur.end_date, end = new Date(Date.parse(base + "T00:00:00Z")); end.setUTCMonth(end.getUTCMonth() + (selM || cur.months));
+    var base = cur.end_date, end = endAfter(cur.service, base, selM || cur.months);
     var one = opts.filter(function (x) { return x.m === 1; })[0];
     box.hidden = !opts.length;
     box.innerHTML = opts.map(function (x) {
@@ -522,7 +529,7 @@
   function paintMulti() {
     var on = multi.items.filter(function (x) { return x.on; }), total = on.reduce(function (a, x) { return a + x.pl.price; }, 0), box = $("#rmulti");
     box.innerHTML = multi.items.map(function (x, i) {
-      var base = x.s.end_date, end = new Date(Date.parse(base + "T00:00:00Z")); end.setUTCMonth(end.getUTCMonth() + x.s.months);
+      var base = x.s.end_date, end = endAfter(x.s.service, base, x.s.months);
       return '<label class="rm-row' + (x.on ? " on" : "") + '"><input type="checkbox" data-mi="' + i + '"' + (x.on ? " checked" : "") + '><span class="rm-tile">' + tile(x.s) + '</span><span class="rm-t"><b>' + esc(x.s.service) + '</b><small>' + esc(x.pl.v) + ' · until about ' + fmt(end.toISOString().slice(0, 10)) + '</small></span><span class="rm-p">' + taka(x.pl.price) + '</span></label>';
     }).join("");
     $("#rgo").disabled = !on.length; $("#rgo").textContent = on.length ? "Pay " + taka(total) + " securely" : "Select a plan to renew";

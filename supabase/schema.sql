@@ -426,3 +426,8 @@ create index if not exists admin_activity_email on public.admin_activity (lower(
 alter table public.admin_activity enable row level security;
 grant select, insert, update, delete on public.admin_activity to service_role;
 grant usage, select on sequence public.admin_activity_id_seq to service_role;
+
+-- Part months (Zoom Pro 14 days = 0.5, 1 week = 0.25): months can hold 0.25 / 0.5 as well as whole months. Safe to run more than once.
+alter table subscriptions drop constraint if exists subscriptions_months_check;
+alter table subscriptions alter column months type numeric(5,2);
+alter table subscriptions add constraint subscriptions_months_check check (months > 0 and months <= 60);
