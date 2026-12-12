@@ -124,16 +124,41 @@ async function bellAll() {
 }
 
 async function emailOne(req, key) {
-  const mail = require("./_mail"), d = await due(), r = d.find((x) => x.key === key);
+  const d = await due(), r = d.find((x) => x.key === key);
   if (!r) throw new Error("That reminder is no longer due.");
   if (!process.env.RESEND_API_KEY) throw new Error("Email is not set up (RESEND_API_KEY).");
-  const t = await templates(), msg = fill(t.text[r.stage], r), S = mail.site(req), first = (r.name || "").split(/\s+/)[0];
+  await sendEmailRow(req, r, await templates());
+  await mark(key, "email", true, d);
+  return { ok: true };
+}
+
+async function sendEmailRow(req, r, t) {
+  const mail = require("./_mail"), key = r.key, msg = fill(t.text[r.stage], r), S = mail.site(req), first = (r.name || "").split(/\s+/)[0];
   const paras = msg.split(/\n{2,}/).map((p) => mail.esc(p).replace(/\n/g, "<br>"));
   const title = r.stage === "dm1" ? "Your plan has ended" : r.stage === "d0" ? "Your plan ends today" : "Your plan ends soon";
   const html = mail.layout({ req, preheader: "Renew " + r.services + " to keep your access.", eyebrow: "Renewal", title: first ? mail.esc(first) + ", " + title.charAt(0).toLowerCase() + title.slice(1) : title, intro: paras.join("<br><br>"), body: "", cta: [S + "/account/", "Open my account"] });
   await mail.send({ to: r.email, subject: title + ": " + r.services, html, text: msg, idem: "remind-" + key.replace(/[^a-z0-9]/gi, "-") });
-  await mark(key, "email", true, d);
-  return { ok: true };
+}
+
+/* Automatic run (daily cron, or "Send now" in the admin): bell + email for everyone due 3 days before, today and yesterday.
+   Each channel is sent once per customer + expiry (the log remembers it); customers who promised to pay later are skipped. */
+async function runAuto(req) {
+  const today = subs.dhakaToday(), [d, s, t] = await Promise.all([due(), sentMap(subs.dhakaToday()), templates()]);
+  if (!s.ok) throw new Error("Run the latest SQL in Supabase first (reminder tables).");
+  const live = d.filter((r) => r.days >= -1 && !(payBy(s.m[r.key]) >= today)), out = { bell: 0, email: 0, failed: 0 };
+  const bell = live.filter((r) => !(s.m[r.key] && s.m[r.key].bell)), now = new Date().toISOString();
+  if (bell.length) {
+    try { await db.rest("POST", "reminder_log?on_conflict=key,channel", bell.map((r) => ({ key: r.key, channel: "bell", email: r.email, end_date: r.end, stage: r.stage, services: r.services, price: r.price > 0 ? r.price : null, sent_at: now })), "resolution=merge-duplicates"); out.bell = bell.length; }
+    catch (e) { out.failed++; console.error("auto bell failed", e && e.message); }
+  }
+  if (process.env.RESEND_API_KEY) {
+    for (const r of live.filter((x) => !(s.m[x.key] && s.m[x.key].email)).slice(0, 60)) {
+      try { await sendEmailRow(req, r, t); await mark(r.key, "email", true, d); out.email++; }
+      catch (e) { out.failed++; console.error("auto reminder email failed", r.email, e && e.message); }
+    }
+  }
+  if (out.bell || out.email) await require("./_activity").log("Auto reminders", { detail: out.bell + " bell, " + out.email + " email" + (out.failed ? ", " + out.failed + " failed" : "") });
+  return Object.assign({ ok: true }, out);
 }
 
 /* Bell notices for one customer (shown in My account): sent reminders for plans that have not been renewed since. */
@@ -156,4 +181,4 @@ async function bellFor(email, rows, today) {
   return out;
 }
 
-module.exports = { list, saveTemplate, mark, bellAll, emailOne, bellFor, DEFAULTS, STAGES };
+module.exports = { list, saveTemplate, mark, bellAll, emailOne, runAuto, bellFor, DEFAULTS, STAGES };

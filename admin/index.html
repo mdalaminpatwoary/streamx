@@ -94,8 +94,8 @@
       <p class="ac-note" id="actn"></p>
     </section>
     <section class="adm-pane adm-card" data-p="rmd" hidden>
-      <b class="adm-h">Renewal reminders</b><span class="ac-note" style="display:block;margin:6px 0 0">Customers whose plan ends in 3 days, today, or has already expired (up to 30 days ago) and who have not renewed. Everyone who expired uses the same "after expiry" message. Send by WhatsApp, email, or to their bell in My account. Each channel shows a green tick once sent.</span>
-      <div class="adm-btns" style="margin:14px 0"><button class="ac-btn ac-sm" id="rmr" type="button">Refresh</button><button class="ac-btn ac-sm" id="rmb" type="button">Send bell to all due</button><button class="ac-btn ac-sm" id="rmt" type="button">Edit messages</button></div>
+      <b class="adm-h">Renewal reminders</b><span class="ac-note" style="display:block;margin:6px 0 0">Customers whose plan ends in 3 days, today, or has already expired (up to 30 days ago) and who have not renewed. Everyone who expired uses the same "after expiry" message. Bell and email go out automatically every morning (about 10 AM Dhaka) for 3 days before, today and 1 day after, and are skipped for customers marked "Pays later". WhatsApp stays manual. Each channel shows a green tick once sent.</span>
+      <div class="adm-btns" style="margin:14px 0"><button class="ac-btn ac-sm" id="rmr" type="button">Refresh</button><button class="ac-btn ac-sm" id="rmb" type="button">Send bell to all due</button><button class="ac-btn ac-sm" id="rma" type="button">Send bell + email now</button><button class="ac-btn ac-sm" id="rmt" type="button">Edit messages</button></div>
       <p class="ac-msg" id="rmm"></p>
       <div id="rmed" hidden class="adm-sec"></div>
       <div id="rml" class="adm-rl"></div>
@@ -328,6 +328,6 @@
 <div class="adm-toast" id="toast" role="status"></div>
 <script src="/assets/js/data/catalog.js?v=20261207a" defer></script>
 <script src="/assets/js/data/countries.js?v=3" defer></script>
-<script src="/assets/js/admin.js?v=41163" defer></script>
+<script src="/assets/js/admin.js?v=41164" defer></script>
 </body>
 </html>

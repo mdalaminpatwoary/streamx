@@ -16,7 +16,7 @@ var SECRET = "CHANGE_ME";
 var SHEET_ID = "1lXyphwS1UaQkDFYOYdtIZBiIsAD2ZSf0V7QfCanRJ6I";
 // Every tab lists its columns: "type" is the profile-type column, "fields" are the data columns that start at "first" (in this order; the panel's data),
 // "id" is the subscription-id column, "cols" is how many columns are read. Columns in between (days left, status bar) are formulas and are never written.
-var F9 = ["name", "pin", "phone", "wa", "plan", "start", "end", "email", "dev"];   // "wa" = the customer's WhatsApp name, right after MOBILE
+var F9 = ["name", "pin", "phone", "wa", "email", "plan", "start", "end", "dev"];   // "wa" = the customer's WhatsApp name, right after MOBILE; "email" = CUSTOMER MAIL, right after WHATSAPP NAME
 // "ch" is the SOURCE column (the panel's channel, "Website" when it sends none); it sits after the days-left and status columns.
 var TABS = {
   "Netflix":             { blocks: 20,  size: 10, cols: 16, type: 2, first: 3, fields: F9,             ch: 14, id: 15 },
@@ -24,13 +24,13 @@ var TABS = {
   "Amazon Prime Video":  { blocks: 30,  size: 6,  cols: 16, type: 2, first: 3, fields: F9.slice(0, 8), ch: 13, id: 14, fs: 15, noSort: true },
   "Crunchyroll":         { blocks: 20,  size: 5,  cols: 15, type: 2, first: 3, fields: F9.slice(0, 8), ch: 13, id: 14, noSort: true },
   "HBO Max":             { blocks: 20,  size: 10, cols: 16, type: 2, first: 3, fields: F9,             ch: 14, id: 15, noSort: true },
-  "Hoichoi":             { blocks: 30,  size: 3,  cols: 13, type: 2, first: 3, fields: ["phone", "wa", "start", "end", "email", "dev"], ch: 11, id: 12, noSort: true },
-  "Spotify":             { blocks: 20,  size: 6,  cols: 15, type: 2, first: 3, fields: ["act", "name", "phone", "wa", "plan", "start", "end", "email"], ch: 13, id: 14 },
-  "ChatGPT":             { blocks: 10,  size: 12, cols: 14, type: 2, first: 3, fields: ["phone", "wa", "plan", "start", "end", "email", "dev"], ch: 12, id: 13, noSort: true }   // 12 users per shared account; D..J = mobile, WhatsApp name, plan, start, renew, customer mail, logged-in device; L = source; M = sub id; N = pasted device line
+  "Hoichoi":             { blocks: 30,  size: 3,  cols: 13, type: 2, first: 3, fields: ["phone", "wa", "email", "start", "end", "dev"], ch: 11, id: 12, noSort: true },
+  "Spotify":             { blocks: 20,  size: 6,  cols: 15, type: 2, first: 3, fields: ["act", "name", "phone", "wa", "email", "plan", "start", "end"], ch: 13, id: 14 },
+  "ChatGPT":             { blocks: 10,  size: 12, cols: 14, type: 2, first: 3, fields: ["phone", "wa", "email", "plan", "start", "end", "dev"], ch: 12, id: 13, noSort: true }   // 12 users per shared account; D..J = mobile, WhatsApp name, customer mail, plan, start, renew, logged-in device; L = source; M = sub id; N = pasted device line
 };
-// Every other service has its own tab with one customer per row (A account email, B "Standard", C..K name, PIN, mobile, WhatsApp, plan, start, renew, customer mail, logged-in device; L days left; M status bar; N source; O sub id).
+// Every other service has its own tab with one customer per row (A account email, B "Standard", C..K name, PIN, mobile, WhatsApp, customer mail, plan, start, renew, logged-in device; L days left; M status bar; N source; O sub id).
 ["YouTube Premium", "Disney+", "Apple Music", "Paramount+", "Hulu", "JioHotstar", "ZEE5", "SonyLIV", "Apple TV+", "Chorki", "IPTV", "Audible", "Claude", "Gemini Plus", "Zoom Pro", "Adobe Express", "Adobe Lightroom", "Microsoft 365", "Google One", "CapCut", "Grammarly", "Gamma AI", "Quetext", "Truecaller", "Udemy", "Coursera", "Scribd", "Skillshare", "Duolingo", "NordVPN", "Surfshark", "ExpressVPN", "Tinder Platinum", "Brazzers", "Ullu", "ALTT", "Atrangii", "FapHouse"].forEach(function (n) { TABS[n] = { blocks: 100, size: 1, cols: 15, type: 1, first: 2, fields: F9, ch: 13, id: 14, noSort: true }; });
-TABS["Canva"] = { blocks: 100, size: 1, cols: 12, first: 1, fields: ["phone", "wa", "plan", "act", "start", "end", "email"], ch: 10, id: 11, noSort: true };   // Canva: no profile columns (A account email, B mobile, C WhatsApp, D plan, E activated on, F start, G renew, H customer mail; I days left; J status bar; K source; L sub id)
+TABS["Canva"] = { blocks: 100, size: 1, cols: 12, first: 1, fields: ["phone", "wa", "email", "plan", "act", "start", "end"], ch: 10, id: 11, noSort: true };   // Canva: no profile columns (A account email, B mobile, C WhatsApp, D customer mail, E plan, F activated on, G start, H renew; I days left; J status bar; K source; L sub id)
 var SHEET_NAME = "Netflix", BLOCKS = 20, BLOCK_SIZE = 10, T = TABS["Netflix"];   // set by use_() for the tab being worked on
 var FIRST_ROW = 2;
 function use_(name) { var t = TABS[name]; if (!t) return false; SHEET_NAME = name; BLOCKS = t.blocks; BLOCK_SIZE = t.size; T = t; return true; }

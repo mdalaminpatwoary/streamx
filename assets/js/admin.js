@@ -1172,6 +1172,7 @@
   document.querySelectorAll('.adm-tab[data-t="rmd"]').forEach(function (b) { b.addEventListener("click", rmLoad); });
   $("#rmr").addEventListener("click", rmLoad);
   $("#rmt").addEventListener("click", rmEdit);
+  $("#rma").addEventListener("click", function () { var b = this; b.disabled = true; api("?remind=auto", { method: "POST", body: "{}" }).then(function (d) { b.disabled = false; if (d.error) return rmMsg(d.error, true); rmMsg(d.bell || d.email ? "Sent " + d.bell + " bell and " + d.email + " email" + (d.failed ? " (" + d.failed + " failed)" : "") + "." : "Nothing new to send."); rmLoad(); }); });
   $("#rmb").addEventListener("click", function () { api("?remind=bell", { method: "POST", body: "{}" }).then(function (d) { if (d.error) return rmMsg(d.error, true); rmMsg(d.sent ? "Bell sent to " + d.sent + " customer" + (d.sent === 1 ? "" : "s") + "." : "Everyone due already has the bell."); rmLoad(); }); });
   $("#rmed").addEventListener("click", function (e) {
     var s = e.target.closest("[data-save]"), r = e.target.closest("[data-reset]"), k = s ? s.dataset.save : r ? r.dataset.reset : null; if (!k) return;

@@ -183,6 +183,7 @@ module.exports = async (req, res) => {
         if (a === "tpl") return res.status(200).json(await rm.saveTemplate(body.stage, body.body));
         if (a === "mark") return res.status(200).json(await rm.mark(String(body.key || ""), String(body.channel || ""), body.on !== false, undefined, String(body.date || "")));
         if (a === "bell") return res.status(200).json(await rm.bellAll());
+        if (a === "auto") return res.status(200).json(await rm.runAuto(req));
         if (a === "email") return res.status(200).json(await rm.emailOne(req, String(body.key || "")));
       } catch (e) { return res.status(400).json({ error: String(e.message || "Could not do that.").slice(0, 200) }); }
       return res.status(404).json({ error: "Not found." });
