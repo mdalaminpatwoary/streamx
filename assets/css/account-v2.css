@@ -346,23 +346,38 @@ button.ac-stat{cursor:pointer}button.ac-stat:hover{background:rgba(255,255,255,.
 
 .ac-pkb[hidden],.pf-pk[hidden]{display:none!important}
 
-/* Rewards card (account > Balance) */
-.rw .rw-row{padding:14px 0;border-top:1px solid rgba(255,255,255,.07)}
-.rw .rw-row:first-of-type{border-top:0}
-.rw .rw-row b{display:block;font-size:15px}
-.rw .rw-row b em{font-style:normal;color:#22c55e;font-weight:700;margin-left:6px}
-.rw .rw-row small{display:block;color:var(--muted,#94a3b8);margin-top:4px;line-height:1.45}
-.rw .rw-f{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
-.rw .rw-f .ac-in{flex:1 1 180px;min-width:0}
-.rw .rw-code{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
-.rw .rw-code code{font-size:17px;letter-spacing:.12em;font-weight:700;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.06)}
-.rw .rw-st{display:inline-block;margin-top:8px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;background:rgba(245,158,11,.14);color:#f59e0b}
-.rw .rw-st.approved{background:rgba(34,197,94,.14);color:#22c55e}
-.rw .rw-ok{color:#22c55e}
-#rwCard{margin:18px 0 6px}
+/* Rewards tab */
 #rwCard:empty{display:none}
-.rw.ac-card{padding:22px 22px 8px}
-.rw .rw-row{padding:18px 0}
-.rw .rw-row:last-of-type{padding-bottom:20px}
-.rw .bl-h{margin:0 0 6px}
-@media(max-width:560px){.rw.ac-card{padding:18px 16px 6px}}
+.rw-hero{display:flex;align-items:center;gap:22px;padding:22px 24px;margin-bottom:16px;border-radius:22px;background:linear-gradient(135deg,rgba(34,197,94,.16),rgba(34,197,94,.04));border:1px solid rgba(34,197,94,.22)}
+.rw-hero small{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut,#94a3b8)}
+.rw-hero b{display:block;font-size:34px;line-height:1.1;margin-top:4px;color:#22c55e}
+.rw-hero p{margin:0;flex:1;min-width:0;color:var(--mut,#94a3b8);font-size:14px;line-height:1.5}
+.rw-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.rw-t{display:flex;flex-direction:column;gap:6px;padding:20px;border-radius:20px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);min-width:0}
+.rw-wide{grid-column:1/-1}
+.rw-t.done{opacity:.8}
+.rw-th{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.rw-i{display:inline-grid;place-items:center;width:42px;height:42px;border-radius:13px;background:rgba(239,68,68,.14);color:#f87171}
+.rw-i svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.rw-a{padding:5px 11px;border-radius:999px;background:rgba(34,197,94,.14);color:#22c55e;font-weight:700;font-size:14px}
+.rw-t b{font-size:16px}
+.rw-t p{margin:0;color:var(--mut,#94a3b8);font-size:13.5px;line-height:1.55}
+.rw-f{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.rw-f .ac-in{flex:1 1 150px;min-width:0}
+.rw-code{display:flex;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap}
+.rw-code code{font-size:19px;letter-spacing:.14em;font-weight:700;padding:10px 16px;border-radius:12px;background:rgba(255,255,255,.07);border:1px dashed rgba(255,255,255,.22)}
+.rw-st{align-self:flex-start;margin-top:10px;padding:5px 12px;border-radius:999px;font-size:12.5px;font-weight:700;background:rgba(245,158,11,.14);color:#f59e0b}
+.rw-st.approved{background:rgba(34,197,94,.14);color:#22c55e}
+.rw-ok{color:#22c55e;margin-top:6px}
+.rw-have{margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,.08)}
+.rw-have label{display:block;font-weight:600;font-size:14px}
+.rw-have small{display:block;color:var(--mut,#94a3b8);margin-top:6px}
+.rw-tz{display:flex;align-items:center;gap:14px;width:100%;margin:0 0 18px;padding:14px 16px;border-radius:18px;background:linear-gradient(135deg,rgba(34,197,94,.14),rgba(255,255,255,.03));border:1px solid rgba(34,197,94,.22);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.rw-tz>span:nth-child(2){flex:1;min-width:0}
+.rw-tz b{display:block;font-size:14.5px}
+.rw-tz small{display:block;color:var(--mut,#94a3b8);margin-top:2px}
+.rw-tz em{font-style:normal;font-size:26px;color:var(--mut,#94a3b8)}
+.rw-tz .rw-i{width:40px;height:40px}
+.rw-tz .rw-i svg:first-child{display:none}
+@media(max-width:640px){.rw-grid{grid-template-columns:1fr}.rw-hero{flex-direction:column;align-items:flex-start;gap:10px;padding:18px}.rw-hero b{font-size:30px}.rw-t{padding:18px}}
+@media(max-width:400px){.ac-tabs button{font-size:12px;padding:10px 3px}}

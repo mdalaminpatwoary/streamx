@@ -1,5 +1,5 @@
-/* My account → Balance: Rewards card. Review links (Facebook 50, video 200), refer a friend (5%, up to 50), birthday gift and the renewal streak.
-   Needs the SQL block "Rewards" in supabase/schema.sql; until it is run the card stays hidden. */
+/* My account → Rewards tab: review links (Facebook 50, video 200), refer a friend (5%, up to 50), birthday gift and the renewal streak.
+   Also a one-line teaser on the Subscriptions tab. Needs the SQL block "Rewards" in supabase/schema.sql; until then the tab stays hidden. */
 (function () {
   var $ = function (s) { return document.querySelector(s); };
   var esc = function (t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
@@ -8,28 +8,44 @@
   var D = null;
   try { var m = /[?&]ref=([A-Za-z0-9]{6,12})/.exec(location.search); if (m) localStorage.setItem("sx_ref", m[1].toUpperCase()); } catch (e) {}
   function call(a, body) { return fetch("/api/account?a=" + a, { method: body ? "POST" : "GET", headers: H(), body: body ? JSON.stringify(body) : undefined, cache: "no-store" }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); }); }
-  var ST = { pending: "Waiting for approval", approved: "Reward added", rejected: "Not approved" };
-  function claimRow(kind, title, amt, hint) {
-    var mine = (D.claims || []).filter(function (c) { return c.kind === kind && c.status !== "rejected"; })[0];
-    var s = '<div class="rw-row"><div><b>' + title + ' <em>৳' + amt + '</em></b><small>' + hint + '</small>';
-    if (mine) s += '<span class="rw-st ' + mine.status + '">' + ST[mine.status] + "</span></div></div>";
-    else s += '<div class="rw-f"><input class="ac-in" data-rwl="' + kind + '" placeholder="Paste the link (https://…)" inputmode="url" autocomplete="off"><button type="button" class="ac-btn ac-sm" data-rwc="' + kind + '">Send</button></div></div></div>';
-    return s;
+  var IC = {
+    fb: '<svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/><path d="M9 11h6M9 14h4"/></svg>',
+    vid: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10.5 9.5 4 2.5-4 2.5z"/></svg>',
+    ref: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M17 5.5a3 3 0 0 1 0 5.8M21 19c0-2.4-1.3-4.2-3.4-5"/></svg>',
+    bd: '<svg viewBox="0 0 24 24"><path d="M4 20h16v-6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2zM12 12V8M12 8c-1.2-1-1.2-2.4 0-3.4 1.2 1 1.2 2.4 0 3.4zM4 16c2 1.5 3.5 1.5 4 0 .5 1.5 3.5 1.5 4 0 .5 1.5 3.5 1.5 4 0 .5 1.5 2 1.5 4 0"/></svg>',
+    st: '<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 20v-4.5h4.5"/></svg>'
+  };
+  var ST = { pending: "Waiting for approval", approved: "Reward added" };
+  function mine(kind) { return (D.claims || []).filter(function (c) { return c.kind === kind && c.status !== "rejected"; })[0]; }
+  function claimTile(kind, icon, title, amt, hint) {
+    var c = mine(kind), body;
+    if (c) body = '<span class="rw-st ' + c.status + '">' + (c.status === "approved" ? "✓ " : "") + ST[c.status] + "</span>";
+    else body = '<div class="rw-f"><input class="ac-in" data-rwl="' + kind + '" placeholder="Paste the link (https://…)" inputmode="url" autocomplete="off" aria-label="' + esc(title) + ' link"><button type="button" class="ac-btn ac-sm" data-rwc="' + kind + '">Send</button></div>';
+    return '<div class="rw-t' + (c && c.status === "approved" ? " done" : "") + '"><div class="rw-th"><span class="rw-i">' + icon + '</span><span class="rw-a">৳' + amt + "</span></div><b>" + title + "</b><p>" + hint + "</p>" + body + "</div>";
   }
   function paint() {
     var box = $("#rwCard"); if (!box || !D) return;
-    var link = location.origin + "/account/?ref=" + D.code, refTxt = "";
-    if (D.can_refer) refTxt = '<div class="rw-have"><label>Have a friend’s referral code?</label><div class="rw-f"><input class="ac-in" id="rwcode" maxlength="12" placeholder="Referral code" autocomplete="off" style="text-transform:uppercase"><button type="button" class="ac-btn ac-sm" id="rwapply">Apply</button></div><small>Works on your first order only.</small></div>';
-    else if (D.referred_by) refTxt = '<small class="rw-ok">A friend’s referral code is saved on your account.</small>';
-    box.innerHTML = '<div class="ac-card rw"><h3 class="bl-h">Rewards</h3><p class="ac-note" style="margin:0 0 10px">Earn balance you can spend on StreamX.</p>' +
-      claimRow("fb_review", "Facebook review", D.amounts.fb_review, "Review StreamX on our Facebook page, then paste the link to your review. We add the balance after we check it.") +
-      claimRow("video_review", "Video review", D.amounts.video_review, "Post a short video review of StreamX (Facebook, YouTube or TikTok) and paste the link.") +
-      '<div class="rw-row"><div><b>Refer a friend <em>' + D.refer.pct + '% back</em></b><small>When your friend buys for the first time with your code, you get ' + D.refer.pct + '% of their order as balance (up to ৳' + D.refer.max + ').</small>' +
-      '<div class="rw-code"><code>' + esc(D.code) + '</code><button type="button" class="ac-btn ac-sm ac-ghost" data-rwcp="' + esc(link) + '">Copy link</button></div>' +
-      (D.friends ? '<small class="rw-ok">' + D.friends_paid + " of " + D.friends + " friends ordered · you earned ৳" + D.earned + "</small>" : "") + "</div></div>" + (refTxt ? '<div class="rw-row">' + refTxt + "</div>" : "") +
-      '<div class="rw-row"><div><b>Birthday gift <em>৳' + D.birthday + '</em></b><small>Stay with us 11+ months with a running plan and add your birth date in Edit profile. We add the gift on your birthday.</small></div></div>' +
-      '<div class="rw-row"><div><b>Renewal streak <em>' + D.streak.pct + '% extra</em></b><small>Renew on time for ' + D.streak.months + ' months in a row and get ' + D.streak.pct + '% back, then again after 12 months.</small></div></div>' +
-      '<p class="ac-msg" id="rwm" role="alert"></p></div>';
+    var link = location.origin + "/account/?ref=" + D.code, ap = "";
+    if (D.can_refer) ap = '<div class="rw-have"><label for="rwcode">Have a friend’s code?</label><div class="rw-f"><input class="ac-in" id="rwcode" maxlength="12" placeholder="Enter code" autocomplete="off" style="text-transform:uppercase"><button type="button" class="ac-btn ac-sm ac-ghost" id="rwapply">Apply</button></div><small>Works on your first order only.</small></div>';
+    else if (D.referred_by) ap = '<small class="rw-ok">✓ A friend’s referral code is saved on your account.</small>';
+    box.innerHTML =
+      '<div class="rw-hero"><div><small>Rewards earned</small><b>৳' + (Number(D.total) || 0).toLocaleString("en-US") + '</b></div><p>Earn balance you can spend on any StreamX plan. Review us, refer friends and keep your plans on time.</p></div>' +
+      '<div class="rw-grid">' +
+      claimTile("fb_review", IC.fb, "Facebook review", D.amounts.fb_review, "Review StreamX on our Facebook page and paste the link. We add the balance once we check it.") +
+      claimTile("video_review", IC.vid, "Video review", D.amounts.video_review, "Post a short video about StreamX on Facebook, YouTube or TikTok and paste the link.") +
+      '<div class="rw-t rw-wide"><div class="rw-th"><span class="rw-i">' + IC.ref + '</span><span class="rw-a">' + D.refer.pct + '% back</span></div><b>Refer a friend</b><p>When your friend’s first order uses your code, you get ' + D.refer.pct + '% of it as balance (up to ৳' + D.refer.max + ').</p>' +
+      '<div class="rw-code"><code>' + esc(D.code) + '</code><button type="button" class="ac-btn ac-sm" data-rwcp="' + esc(link) + '">Copy invite link</button></div>' +
+      (D.friends ? '<small class="rw-ok">' + D.friends_paid + " of " + D.friends + " friends ordered · you earned ৳" + D.earned + "</small>" : "") + ap + "</div>" +
+      '<div class="rw-t"><div class="rw-th"><span class="rw-i">' + IC.bd + '</span><span class="rw-a">৳' + D.birthday + '</span></div><b>Birthday gift</b><p>With us for 11+ months and a running plan? Add your birth date in Edit profile and we add the gift on your day.</p></div>' +
+      '<div class="rw-t"><div class="rw-th"><span class="rw-i">' + IC.st + '</span><span class="rw-a">' + D.streak.pct + '% extra</span></div><b>Renewal streak</b><p>Renew on time for ' + D.streak.months + ' months in a row and get ' + D.streak.pct + '% back, then again at 12 months.</p></div>' +
+      '</div><p class="ac-msg" id="rwm" role="alert"></p>';
+    var t = $("#tabRw"); if (t) t.hidden = false;
+    tease();
+  }
+  function tease() {
+    var el = $("#rwTease"); if (!el || !D) return;
+    var open = !mine("fb_review") ? ["Facebook review", D.amounts.fb_review] : !mine("video_review") ? ["Video review", D.amounts.video_review] : null;
+    el.innerHTML = '<button type="button" class="rw-tz" data-rwgo><span class="rw-i">' + IC.ref.replace(/<path[^>]*\/>/g, "") + '<svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg></span><span><b>' + (open ? "Earn ৳" + open[1] + " for a " + open[0].toLowerCase() : "Refer a friend and earn " + D.refer.pct + "% back") + '</b><small>See all StreamX rewards</small></span><em>›</em></button>';
   }
   function load() {
     if (!tok()) return;
@@ -41,16 +57,18 @@
       paint();
     }).catch(function () {});
   }
+  function refresh(msg) { return call("rw-info").then(function (r) { if (r.ok) { D = r.j; paint(); var m2 = $("#rwm"); if (m2 && msg) { m2.className = "ac-msg ok"; m2.textContent = msg; } } }); }
   document.addEventListener("click", function (e) {
-    var m = $("#rwm"), c = e.target.closest("[data-rwc]"), cp = e.target.closest("[data-rwcp]"), ap = e.target.closest("#rwapply");
-    if (cp) { var t = cp.dataset.rwcp; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { cp.textContent = "Copied"; }).catch(function () { window.prompt("Copy your link", t); }); return; }
+    var m = $("#rwm"), c = e.target.closest("[data-rwc]"), cp = e.target.closest("[data-rwcp]"), ap = e.target.closest("#rwapply"), go = e.target.closest("[data-rwgo]");
+    if (go) { var tb = $('#tabs [data-tab="rw"]'); if (tb) { tb.click(); window.scrollTo({ top: 0, behavior: "smooth" }); } return; }
+    if (cp) { var t = cp.dataset.rwcp; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { cp.textContent = "Copied ✓"; }).catch(function () { window.prompt("Copy your invite link", t); }); return; }
     if (c) {
       var k = c.dataset.rwc, inp = document.querySelector('[data-rwl="' + k + '"]'); c.disabled = true;
-      call("rw-claim", { kind: k, link: inp.value.trim() }).then(function (o) { c.disabled = false; if (!o.ok) { if (m) { m.className = "ac-msg"; m.textContent = o.j.error || "Could not send."; } return; } return call("rw-info").then(function (r) { if (r.ok) { D = r.j; paint(); var m2 = $("#rwm"); if (m2) { m2.className = "ac-msg ok"; m2.textContent = "Thank you! We will check your link and add the balance."; } } }); });
+      call("rw-claim", { kind: k, link: inp.value.trim() }).then(function (o) { c.disabled = false; if (!o.ok) { if (m) { m.className = "ac-msg"; m.textContent = o.j.error || "Could not send."; } return; } return refresh("Thank you! We will check your link and add the balance."); });
     }
     if (ap) {
       ap.disabled = true;
-      call("rw-ref", { code: ($("#rwcode").value || "").trim() }).then(function (o) { ap.disabled = false; if (!o.ok) { if (m) { m.className = "ac-msg"; m.textContent = o.j.error || "Could not apply the code."; } return; } return call("rw-info").then(function (r) { if (r.ok) { D = r.j; paint(); var m2 = $("#rwm"); if (m2) { m2.className = "ac-msg ok"; m2.textContent = "Code saved. Your friend gets rewarded after your first order."; } } }); });
+      call("rw-ref", { code: ($("#rwcode").value || "").trim() }).then(function (o) { ap.disabled = false; if (!o.ok) { if (m) { m.className = "ac-msg"; m.textContent = o.j.error || "Could not apply the code."; } return; } return refresh("Code saved. Your friend gets rewarded after your first order."); });
     }
   });
   document.addEventListener("ac:data", load);

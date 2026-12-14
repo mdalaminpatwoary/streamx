@@ -7,7 +7,7 @@
    home:'<path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
    svc:'<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>',
    search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
-   help:'<path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.2c-1.3 0-2.5-.3-3.6-.8L4 20l1.3-4.4A8.2 8.2 0 0 1 4 11.5 8.4 8.4 0 0 1 12.5 3.3 8.4 8.4 0 0 1 21 11.5z"/><path d="M8.5 11.5h.01M12.5 11.5h.01M16.5 11.5h.01" stroke-width="2.4"/>',
+   help:'<rect x="4" y="8" width="16" height="11" rx="4"/><path d="M12 8V4.8"/><circle cx="12" cy="3.6" r="1.1"/><path d="M9 13.2v1.2M15 13.2v1.2" stroke-width="2.2"/><path d="M2 12.5v3M22 12.5v3"/>',
    me:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/>'};
   var svg=function(k){return'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ic[k]+'</svg>'};
   var act=path==="/"?0:path.indexOf("/services")===0?1:path.indexOf("/account")===0?4:-1;
@@ -16,7 +16,7 @@
    '<a class="sx-tb-i" href="/">'+svg("home")+'<span>Home</span></a>'+
    '<a class="sx-tb-i" href="/services/">'+svg("svc")+'<span>Services</span></a>'+
    '<button type="button" class="sx-tb-i" id="sxTbSearch">'+svg("search")+'<span>Search</span></button>'+
-   '<a class="sx-tb-i" id="sxTbHelp" href="#" target="_blank" rel="noopener">'+svg("help")+'<span>Help</span></a>'+
+   '<a class="sx-tb-i" id="sxTbHelp" href="#" target="_blank" rel="noopener" aria-label="Ask the StreamX AI assistant">'+svg("help")+'<span>Ask AI</span></a>'+
    '<a class="sx-tb-i" href="/account/">'+svg("me")+'<span>Account</span></a>';
   var st=document.createElement("style");st.textContent=
    ".sx-tb{display:none}"+
@@ -32,7 +32,7 @@
    ".sx-tb-av{display:block;width:24px;height:24px;border-radius:50%;object-fit:cover;background:#1b2142;box-shadow:0 0 0 1.5px rgba(255,255,255,.3)}"+
    ".sx-tb-i.on .sx-tb-av{box-shadow:0 0 0 2px #ff6a5c,0 0 12px rgba(237,49,36,.55)}"+
    ".sx-tb-i em{position:absolute;top:3px;left:calc(50% + 4px);min-width:16px;height:16px;padding:0 4px;border-radius:9px;background:#ed3124;color:#fff;font:700 10px/16px inherit;font-family:inherit;text-align:center;font-style:normal}"+
-   "html.sx-tb-on #cw{display:none!important}"+
+   "html.sx-tb-on #cwBtn,html.sx-tb-on #cwBubble{display:none!important}"+
    "html.sx-tb-on #acctBtn,html.sx-tb-on .sp-nr .sp-acct[href='/account/']{display:none!important}"+
    "html.sx-tb-on .sp-nav nav{display:none!important}"+
    "html.sx-tb-on .sp-nav .sp-navin{flex-wrap:nowrap}"+
@@ -131,6 +131,8 @@
   var H=nav.querySelector("#sxTbHelp");
   function wa(){var w=(typeof WA_NUMBER!=="undefined"&&WA_NUMBER)||"";if(w)H.href="https://wa.me/"+String(w).replace(/\D/g,"")+"?text="+encodeURIComponent("Hi StreamX, I need help")}
   wa();document.addEventListener("DOMContentLoaded",wa);window.addEventListener("load",wa);
+  /* Chat opens the assistant (the hidden bubble button loads and opens it); where the chat is not available it stays a WhatsApp link */
+  H.addEventListener("click",function(e){var b=document.getElementById("cwBtn");if(!b)return;e.preventDefault();if(window.sxBot&&window.sxBot.open)window.sxBot.open();else b.click()});
   nav.querySelector("#sxTbSearch").addEventListener("click",function(){var b=document.getElementById("sxSrchBtn");if(b)b.click()});
   function sync(){document.documentElement.classList.toggle("sx-tb-on",mq.matches)}
   sync();(mq.addEventListener?mq.addEventListener("change",sync):mq.addListener(sync));
