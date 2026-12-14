@@ -469,3 +469,36 @@ grant select, insert, update, delete on public.passkeys to service_role;
 
 -- Supplier (admin-only, JioHotstar): where the account came from
 alter table public.subscriptions add column if not exists supplier text;
+
+-- Rewards (run once): review links waiting for approval, referral codes, and who referred whom
+create table if not exists public.reward_claims (
+  id bigserial primary key,
+  email text not null,
+  kind text not null check (kind in ('fb_review','video_review')),
+  link text not null,
+  status text not null default 'pending',   -- pending | approved | rejected
+  amount numeric(12,2) not null default 0,
+  created_at timestamptz not null default now(),
+  decided_at timestamptz
+);
+create unique index if not exists reward_claims_one on public.reward_claims (email, kind) where status <> 'rejected';
+create table if not exists public.reward_codes (
+  email text primary key,
+  code text not null unique,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.referrals (
+  friend_email text primary key,            -- a customer can be referred once
+  referrer_email text not null,
+  code text,
+  paid boolean not null default false,
+  reward numeric(12,2) not null default 0,
+  created_at timestamptz not null default now()
+);
+create index if not exists referrals_referrer on public.referrals (referrer_email);
+alter table public.reward_claims enable row level security;
+alter table public.reward_codes enable row level security;
+alter table public.referrals enable row level security;
+revoke all on public.reward_claims, public.reward_codes, public.referrals from anon, authenticated;
+grant select, insert, update, delete on public.reward_claims, public.reward_codes, public.referrals to service_role;
+grant usage, select on sequence public.reward_claims_id_seq to service_role;

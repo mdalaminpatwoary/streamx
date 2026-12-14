@@ -49,6 +49,7 @@ module.exports = async (req, res) => {
     if (!db.enabled() || !secret()) return res.status(503).json({ error: "Accounts are not available yet." });
     const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
 
+    if (a.indexOf("rw-") === 0) { const o = verify(bearer(req), "sess"); if (!o) return res.status(401).json({ error: "Please sign in again." }); return require("./_rewards").handle(a, res, body, normEmail(o.e)); }   // rewards: review links, referral code
     if (a.indexOf("pk-") === 0) return require("./_custpasskey").handle(a, req, res, body, logLogin);   // fingerprint / Face ID sign-in
     if ((a === "login" || a === "code" || a === "topup") && req.method === "POST") {
       const th = require("./_throttle"), ip = th.ipOf(req);

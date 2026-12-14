@@ -9,6 +9,6 @@ module.exports = async (req, res) => {
   const given = String((req.headers && req.headers.authorization) || "").replace(/^Bearer /, "");
   const h = (s) => crypto.createHash("sha256").update(String(s)).digest();
   if (!crypto.timingSafeEqual(h(given), h(k))) return res.status(401).json({ error: "Unauthorized" });
-  try { return res.status(200).json(await require("./_reminders").runAuto(req)); }
+  try { const out = await require("./_reminders").runAuto(req); let bday = null; try { bday = await require("./_rewards").runDaily(); } catch (e) { console.error("birthday gifts skipped", e && e.message); } return res.status(200).json(Object.assign({}, out, { birthdays: bday })); }
   catch (e) { console.error("cron-remind failed", e && e.message); return res.status(500).json({ error: "Run failed." }); }
 };

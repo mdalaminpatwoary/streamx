@@ -200,7 +200,7 @@
   }
   function list() {
     api("?q=" + encodeURIComponent($("#q").value.trim())).then(function (d) {
-      $("#gate").hidden = true; $("#panel").hidden = false; orders(); notices(); reviews(); coupons(); balance(); vaultList(); custs(); prodPrefetch();
+      $("#gate").hidden = true; $("#panel").hidden = false; orders(); notices(); reviews(); rwList(); coupons(); balance(); vaultList(); custs(); prodPrefetch();
       var by = $("#sortby").value, cmp = {
         unpaid: function (a, b) { return (b.unpaid ? 1 : 0) - (a.unpaid ? 1 : 0) || (a.unpaid ? String(a.pay_due || "").localeCompare(String(b.pay_due || "")) : String(a.end_date).localeCompare(String(b.end_date))) || a.id - b.id; },
         soon: function (a, b) { return String(a.end_date).localeCompare(String(b.end_date)) || a.id - b.id; },
@@ -294,6 +294,20 @@
     if (e.target.id === "rcc") $("#rxw").hidden = !e.target.value || e.target.value === "BD";
   });
   document.addEventListener("click", function (e) { if (e.target.id === "rpx") { setPhoto(""); $("#rpf").value = ""; } });
+  /* Reward claims: Facebook / video review links waiting for your approval. Approve adds the balance (50 / 200) once. */
+  function rwList() {
+    var box = $("#rwq"); if (!box) return;
+    api("?rewards=list").then(function (d) {
+      var rows = (d && d.rows) || [];
+      box.innerHTML = rows.length ? '<div class="adm-sec" style="margin-bottom:18px"><div class="adm-lab">Reward claims waiting (' + rows.length + ')</div>' + rows.map(function (r) {
+        return '<div class="adm-sr" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 0;border-top:1px solid rgba(255,255,255,.07)"><div style="flex:1 1 260px;min-width:0"><b>' + esc(r.kind === "video_review" ? "Video review" : "Facebook review") + " \u00b7 \u09f3" + esc(r.amount) + "</b><br><small>" + esc(r.email) + '</small><br><a href="' + esc(r.link) + '" target="_blank" rel="noopener noreferrer" style="word-break:break-all">' + esc(r.link) + '</a></div><button class="ac-btn ac-sm" data-rwd="' + r.id + '" data-ap="1">Approve</button><button class="ac-btn ac-sm ac-ghost" data-rwd="' + r.id + '" data-ap="0">Reject</button></div>';
+      }).join("") + "</div>" : "";
+    }).catch(function () { box.innerHTML = ""; });
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-rwd]"); if (!b) return; b.disabled = true;
+    api("?rewards=decide", { method: "POST", body: JSON.stringify({ id: +b.dataset.rwd, approve: b.dataset.ap === "1" }) }).then(function (d) { if (d && d.error) throw new Error(d.error); toast(b.dataset.ap === "1" ? "Reward approved. Balance added." : "Claim rejected"); rwList(); }).catch(function (er) { b.disabled = false; toast(er.message || "Could not save", true); });
+  });
   function reviews() {
     api("?view=reviews").then(function (j) {
       var r = j.rows || []; $("#tc5").textContent = r.length;
@@ -349,7 +363,7 @@
     $("#csv").innerHTML = names.map(function (n) { return '<label class="adm-chip"><input type="checkbox" value="' + esc(n) + '"><span>' + esc(n) + "</span></label>"; }).join("");
   })();
   /* Balance: manual top-up requests wait here until you check the payment and press Approve. */
-  var KD = { topup: "Top-up", spend: "Spent", refund: "Refund", adjust: "Adjusted", cashback: "Renewal bonus" };
+  var KD = { topup: "Top-up", spend: "Spent", refund: "Refund", adjust: "Adjusted", cashback: "Renewal bonus", reward: "Reward" };
   function taka(n) { return (n < 0 ? "−" : "+") + "৳" + Math.abs(n).toLocaleString("en-US", { maximumFractionDigits: 2 }); }
   function led(r, who) { return '<div class="adm-rr"><span class="adm-av adm-cd">৳</span><div><b>' + taka(r.amount) + "</b> <span class=\"adm-pill " + (r.amount < 0 ? "warn" : "ok") + '">' + esc(KD[r.kind] || r.kind) + "</span><p>" + (who ? esc(r.email) + " · " : "") + esc(r.note || "") + " · " + esc(String(r.created_at || "").slice(0, 16).replace("T", " ")) + "</p></div></div>"; }
   function balance(q) {

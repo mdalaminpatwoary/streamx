@@ -345,3 +345,17 @@ button.ac-stat{cursor:pointer}button.ac-stat:hover{background:rgba(255,255,255,.
 @media(max-width:420px){.ac-pko{flex-wrap:wrap}.ac-pko div{flex-basis:calc(100% - 44px)}}
 
 .ac-pkb[hidden],.pf-pk[hidden]{display:none!important}
+
+/* Rewards card (account > Balance) */
+.rw .rw-row{padding:14px 0;border-top:1px solid rgba(255,255,255,.07)}
+.rw .rw-row:first-of-type{border-top:0}
+.rw .rw-row b{display:block;font-size:15px}
+.rw .rw-row b em{font-style:normal;color:#22c55e;font-weight:700;margin-left:6px}
+.rw .rw-row small{display:block;color:var(--muted,#94a3b8);margin-top:4px;line-height:1.45}
+.rw .rw-f{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.rw .rw-f .ac-in{flex:1 1 180px;min-width:0}
+.rw .rw-code{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+.rw .rw-code code{font-size:17px;letter-spacing:.12em;font-weight:700;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.06)}
+.rw .rw-st{display:inline-block;margin-top:8px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;background:rgba(245,158,11,.14);color:#f59e0b}
+.rw .rw-st.approved{background:rgba(34,197,94,.14);color:#22c55e}
+.rw .rw-ok{color:#22c55e}

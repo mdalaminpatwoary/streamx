@@ -115,6 +115,7 @@ async function activateOrder(mtid) {
       if (row && row.id && onTime) {   // a repeated call finds the row already there (row is empty) and the ledger ignores a repeated ref, so it is credited once
         const bonus = Math.round(Number(l.price) * 1) / 100;   // exactly 1%, to the paisa (250 -> 2.50)
         if (bonus > 0) { try { await require("./_wallet").post(ord.email, bonus, "cashback", "ontime-" + mtid + "-" + i + "-" + k, "1% back for renewing " + l.name + " on time"); } catch (e) { console.error("cashback not added", e && e.message); } }
+        try { await require("./_rewards").streakBonus(ord.email, l.name, l.price, mtid); } catch (e) { /* rewards not set up yet */ }   // 5% extra after 6 (and 12) straight on-time months
       }
       // Single-slot plans: hand over a ready account from the vault (skipped for renewals, which keep their account, and when the vault is empty: you deliver by hand as before)
       if (row && row.id && !gift && !combo && require("./_vault").isSingle(l.plan)) {
@@ -132,6 +133,8 @@ async function activateOrder(mtid) {
       n++;
     }
   }
+  // First paid order of a referred friend: 5% (up to 50) goes to whoever referred them.
+  if (n > 0) { try { const tot = lines.reduce((t, l) => t + (l && l.price > 0 && (l.months > 0 || /gift card$/i.test(String(l.name || ""))) ? Number(l.price) * (l.q || 1) : 0), 0); await require("./_rewards").referralPaid(ord.email, tot); } catch (e) { /* rewards not set up yet */ } }
   // Every purchase in this order was a renewal that kept its account (or got one from the vault): nothing to deliver by hand, so the order is marked delivered.
   if (n > 0 && subLines > 0 && allCarried && (ord.delivery || "pending") === "pending") {
     try { await rest("PATCH", `orders?mtid=eq.${q(mtid)}`, { delivery: "delivered", delivered_at: new Date().toISOString() }); } catch (e) { console.error("auto-delivery not saved", e && e.message); }

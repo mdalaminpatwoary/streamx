@@ -293,6 +293,19 @@ module.exports = async (req, res) => {
         return res.status(200).json({ ok: true });
       }
     }
+    // Reward claims (Facebook / video review links) waiting for approval: GET ?rewards=list, POST ?rewards=decide {id, approve}
+    if (req.query && req.query.rewards) {
+      const rw = require("./_rewards");
+      try {
+        if (req.method === "GET") return res.status(200).json({ rows: await rw.adminList() });
+        if (req.method === "POST") {
+          const r = await rw.decide(body.id, !!body.approve);
+          if (r.error) return res.status(r.code || 400).json({ error: r.error });
+          await activity.log(r.status === "approved" ? "Reward approved" : "Reward rejected", { email: r.email, detail: r.status === "approved" ? "\u09f3" + r.amount : "" });
+          return res.status(200).json(r);
+        }
+      } catch (e) { console.error("rewards admin", e && e.message); return res.status(503).json({ error: "Rewards are not set up yet. Run the Rewards SQL in Supabase." }); }
+    }
     // Reviews: post and delete customer reviews (shown on the site; proof = screenshot or link to the original review)
     if (req.query && (req.query.view === "reviews" || req.query.review)) {
       const RV = "id,name,role,company,loc,services,rating,body,photo,proof_kind,proof_url,has_img,popular,created_at,kind,institution,country,expat,has_photo";
@@ -675,6 +688,7 @@ module.exports = async (req, res) => {
       const lg = access.toRow(body);
       if (lg && row && row.id) { try { await db.rest("PATCH", `subscriptions?id=eq.${row.id}`, lg); } catch (e) { console.error("login details not saved", e && e.message); return res.status(200).json({ row, warn: "Added, but the login details could not be saved. Run the latest SQL in Supabase." }); } }
       const payWarn = await savePay(row, body);
+      { const pr = Number(String(body.price || "").replace(/[^0-9.]/g, "")); if (pr > 0 && !body.pay_later) await require("./_rewards").referralPaid(email, pr); }   // a referred friend's first paid sale
       await sheet.syncSub(row && row.id);
       await logAdd(row, body, "");
       const w2 = payWarn ? "Added, but " + payWarn : fsWarn ? "Added, but " + fsWarn : waWarn ? "Added, but " + waWarn : "";
