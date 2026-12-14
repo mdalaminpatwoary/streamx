@@ -2,7 +2,7 @@
   "regions": ["hnd1"],
   "functions": {
     "api/*.js": {
-      "includeFiles": "{assets/js/data/catalog.js,scripts/service-content.js}",
+      "includeFiles": "{assets/js/data/catalog.js,assets/js/data/chat-knowledge.js,assets/js/data/faq.js,assets/js/data/policies.js,scripts/service-content.js}",
       "maxDuration": 60
     }
   },

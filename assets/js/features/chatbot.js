@@ -298,7 +298,7 @@
   const unwrap=r=>r&&r.p?r.p:r;
   function aiAsk(t){
     if(aiOff)return webSearch(t);
-    return {p:fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:aiHist.concat([{role:"user",content:t}]).slice(-6)})})
+    return {p:fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:aiHist.concat([{role:"user",content:t}]).slice(-8),page:location.pathname})})
       .then(r=>r.json().catch(()=>({})).then(j=>({s:r.status,j})))
       .then(x=>{
         if(x.s===503){aiOff=true;return unwrap(webSearch(t))}

@@ -39,6 +39,32 @@ function readData(name, expr) {
   if (!file) return null;
   try { return vm.runInNewContext(fs.readFileSync(file, "utf8") + "\n;" + expr, {}, { timeout: 2000 }); } catch (e) { return null; }
 }
+/* How StreamX works (chat-knowledge.js) + the reward rules (read from api/_rewards.js so the amounts can never drift). */
+function knowledge() {
+  const k = readData("chat-knowledge.js", "CHAT_KNOWLEDGE") || [];
+  let rw = "";
+  try {
+    const R = require("./_rewards"), C = R.CONST, A = R.AMOUNT;
+    rw = `REWARDS (balance the customer can spend on StreamX; shown in My account under Rewards): Facebook review ৳${A.fb_review} and video review ৳${A.video_review} (paste the link in Rewards; the team checks it, then adds the balance, once each). Refer a friend: ${C.REFER_PCT}% of the friend's first paid order, up to ৳${C.REFER_MAX}, to the person whose referral code they used (code and invite link are in Rewards; a friend can enter a code only before their first order). Birthday gift ৳${C.BDAY} for customers with 11+ months and a running plan who added their birth date. Renewal streak: renewing on time for ${C.STREAK_EVERY} months in a row gives ${C.STREAK_PCT}% extra, and again at 12 months.`;
+  } catch (e) { rw = ""; }
+  return { text: k.map((x) => x[0] + ": " + x[1]).join("\n") + (rw ? "\n" + rw : "") };
+}
+/* Latest news from Admin -> Announcements, so the assistant knows about new offers, delays and changes without a deploy (cached 5 minutes). */
+let NEWS = { at: 0, text: "" };
+async function news() {
+  if (Date.now() - NEWS.at < 300000) return NEWS.text;
+  let text = "";
+  try {
+    const db = require("./_db");
+    if (db.enabled()) {
+      const rows = (await db.rest("GET", "notices?select=title,message,kind,created_at,expires_at&order=created_at.desc&limit=8")) || [];
+      text = rows.filter((n) => !n.expires_at || new Date(n.expires_at) > new Date()).slice(0, 5)
+        .map((n) => `- (${String(n.created_at).slice(0, 10)}${n.kind ? ", " + n.kind : ""}) ${String(n.title || "").slice(0, 80)}${n.message ? ": " + String(n.message).slice(0, 220) : ""}`).join("\n");
+    }
+  } catch (e) { text = ""; }
+  NEWS = { at: Date.now(), text };
+  return text;
+}
 function facts() {
   if (FACTS) return FACTS;
   const P = products();
@@ -52,8 +78,9 @@ function facts() {
   const ret = pol.return ? pol.return[1].join(" ").slice(0, 1800) : "";
   const known = new Set();
   shown.forEach((p) => p.variants.forEach((v) => v.plans.forEach((x) => known.add(Number(x.p)))));
-  (faqText + " " + terms + " " + ret).replace(/৳\s?([\d,]+)|([\d,]+)\s?(?:taka|tk|bdt)/gi, (m, a, b) => { known.add(Number(String(a || b).replace(/,/g, ""))); return m; });
-  FACTS = { P: shown, table: shown.map(row).join("\n"), faq: faqText, terms, ret, known };
+  const kn = knowledge().text;
+  (faqText + " " + terms + " " + ret + " " + kn).replace(/৳\s?([\d,]+)|([\d,]+)\s?(?:taka|tk|bdt)/gi, (m, a, b) => { known.add(Number(String(a || b).replace(/,/g, ""))); return m; });
+  FACTS = { P: shown, table: shown.map(row).join("\n"), faq: faqText, terms, ret, known, kn: { text: kn } };
   return FACTS;
 }
 function detail(p) {
@@ -74,14 +101,21 @@ function matchProducts(text) {
   });
   return [...hit.values()].slice(0, 3);
 }
-function system(text) {
+function system(text, page, newsText) {
   const F = facts(), hit = matchProducts(text);
+  const m = /^\/services\/([a-z0-9-]+)\//.exec(String(page || ""));
+  const onPage = m ? F.P.find((p) => p.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") === m[1] || String(p.slug || "") === m[1]) : null;
+  const focus = onPage && !hit.some((p) => p.name === onPage.name) ? [onPage].concat(hit).slice(0, 3) : hit;
   return [
     "You are the StreamX assistant on streamx.bd, a Bangladeshi digital subscription store with fixed prices in Bangladeshi Taka (৳).",
-    "ACCURACY RULES (most important): 1) Use ONLY the facts below. Quote prices, plan names and durations exactly as listed, never round or estimate. 2) If a product, plan, price, delivery time or policy is not in the facts, say you are not sure and suggest WhatsApp +880 1312-850241; never guess. 3) If the question is ambiguous (for example a product with several plan types), name the options with their prices and ask which one they want. 4) Compare plans only using the listed prices and features. 5) Never promise discounts, stock, delivery times or refunds that the facts do not state. 6) Questions about movies, series or general streaming knowledge can use general knowledge, but never claim a title is on a specific service unless you are sure.",
-    "Never ask for passwords, card numbers or OTP codes. Subscriptions do not renew automatically. Payment: bKash, Nagad, Rocket, Upay, card, bank transfer. Orders are placed online or on WhatsApp.",
-    "Style: friendly, plain text, no markdown, at most 90 words. Reply in the user's language (English or Bengali). When giving a price include the plan name and duration.",
-    hit.length ? "MOST RELEVANT PRODUCT DETAILS:\n" + hit.map((p) => detail(p) + "\n" + about(p)).join("\n") : "",
+    "UNDERSTAND THE CUSTOMER FIRST. Work out what they really want: a price or comparison, which plan suits them, how to buy or pay, delivery, login or sign-in help, renewing, balance or rewards, a refund or a problem. Use the whole conversation, so short follow-ups like 'and 6 months?', 'cheaper one?' or 'how?' refer to the product and topic just discussed. Handle spelling mistakes, Bengali, Banglish and short phrases ('netflix koto', 'spotify family price'). If the need is unclear, ask ONE short question (for example how many screens or devices, what budget, which service) and still offer the most likely option. When they want to buy, give the plan, the exact price and the next step. When they are stuck with a problem, give the steps first, then WhatsApp only if the steps may not fix it.",
+    "ACCURACY RULES (most important): 1) Use ONLY the facts below. Quote prices, plan names and durations exactly as listed, never round or estimate. 2) If a product, plan, price, delivery time or policy is not in the facts, say you are not sure and suggest WhatsApp +880 1312-850241; never guess. 3) If the question is ambiguous (for example a product with several plan types), name the options with their prices and ask which one they want. 4) Compare plans only using the listed prices and features. 5) Never promise discounts, stock, delivery times or refunds that the facts do not state. 6) Questions about movies, series or general streaming knowledge can use general knowledge, but never claim a title is on a specific service unless you are sure. 7) Latest news below is current: if it affects the question (an offer, a delay, a change), mention it.",
+    "Never ask for passwords, card numbers or OTP codes. Plans renew automatically only if the customer switched on auto-renew from their balance (see HOW STREAMX WORKS). Payment: bKash, Nagad, Rocket, Upay, card, bank transfer. Orders are placed online or on WhatsApp.",
+    "Style: friendly and direct, plain text, no markdown, at most 110 words, short sentences, one clear next step at the end. Reply in the user's language (English, Bengali or Banglish as they write). When giving a price include the plan name and duration.",
+    page ? "The customer is currently on this page of the site: " + String(page).slice(0, 80) + (onPage ? " (the " + onPage.name + " page, so 'it' or 'this' usually means " + onPage.name + ")." : ".") : "",
+    newsText ? "LATEST NEWS AND OFFERS FROM STREAMX:\n" + newsText : "",
+    focus.length ? "MOST RELEVANT PRODUCT DETAILS:\n" + focus.map((p) => detail(p) + "\n" + about(p)).join("\n") : "",
+    "HOW STREAMX WORKS (accounts, balance, auto-renew, rewards):\n" + F.kn.text,
     "FULL PRICE LIST (all current prices):\n" + F.table,
     "FAQ:\n" + F.faq,
     F.terms ? "TERMS: " + F.terms : "",
@@ -168,7 +202,8 @@ module.exports = async (req, res) => {
     if (/\b\d{12,}\b|[\w.+-]+@[\w-]+\.[\w.]+/.test(last.content)) return res.status(400).json({ error: "Please do not share personal or card details here." });
     const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "x";
     if (limited(ip)) return res.status(429).json({ error: "Too many questions right now." });
-    const convo = [{ role: "system", content: system(msgs.map((m) => m.content).join(" ")) }].concat(msgs);
+    const page = String(body.page || "").replace(/[^\w\/.#-]/g, "").slice(0, 80);
+    const convo = [{ role: "system", content: system(msgs.map((m) => m.content).join(" "), page, await news()) }].concat(msgs);
     let reply = "", used = "";
     for (const pr of on) {
       try {

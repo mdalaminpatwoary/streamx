@@ -148,4 +148,4 @@ async function runDaily() {
   return out;
 }
 
-module.exports = { handle, info, codeFor, adminList, decide, referralPaid, streakBonus, runDaily, AMOUNT, LABEL };
+module.exports = { handle, info, codeFor, adminList, decide, referralPaid, streakBonus, runDaily, AMOUNT, LABEL, CONST: { REFER_PCT, REFER_MAX, BDAY, STREAK_PCT, STREAK_EVERY } };
