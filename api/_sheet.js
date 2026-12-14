@@ -30,7 +30,7 @@ const trackOn = () => !!process.env.TRACK_SHEET_WEBHOOK_URL;
 /* Netflix profile slots in the Track Accounts sheet: each account has 1 Signature, 3 Private and 6 Shared profiles.
    Entertainment Combo packs 1, 2 and 4 use a Shared, Private and Signature Netflix profile. Other plans (for example Single Slot) are not tracked there. */
 /* Services with their own one-customer-per-row tab in Track Accounts (tab name = service name). */
-const GEN_TABS = ["YouTube Premium","Disney+","Apple Music","Paramount+","Hulu","JioHotstar","ZEE5","SonyLIV","Apple TV+","Chorki","IPTV","Audible","Claude","Gemini Plus","Canva","Zoom Pro","Adobe Express","Adobe Lightroom","Microsoft 365","Google One","CapCut","Grammarly","Gamma AI","Quetext","Truecaller","Udemy","Coursera","Scribd","Skillshare","Duolingo","NordVPN","Surfshark","ExpressVPN","Tinder Platinum","Brazzers","Ullu","ALTT","Atrangii","FapHouse"];
+const GEN_TABS = ["YouTube Premium","Disney+","Apple Music","Paramount+","Hulu","JioHotstar","ZEE5","SonyLIV","Apple TV+","Chorki","IPTV","Audible","Claude","Gemini Plus","Canva","Zoom Pro","Adobe Express","Adobe Lightroom","Microsoft 365","Google One","CapCut","Grammarly","Gamma AI","Quetext","Truecaller","Udemy","Coursera","LinkedIn Premium","Scribd","Skillshare","Duolingo","NordVPN","Surfshark","ExpressVPN","Tinder Platinum","Brazzers","Ullu","ALTT","Atrangii","FapHouse"];
 const GEN = {}; GEN_TABS.forEach((n) => { GEN[n.toLowerCase()] = n; });
 const COMBO_TYPE = { 1: "Shared", 2: "Private", 4: "Signature" };
 /* The device names only (up to 3), e.g. "Redmi - Android phone · Samsung - Smart TV". */
@@ -79,7 +79,7 @@ function trackRow(r) {
   if (!type) return null;
   const v = (k) => (r[k] == null ? "" : safe(r[k]));
   return { id: r.id, first_slot: !!r.first_slot, tab, type, plan: label, name: v("name"), phone: safe(intl(r.phone)), email: v("email"), acct_email: svc === "hoichoi" ? safe(r.acct_email || localNo(r.acct_phone) || "") : svc === "spotify" && r.first_slot ? safe(r.acct_email || r.acct_family || "") : svc === "spotify" && r.acct_mode === "own" ? safe(r.acct_family || "") : svc === "canva" && r.acct_family ? safe(r.acct_family) : GEN[svc] ? safe(r.acct_email || r.email || "sub" + r.id) : v("acct_email"),   // Spotify: in "Customer mail/number" mode the Family mail typed in the admin is the account mail in the sheet, and the Activated on value gets its own column
-    acct_profile: v("acct_profile"), activated_on: svc === "spotify" && r.first_slot ? "" : svc === "spotify" && r.acct_mode === "own" ? safe(r.acct_email || intl(r.acct_phone) || r.email || "") : svc === "canva" ? safe(r.acct_email || intl(r.acct_phone) || r.email || "") : "", pin: safe(String(cred.dec(r.acct_pin) || "")), start_date: v("start_date"), end_date: v("end_date"), channel: r.reseller_email ? safe(chanOf(r)) : v("channel"), devices: devicesText(r.acct_devices) };
+    acct_profile: v("acct_profile"), activated_on: svc === "spotify" && r.first_slot ? "" : svc === "spotify" && r.acct_mode === "own" ? safe(r.acct_email || intl(r.acct_phone) || r.email || "") : svc === "canva" ? safe(r.acct_email || intl(r.acct_phone) || r.email || "") : "", pin: safe(String(cred.dec(r.acct_pin) || "")), start_date: v("start_date"), end_date: v("end_date"), channel: r.reseller_email ? safe(chanOf(r)) : v("channel"), devices: devicesText(r.acct_devices), supplier: svc === "jiohotstar" && r.supplier !== undefined ? v("supplier") : undefined };
 }
 
 /* Returns "" when the sheet accepted the data, otherwise a short reason. */

@@ -29,7 +29,8 @@ var TABS = {
   "ChatGPT":             { blocks: 10,  size: 12, cols: 14, type: 2, first: 3, fields: ["phone", "wa", "email", "plan", "start", "end", "dev"], ch: 12, id: 13, noSort: true }   // 12 users per shared account; D..J = mobile, WhatsApp name, customer mail, plan, start, renew, logged-in device; L = source; M = sub id; N = pasted device line
 };
 // Every other service has its own tab with one customer per row (A account email, B "Standard", C..K name, PIN, mobile, WhatsApp, customer mail, plan, start, renew, logged-in device; L days left; M status bar; N source; O sub id).
-["YouTube Premium", "Disney+", "Apple Music", "Paramount+", "Hulu", "JioHotstar", "ZEE5", "SonyLIV", "Apple TV+", "Chorki", "IPTV", "Audible", "Claude", "Gemini Plus", "Zoom Pro", "Adobe Express", "Adobe Lightroom", "Microsoft 365", "Google One", "CapCut", "Grammarly", "Gamma AI", "Quetext", "Truecaller", "Udemy", "Coursera", "Scribd", "Skillshare", "Duolingo", "NordVPN", "Surfshark", "ExpressVPN", "Tinder Platinum", "Brazzers", "Ullu", "ALTT", "Atrangii", "FapHouse"].forEach(function (n) { TABS[n] = { blocks: 100, size: 1, cols: 15, type: 1, first: 2, fields: F9, ch: 13, id: 14, noSort: true }; });
+["YouTube Premium", "Disney+", "Apple Music", "Paramount+", "Hulu", "JioHotstar", "ZEE5", "SonyLIV", "Apple TV+", "Chorki", "IPTV", "Audible", "Claude", "Gemini Plus", "Zoom Pro", "Adobe Express", "Adobe Lightroom", "Microsoft 365", "Google One", "CapCut", "Grammarly", "Gamma AI", "Quetext", "Truecaller", "Udemy", "Coursera", "LinkedIn Premium", "Scribd", "Skillshare", "Duolingo", "NordVPN", "Surfshark", "ExpressVPN", "Tinder Platinum", "Brazzers", "Ullu", "ALTT", "Atrangii", "FapHouse"].forEach(function (n) { TABS[n] = { blocks: 100, size: 1, cols: 15, type: 1, first: 2, fields: F9, ch: 13, id: 14, noSort: true }; });
+TABS["JioHotstar"].cols = 16; TABS["JioHotstar"].sup = 15;   // JioHotstar has one extra column P = SUPPLIER (admin only)
 TABS["Canva"] = { blocks: 100, size: 1, cols: 12, first: 1, fields: ["phone", "wa", "email", "plan", "act", "start", "end"], ch: 10, id: 11, noSort: true };   // Canva: no profile columns (A account email, B mobile, C WhatsApp, D customer mail, E plan, F activated on, G start, H renew; I days left; J status bar; K source; L sub id)
 var SHEET_NAME = "Netflix", BLOCKS = 20, BLOCK_SIZE = 10, T = TABS["Netflix"];   // set by use_() for the tab being worked on
 var FIRST_ROW = 2;
@@ -86,6 +87,7 @@ function clearRow_(data, i) {
   data[i][T.id] = "";                                                     // subscription id
   if (T.ch !== undefined) data[i][T.ch] = "";                             // source
   if (T.fs !== undefined) data[i][T.fs] = "";                             // first-slot mark
+  if (T.sup !== undefined) data[i][T.sup] = "";                           // supplier (JioHotstar)
 }
 
 function fill_(data, i, r) {
@@ -98,6 +100,7 @@ function fill_(data, i, r) {
   data[i][T.id] = String(r.id);
   if (T.ch !== undefined) data[i][T.ch] = v.channel;
   if (T.fs !== undefined && r.first_slot !== undefined) data[i][T.fs] = r.first_slot ? "First slot" : "";
+  if (T.sup !== undefined && r.supplier !== undefined) data[i][T.sup] = plain_(r.supplier);   // only the admin sees this column
 }
 
 /* A first-slot customer always sits in slot 1 of the account block: whoever is there swaps places with them. */
@@ -117,6 +120,7 @@ function save_(sh, data) {
   sh.getRange(FIRST_ROW, T.id + 1, data.length, 1).setValues(n);
   if (T.ch !== undefined) sh.getRange(FIRST_ROW, T.ch + 1, data.length, 1).setValues(data.map(function (row) { return [row[T.ch]]; }));
   if (T.fs !== undefined) sh.getRange(FIRST_ROW, T.fs + 1, data.length, 1).setValues(data.map(function (row) { return [row[T.fs]]; }));
+  if (T.sup !== undefined) sh.getRange(FIRST_ROW, T.sup + 1, data.length, 1).setValues(data.map(function (row) { return [row[T.sup]]; }));
 }
 
 function upsert_(sh, rows) {

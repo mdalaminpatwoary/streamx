@@ -56,8 +56,15 @@ async function savePay(row, body) {
   const rsl = String(body.reseller || "").trim().toLowerCase();
   if (rsl && row && row.email === rsl && await require("./_resellers").isReseller(rsl)) pay.reseller_email = rsl;
   if (body.pay_later) { if (!validDate(body.pay_due)) return "the due date is not valid."; pay.unpaid = true; pay.pay_due = body.pay_due; delete pay.pay_method; delete pay.txn_id; }
-  if (!Object.keys(pay).length || !row || !row.id) return "";
-  try { await db.rest("PATCH", `subscriptions?id=eq.${row.id}`, pay); return ""; }
+  // Supplier (JioHotstar only, admin-only): its own column, so a missing column never blocks the payment details
+  let supWarn = "";
+  const sup = clean(body.supplier, 60);
+  if (sup && row && row.id && /^jiohotstar$/i.test(String(row.service || body.service || ""))) {
+    try { await db.rest("PATCH", `subscriptions?id=eq.${row.id}`, { supplier: sup }); }
+    catch (e) { console.error("supplier not saved", e && e.message); supWarn = "the supplier could not be saved. Run the latest SQL in Supabase (Supplier column)."; }
+  }
+  if (!Object.keys(pay).length || !row || !row.id) return supWarn;
+  try { await db.rest("PATCH", `subscriptions?id=eq.${row.id}`, pay); return supWarn; }
   catch (e) { console.error("payment details not saved", e && e.message); return body.pay_later ? "the unpaid flag could not be saved. Run the latest SQL in Supabase (Pay later columns)." : "the payment details could not be saved. Run the latest SQL in Supabase."; }
 }
 
@@ -598,11 +605,12 @@ module.exports = async (req, res) => {
         rows = all.filter((r) => String(r.phone || "").replace(/\D/g, "").replace(/^(880|0)/, "").includes(dg));
         return res.status(200).json({ rows: rows.map((r) => Object.assign({}, r, { acct_pass: undefined, acct_pin: undefined, gift_code: undefined, access: access.fromRow(r) })) });
       }
-      try { rows = await db.rest("GET", `subscriptions?select=*&order=created_at.desc&limit=300${f(true)}`); }
-      catch (e) { rows = await db.rest("GET", `subscriptions?select=*&order=created_at.desc&limit=300${f(false)}`); } // manual_id column not added yet
+      try { rows = await db.rest("GET", `subscriptions?select=*&order=created_at.desc&limit=1500${f(true)}`); }
+      catch (e) { rows = await db.rest("GET", `subscriptions?select=*&order=created_at.desc&limit=1500${f(false)}`); } // manual_id column not added yet
       const waBy = {}, pfBy = {};   // the customer's own profile fills in a mobile number or name the purchase row does not have
-      const ems = [...new Set((rows || []).map((r) => r.email).filter(Boolean))].slice(0, 300), inq = `email=in.(${ems.map((e) => db.q(e)).join(",")})`;
-      if (ems.length) {
+      const ems = [...new Set((rows || []).map((r) => r.email).filter(Boolean))];
+      for (let i = 0; i < ems.length; i += 100) {   // look profiles up in small batches so a long list never makes the request too long
+        const inq = `email=in.(${ems.slice(i, i + 100).map((e) => db.q(e)).join(",")})`;
         let pl = [];
         try { pl = (await db.rest("GET", `profiles?select=email,name,phone,wa_name&${inq}`)) || []; }
         catch (e) { try { pl = (await db.rest("GET", `profiles?select=email,name,phone&${inq}`)) || []; } catch (e2) { pl = []; } }   // wa_name column not added yet

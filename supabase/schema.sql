@@ -466,3 +466,6 @@ create table if not exists public.passkeys (
 create index if not exists passkeys_email_idx on public.passkeys (email);
 alter table public.passkeys enable row level security;
 grant select, insert, update, delete on public.passkeys to service_role;
+
+-- Supplier (admin-only, JioHotstar): where the account came from
+alter table public.subscriptions add column if not exists supplier text;

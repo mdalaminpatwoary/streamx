@@ -79,6 +79,7 @@
           <div><label>Paid with</label><select class="ac-in" name="pay_method"><option value="">Not recorded</option><option>Cash</option><option>bKash</option><option>Nagad</option><option>Rocket</option><option>Upay</option><option>Bank transfer</option><option>Binance (USDT)</option><option>Other</option></select></div>
           <div><label>Transaction ID</label><input class="ac-in" name="txn_id" placeholder="e.g. bKash TrxID"></div>
           <div><label>Sold through</label><select class="ac-in" name="channel"><option value="">Not recorded</option><option>WhatsApp</option><option>Reseller WhatsApp</option><option>Facebook</option><option>Instagram</option><option>Phone call</option><option>Other</option></select></div>
+          <div id="supw" hidden><label>Supplier <small>(only you see this)</small></label><input class="ac-in" name="supplier" maxlength="60" autocomplete="off" placeholder="Who the account came from"></div>
         </div></div>
         <div class="adm-sec"><div class="adm-lab">3 · Account access <small>(what the customer sees in My account)</small></div><div id="accbox"></div></div>
         <button class="ac-btn" type="submit" style="min-width:180px">Add user</button>
@@ -348,6 +349,6 @@
 <div class="adm-toast" id="toast" role="status"></div>
 <script src="/assets/js/data/catalog.js?v=20261207a" defer></script>
 <script src="/assets/js/data/countries.js?v=3" defer></script>
-<script src="/assets/js/admin.js?v=41175" defer></script>
+<script src="/assets/js/admin.js?v=41177" defer></script>
 </body>
 </html>
