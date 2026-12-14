@@ -26,17 +26,21 @@ async function templates() {
 }
 
 function fill(tpl, r) {
+  const low = r.auto && !r.covered && r.price > 0 ? "\n\nAuto-renew is on for your account, but your balance (৳" + Number(Math.round(r.balance || 0)).toLocaleString("en-US") + ") is lower than the renewal price. Add balance in My account → Balance and we will renew it for you automatically." : "";
   const pay = "www.streamx.bd/pay?" + (r.price > 0 ? "amt=" + Math.round(r.price) + "&" : "") + "for=" + encodeURIComponent(r.services) + (r.name ? "&name=" + encodeURIComponent(r.name) : "");
-  return String(tpl)
+  return (String(tpl)
     .split("{name}").join(r.name || "there").split("{services}").join(r.services).split("{date}").join(fmt(r.end))
-    .split("{price}").join(r.price > 0 ? "৳" + Number(Math.round(r.price)).toLocaleString("en-US") : "the same as your current plan").split("{paylink}").join(pay);
+    .split("{price}").join(r.price > 0 ? "৳" + Number(Math.round(r.price)).toLocaleString("en-US") : "the same as your current plan").split("{paylink}").join(pay)) + low;
 }
 
 /* Customers whose plan ends in 3 days, today, or has already ended (up to 30 days ago), and who have not renewed. One row per customer + expiry date. */
 async function due() {
   const today = subs.dhakaToday(), renew = require("./_renew"), eps = require("./_eps");
   await require("./_overrides").load();
-  const rows = (await db.rest("GET", `subscriptions?end_date=gte.${addDays(today, -OVERDUE_DAYS)}&select=id,email,name,phone,service,plan,months,end_date&order=end_date.asc&limit=3000`)) || [];
+  const since = `subscriptions?end_date=gte.${addDays(today, -OVERDUE_DAYS)}&select=id,email,name,phone,service,plan,months,end_date`, tail = "&order=end_date.asc&limit=3000";
+  let rows;
+  try { rows = (await db.rest("GET", since + ",auto_renew" + tail)) || []; }
+  catch (e) { rows = (await db.rest("GET", since + tail)) || []; }   // auto_renew column not added yet
   let profiles = [];
   try { profiles = (await db.rest("GET", "profiles?select=email,name,phone&limit=5000")) || []; } catch (e) { /* optional */ }
   const prof = {}; profiles.forEach((p) => { prof[norm(p.email)] = p; });
@@ -51,13 +55,22 @@ async function due() {
     const key = norm(r.email) + "|" + r.end_date + "|" + stage, g = groups[key] || (groups[key] = { key, stage, label: STAGES[stage].label, days, email: norm(r.email), end: r.end_date, services: [], price: 0, name: "", phone: "", ids: [] });
     if (g.services.indexOf(r.service) < 0) g.services.push(r.service);
     g.ids.push(r.id);
-    if (!renew.isSecond(r)) { const pr = renew.priceOf(r); if (pr && pr.line) g.price += pr.line.price; }
+    if (!renew.isSecond(r)) { const pr = renew.priceOf(r); if (pr && pr.line) { g.price += pr.line.price; if (r.auto_renew) g.auto = true; } }
     const p = prof[norm(r.email)] || {};
     if (!g.name) g.name = String(p.name || r.name || "").trim();
     if (!g.phone) g.phone = String(p.phone || r.phone || "").trim();
   });
-  return Object.values(groups).map((g) => Object.assign(g, { services: g.services.join(" + ") })).sort((a, b) => a.days - b.days || a.email.localeCompare(b.email));
+  const list = Object.values(groups);
+  // Customers with auto-renew on: look up their balance, so the list can show whether it covers the renewal.
+  const wallet = require("./_wallet"), bal = {};
+  await Promise.all([...new Set(list.filter((g) => g.auto).map((g) => g.email))].map(async (e) => { try { bal[e] = Number(await wallet.balance(e)) || 0; } catch (x) { bal[e] = null; } }));
+  list.forEach((g) => { if (!g.auto) return; g.balance = bal[g.email]; g.covered = g.balance !== null && g.balance >= g.price; });
+  return list.map((g) => Object.assign(g, { services: g.services.join(" + ") })).sort((a, b) => a.days - b.days || a.email.localeCompare(b.email));
 }
+
+/* Auto-renew on and the balance covers the price: the daily renew job will handle it, so the "3 days before" bell/email is not sent automatically.
+   Anything still due on the day or after (renewal failed) is reminded as usual. */
+const autoHandled = (r) => r.stage === "d3" && r.auto && r.covered;
 
 const waLink = (phone, msg) => {
   const dig = String(phone || "").replace(/[^0-9]/g, ""), num = dig.startsWith("0") ? "88" + dig : dig;
@@ -77,7 +90,7 @@ async function list() {
   const today = subs.dhakaToday(), [t, d, s] = await Promise.all([templates(), due(), sentMap(today)]);
   return {
     today, logOk: s.ok, templates: t.text, custom: t.custom, defaults: DEFAULTS,
-    rows: d.map((r) => { const msg = fill(t.text[r.stage], r); return { key: r.key, stage: r.stage, label: r.label, days: r.days, name: r.name, email: r.email, phone: r.phone, services: r.services, end: r.end, price: r.price, msg, wa: waLink(r.phone, msg), sent: s.m[r.key] || {}, later: payBy(s.m[r.key]) }; }),
+    rows: d.map((r) => { const msg = fill(t.text[r.stage], r); return { key: r.key, stage: r.stage, label: r.label, days: r.days, name: r.name, email: r.email, phone: r.phone, services: r.services, end: r.end, price: r.price, msg, wa: waLink(r.phone, msg), sent: s.m[r.key] || {}, later: payBy(s.m[r.key]), auto: !!r.auto, balance: r.auto ? r.balance : null, covered: !!r.covered }; }),
   };
 }
 
@@ -115,7 +128,7 @@ async function mark(key, channel, on, rowsIn, date) {
 async function bellAll() {
   const d = await due(), s = await sentMap(subs.dhakaToday());
   if (!s.ok) throw new Error("Run the latest SQL in Supabase first (reminder tables).");
-  const today = subs.dhakaToday(), todo = d.filter((r) => r.days >= -1 && !(s.m[r.key] && s.m[r.key].bell) && !(payBy(s.m[r.key]) >= today));   // not for customers who promised to pay later   // the bell is for 3 days before, today and yesterday; older expiries are handled by hand
+  const today = subs.dhakaToday(), todo = d.filter((r) => r.days >= -1 && !autoHandled(r) && !(s.m[r.key] && s.m[r.key].bell) && !(payBy(s.m[r.key]) >= today));   // not for customers who promised to pay later   // the bell is for 3 days before, today and yesterday; older expiries are handled by hand
   if (!todo.length) return { ok: true, sent: 0 };
   const now = new Date().toISOString();
   try { await db.rest("POST", "reminder_log?on_conflict=key,channel", todo.map((r) => ({ key: r.key, channel: "bell", email: r.email, end_date: r.end, stage: r.stage, services: r.services, price: r.price > 0 ? r.price : null, sent_at: now })), "resolution=merge-duplicates"); }
@@ -145,7 +158,7 @@ async function sendEmailRow(req, r, t) {
 async function runAuto(req) {
   const today = subs.dhakaToday(), [d, s, t] = await Promise.all([due(), sentMap(subs.dhakaToday()), templates()]);
   if (!s.ok) throw new Error("Run the latest SQL in Supabase first (reminder tables).");
-  const live = d.filter((r) => r.days >= -1 && !(payBy(s.m[r.key]) >= today)), out = { bell: 0, email: 0, failed: 0 };
+  const live = d.filter((r) => r.days >= -1 && !autoHandled(r) && !(payBy(s.m[r.key]) >= today)), out = { bell: 0, email: 0, failed: 0 };
   const bell = live.filter((r) => !(s.m[r.key] && s.m[r.key].bell)), now = new Date().toISOString();
   if (bell.length) {
     try { await db.rest("POST", "reminder_log?on_conflict=key,channel", bell.map((r) => ({ key: r.key, channel: "bell", email: r.email, end_date: r.end, stage: r.stage, services: r.services, price: r.price > 0 ? r.price : null, sent_at: now })), "resolution=merge-duplicates"); out.bell = bell.length; }
