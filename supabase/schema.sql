@@ -451,3 +451,18 @@ create index if not exists subscriptions_reseller_idx on public.subscriptions (r
 -- Profile: optional gender and birth date (customer's Edit profile)
 alter table public.profiles add column if not exists gender text;
 alter table public.profiles add column if not exists birth_date date;
+
+-- Passkeys: fingerprint / Face ID / screen-lock sign-in on the customer's own devices
+create table if not exists public.passkeys (
+  id text primary key,                       -- WebAuthn credential id (base64url)
+  email text not null,
+  public_key text not null,                  -- public key as JWK (no secret is stored)
+  alg int not null default -7,
+  counter bigint not null default 0,
+  name text,
+  created_at timestamptz not null default now(),
+  last_used_at timestamptz
+);
+create index if not exists passkeys_email_idx on public.passkeys (email);
+alter table public.passkeys enable row level security;
+grant select, insert, update, delete on public.passkeys to service_role;

@@ -49,6 +49,7 @@ module.exports = async (req, res) => {
     if (!db.enabled() || !secret()) return res.status(503).json({ error: "Accounts are not available yet." });
     const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
 
+    if (a.indexOf("pk-") === 0) return require("./_custpasskey").handle(a, req, res, body, logLogin);   // fingerprint / Face ID sign-in
     if ((a === "login" || a === "code" || a === "topup") && req.method === "POST") {
       const th = require("./_throttle"), ip = th.ipOf(req);
       const wait = a === "login" ? await th.hit("login:" + ip, 15, 3600000) : a === "code" ? await th.hit("code:" + ip, 40, 900000) : await th.hit("topup:" + ip, 20, 3600000);

@@ -65,11 +65,8 @@
     tv: ["TV", ic('<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>')]
   };
   function supportMsg(s, lg, issue) {
-    var phone = lg.mode === "phone_otp" || lg.mode === "phone_pass" || lg.mode === "number", who = phone ? lg.phone : (lg.email || lg.phone);
-    var t = [issue ? "Hi StreamX! I need help with " + s.service + " (" + s.plan + ")." : "Hi StreamX! I need my " + (lg.otp ? "login code" : isGift(s) ? "redeem code" : "login details") + " for " + s.service + ".", ""];
+        var t = [issue ? "Hi StreamX! I need help with " + s.service + " (" + s.plan + ")." : "Hi StreamX! I need my " + (lg.otp ? "login code" : isGift(s) ? "redeem code" : "login details") + " for " + s.service + ".", ""];
     if (issue) t.push("Issue: " + issue);
-    if (who) t.push(s.service + (phone || (!lg.email && lg.phone) ? " number: " : " mail: ") + who);
-    if (lg.profile) t.push("Profile: " + lg.profile);
     if (isGift(s) && lg.gift && lg.gift.amount) t.push("Gift card: " + lg.gift.amount + (lg.gift.region ? " (" + lg.gift.region + ")" : ""));
     if (DATA && DATA.email) t.push("My StreamX email: " + DATA.email);
     if (issue) t.push("Subscription ID: #" + s.id);
@@ -300,6 +297,7 @@
       '<a class="ac-rwa" target="_blank" rel="noopener" href="' + wa + '"><span>Renew on WhatsApp</span></a></div></div>';
   }
   function renderCore(d) {
+    if (!renderCore.pk) { renderCore.pk = 1; setTimeout(offerPk, 3500); }
     $("#login").hidden = true; $("#app").hidden = false; $("#who").textContent = d.email; var fw = $("#fwho"); if (fw) fw.textContent = d.email;
     var pf = d.profile || {}, nm = pf.name || "", av = $("#av"); av.innerHTML = ""; try { if (pf.name) localStorage.setItem("sx_nm", pf.name); if (pf.picture) localStorage.setItem("sx_av", JSON.stringify({ p: pf.picture })); else localStorage.removeItem("sx_av"); } catch (e) {}
     if (pf.picture) { var im = new Image(); im.alt = ""; im.referrerPolicy = "no-referrer"; im.onerror = function () { av.textContent = (nm || d.email)[0].toUpperCase(); }; im.src = pf.picture; av.appendChild(im); } else av.textContent = (nm || d.email)[0].toUpperCase();
@@ -468,7 +466,7 @@
   var SNZ = "sx_pf_snooze";
   function snooze() { try { localStorage.setItem(SNZ, String(Date.now() + 86400000)); } catch (e) {} }
   function snoozed() { try { return Number(localStorage.getItem(SNZ) || 0) > Date.now(); } catch (e) { return false; } }
-  function openProfile(force) { if (!DATA) return; var pf = DATA.profile || {}; setup = force === true; pPic = undefined; $("#pname").value = pf.name || ""; $("#pwa").value = pf.wa_name || ""; $("#pgender").value = pf.gender || ""; $("#pbirth").value = pf.birth_date || ""; $("#pbirth").max = new Date().toISOString().slice(0, 10); ppFill(pf.phone); ppOpen(false); $("#ppm").hidden = true; $("#pemail").textContent = DATA.email; $("#pe").textContent = ""; paint($("#pav"), pf.picture, pf.name); $("#prm").hidden = !pf.picture; phoneMode = setup && !pf.phone; pm.classList.toggle("setup", setup); pm.classList.toggle("phone", phoneMode); $("#plead").hidden = !setup || phoneMode; $("#ptr").hidden = !phoneMode; $("#phero").hidden = !setup; $("#pskip").hidden = !setup; $("#pskip").textContent = phoneMode ? "Remind me later" : "Skip for now"; $("#peb").textContent = phoneMode ? "One quick step" : setup ? "Welcome to StreamX" : "Your profile"; $("#pmt").textContent = phoneMode ? "Add your WhatsApp number" : setup ? "Let\u2019s get you set up" : "Edit profile"; $("#psave").textContent = phoneMode ? "Save number" : setup ? "Save" : "Save changes"; pm.hidden = false; document.documentElement.style.overflow = "hidden"; setTimeout(function () { $((phoneMode || (DATA.profile && DATA.profile.name) ? "#pphone" : "#pname")).focus(); }, 380); }
+  function openProfile(force) { if (!DATA) return; var pf = DATA.profile || {}; setup = force === true; pPic = undefined; $("#pname").value = pf.name || ""; $("#pwa").value = pf.wa_name || ""; $("#pgender").value = pf.gender || ""; $("#pbirth").value = pf.birth_date || ""; $("#pbirth").max = new Date().toISOString().slice(0, 10); ppFill(pf.phone); ppOpen(false); pkPaint(); $("#ppm").hidden = true; $("#pemail").textContent = DATA.email; $("#pe").textContent = ""; paint($("#pav"), pf.picture, pf.name); $("#prm").hidden = !pf.picture; phoneMode = setup && !pf.phone; pm.classList.toggle("setup", setup); pm.classList.toggle("phone", phoneMode); $("#plead").hidden = !setup || phoneMode; $("#ptr").hidden = !phoneMode; $("#phero").hidden = !setup; $("#pskip").hidden = !setup; $("#pskip").textContent = phoneMode ? "Remind me later" : "Skip for now"; $("#peb").textContent = phoneMode ? "One quick step" : setup ? "Welcome to StreamX" : "Your profile"; $("#pmt").textContent = phoneMode ? "Add your WhatsApp number" : setup ? "Let\u2019s get you set up" : "Edit profile"; $("#psave").textContent = phoneMode ? "Save number" : setup ? "Save" : "Save changes"; pm.hidden = false; document.documentElement.style.overflow = "hidden"; setTimeout(function () { $((phoneMode || (DATA.profile && DATA.profile.name) ? "#pphone" : "#pname")).focus(); }, 380); }
   function closeProfile() { if (setup) snooze(); pm.hidden = true; document.documentElement.style.overflow = ""; }
   document.addEventListener("click", function (e) { var g = e.target.closest("[data-gobal]"); if (!g) return; var t = $("#tabBal"); if (t && !t.hidden) { t.click(); window.scrollTo({ top: 0, behavior: "smooth" }); } });
   if ($("#pedit")) $("#pedit").addEventListener("click", function () { openProfile(); }); $("#pedit2").addEventListener("click", function () { openProfile(); }); $("#pskip").addEventListener("click", closeProfile);
@@ -573,6 +571,68 @@
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (r.status === 401) { set(null); closeRenew(); showLogin("Your session ended. Please sign in again."); throw new Error("signed out"); } if (!r.ok || !j.redirectUrl) throw new Error(j.error || "Online payment is unavailable right now. Please renew on WhatsApp."); location.href = j.redirectUrl; }); })
       .catch(function (x) { if (x.message === "signed out") return; er.textContent = /failed to fetch|load failed|networkerror|network request failed/i.test(x.message || "") ? "Connection problem. Please check your internet and try again, or renew on WhatsApp." : x.message; go.disabled = false; go.textContent = label; });
   });
+
+  /* Passkeys: fingerprint / Face ID sign-in. Needs a device that supports it; email code and Google/Microsoft stay as the fallback. */
+  var PKF = "sx_pk", PKN = "sx_pk_no";
+  var pkOk = !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create && window.isSecureContext);
+  var b2u = function (b) { var a = new Uint8Array(b), s = ""; for (var i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+  var u2b = function (u) { u = String(u).replace(/-/g, "+").replace(/_/g, "/"); while (u.length % 4) u += "="; var s = atob(u), a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a.buffer; };
+  var pkPost = function (a, body) { return api(a, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + (get() || "") }, body: JSON.stringify(body || {}) }); };
+  var pkMsg = function (x) { return x && x.name === "NotAllowedError" ? "Cancelled. Nothing was changed." : x && x.name === "InvalidStateError" ? "This device is already set up." : (x && x.message) || "Could not do that. Please try again."; };
+  function pkEnable() {
+    return pkPost("pk-ropts").then(function (r) {
+      var o = r.options; o.challenge = u2b(o.challenge); o.user.id = u2b(o.user.id); o.excludeCredentials = (o.excludeCredentials || []).map(function (c) { return { type: c.type, id: u2b(c.id) }; });
+      return navigator.credentials.create({ publicKey: o }).then(function (c) {
+        return pkPost("pk-reg", { token: r.token, id: c.id, clientDataJSON: b2u(c.response.clientDataJSON), attestationObject: b2u(c.response.attestationObject) });
+      });
+    }).then(function (j) { try { localStorage.setItem(PKF, "1"); localStorage.removeItem(PKN); } catch (x) {} return j; });
+  }
+  function pkSignIn() {
+    var m = $("#lm"); m.textContent = ""; var b = $("#pkb"); b.disabled = true;
+    api("pk-lopts", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).then(function (r) {
+      var o = r.options; o.challenge = u2b(o.challenge);
+      return navigator.credentials.get({ publicKey: o }).then(function (c) {
+        return api("pk-login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: r.token, id: c.id, clientDataJSON: b2u(c.response.clientDataJSON), authenticatorData: b2u(c.response.authenticatorData), signature: b2u(c.response.signature), userHandle: c.response.userHandle ? b2u(c.response.userHandle) : "" }) });
+      });
+    }).then(function (j) { set(j.session); load(); })
+      .catch(function (x) { if (x && x.status === 401 && /not set up/.test(x.message || "")) { try { localStorage.removeItem(PKF); } catch (e) {} b.hidden = true; } m.className = "ac-msg"; m.textContent = x && x.name === "NotAllowedError" ? "Cancelled. You can use your email code instead." : pkMsg(x); })
+      .then(function () { b.disabled = false; });
+  }
+  var PKI = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 11c0 3-.5 5.5-1.5 8M8.5 8.5A4.5 4.5 0 0 1 16.5 11c0 1.5-.1 3-.4 4.4M5 11a7 7 0 0 1 11.5-5.4M19 11c0 2.4-.2 4.5-.7 6.5M12 11v.01"/></svg>';
+  (function () {
+    var b = $("#pkb"); if (!b) return;
+    var on = false; try { on = localStorage.getItem(PKF) === "1"; } catch (e) {}
+    if (pkOk && on) { b.hidden = false; b.innerHTML = PKI + "Sign in with fingerprint / Face ID"; b.addEventListener("click", pkSignIn); }
+  })();
+  /* Profile: turn it on for this device, see and remove devices */
+  function pkPaint() {
+    var w = $("#pfpk"); if (!w) return; if (!pkOk) { w.hidden = true; return; }
+    api("pk-list", { headers: { Authorization: "Bearer " + (get() || "") } }).then(function (j) {
+      if (!j.available) { w.hidden = true; return; }
+      w.hidden = false; var here = false; try { here = localStorage.getItem(PKF) === "1"; } catch (e) {}
+      w.innerHTML = '<div class="pk-h">' + PKI + '<div><b>Fingerprint / Face ID sign-in</b><small>Sign in on this device without waiting for an email code.</small></div></div>' +
+        (j.items.length ? '<ul class="pk-l">' + j.items.map(function (x) { return "<li><span>" + esc(x.name || "Device") + "</span><button type=\"button\" class=\"ac-lnk\" data-pkdel=\"" + esc(x.id) + "\">Remove</button></li>"; }).join("") + "</ul>" : "") +
+        '<button type="button" class="pk-on" id="pkon">' + (here && j.items.length ? "Add this device again" : "Turn on for this device") + "</button><p class=\"ac-msg\" id=\"pkm\"></p>";
+    }).catch(function () { w.hidden = true; });
+  }
+  document.addEventListener("click", function (e) {
+    var d = e.target.closest("[data-pkdel]"), on = e.target.closest("#pkon"), ok = e.target.closest("#pko-yes"), no = e.target.closest("#pko-no");
+    if (d) { pkPost("pk-del", { id: d.getAttribute("data-pkdel") }).then(function () { try { localStorage.removeItem(PKF); } catch (x) {} pkPaint(); flash("Device removed"); }).catch(function (x) { var m = $("#pkm"); if (m) m.textContent = pkMsg(x); }); }
+    if (on) { on.disabled = true; pkEnable().then(function () { flash("Fingerprint / Face ID sign-in is on"); pkPaint(); }).catch(function (x) { var m = $("#pkm"); if (m) { m.className = "ac-msg"; m.textContent = pkMsg(x); } on.disabled = false; }); }
+    if (ok) { ok.disabled = true; pkEnable().then(function () { var o = $("#pko"); if (o) o.remove(); flash("Fingerprint / Face ID sign-in is on"); }).catch(function (x) { var o = $("#pko"); if (o) o.remove(); if (x && x.name !== "NotAllowedError") flash(pkMsg(x)); }); }
+    if (no) { try { localStorage.setItem(PKN, String(Date.now())); } catch (x) {} var o2 = $("#pko"); if (o2) o2.remove(); }
+  });
+  /* One friendly offer after signing in, once every 60 days at most */
+  function offerPk() {
+    if (!pkOk || !get() || $("#pko")) return;
+    try { if (localStorage.getItem(PKF) === "1") return; var n = Number(localStorage.getItem(PKN) || 0); if (n && Date.now() - n < 60 * 86400000) return; } catch (e) { return; }
+    api("pk-list", { headers: { Authorization: "Bearer " + (get() || "") } }).then(function (j) {
+      if (!j.available || $("#pko")) return;
+      var o = document.createElement("div"); o.id = "pko"; o.className = "ac-pko"; o.setAttribute("role", "dialog");
+      o.innerHTML = PKI + '<div><b>Sign in faster next time</b><small>Use your fingerprint or Face ID instead of an email code.</small></div><button type="button" id="pko-yes">Turn on</button><button type="button" class="pko-x" id="pko-no" aria-label="Not now">Not now</button>';
+      document.body.appendChild(o); requestAnimationFrame(function () { o.classList.add("on"); });
+    }).catch(function () {});
+  }
 
   var ICO = {
     google: '<svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.5-4.1 7-10.2 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 0 1 0-9.4l-7.9-6.1a24 24 0 0 0 0 21.6l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>',

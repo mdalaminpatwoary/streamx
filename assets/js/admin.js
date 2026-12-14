@@ -1031,9 +1031,10 @@
   }
   $("#crows").addEventListener("click", function (e) {
     var b = e.target.closest("[data-cedit]"); if (!b) return; ccur = CUS[+b.dataset.cedit];
-    $("#cds").textContent = ccur.email; $("#cem").value = ccur.email; $("#cnm").value = ccur.name || ""; $("#cph").value = ccur.phone || ""; $("#cwa").value = ccur.wa_name || ""; $("#crp").checked = false; $("#cnt").checked = true; cPaint();
+    $("#cds").textContent = ccur.email; $("#cem").value = ccur.email; $("#cnm").value = ccur.name || ""; $("#cph").value = ccur.phone || ""; $("#cwa").value = ccur.wa_name || ""; $("#crp").checked = false; $("#cnt").checked = true; $("#cpkm").textContent = ""; cPaint();
     if (cedlg.showModal) cedlg.showModal(); else cedlg.setAttribute("open", "");
   });
+  $("#cpkr").addEventListener("click", function () { if (!ccur) return; var b = this, m = $("#cpkm"); b.disabled = true; m.textContent = ""; api("?cpk=reset", { method: "POST", body: JSON.stringify({ email: ccur.email }) }).then(function (d) { m.textContent = d.removed ? d.removed + " device(s) removed. They can turn it on again after signing in with an email code." : "This customer had no devices saved."; }).catch(function (e) { m.textContent = e.message; }).then(function () { b.disabled = false; }); });
   ["#cem", "#cnm", "#cph", "#cwa"].forEach(function (s) { $(s).addEventListener("input", cPaint); }); ["#crp", "#cnt"].forEach(function (s) { $(s).addEventListener("change", cPaint); });
   var closeCE = function () { if (cedlg.close) cedlg.close(); else cedlg.removeAttribute("open"); };
   $("#cdx").addEventListener("click", closeCE);

@@ -195,6 +195,17 @@ module.exports = async (req, res) => {
       return res.status(404).json({ error: "Not found." });
     }
 
+    // Customer fingerprint / Face ID devices: POST ?cpk=reset {email} removes every saved device of that customer (lost phone, shared phone)
+    if (req.query && req.query.cpk !== undefined && req.method === "POST") {
+      const em = String((req.body && (typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body).email) || "").trim().toLowerCase();
+      if (!em) return res.status(400).json({ error: "Email is missing." });
+      try {
+        const had = (await db.rest("GET", `passkeys?email=eq.${db.q(em)}&select=id`)) || [];
+        if (had.length) await db.rest("DELETE", `passkeys?email=eq.${db.q(em)}`);
+        logRs("Fingerprint sign-in reset", em + " \u00b7 " + had.length + " device(s) removed");
+        return res.status(200).json({ ok: true, removed: had.length });
+      } catch (e) { return res.status(424).json({ error: "Fingerprint sign-in is not set up yet (run the passkeys SQL)." }); }
+    }
     // Resellers: GET ?resellers=1 lists them, ?resellers=prices[&email=] is the price editor, ?resellers=map&email= is the merged price map for the Add form.
     //            POST ?resellers=add {email,name,phone} | remove {email} | prices {email,rows:[{service,plan,price}]}
     if (req.query && req.query.resellers !== undefined) {

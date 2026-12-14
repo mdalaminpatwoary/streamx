@@ -17,7 +17,7 @@
 <script>try{if(localStorage.getItem("sx_session"))document.documentElement.classList.add("hs")}catch(e){}</script>
 <link rel="stylesheet" href="/assets/css/account.css?v=48">
 <link rel="stylesheet" href="/assets/css/title-sheet.css?v=11">
-<link rel="stylesheet" href="/assets/css/account-v2.css?v=27">
+<link rel="stylesheet" href="/assets/css/account-v2.css?v=28">
 <link rel="stylesheet" href="/assets/css/checkout-modal.css?v=1">
 <link rel="stylesheet" href="/assets/css/account-v3.css?v=25">
 </head>
@@ -38,6 +38,7 @@
 
     <section id="login" class="ac-card ac-login" hidden>
       <h2 class="ac-lt">Sign in</h2>
+      <button class="ac-sb ac-pkb" id="pkb" type="button" hidden></button>
       <div id="soc" class="ac-soc" hidden></div>
       <form id="lf" novalidate>
         <label for="em">Email address</label>
@@ -155,6 +156,7 @@
       <div><label for="pbirth">Birth date <small>(optional)</small></label>
       <input class="ac-in" id="pbirth" type="date" min="1920-01-01" autocomplete="bday"></div>
     </div>
+    <div class="pf-pk" id="pfpk" hidden></div>
     <p class="rn-h pf-more">Your email <b id="pemail"></b> cannot be changed here.</p>
     <p class="ac-msg" id="pe" role="alert"></p>
     <button class="ac-btn rn-go" id="psave" type="submit">Save changes</button>
@@ -193,7 +195,7 @@
 <script src="/assets/js/data/logos.js?v=20261207a" defer></script>
 <script src="/assets/js/data/countries.js?v=3" defer></script>
 <script src="/assets/js/features/receipt.js?v=1" defer></script>
-<script src="/assets/js/account.js?v=20261214d" defer></script>
+<script src="/assets/js/account.js?v=20261214g" defer></script>
 <script src="/assets/js/features/mylist.js?v=1" defer></script>
 <script src="/assets/js/features/title-sheet.js?v=20" defer></script>
 <script src="/assets/js/features/account-list.js?v=5" defer></script>

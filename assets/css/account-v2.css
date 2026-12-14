@@ -321,3 +321,25 @@ button.ac-stat{cursor:pointer}button.ac-stat:hover{background:rgba(255,255,255,.
 .ac-lbt b{font-size:16px;color:#fff;line-height:1.2}
 .ac-lbt span{font-size:13px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ac-lbs small{font-size:11.5px;font-weight:700;letter-spacing:.04em;color:var(--mut);white-space:nowrap}
+
+/* Passkeys (fingerprint / Face ID sign-in) */
+.ac-pkb{width:100%;margin:0 0 12px;cursor:pointer}
+.ac-pkb svg{width:20px;height:20px;flex:none}
+.ac-pkb:hover{border-color:rgba(237,49,36,.6)}
+.ac-pkb:disabled{opacity:.6}
+.pf-pk{margin-top:18px;padding:14px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.03)}
+.pk-h{display:flex;gap:12px;align-items:flex-start}
+.pk-h svg{width:22px;height:22px;flex:none;color:#ff6a5c;margin-top:2px}
+.pk-h div{display:grid;gap:2px}.pk-h b{font-size:14.5px;color:#fff}.pk-h small{font-size:12.5px;color:var(--mut);line-height:1.45}
+.pk-l{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
+.pk-l li{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:13.5px;color:#e6eaf7;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04)}
+.pk-on{margin-top:12px;width:100%;padding:11px 14px;border-radius:12px;border:1px solid #2a3258;background:rgba(255,255,255,.05);color:#fff;font:700 14px Manrope,system-ui,sans-serif;cursor:pointer}
+.pk-on:hover{border-color:rgba(237,49,36,.6)}.pk-on:disabled{opacity:.6}
+.pf-pk .ac-msg{margin:8px 0 0;min-height:0}.pf-pk .ac-msg:empty{margin:0}
+.ac-pko{position:fixed;left:50%;bottom:22px;z-index:105;display:flex;align-items:center;gap:12px;width:min(440px,calc(100vw - 24px));padding:13px 14px;border-radius:18px;background:rgba(14,18,40,.97);border:1px solid rgba(143,162,255,.4);box-shadow:0 18px 50px -12px rgba(0,0,0,.7);transform:translate(-50%,30px);opacity:0;transition:transform .4s cubic-bezier(.34,1.3,.64,1),opacity .3s}
+.ac-pko.on{transform:translate(-50%,0);opacity:1}
+.ac-pko>svg{width:26px;height:26px;flex:none;color:#ff6a5c}
+.ac-pko div{display:grid;gap:2px;flex:1;min-width:0}.ac-pko b{font-size:14px;color:#fff}.ac-pko small{font-size:12px;color:var(--mut);line-height:1.4}
+.ac-pko button{border:0;border-radius:99px;padding:9px 14px;font:700 13px Manrope,system-ui,sans-serif;cursor:pointer;background:linear-gradient(90deg,#ed3124,#ff4f3f);color:#fff;white-space:nowrap}
+.ac-pko .pko-x{background:none;color:var(--mut);padding:9px 6px}
+@media(max-width:420px){.ac-pko{flex-wrap:wrap}.ac-pko div{flex-basis:calc(100% - 44px)}}
