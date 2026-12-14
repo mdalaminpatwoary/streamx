@@ -109,6 +109,7 @@
   var curProd = function () { return P.filter(function (x) { return x.name === $("#svc").value; })[0]; };
   var setMon = function () { if (DUR) { $("#mon").value = $("#mon").value || "1"; } else { var o = $("#pln").selectedOptions[0]; if (o && o.dataset.m) $("#mon").value = o.dataset.m; } paintMon(); };
   /* The plan text that is saved: type + length ("Share Profile · 6 Months") */
+  var RSMAP = null;   // merged reseller prices for the reseller picked in Add user
   var planText = function (mo) { var p = curProd(), o = $("#pln").selectedOptions[0]; if (DUR) return (p.variants.length > 1 && o ? p.variants[+o.value].n + " \u00b7 " : "") + durLabel(mo); return planLabel(o ? o.value : "", o ? +o.dataset.m : 1, mo); };
   function paintMon() { var n = +$("#mon").value; document.querySelectorAll("#mchips [data-mc]").forEach(function (b) { b.classList.toggle("on", +b.dataset.mc === n); }); $("#mchips").hidden = !DUR; paintHint(); }
   /* Website price for this plan and length, shown under the amount (you can type any amount) */
@@ -122,9 +123,12 @@
       var v = p.variants[+o.value] || p.variants[0], ex = v.plans.filter(function (x) { return x.m === mo; })[0], one = v.plans.filter(function (x) { return x.m === 1; })[0];
       if (ex) { bdt = Number(ex.p) || 0; how = "Website price"; } else if (one) { bdt = (Number(one.p) || 0) * mo; how = "At the 1-month rate"; }
     } else { var pp = Number(o.dataset.p) || 0, pm = +o.dataset.m || 1; if (pp) { bdt = mo === pm ? pp : Math.round(pp / pm * mo); how = mo === pm ? "Website price" : "At this plan\u2019s rate"; } }
+    var rv = $("#rsel") && $("#rsel").value;   // a reseller sale: the price comes from the reseller list
+    if (rv && RSMAP) { var rk = $("#svc").value + "|" + planText(mo); if (RSMAP[rk] > 0) { bdt = RSMAP[rk]; how = "Reseller price"; } else if (bdt) how = "No reseller price set, normal price"; }
     if (!bdt) { h.hidden = true; return; }
     var dsc = discOf(bdt); if (dsc > 0) { how += " \u09f3" + bdt.toLocaleString("en-US") + " \u2212 discount \u09f3" + dsc.toLocaleString("en-US"); bdt = Math.max(0, bdt - dsc); }
     var usdt = /^binance/i.test(addF_pm().value), val = usdt ? Math.round(bdt / USDT_RATE * 100) / 100 : bdt;
+    if (rv && how === "Reseller price" && $("#af").price.dataset.man !== "1") $("#af").price.value = val;
     h.innerHTML = how + ": <b>\u09f3" + bdt.toLocaleString("en-US") + "</b>" + (usdt ? " \u2248 <b>" + val + " USDT</b>" : "") + ' <button type="button" data-useprice="' + val + '">Use ' + (usdt ? val + " USDT" : "\u09f3" + bdt.toLocaleString("en-US")) + "</button>"; h.hidden = false;
   }
   var addF_pm = function () { return document.querySelector('#af [name="pay_method"]'); };
@@ -677,7 +681,7 @@
     var acc = readAccess(box);
     if (isCombo(name) && roots.length === 2) acc = { parts: roots.map(readAccess) };
     if (gift && !acc.gifts.length) { m.className = "ac-msg"; m.textContent = "Add at least one gift card with an amount."; return; }
-    var body = Object.assign({ email: f.email.value, name: f.name.value, phone: f.phone.value, wa_name: f.wa.value, service: name, plan: gift ? "Gift card" : planText(mo), months: gift ? 6 : mo, start: f.start.value || null, first_slot: hasFs(name) && !!f.first_slot.checked, notes: (f.notes.value.trim() + (f.discount.value.trim() ? (f.notes.value.trim() ? " \u00b7 " : "") + "Discount " + f.discount.value.trim() + (/%/.test(f.discount.value) ? "" : " \u09f3") + " (admin)" : "")), price: f.price.value, pay_method: f.pay_method.value, txn_id: f.txn_id.value, channel: f.channel.value, pay_later: !!(f.pay_later && f.pay_later.checked), pay_due: f.pay_later && f.pay_later.checked ? f.pay_due.value : "" }, acc);
+    var body = Object.assign({ email: f.email.value, name: f.name.value, phone: f.phone.value, wa_name: f.wa.value, reseller: f.reseller ? f.reseller.value : "", service: name, plan: gift ? "Gift card" : planText(mo), months: gift ? 6 : mo, start: f.start.value || null, first_slot: hasFs(name) && !!f.first_slot.checked, notes: (f.notes.value.trim() + (f.discount.value.trim() ? (f.notes.value.trim() ? " \u00b7 " : "") + "Discount " + f.discount.value.trim() + (/%/.test(f.discount.value) ? "" : " \u09f3") + " (admin)" : "")), price: f.price.value, pay_method: f.pay_method.value, txn_id: f.txn_id.value, channel: f.channel.value, pay_later: !!(f.pay_later && f.pay_later.checked), pay_due: f.pay_later && f.pay_later.checked ? f.pay_due.value : "" }, acc);
     var sb = f.querySelector('[type="submit"]'); if (sb) sb.disabled = true; /* one click, one purchase */
     api("", { method: "POST", body: JSON.stringify(body) })
       .then(function (d) { var n = (d.rows || [d.row]).length; m.className = "ac-msg ok"; m.textContent = d.warn ? "Added, but account details were not saved: " + d.warn : (gift && n > 1 ? n + " gift cards added. " : "Added. ") + "Expires " + d.row.end_date + "."; toast(d.warn ? "Added, but account details were not saved." : gift && n > 1 ? n + " gift cards added." : "Subscription added."); f.email.value = f.name.value = f.phone.value = f.wa.value = f.start.value = f.notes.value = f.price.value = f.txn_id.value = ""; f.pay_method.value = ""; f.channel.value = ""; if (f.pay_later) f.pay_later.checked = false; if (f.pay_due) f.pay_due.value = ""; ["#pdwrap", "#plhint"].forEach(function (q) { var x = $(q); if (x) x.hidden = true; }); plans(); $("#mon").value = ""; setMon(); list(); })
@@ -1167,7 +1171,7 @@
     function row(i, tone) {
       var r = RM.rows[i], missed = r.later && r.later < RM.today, init = String(r.name || r.email || "?").trim().charAt(0).toUpperCase();
       var apill = r.auto ? (r.covered ? '<span class="rmx-pill" title="The daily job renews it from the balance. No automatic bell or email goes out 3 days before.">Auto-renew \u00b7 balance \u09f3' + Math.round(r.balance || 0) + " covers it</span>" : '<span class="rmx-pill rmx-warn">Auto-renew on \u00b7 balance \u09f3' + Math.round(r.balance || 0) + " is too low</span>") : "";
-      var pills = apill + '<span class="rmx-pill">' + esc(tone === "wait" ? "Pays by " + r.later : ago(r)) + "</span>" + (missed ? '<span class="rmx-pill rmx-warn">Promised ' + esc(r.later) + ", not paid</span>" : tone === "wait" ? '<span class="rmx-sub">' + esc(ago(r)) + "</span>" : "");
+      var pills = (r.reseller ? '<span class="rmx-pill">Reseller</span>' : "") + apill + '<span class="rmx-pill">' + esc(tone === "wait" ? "Pays by " + r.later : ago(r)) + "</span>" + (missed ? '<span class="rmx-pill rmx-warn">Promised ' + esc(r.later) + ", not paid</span>" : tone === "wait" ? '<span class="rmx-sub">' + esc(ago(r)) + "</span>" : "");
       var acts = tone === "wait" ? '<button class="rmx-b rmx-g" type="button" data-i="' + i + '" data-c="later" data-undo="1">Cancel, remind again</button>'
         : (r.wa ? ch(i, "wa", "WhatsApp") : '<button class="rmx-b" disabled>No phone</button>') + ch(i, "email", "Email") + ch(i, "bell", "Bell") + '<button class="rmx-b rmx-g" type="button" data-i="' + i + '" data-c="later">Pays later</button>';
       var pick = tone === "wait" ? "" : '<div class="rmx-pick" data-lp="' + i + '" hidden><span>Will pay by</span><button class="rmx-b" type="button" data-lq="' + addD(1) + '" data-i="' + i + '">Tomorrow</button><button class="rmx-b" type="button" data-lq="' + addD(3) + '" data-i="' + i + '">3 days</button><button class="rmx-b" type="button" data-lq="' + addD(7) + '" data-i="' + i + '">1 week</button><input class="ac-in" type="date" data-ld="' + i + '" min="' + RM.today + '" max="' + addD(60) + '" aria-label="Pay-by date"><button class="rmx-b rmx-p" type="button" data-lq="" data-i="' + i + '">Save date</button></div>';
@@ -1287,5 +1291,62 @@
     var day = $("#pgday"); if (day) day.textContent = new Date().toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Dhaka" });
     var so = $("#sideout"); if (so) so.addEventListener("click", function () { $("#pkout").click(); });
   })();
+
+  /* Resellers: add / remove, the price list, and the reseller picker in Add user */
+  var RSL = [], RP = [];
+  function rsFill() {
+    var sel = $("#rsel"), w = $("#rswrap"), cur = sel ? sel.value : "";
+    if (sel) { sel.innerHTML = '<option value="">Not a reseller sale</option>' + RSL.map(function (r) { return '<option value="' + esc(r.email) + '">' + esc((r.name || r.email) + " · " + r.email) + "</option>"; }).join(""); sel.value = cur; if (w) w.hidden = !RSL.length; }
+    var pw = $("#rpwho"), pc = pw ? pw.value : ""; if (pw) { pw.innerHTML = '<option value="">All resellers (shared list)</option>' + RSL.map(function (r) { return '<option value="' + esc(r.email) + '">Only ' + esc(r.name || r.email) + "</option>"; }).join(""); pw.value = pc; }
+    if ($("#tcrs")) $("#tcrs").textContent = RSL.length;
+    var L = $("#rslist"); if (!L) return;
+    L.innerHTML = RSL.length ? RSL.map(function (r, i) { return '<div class="adm-rhr" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between"><div><b>' + esc(r.name || r.email) + "</b> <small>" + esc(r.email) + (r.phone ? " · " + esc(r.phone) : "") + " · " + r.active + " active, " + r.total + ' sold</small></div><div class="adm-btns"><button class="ac-btn ac-sm ac-ghost" type="button" data-rsp="' + i + '">Their prices</button><button class="ac-btn ac-sm ac-ghost" type="button" data-rsx="' + i + '">Remove</button></div></div>'; }).join("") : '<p class="ac-note">No resellers yet. Add one above.</p>';
+  }
+  function rsLoad() { return api("?resellers=1").then(function (d) { if (d.needSql) { var m = $("#rsm"); if (m) { m.className = "ac-msg"; m.textContent = "Run the latest SQL in Supabase first (Resellers block)."; } } RSL = d.rows || []; rsFill(); }).catch(function () {}); }
+  function rpPaint() {
+    var q = ($("#rpq").value || "").toLowerCase(), who = $("#rpwho").value, last = "";
+    $("#rprows").innerHTML = RP.map(function (r, i) {
+      if (q && r.service.toLowerCase().indexOf(q) < 0) return "";
+      var ph = r.fallback ? "shared ৳" + r.fallback : "";
+      return "<tr><td>" + (r.service === last ? "" : esc(r.service)) + "</td><td>" + esc(r.plan) + "</td><td>৳" + Number(r.catalog).toLocaleString("en-US") + '</td><td><input class="ac-in" data-rp="' + i + '" inputmode="decimal" style="max-width:120px" placeholder="' + esc(ph) + '" value="' + (r.price == null ? "" : esc(r.price)) + '"></td></tr>';
+    }).join("");
+    $("#rphint").textContent = who ? "Prices only for this reseller. A blank box uses the shared list (shown grey), then the normal price." : '"All resellers" is the shared list. Pick one reseller to give that reseller their own price for a plan.';
+  }
+  function rpLoad() { api("?resellers=prices&email=" + encodeURIComponent($("#rpwho").value)).then(function (d) { RP = (d.rows || []).map(function (r) { r.orig = r.price; return r; }); rpPaint(); }).catch(function (er) { $("#rpm").className = "ac-msg"; $("#rpm").textContent = er.message; }); }
+  document.querySelectorAll('.adm-tab[data-t="rsl"]').forEach(function (b) { b.addEventListener("click", function () { rsLoad().then(rpLoad); }); });
+  if ($("#rsf")) {
+    $("#rsf").addEventListener("submit", function (e) {
+      e.preventDefault(); var f = e.target, m = $("#rsm");
+      api("?resellers=add", { method: "POST", body: JSON.stringify({ email: f.email.value, name: f.name.value, phone: f.phone.value }) })
+        .then(function () { m.className = "ac-msg ok"; m.textContent = "Reseller added."; f.reset(); return rsLoad(); })
+        .catch(function (er) { m.className = "ac-msg"; m.textContent = er.message; });
+    });
+    $("#rslist").addEventListener("click", function (e) {
+      var p = e.target.closest("[data-rsp]"), x = e.target.closest("[data-rsx]");
+      if (p) { $("#rpwho").value = RSL[+p.dataset.rsp].email; rpLoad(); $("#rpwho").scrollIntoView({ block: "center", behavior: "smooth" }); }
+      if (x) { var r = RSL[+x.dataset.rsx]; if (!window.confirm("Remove " + (r.name || r.email) + " as a reseller? Their subscriptions stay, they just stop being resold.")) return; api("?resellers=remove", { method: "POST", body: JSON.stringify({ email: r.email }) }).then(function () { toast("Reseller removed."); rsLoad(); }).catch(function (er) { toast(er.message, true); }); }
+    });
+    $("#rpwho").addEventListener("change", rpLoad); $("#rpq").addEventListener("input", rpPaint);
+    $("#rprows").addEventListener("input", function (e) { var t = e.target.closest("[data-rp]"); if (t) RP[+t.dataset.rp].price = t.value.trim() === "" ? null : t.value; });
+    $("#rpsave").addEventListener("click", function () {
+      var m = $("#rpm"), b = this; b.disabled = true;
+      api("?resellers=prices", { method: "POST", body: JSON.stringify({ email: $("#rpwho").value, rows: RP.filter(function (r) { return String(r.price == null ? "" : r.price) !== String(r.orig == null ? "" : r.orig); }).map(function (r) { return { service: r.service, plan: r.plan, price: r.price }; }) }) })
+        .then(function (d) { b.disabled = false; m.className = "ac-msg ok"; m.textContent = "Saved: " + d.saved + " price" + (d.saved === 1 ? "" : "s") + " set" + (d.cleared ? ", " + d.cleared + " cleared" : "") + "."; rpLoad(); })
+        .catch(function (er) { b.disabled = false; m.className = "ac-msg"; m.textContent = er.message; });
+    });
+  }
+  /* Add user: pick a reseller -> their email, and the price from their list */
+  if ($("#rsel")) {
+    $("#af").price.addEventListener("input", function () { this.dataset.man = "1"; });
+    $("#rsel").addEventListener("change", function () {
+      var em = this.value, f = $("#af"); f.price.dataset.man = "";
+      if (!em) { RSMAP = null; paintHint(); return; }
+      f.email.value = em; var r = RSL.filter(function (x) { return x.email === em; })[0]; if (r && !f.phone.value) f.phone.value = r.phone || "";
+      api("?resellers=map&email=" + encodeURIComponent(em)).then(function (d) { RSMAP = d.map || {}; paintHint(); }).catch(function () { RSMAP = {}; paintHint(); });
+    });
+    ["#svc", "#pln", "#mon"].forEach(function (id) { $(id).addEventListener("change", function () { if ($("#rsel").value) { $("#af").price.dataset.man = ""; } }); });
+    document.querySelectorAll('.adm-tab[data-t="add"]').forEach(function (b) { b.addEventListener("click", rsLoad); });
+    if (key || tok) rsLoad();
+  }
   if (key || tok) list();
 })();

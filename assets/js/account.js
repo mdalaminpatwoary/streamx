@@ -1,7 +1,7 @@
 /* Customer account page: sign-in by emailed link, then show subscriptions with expiry and renew. */
 (function () {
   "use strict";
-  var KEY = "sx_session", WA = "8801312850241";
+  var KEY = "sx_session", WA = "8801312850241", RWA = "8801956476739";   /* RWA: the reseller support WhatsApp line */
   var PROD = typeof PRODUCTS !== "undefined" ? PRODUCTS : [];
   var $ = function (s) { return document.querySelector(s); };
   var esc = function (t) { return String(t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
@@ -310,6 +310,10 @@
     var gone = groupRows(rows.filter(function (s) { return s._left < 0 && s._left >= -GRACE; }).sort(function (a, b) { return b._left - a._left; }));
     var arch = groupRows(rows.filter(function (s) { return s._left < -GRACE; }).sort(function (a, b) { return b._left - a._left; }));
     $("#sub").textContent = live.length ? live.length + " active " + (live.length === 1 ? "subscription" : "subscriptions") + ". Expiry dates are in Bangladesh time." : "You have no active subscription right now.";
+    /* Reseller account: renewals use the price each plan was sold at, and support is on the reseller WhatsApp line. */
+    WA = d.reseller ? RWA : "8801312850241";
+    var rb = $("#rsbanner"); if (!rb && d.reseller && $("#list")) { rb = document.createElement("div"); rb.id = "rsbanner"; rb.className = "ac-note"; rb.style.cssText = "margin:0 0 14px;padding:12px 14px;border:1px solid var(--line,#2a2f4a);border-radius:12px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between"; $("#list").parentNode.insertBefore(rb, $("#list")); }
+    if (rb) { rb.hidden = !d.reseller; rb.innerHTML = '<span><b>Reseller account.</b> Renewals use the price you were sold at. Pay from your balance or online.</span><a class="ac-rwa" target="_blank" rel="noopener" href="https://wa.me/' + RWA + '"><span>WhatsApp 01956476739</span></a>'; }
     var sl = $("#subl"); if (sl) sl.textContent = $("#sub").textContent;
     try { var act = rows.filter(function (s) { return s._left >= 0; }), nx = act.length ? Math.min.apply(null, act.map(function (s) { return s._left; })) : null; document.dispatchEvent(new CustomEvent("ac:data", { detail: { live: live.length, next: nx, hasOrders: (d.orders || []).length } })); } catch (e) {}
     PENDING = []; paintLater = null; ANN = Array.isArray(d.notices) ? d.notices : [];

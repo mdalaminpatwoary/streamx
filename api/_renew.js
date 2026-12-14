@@ -17,7 +17,10 @@ function priceOf(s) {
     if (!pl) return null;
     const item = { name: p.name, vr: p.variants.length > 1 && vr ? vr.n : undefined, v: pl.v, q: 1 };
     const line = eps.priceCart([item], { ignoreOff: true })[0];
-    return line && line.months ? { item, line } : null;
+    if (!(line && line.months)) return null;
+    // A reseller's plan renews at the price it was sold at (kept on the subscription), not the website price.
+    if (s.reseller_email && Number(s.price) > 0) return { item, line: Object.assign({}, line, { price: Number(s.price) }) };
+    return { item, line };
   } catch (e) { return null; }
 }
 /* The second account of a combo (Prime Video) renews together with the first (Netflix), so only one row of the pair is used. */
@@ -68,7 +71,10 @@ async function renewOne(s, req, today) {
 /* Subscriptions to try today: auto-renew on, ending tomorrow or earlier (up to 3 days ago, in case a run was missed). */
 async function run(req) {
   const today = subs.dhakaToday(), hi = new Date(Date.parse(today + "T00:00:00Z") + 86400000).toISOString().slice(0, 10), lo = new Date(Date.parse(today + "T00:00:00Z") - 3 * 86400000).toISOString().slice(0, 10);
-  const rows = (await db.rest("GET", `subscriptions?auto_renew=eq.true&end_date=lte.${hi}&end_date=gte.${lo}&select=id,email,name,phone,service,plan,months,end_date&order=end_date.asc&limit=200`)) || [];
+  const q0 = `subscriptions?auto_renew=eq.true&end_date=lte.${hi}&end_date=gte.${lo}&select=id,email,name,phone,service,plan,months,end_date`, q1 = "&order=end_date.asc&limit=200";
+  let rows;
+  try { rows = (await db.rest("GET", q0 + ",price,reseller_email" + q1)) || []; }
+  catch (e) { rows = (await db.rest("GET", q0 + q1)) || []; }   // reseller columns not added yet
   const out = { checked: rows.length, renewed: 0, low: 0, skipped: 0, failed: 0 };
   for (const s of rows) {
     try { const r = await renewOne(s, req, today); if (r === "renewed") out.renewed++; else if (r === "low") out.low++; else if (r === "failed") out.failed++; else out.skipped++; }

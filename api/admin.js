@@ -52,6 +52,9 @@ async function savePay(row, body) {
   const tx = clean(body.txn_id, 60); if (tx) pay.txn_id = tx;
   const ch = clean(body.channel, 30); if (ch) pay.channel = ch;
   // Pay later: access is given now, the money comes by the due date. Method and transaction ID are filled in when it is marked paid.
+  // Sold to a reseller: the row remembers the reseller, so renewals charge the price it was sold at and the sheet shows the reseller.
+  const rsl = String(body.reseller || "").trim().toLowerCase();
+  if (rsl && row && row.email === rsl && await require("./_resellers").isReseller(rsl)) pay.reseller_email = rsl;
   if (body.pay_later) { if (!validDate(body.pay_due)) return "the due date is not valid."; pay.unpaid = true; pay.pay_due = body.pay_due; delete pay.pay_method; delete pay.txn_id; }
   if (!Object.keys(pay).length || !row || !row.id) return "";
   try { await db.rest("PATCH", `subscriptions?id=eq.${row.id}`, pay); return ""; }
@@ -91,6 +94,7 @@ async function reconcile(req, days, cap) {
   return { checked: rows.length, found };
 }
 
+const logRs = (action, detail) => activity.log(action, { detail: String(detail || "").slice(0, 200) });
 const logAdd = (row, body, extra) => row ? activity.log(body.pay_later ? "Added (pay later)" : "Added", { email: row.email, name: row.name, service: row.service, sub_id: row.id, detail: (row.plan || "") + " \u00b7 until " + row.end_date + (Number(String(body.price || "").replace(/[^0-9.]/g, "")) > 0 ? " \u00b7 \u09f3" + String(body.price).replace(/[^0-9.]/g, "") : "") + (body.pay_later && body.pay_due ? " \u00b7 pay by " + body.pay_due : "") + (extra || "") }) : null;
 
 module.exports = async (req, res) => {
@@ -187,6 +191,23 @@ module.exports = async (req, res) => {
         if (a === "bell") return res.status(200).json(await rm.bellAll());
         if (a === "auto") return res.status(200).json(await rm.runAuto(req));
         if (a === "email") return res.status(200).json(await rm.emailOne(req, String(body.key || "")));
+      } catch (e) { return res.status(400).json({ error: String(e.message || "Could not do that.").slice(0, 200) }); }
+      return res.status(404).json({ error: "Not found." });
+    }
+
+    // Resellers: GET ?resellers=1 lists them, ?resellers=prices[&email=] is the price editor, ?resellers=map&email= is the merged price map for the Add form.
+    //            POST ?resellers=add {email,name,phone} | remove {email} | prices {email,rows:[{service,plan,price}]}
+    if (req.query && req.query.resellers !== undefined) {
+      const rs = require("./_resellers"), a = String(req.query.resellers);
+      try {
+        if (req.method === "GET") {
+          if (a === "prices") return res.status(200).json(await rs.editor(String(req.query.email || "")));
+          if (a === "map") return res.status(200).json({ map: await rs.priceMap(String(req.query.email || "")) });
+          return res.status(200).json(await rs.list());
+        }
+        if (a === "add") { const r = await rs.add(body); await logRs("Reseller added", r.email); return res.status(200).json(r); }
+        if (a === "remove") { const r = await rs.remove(body.email); await logRs("Reseller removed", String(body.email || "")); return res.status(200).json(r); }
+        if (a === "prices") { const r = await rs.savePrices(String(body.email || ""), body.rows); await logRs("Reseller prices saved", (body.email || "all resellers") + " \u00b7 " + r.saved + " set, " + r.cleared + " cleared"); return res.status(200).json(r); }
       } catch (e) { return res.status(400).json({ error: String(e.message || "Could not do that.").slice(0, 200) }); }
       return res.status(404).json({ error: "Not found." });
     }
@@ -618,6 +639,7 @@ module.exports = async (req, res) => {
           if (lg && row && row.id) { try { await db.rest("PATCH", `subscriptions?id=eq.${row.id}`, lg); } catch (e) { console.error("login details not saved", e && e.message); warn = "Added, but some login details could not be saved. Run the latest SQL in Supabase."; } }
         }
         { const pw = await savePay(rows[0], body); if (pw) warn = warn || "Added, but " + pw; }
+        { const rsl = String(body.reseller || "").trim().toLowerCase(); if (rsl && rows[1] && rows[1].id && rows[1].email === rsl && await require("./_resellers").isReseller(rsl)) { try { await db.rest("PATCH", `subscriptions?id=eq.${rows[1].id}`, { reseller_email: rsl }); } catch (e) { /* column not added yet: savePay already said so */ } } }
         for (let i = 0; i < rows.length; i++) await sheet.syncSub(rows[i] && rows[i].id);
         await logAdd(rows[0], body, " \u00b7 Netflix + Prime Video");
         return res.status(200).json(warn ? { row: rows[0], rows, warn } : { row: rows[0], rows });

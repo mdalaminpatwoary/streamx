@@ -48,6 +48,7 @@ async function addSub(s) {
     email, name: s.name || null, phone: s.phone || null, service: s.service, plan: s.plan, months: s.months,
     start_date: start, end_date: endFor(s.service, start, s.months), source: s.source || "admin", order_ref: s.order_ref || null, line_idx: s.line_idx == null ? null : s.line_idx, notes: s.notes || null,
   };
+  if (s.reseller) { row.reseller_email = email; if (s.price > 0) row.price = s.price; }   // a reseller's purchase keeps the price it was sold at (renewals charge it again)
   const url = "subscriptions" + (row.order_ref ? "?on_conflict=order_ref,line_idx" : ""), pref = row.order_ref ? "return=representation,resolution=ignore-duplicates" : "return=representation";
   // Hand-added purchases get a Manual ID: 1, 2, 3, ... (needs the manual_id column; without it the purchase is still saved, just without the ID)
   let mid = null;
@@ -84,6 +85,7 @@ async function activateOrder(mtid) {
   const o = await rest("GET", `orders?mtid=eq.${q(mtid)}&select=*`);
   if (!o || !o[0]) return 0;
   const ord = o[0];
+  const isRsl = await require("./_resellers").isReseller(ord.email);   // false for everyone else (and until the Resellers SQL is run)
   if (!ord.paid) { try { await rest("PATCH", `orders?mtid=eq.${q(mtid)}`, { paid: true, paid_at: new Date().toISOString() }); } catch (e) { console.error("mark paid failed", e && e.message); } }
   let n = 0, allCarried = true, subLines = 0;
   const lines = Array.isArray(ord.lines) ? ord.lines : [];
@@ -104,8 +106,8 @@ async function activateOrder(mtid) {
       if (!gift && l.price > 0) { try { const ce = await latestEnd(ord.email, ord.phone, l.name); onTime = !!(ce && ce >= dhakaToday()); } catch (e) { /* no cashback if this cannot be checked */ } }
       // A gift card is valid for 6 months from purchase and never stacks on an earlier one.
       const combo = l.name === "Entertainment Combo";   // two accounts (Netflix + Prime Video): one row each, same dates
-      const row = await addSub({ email: ord.email, name: ord.name, phone: ord.phone, service: l.name, plan: combo ? l.plan + " · Netflix" : l.plan, months: gift ? 6 : l.months, nostack: gift, source: "online", order_ref: mtid, line_idx: i * 20 + k });
-      if (combo && row) { try { const r2 = await addSub({ email: ord.email, name: ord.name, phone: ord.phone, service: l.name, plan: l.plan + " · Prime Video", months: l.months, nostack: true, start: row.start_date, source: "online", order_ref: mtid, line_idx: 1000 + i * 20 + k }); if (r2 && r2.id) { if (!(await carryAccount(r2, ord.email, ord.phone))) allCarried = false; try { await require("./_sheet").syncSub(r2.id); } catch (e) { /* optional */ } } } catch (e) { console.error("combo second row not saved", e && e.message); } }
+      const row = await addSub({ email: ord.email, name: ord.name, phone: ord.phone, service: l.name, plan: combo ? l.plan + " · Netflix" : l.plan, months: gift ? 6 : l.months, nostack: gift, source: "online", order_ref: mtid, line_idx: i * 20 + k, reseller: isRsl, price: isRsl && !gift ? l.price : 0 });
+      if (combo && row) { try { const r2 = await addSub({ email: ord.email, name: ord.name, phone: ord.phone, service: l.name, plan: l.plan + " · Prime Video", months: l.months, nostack: true, start: row.start_date, source: "online", order_ref: mtid, line_idx: 1000 + i * 20 + k, reseller: isRsl }); if (r2 && r2.id) { if (!(await carryAccount(r2, ord.email, ord.phone))) allCarried = false; try { await require("./_sheet").syncSub(r2.id); } catch (e) { /* optional */ } } } catch (e) { console.error("combo second row not saved", e && e.message); } }
       if (gift && row && row.id) {
         const m = /\$\s?(\d+)/.exec(String(l.plan || ""));
         try { await rest("PATCH", `subscriptions?id=eq.${row.id}`, { gift_region: "US", gift_amount: m ? "$" + m[1] : null }); } catch (e) { console.error("gift details not saved", e && e.message); }

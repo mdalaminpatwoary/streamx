@@ -431,3 +431,19 @@ grant usage, select on sequence public.admin_activity_id_seq to service_role;
 alter table subscriptions drop constraint if exists subscriptions_months_check;
 alter table subscriptions alter column months type numeric(5,2);
 alter table subscriptions add constraint subscriptions_months_check check (months > 0 and months <= 60);
+
+-- ============ Resellers ============
+-- A reseller is a normal account flagged by you in Admin → Resellers. Their subscriptions keep the price you sold at (subscriptions.price) and renew at it.
+alter table public.profiles      add column if not exists reseller boolean not null default false;
+alter table public.subscriptions add column if not exists reseller_email text;
+create table if not exists public.reseller_prices (
+  email      text not null default '',            -- '' = the list for all resellers; an email = that reseller's own price
+  service    text not null,
+  plan       text not null,                       -- plan text as stored on a subscription, e.g. "Private · 1 Month"
+  price      numeric(10,2) not null check (price > 0),
+  updated_at timestamptz not null default now(),
+  primary key (email, service, plan)
+);
+alter table public.reseller_prices enable row level security;   -- no policies: only the server (service key) can read or write
+grant select, insert, update, delete on public.reseller_prices to service_role;
+create index if not exists subscriptions_reseller_idx on public.subscriptions (reseller_email) where reseller_email is not null;

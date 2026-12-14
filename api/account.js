@@ -172,7 +172,8 @@ module.exports = async (req, res) => {
           let renewals = null;
           try {
             const rn = require("./_renew"), today = dhakaToday(); await require("./_overrides").load();
-            const rows = (await db.rest("GET", `subscriptions?email=eq.${db.q(o.e)}&end_date=gte.${today}&select=id,service,plan,months,end_date,order_ref,auto_renew&order=end_date.asc`)) || [];
+            const rq = `subscriptions?email=eq.${db.q(o.e)}&end_date=gte.${today}&select=id,service,plan,months,end_date,order_ref,auto_renew`;
+            let rows; try { rows = (await db.rest("GET", rq + ",price,reseller_email&order=end_date.asc")) || []; } catch (e0) { rows = (await db.rest("GET", rq + "&order=end_date.asc")) || []; }   // reseller columns not added yet
             const ppo = new Set(((await db.rest("GET", `orders?email=eq.${db.q(o.e)}&paid_with=eq.prepaid&select=mtid`).catch(() => [])) || []).map((x) => x.mtid));
             renewals = [];
             for (const s of rows) {
@@ -185,7 +186,8 @@ module.exports = async (req, res) => {
         }
         if (a === "autorenew" && req.method === "POST") {
           const rn = require("./_renew"), id = parseInt(body.id, 10), on = !!body.on;
-          const s = ((await db.rest("GET", `subscriptions?id=eq.${id}&email=eq.${db.q(o.e)}&select=id,service,plan,months,end_date,order_ref`)) || [])[0];
+          const sq = `subscriptions?id=eq.${id}&email=eq.${db.q(o.e)}&select=id,service,plan,months,end_date,order_ref`;
+          let s; try { s = ((await db.rest("GET", sq + ",price,reseller_email")) || [])[0]; } catch (e0) { s = ((await db.rest("GET", sq)) || [])[0]; }   // reseller columns not added yet
           if (!s) return res.status(404).json({ error: "Subscription not found." });
           if (on) {
             await require("./_overrides").load();
@@ -258,8 +260,10 @@ module.exports = async (req, res) => {
       // Admin > Products changes (price / switched off) so the renew popup shows what checkout will really charge.
       const ov = {};
       try { const OV = await require("./_overrides").load(); Object.keys(OV).forEach((k) => { const x = OV[k]; if (x && (x.off || x.p > 0)) ov[k] = { p: x.p > 0 ? x.p : 0, off: !!x.off }; }); } catch (e) { /* catalog defaults apply */ }
+      let isRsl = false;   // a reseller sees the reseller prices (and the price each plan was sold at) everywhere the page shows a price
+      try { const ro = await require("./_resellers").ovFor(o.e); if (ro) { isRsl = true; Object.assign(ov, ro); } } catch (e) { /* reseller tables not created yet */ }
       return res.status(200).json({
-        ov, notices, replacements: await require("./_replace").forCustomer(o.e).catch(() => []), email: o.e, today: dhakaToday(), geo: String(req.headers["x-vercel-ip-country"] || "").toLowerCase().slice(0, 2), contact: { name: c.name || "", phone: c.phone || "" },
+        reseller: isRsl, ov, notices, replacements: await require("./_replace").forCustomer(o.e).catch(() => []), email: o.e, today: dhakaToday(), geo: String(req.headers["x-vercel-ip-country"] || "").toLowerCase().slice(0, 2), contact: { name: c.name || "", phone: c.phone || "" },
         profile: { name: (custom && custom.name) || o.n || c.name || "", phone: (custom && custom.phone) || c.phone || "", wa_name: (custom && custom.wa_name) || "", picture: custom && custom.picture !== null && custom.picture !== undefined ? custom.picture : (o.pic || ""), provider: o.pv || "", editable, custom: !!(custom && custom.picture) },
         subscriptions: (rows || []).map((r) => ({ id: r.id, service: r.service, plan: r.plan, months: r.months, start_date: r.start_date, end_date: r.end_date, order_ref: r.order_ref || null, login: access.fromRow(r) })),
         orders: orders.map((r) => ({ id: r.mtid, date: r.paid_at || r.created_at, kind: "online", delivery: r.delivery || "pending", delivered_at: r.delivered_at || null, lines: Array.isArray(r.lines) ? r.lines : [] })).concat(offline).sort((a, b) => Date.parse(b.date) - Date.parse(a.date)),

@@ -21,7 +21,9 @@ const intl = (v) => {
   if (/^880\d{10}$/.test(n)) return "+" + n;
   return s;
 };
-const slim = (r) => { const o = {}; FIELDS.forEach((k) => { o[k] = r[k] == null ? "" : safe(k === "phone" ? intl(r[k]) : r[k]); }); return o; };
+/* Sold to a reseller: the SOURCE column says "Reseller · <name>" (instead of Website / WhatsApp), so reseller sales are easy to filter in every tab. */
+const chanOf = (r) => (r.reseller_email ? "Reseller" + (r.reseller_name ? " \u00b7 " + String(r.reseller_name).trim().slice(0, 40) : "") : r.channel);
+const slim = (r) => { const o = {}; FIELDS.forEach((k) => { const val = k === "channel" ? chanOf(r) : r[k]; o[k] = val == null ? "" : safe(k === "phone" ? intl(val) : val); }); return o; };
 const enabled = () => !!process.env.SHEETS_WEBHOOK_URL;
 const trackOn = () => !!process.env.TRACK_SHEET_WEBHOOK_URL;
 
@@ -77,7 +79,7 @@ function trackRow(r) {
   if (!type) return null;
   const v = (k) => (r[k] == null ? "" : safe(r[k]));
   return { id: r.id, first_slot: !!r.first_slot, tab, type, plan: label, name: v("name"), phone: safe(intl(r.phone)), email: v("email"), acct_email: svc === "hoichoi" ? safe(r.acct_email || localNo(r.acct_phone) || "") : svc === "spotify" && r.first_slot ? safe(r.acct_email || r.acct_family || "") : svc === "spotify" && r.acct_mode === "own" ? safe(r.acct_family || "") : svc === "canva" && r.acct_family ? safe(r.acct_family) : GEN[svc] ? safe(r.acct_email || r.email || "sub" + r.id) : v("acct_email"),   // Spotify: in "Customer mail/number" mode the Family mail typed in the admin is the account mail in the sheet, and the Activated on value gets its own column
-    acct_profile: v("acct_profile"), activated_on: svc === "spotify" && r.first_slot ? "" : svc === "spotify" && r.acct_mode === "own" ? safe(r.acct_email || intl(r.acct_phone) || r.email || "") : svc === "canva" ? safe(r.acct_email || intl(r.acct_phone) || r.email || "") : "", pin: safe(String(cred.dec(r.acct_pin) || "")), start_date: v("start_date"), end_date: v("end_date"), channel: v("channel"), devices: devicesText(r.acct_devices) };
+    acct_profile: v("acct_profile"), activated_on: svc === "spotify" && r.first_slot ? "" : svc === "spotify" && r.acct_mode === "own" ? safe(r.acct_email || intl(r.acct_phone) || r.email || "") : svc === "canva" ? safe(r.acct_email || intl(r.acct_phone) || r.email || "") : "", pin: safe(String(cred.dec(r.acct_pin) || "")), start_date: v("start_date"), end_date: v("end_date"), channel: r.reseller_email ? safe(chanOf(r)) : v("channel"), devices: devicesText(r.acct_devices) };
 }
 
 /* Returns "" when the sheet accepted the data, otherwise a short reason. */
@@ -119,7 +121,7 @@ async function profs(rows) {
   list.forEach((p) => { out[p.email] = p; });
   return out;
 }
-const withProfile = (r, p) => (p ? Object.assign({}, r, { phone: r.phone || p.phone || "", name: r.name || p.name || "" }) : r);
+const withProfile = (r, p) => (p ? Object.assign({}, r, { phone: r.phone || p.phone || "", name: r.name || p.name || "", reseller_name: r.reseller_email ? p.name || "" : "" }) : r);
 async function syncSub(id) {
   if ((!enabled() && !trackOn()) || !(id > 0)) return false;
   try {

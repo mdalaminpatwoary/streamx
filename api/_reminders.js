@@ -39,8 +39,11 @@ async function due() {
   await require("./_overrides").load();
   const since = `subscriptions?end_date=gte.${addDays(today, -OVERDUE_DAYS)}&select=id,email,name,phone,service,plan,months,end_date`, tail = "&order=end_date.asc&limit=3000";
   let rows;
-  try { rows = (await db.rest("GET", since + ",auto_renew" + tail)) || []; }
-  catch (e) { rows = (await db.rest("GET", since + tail)) || []; }   // auto_renew column not added yet
+  try { rows = (await db.rest("GET", since + ",auto_renew,price,reseller_email" + tail)) || []; }
+  catch (e) {
+    try { rows = (await db.rest("GET", since + ",auto_renew" + tail)) || []; }
+    catch (e2) { rows = (await db.rest("GET", since + tail)) || []; }   // auto_renew / reseller columns not added yet
+  }
   let profiles = [];
   try { profiles = (await db.rest("GET", "profiles?select=email,name,phone&limit=5000")) || []; } catch (e) { /* optional */ }
   const prof = {}; profiles.forEach((p) => { prof[norm(p.email)] = p; });
@@ -56,6 +59,7 @@ async function due() {
     if (g.services.indexOf(r.service) < 0) g.services.push(r.service);
     g.ids.push(r.id);
     if (!renew.isSecond(r)) { const pr = renew.priceOf(r); if (pr && pr.line) { g.price += pr.line.price; if (r.auto_renew) g.auto = true; } }
+    if (r.reseller_email) g.reseller = true;
     const p = prof[norm(r.email)] || {};
     if (!g.name) g.name = String(p.name || r.name || "").trim();
     if (!g.phone) g.phone = String(p.phone || r.phone || "").trim();
@@ -90,7 +94,7 @@ async function list() {
   const today = subs.dhakaToday(), [t, d, s] = await Promise.all([templates(), due(), sentMap(today)]);
   return {
     today, logOk: s.ok, templates: t.text, custom: t.custom, defaults: DEFAULTS,
-    rows: d.map((r) => { const msg = fill(t.text[r.stage], r); return { key: r.key, stage: r.stage, label: r.label, days: r.days, name: r.name, email: r.email, phone: r.phone, services: r.services, end: r.end, price: r.price, msg, wa: waLink(r.phone, msg), sent: s.m[r.key] || {}, later: payBy(s.m[r.key]), auto: !!r.auto, balance: r.auto ? r.balance : null, covered: !!r.covered }; }),
+    rows: d.map((r) => { const msg = fill(t.text[r.stage], r); return { key: r.key, stage: r.stage, label: r.label, days: r.days, name: r.name, email: r.email, phone: r.phone, services: r.services, end: r.end, price: r.price, msg, wa: waLink(r.phone, msg), sent: s.m[r.key] || {}, later: payBy(s.m[r.key]), reseller: !!r.reseller, auto: !!r.auto, balance: r.auto ? r.balance : null, covered: !!r.covered }; }),
   };
 }
 
