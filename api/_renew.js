@@ -60,7 +60,7 @@ async function renewOne(s, req, today) {
   }
   try { await subs.activateOrder(mtid); } catch (e) { console.error("auto-renew activate failed", e && e.message); }
   try { await db.rest("PATCH", `subscriptions?order_ref=eq.${db.q(mtid)}`, { auto_renew: true }); } catch (e) { /* keep going: the customer can switch it on again */ }
-  await mailTo(req, s.email, "Your " + s.service + " was renewed", { idem: "ar-ok-" + s.id, pre: "Renewed from your balance.", title: s.service + " renewed", intro: "We renewed " + pr.line.plan + " from your balance (৳" + price + "). Your balance is now ৳" + sp.balance + ". You can switch auto-renew off any time in My account → Balance.", cta: "Open my account" });
+  await mailTo(req, s.email, "Your " + s.service + " was renewed", { idem: "ar-ok-" + s.id, pre: "Renewed from your balance.", title: s.service + " renewed", intro: "We renewed " + pr.line.plan + " from your balance (৳" + price + "). Your balance is now ৳" + sp.balance + "." + (s.end_date >= today && price > 0 ? " As an on-time renewal, 1% (৳" + (Math.round(price) / 100).toFixed(2).replace(/\.00$/, "") + ") is added back to your balance." : "") + " You can switch auto-renew off any time in My account → Balance.", cta: "Open my account" });
   try {
     const mail = require("./_mail");
     if (process.env.RESEND_API_KEY) { const m = mail.orderCopy(req, { ref: mtid, paid: true, amount: price, method: "Auto-renew from balance", name: s.name, phone: s.phone, email: s.email, items: label, env: "", date: new Date(Date.now() + 6 * 3600000).toISOString().replace("T", " ").slice(0, 16) }); await mail.send({ to: process.env.ORDER_EMAIL_TO || "streamx.com.bd@gmail.com", subject: m.subject, html: m.html, text: m.text, idem: "order-" + mtid }); }

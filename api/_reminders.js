@@ -25,12 +25,18 @@ async function templates() {
   return { text: out, custom };
 }
 
+/* The on-time renewal bonus: 1% of the price goes back to the customer's balance (to the paisa) when they renew before the plan ends or on its last day. */
+const bonusText = (price) => { const b = Math.round(Number(price) || 0) / 100; return b > 0 ? "৳" + (Number.isInteger(b) ? b : b.toFixed(2)) : ""; };
 function fill(tpl, r) {
+  const bonus = (r.stage === "d3" || r.stage === "d0") && r.price > 0 ? "Renew from your StreamX account " + (r.stage === "d0" ? "today" : "before it ends") + " and get " + bonusText(r.price) + " (1%) back in your balance." : "";
   const low = r.auto && !r.covered && r.price > 0 ? "\n\nAuto-renew is on for your account, but your balance (৳" + Number(Math.round(r.balance || 0)).toLocaleString("en-US") + ") is lower than the renewal price. Add balance in My account → Balance and we will renew it for you automatically." : "";
   const pay = "www.streamx.bd/pay?" + (r.price > 0 ? "amt=" + Math.round(r.price) + "&" : "") + "for=" + encodeURIComponent(r.services) + (r.name ? "&name=" + encodeURIComponent(r.name) : "");
-  return (String(tpl)
+  let out = (String(tpl)
     .split("{name}").join(r.name || "there").split("{services}").join(r.services).split("{date}").join(fmt(r.end))
-    .split("{price}").join(r.price > 0 ? "৳" + Number(Math.round(r.price)).toLocaleString("en-US") : "the same as your current plan").split("{paylink}").join(pay)) + low;
+    .split("{price}").join(r.price > 0 ? "৳" + Number(Math.round(r.price)).toLocaleString("en-US") : "the same as your current plan").split("{paylink}").join(pay));
+  // the bonus line goes before the sign-off ("Thank you for choosing StreamX!") when the text has one
+  if (bonus) { const ps = out.split(/\n{2,}/), last = ps.length > 1 && /^Thank you/i.test(ps[ps.length - 1]) ? ps.pop() : ""; ps.push(bonus); if (last) ps.push(last); out = ps.join("\n\n"); }
+  return out + low;
 }
 
 /* Customers whose plan ends in 3 days, today, or has already ended (up to 30 days ago), and who have not renewed. One row per customer + expiry date. */
@@ -192,7 +198,7 @@ async function bellFor(email, rows, today) {
     out.push({
       id: "rm" + l.key, kind: "important", at: l.sent_at, link: hit ? hit.id : null,
       title: "Your " + l.services + " " + when,
-      message: (l.stage === "dm1" ? "Renew now to keep your account active." : "Renew to keep your access without a break.") + (l.price > 0 ? " Renewal price: ৳" + Number(Math.round(l.price)).toLocaleString("en-US") + "." : ""),
+      message: (l.stage === "dm1" ? "Renew now to keep your account active." : "Renew to keep your access without a break.") + (l.price > 0 ? " Renewal price: ৳" + Number(Math.round(l.price)).toLocaleString("en-US") + "." : "") + (l.stage !== "dm1" && l.price > 0 ? " Renew on time and get " + bonusText(l.price) + " (1%) back in your balance." : ""),
     });
   });
   return out;

@@ -95,7 +95,7 @@ const delivered = (req, ord) => {
       body: (lines.length ? items(lines) : "") + `<div style="height:14px"></div>` + rows([["Order", "#" + ref], ["Delivered", new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10) + " (Bangladesh time)"]]),
       cta: [S + "/account/", "View my subscriptions"],
       cta2: ["https://wa.me/" + WA + "?text=" + encodeURIComponent("Hi StreamX! I need help with my order #" + ref), "Get help on WhatsApp"],
-      note: "Sign in to your account with this email address (<b style=\"color:#c5cce2\">" + esc(ord.email || "") + "</b>) to see everything in one place. Something wrong with your account? Tell us within the warranty period and we will fix or replace it. See our <a href=\"" + S + "/refund-policy/\" style=\"color:#ffb3aa\">refund policy</a>." }),
+      note: "Sign in to your account with this email address (<b style=\"color:#c5cce2\">" + esc(ord.email || "") + "</b>) to see everything in one place. Renew before your plan ends and 1% of the price is added back to your StreamX balance. Something wrong with your account? Tell us within the warranty period and we will fix or replace it. See our <a href=\"" + S + "/refund-policy/\" style=\"color:#ffb3aa\">refund policy</a>." }),
     text: `Your StreamX order #${ref} is delivered.\n` + lines.map((l) => `- ${l.name} ${l.plan || ""} x${l.q || 1}`).join("\n") + `\nManage your subscriptions: ${S}/account/\nHelp: https://wa.me/${WA}`,
   };
 };
