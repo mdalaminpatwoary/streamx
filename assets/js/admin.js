@@ -1179,7 +1179,16 @@
     }
     var sec = function (t, k, tone) { return grp[k].length ? '<div class="rmx-h">' + t + " <b>" + grp[k].length + "</b></div>" + grp[k].map(function (i) { return row(i, tone); }).join("") : ""; };
     var h = sec("Expires today", "today", "today") + sec("Expired, not renewed", "exp", "exp") + sec("Coming up", "soon", "soon") + sec("Will pay later", "wait", "wait");
-    L.innerHTML = warn + (h || '<p class="ac-note">Nobody is due for a reminder today.</p>');
+    /* Pay later from Add user: access is running, payment is due by a date */
+    var PD = RM.payDue || [];
+    var pdRow = function (p) {
+      var late = p.days < 0, tone = late ? "exp" : p.days === 0 ? "today" : "soon", init = String(p.name || p.email || "?").trim().charAt(0).toUpperCase();
+      var pill = late ? "Overdue " + (-p.days) + (p.days === -1 ? " day" : " days") : p.days === 0 ? "Due today" : "Due in " + p.days + (p.days === 1 ? " day" : " days");
+      return '<div class="rmx-row rmx-' + tone + '"><div class="rmx-who"><span class="rmx-av" aria-hidden="true">' + esc(init) + '</span><div class="rmx-info"><b>' + esc(p.name || p.email) + '</b><span class="rmx-sub">' + esc(p.service) + (p.plan ? " \u00b7 " + esc(p.plan) : "") + (p.price > 0 ? " \u00b7 \u09f3" + Math.round(p.price) : "") + " \u00b7 pay by " + esc(p.due) + '</span><span class="rmx-sub">' + esc(p.email) + (p.phone ? " \u00b7 " + phoneCp(p.phone) : " \u00b7 no phone") + '</span></div></div><div class="rmx-side"><span class="rmx-pill' + (late ? " rmx-warn" : "") + '">' + esc(pill) + '</span><span class="rmx-sub">Access until ' + esc(p.end) + '</span></div><div class="rmx-act">' + (p.wa ? '<a class="rmx-b" target="_blank" rel="noopener" href="' + esc(p.wa) + '">WhatsApp</a>' : '<button class="rmx-b" disabled>No phone</button>') + "</div></div>";
+    };
+    var pdh = PD.length ? '<div class="rmx-h">Payment due (pay later) <b>' + PD.length + "</b></div>" + PD.map(pdRow).join("") : "";
+    L.innerHTML = warn + pdh + h || '<p class="ac-note">Nobody is due for a reminder today.</p>';
+    if (!(pdh + h)) L.innerHTML = warn + '<p class="ac-note">Nobody is due for a reminder today.</p>';
   }
   function rmLoad() { api("?remind=1").then(function (d) { if (d.error) return rmMsg(d.error, true); RM = d; rmPaint(); }); }
   function rmEdit() {

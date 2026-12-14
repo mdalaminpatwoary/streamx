@@ -96,10 +96,24 @@ async function sentMap(today) {
 /* "Will pay later": the promised pay-by date is kept in reminder_log (channel "later", sent_at = that day), so no new SQL is needed. */
 const payBy = (m) => (m && m.later ? new Date(Date.parse(m.later) + 6 * 3600 * 1000).toISOString().slice(0, 10) : null);
 
+/* Customers given access with "Pay later" in Add user: access is running, the money is due by pay_due. Listed so you can ask for it. */
+async function payDue(today) {
+  let rows = [];
+  try { rows = (await db.rest("GET", "subscriptions?unpaid=eq.true&select=id,email,name,phone,service,plan,price,pay_due,end_date&order=pay_due.asc&limit=300")) || []; } catch (e) { return []; }   // pay-later columns not added yet
+  const profiles = {};
+  try { ((await db.rest("GET", "profiles?select=email,name,phone&limit=5000")) || []).forEach((p) => { profiles[norm(p.email)] = p; }); } catch (e) { /* optional */ }
+  return rows.filter((r) => r.pay_due).map((r) => {
+    const p = profiles[norm(r.email)] || {}, name = String(p.name || r.name || "").trim(), phone = String(p.phone || r.phone || "").trim(), days = diff(today, r.pay_due), price = Number(r.price) || 0;
+    const pay = "www.streamx.bd/pay?" + (price > 0 ? "amt=" + Math.round(price) + "&" : "") + "for=" + encodeURIComponent(r.service) + (name ? "&name=" + encodeURIComponent(name) : "");
+    const msg = "Hi " + (name || "there") + ",\n\nA friendly reminder: the payment for your " + r.service + (r.plan ? " (" + r.plan + ")" : "") + (price > 0 ? " (৳" + Number(Math.round(price)).toLocaleString("en-US") + ")" : "") + (days < 0 ? " was due on " + fmt(r.pay_due) : days === 0 ? " is due today" : " is due on " + fmt(r.pay_due)) + ".\n\nYou can pay here: " + pay + " or from your StreamX account.\n\nThank you for choosing StreamX!";
+    return { id: r.id, name, email: norm(r.email), phone, service: r.service, plan: r.plan || "", price, due: r.pay_due, days, end: r.end_date, msg, wa: waLink(phone, msg) };
+  }).sort((a, b) => a.days - b.days);
+}
+
 async function list() {
-  const today = subs.dhakaToday(), [t, d, s] = await Promise.all([templates(), due(), sentMap(today)]);
+  const today = subs.dhakaToday(), [t, d, s, pd] = await Promise.all([templates(), due(), sentMap(today), payDue(subs.dhakaToday())]);
   return {
-    today, logOk: s.ok, templates: t.text, custom: t.custom, defaults: DEFAULTS,
+    today, payDue: pd, logOk: s.ok, templates: t.text, custom: t.custom, defaults: DEFAULTS,
     rows: d.map((r) => { const msg = fill(t.text[r.stage], r); return { key: r.key, stage: r.stage, label: r.label, days: r.days, name: r.name, email: r.email, phone: r.phone, services: r.services, end: r.end, price: r.price, msg, wa: waLink(r.phone, msg), sent: s.m[r.key] || {}, later: payBy(s.m[r.key]), reseller: !!r.reseller, auto: !!r.auto, balance: r.auto ? r.balance : null, covered: !!r.covered }; }),
   };
 }
