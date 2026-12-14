@@ -114,7 +114,7 @@
   function loginBox(s) {
     if (isGift(s)) return giftBox(s);
     var lg = s.login || {}, vp = lg.vpn || {}, sup = '<a href="' + waLink(s, lg) + '" target="_blank" rel="noopener">talk to support</a>', h, any = false, mode = lg.mode || "none";
-    h = '<div class="ac-lbx"><div class="ac-lbh">' + LOCK + "Account login</div>";
+    h = '<div class="ac-lbx"><div class="ac-lbs">' + tile(s) + '<div class="ac-lbt"><b>' + esc(s.service) + "</b><span>" + esc(s.plan || "") + "</span></div>" + (s.order_ref ? "<small>#" + esc(String(s.order_ref).slice(-8).toUpperCase()) + "</small>" : "") + '</div><div class="ac-lbh">' + LOCK + "Login for " + esc(s.service) + "</div>";
     var ph = lg.phone ? phoneFlag(lg.phone) + " " + esc(lg.phone) : "<em>Not added yet</em>", em = lg.email ? esc(lg.email) : "<em>Not added yet</em>";
     var otp = '<span class="ac-ot">OTP based. Please ' + sup + " for your login code.</span>";
     if (mode === "email_pass" || mode === "email_otp") { any = true; h += lrow("Email", em, lg.email ? cp("e", s) : ""); h += mode === "email_pass" ? (lg.password ? secret("pass", s, "••••••••••") : lrow("Password", "<em>Not added yet</em>")) : lrow("Password", otp); }
