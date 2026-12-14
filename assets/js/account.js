@@ -602,7 +602,7 @@
   (function () {
     var b = $("#pkb"); if (!b) return;
     var on = false; try { on = localStorage.getItem(PKF) === "1"; } catch (e) {}
-    if (pkOk && on) { b.hidden = false; b.innerHTML = PKI + "Sign in with fingerprint / Face ID"; b.addEventListener("click", pkSignIn); }
+    if (pkOk && on) { b.hidden = false; b.innerHTML = PKI + "Sign in with passkey"; b.addEventListener("click", pkSignIn); }
   })();
   /* Profile: turn it on for this device, see and remove devices */
   function pkPaint() {
@@ -610,7 +610,7 @@
     api("pk-list", { headers: { Authorization: "Bearer " + (get() || "") } }).then(function (j) {
       if (!j.available) { w.hidden = true; return; }
       w.hidden = false; var here = false; try { here = localStorage.getItem(PKF) === "1"; } catch (e) {}
-      w.innerHTML = '<div class="pk-h">' + PKI + '<div><b>Fingerprint / Face ID sign-in</b><small>Sign in on this device without waiting for an email code.</small></div></div>' +
+      w.innerHTML = '<div class="pk-h">' + PKI + '<div><b>Passkey sign-in</b><small>Use your fingerprint or Face ID on this device instead of an email code.</small></div></div>' +
         (j.items.length ? '<ul class="pk-l">' + j.items.map(function (x) { return "<li><span>" + esc(x.name || "Device") + "</span><button type=\"button\" class=\"ac-lnk\" data-pkdel=\"" + esc(x.id) + "\">Remove</button></li>"; }).join("") + "</ul>" : "") +
         '<button type="button" class="pk-on" id="pkon">' + (here && j.items.length ? "Add this device again" : "Turn on for this device") + "</button><p class=\"ac-msg\" id=\"pkm\"></p>";
     }).catch(function () { w.hidden = true; });
@@ -618,8 +618,8 @@
   document.addEventListener("click", function (e) {
     var d = e.target.closest("[data-pkdel]"), on = e.target.closest("#pkon"), ok = e.target.closest("#pko-yes"), no = e.target.closest("#pko-no");
     if (d) { pkPost("pk-del", { id: d.getAttribute("data-pkdel") }).then(function () { try { localStorage.removeItem(PKF); } catch (x) {} pkPaint(); flash("Device removed"); }).catch(function (x) { var m = $("#pkm"); if (m) m.textContent = pkMsg(x); }); }
-    if (on) { on.disabled = true; pkEnable().then(function () { flash("Fingerprint / Face ID sign-in is on"); pkPaint(); }).catch(function (x) { var m = $("#pkm"); if (m) { m.className = "ac-msg"; m.textContent = pkMsg(x); } on.disabled = false; }); }
-    if (ok) { ok.disabled = true; pkEnable().then(function () { var o = $("#pko"); if (o) o.remove(); flash("Fingerprint / Face ID sign-in is on"); }).catch(function (x) { var o = $("#pko"); if (o) o.remove(); if (x && x.name !== "NotAllowedError") flash(pkMsg(x)); }); }
+    if (on) { on.disabled = true; pkEnable().then(function () { flash("Passkey sign-in is on"); pkPaint(); }).catch(function (x) { var m = $("#pkm"); if (m) { m.className = "ac-msg"; m.textContent = pkMsg(x); } on.disabled = false; }); }
+    if (ok) { ok.disabled = true; pkEnable().then(function () { var o = $("#pko"); if (o) o.remove(); flash("Passkey sign-in is on"); }).catch(function (x) { var o = $("#pko"); if (o) o.remove(); if (x && x.name !== "NotAllowedError") flash(pkMsg(x)); }); }
     if (no) { try { localStorage.setItem(PKN, String(Date.now())); } catch (x) {} var o2 = $("#pko"); if (o2) o2.remove(); }
   });
   /* One friendly offer after signing in, once every 60 days at most */
@@ -629,7 +629,7 @@
     api("pk-list", { headers: { Authorization: "Bearer " + (get() || "") } }).then(function (j) {
       if (!j.available || $("#pko")) return;
       var o = document.createElement("div"); o.id = "pko"; o.className = "ac-pko"; o.setAttribute("role", "dialog");
-      o.innerHTML = PKI + '<div><b>Sign in faster next time</b><small>Use your fingerprint or Face ID instead of an email code.</small></div><button type="button" id="pko-yes">Turn on</button><button type="button" class="pko-x" id="pko-no" aria-label="Not now">Not now</button>';
+      o.innerHTML = PKI + '<div><b>Sign in faster next time</b><small>Set up a passkey and use your fingerprint or Face ID instead of an email code.</small></div><button type="button" id="pko-yes">Turn on</button><button type="button" class="pko-x" id="pko-no" aria-label="Not now">Not now</button>';
       document.body.appendChild(o); requestAnimationFrame(function () { o.classList.add("on"); });
     }).catch(function () {});
   }

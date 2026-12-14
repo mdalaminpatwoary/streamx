@@ -323,7 +323,7 @@ button.ac-stat{cursor:pointer}button.ac-stat:hover{background:rgba(255,255,255,.
 .ac-lbs small{font-size:11.5px;font-weight:700;letter-spacing:.04em;color:var(--mut);white-space:nowrap}
 
 /* Passkeys (fingerprint / Face ID sign-in) */
-.ac-pkb{width:100%;margin:0 0 12px;cursor:pointer}
+.ac-pkb{width:100%;margin:12px 0 0;cursor:pointer}
 .ac-pkb svg{width:20px;height:20px;flex:none}
 .ac-pkb:hover{border-color:rgba(237,49,36,.6)}
 .ac-pkb:disabled{opacity:.6}
