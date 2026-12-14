@@ -679,3 +679,8 @@ img.fm-lg{display:block;object-fit:cover;background:none;border-radius:11px}
 
 /* Four steps: desktop only */
 @media(max-width:700px){#how{display:none}}
+
+/* Pay step: mock on the left to alternate with step 01 */
+@media(min-width:1001px){#why .bw-e{grid-template-columns:minmax(0,440px) minmax(0,1fr)}
+#why .bw-e .bw-no,#why .bw-e h3,#why .bw-e>p,#why .bw-e .bw-ul{grid-column:2}
+#why .bw-e .pg{grid-column:1;grid-row:1/6}}
