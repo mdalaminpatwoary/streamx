@@ -810,3 +810,28 @@
     cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 #pop[hidden], .rwall[hidden] { display: none; }
+
+/* Review card header: the name stays on one line (long names get an ellipsis); on phones the "Recommends" pill shrinks to its icon so the name has room */
+.who2 {
+  flex: 1;
+}
+.who2 b {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 600px) {
+  .rk2-top {
+    gap: 10px;
+  }
+  .rk2 .rec {
+    flex: none;
+    gap: 0;
+    padding: 7px 9px;
+    font-size: 0;
+  }
+  .rk2 .rec svg {
+    width: 15px;
+    height: 15px;
+  }
+}
