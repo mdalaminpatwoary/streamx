@@ -1301,7 +1301,7 @@
     var pw = $("#rpwho"), pc = pw ? pw.value : ""; if (pw) { pw.innerHTML = '<option value="">All resellers (shared list)</option>' + RSL.map(function (r) { return '<option value="' + esc(r.email) + '">Only ' + esc(r.name || r.email) + "</option>"; }).join(""); pw.value = pc; }
     if ($("#tcrs")) $("#tcrs").textContent = RSL.length;
     var L = $("#rslist"); if (!L) return;
-    L.innerHTML = RSL.length ? RSL.map(function (r, i) { return '<div class="adm-rhr" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between"><div><b>' + esc(r.name || r.email) + "</b> <small>" + esc(r.email) + (r.phone ? " · " + esc(r.phone) : "") + " · " + r.active + " active, " + r.total + ' sold</small></div><div class="adm-btns"><button class="ac-btn ac-sm ac-ghost" type="button" data-rsp="' + i + '">Their prices</button><button class="ac-btn ac-sm ac-ghost" type="button" data-rsx="' + i + '">Remove</button></div></div>'; }).join("") : '<p class="ac-note">No resellers yet. Add one above.</p>';
+    L.innerHTML = RSL.length ? RSL.map(function (r, i) { return '<div class="adm-rhr" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between"><div><b>' + esc(r.name || r.email) + "</b> <small>" + esc(r.email) + (r.phone ? " · " + esc(r.phone) : "") + (r.wa_name ? " · WhatsApp: " + esc(r.wa_name) : "") + " · " + r.active + " active, " + r.total + ' sold</small></div><div class="adm-btns"><button class="ac-btn ac-sm ac-ghost" type="button" data-rsp="' + i + '">Their prices</button><button class="ac-btn ac-sm ac-ghost" type="button" data-rsx="' + i + '">Remove</button></div></div>'; }).join("") : '<p class="ac-note">No resellers yet. Add one above.</p>';
   }
   function rsLoad() { return api("?resellers=1").then(function (d) { if (d.needSql) { var m = $("#rsm"); if (m) { m.className = "ac-msg"; m.textContent = "Run the latest SQL in Supabase first (Resellers block)."; } } RSL = d.rows || []; rsFill(); }).catch(function () {}); }
   function rpPaint() {
@@ -1318,7 +1318,7 @@
   if ($("#rsf")) {
     $("#rsf").addEventListener("submit", function (e) {
       e.preventDefault(); var f = e.target, m = $("#rsm");
-      api("?resellers=add", { method: "POST", body: JSON.stringify({ email: f.email.value, name: f.name.value, phone: f.phone.value }) })
+      api("?resellers=add", { method: "POST", body: JSON.stringify({ email: f.email.value, name: f.name.value, phone: f.phone.value, wa_name: f.wa.value }) })
         .then(function () { m.className = "ac-msg ok"; m.textContent = "Reseller added."; f.reset(); return rsLoad(); })
         .catch(function (er) { m.className = "ac-msg"; m.textContent = er.message; });
     });

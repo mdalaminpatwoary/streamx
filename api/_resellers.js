@@ -34,13 +34,16 @@ async function isReseller(email) {
 
 async function list() {
   let rows;
-  try { rows = (await db.rest("GET", "profiles?reseller=eq.true&select=email,name,phone&order=name.asc&limit=500")) || []; }
-  catch (e) { if (missing(e)) return { rows: [], needSql: true }; throw e; }
+  try { rows = (await db.rest("GET", "profiles?reseller=eq.true&select=email,name,phone,wa_name&order=name.asc&limit=500")) || []; }
+  catch (e) {
+    try { rows = (await db.rest("GET", "profiles?reseller=eq.true&select=email,name,phone&order=name.asc&limit=500")) || []; }   // wa_name column not added yet
+    catch (e2) { if (missing(e2)) return { rows: [], needSql: true }; throw e2; }
+  }
   let subs = [];
   try { subs = (await db.rest("GET", "subscriptions?reseller_email=not.is.null&select=reseller_email,end_date&limit=5000")) || []; } catch (e) { /* column not added yet */ }
   const today = new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10), n = {}, act = {};
   subs.forEach((s) => { const k = norm(s.reseller_email); n[k] = (n[k] || 0) + 1; if (s.end_date >= today) act[k] = (act[k] || 0) + 1; });
-  return { rows: rows.map((r) => ({ email: norm(r.email), name: r.name || "", phone: r.phone || "", total: n[norm(r.email)] || 0, active: act[norm(r.email)] || 0 })) };
+  return { rows: rows.map((r) => ({ email: norm(r.email), name: r.name || "", phone: r.phone || "", wa_name: r.wa_name || "", total: n[norm(r.email)] || 0, active: act[norm(r.email)] || 0 })) };
 }
 
 async function add(body) {
@@ -49,7 +52,11 @@ async function add(body) {
   const row = { email, reseller: true, updated_at: new Date().toISOString() };
   const name = clean(body.name, 60), phone = clean(body.phone, 20);
   if (name) row.name = name; if (phone) row.phone = phone;
-  try { await db.rest("POST", "profiles?on_conflict=email", [row], "resolution=merge-duplicates,return=minimal"); }
+  const wa = clean(body.wa_name, 60).replace(/\s+/g, " ");
+  try {
+    try { await db.rest("POST", "profiles?on_conflict=email", [wa ? Object.assign({}, row, { wa_name: wa }) : row], "resolution=merge-duplicates,return=minimal"); }
+    catch (e0) { if (!wa) throw e0; await db.rest("POST", "profiles?on_conflict=email", [row], "resolution=merge-duplicates,return=minimal"); }   // wa_name column not added yet: the reseller is still added
+  }
   catch (e) { throw new Error(missing(e) ? SQL_MSG : String(e.message || "Could not save.").slice(0, 160)); }
   return { ok: true, email };
 }
