@@ -343,3 +343,5 @@ button.ac-stat{cursor:pointer}button.ac-stat:hover{background:rgba(255,255,255,.
 .ac-pko button{border:0;border-radius:99px;padding:9px 14px;font:700 13px Manrope,system-ui,sans-serif;cursor:pointer;background:linear-gradient(90deg,#ed3124,#ff4f3f);color:#fff;white-space:nowrap}
 .ac-pko .pko-x{background:none;color:var(--mut);padding:9px 6px}
 @media(max-width:420px){.ac-pko{flex-wrap:wrap}.ac-pko div{flex-basis:calc(100% - 44px)}}
+
+.ac-pkb[hidden],.pf-pk[hidden]{display:none!important}
