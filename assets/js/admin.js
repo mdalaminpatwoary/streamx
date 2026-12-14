@@ -207,6 +207,7 @@
         name: function (a, b) { return String(a.name || a.email).toLowerCase().localeCompare(String(b.name || b.email).toLowerCase()); }
       }[by] || null;
       if (cmp) d.rows.sort(cmp); /* default: fewest days left first */
+      var ctf = $("#ctf") ? $("#ctf").value : ""; if (ctf) d.rows = d.rows.filter(function (x) { return ctf === "reseller" ? !!x.reseller_email : !x.reseller_email; });
       if ($("#fsonly") && $("#fsonly").checked) d.rows = d.rows.filter(function (x) { return x.first_slot && hasFs(x.service); });
       /* A renewal is its own record that starts when the earlier plan ends. Show the customer once (latest expiry) and note the earlier period(s). */
       (function () {
@@ -220,7 +221,7 @@
       SUBS = d.rows;
       $("#rows").innerHTML = d.rows.map(function (s, i) {
         var left = days(today, s.end_date), c = left < 0 ? "#ef4444" : left <= 7 ? "#f59e0b" : "#22c55e";
-        return '<tr><td data-l="Customer"><div><b>' + esc(s.name || "") + "</b>" + (s.first_slot && hasFs(s.service) ? ' <span class="adm-fs">1st slot</span>' : "") + "<br>" + esc(s.email) + "<br>" + phoneCp(s.phone) + (s.manual_id ? '<br><small class="adm-who">Manual ID ' + esc(s.manual_id) + "</small>" : "") + (s._prev && s._prev.length ? '<br><span class="adm-pill ok" title="Renewal stacked after the earlier period">Renewed</span> <small class="adm-who">earlier: ' + s._prev.map(function (r) { return esc(r.start_date) + " \u2192 " + esc(r.end_date) + (r.manual_id ? " (ID " + esc(r.manual_id) + ")" : ""); }).join(", ") + "</small>" : "") + (s.unpaid ? '<br><span class="adm-pill ' + (s.pay_due && s.pay_due < today ? "bad" : "warn") + '">Unpaid \u00b7 ' + (s.pay_due && s.pay_due < today ? "overdue since " : "due ") + esc(s.pay_due || "") + (s.price > 0 ? " \u00b7 \u09f3" + esc(s.price) : "") + "</span>" : "") + '' + (hasFs(s.service) ? '<br><label class="adm-sw adm-fsw"><input type="checkbox" data-fs="' + s.id + '"' + (s.first_slot ? " checked" : "") + '><b></b><span>First slot</span></label>' : "") + '</div></td><td data-l="Service"><div><b>' + esc(s.service) + "</b><br>" + esc(s.plan) + "<br><small>" + esc(s.source) + '</small>' + (Number(s.refund_amount) > 0 ? '<br><small class="adm-who" style="color:#f59e0b">Refunded ৳' + esc(s.refund_amount) + "</small>" : "") + '</div></td><td data-l="Access"><div class="adm-accs">' + accSummary(s) + '</div></td><td data-l="Expires"><input class="ac-in" type="date" value="' + esc(s.end_date) + '" data-end="' + s.id + '" style="padding:6px 8px;width:150px"></td><td data-l="Left"><span class="adm-chip" style="color:' + c + '">' + (left < 0 ? "Expired" : left + " days") + '</span></td><td data-l=""><div class="adm-btns">' + (s.unpaid ? '<button class="ac-btn ac-sm" data-paid="' + i + '">Mark paid</button>' : "") + '<button class="ac-btn ac-sm" data-edit="' + i + '">Edit</button><button class="ac-btn ac-sm ac-ghost" data-ext="' + i + '">Extend</button>' + (isGift(s.service) ? "" : '<button class="ac-btn ac-sm ac-ghost" data-rep="' + i + '">Replace</button>') + (isCombo(s.service) || isGift(s.service) ? "" : '<button class="ac-btn ac-sm ac-ghost" data-chg="' + i + '">Change plan</button>') + '<button class="adm-x" data-del="' + s.id + '">Delete</button></div></td></tr>';
+        return '<tr><td data-l="Customer"><div><b>' + esc(s.name || "") + "</b>" + (s.reseller_email ? ' <span class="adm-pill">Reseller</span>' : "") + (s.first_slot && hasFs(s.service) ? ' <span class="adm-fs">1st slot</span>' : "") + "<br>" + esc(s.email) + "<br>" + phoneCp(s.phone) + (s.manual_id ? '<br><small class="adm-who">Manual ID ' + esc(s.manual_id) + "</small>" : "") + (s._prev && s._prev.length ? '<br><span class="adm-pill ok" title="Renewal stacked after the earlier period">Renewed</span> <small class="adm-who">earlier: ' + s._prev.map(function (r) { return esc(r.start_date) + " \u2192 " + esc(r.end_date) + (r.manual_id ? " (ID " + esc(r.manual_id) + ")" : ""); }).join(", ") + "</small>" : "") + (s.unpaid ? '<br><span class="adm-pill ' + (s.pay_due && s.pay_due < today ? "bad" : "warn") + '">Unpaid \u00b7 ' + (s.pay_due && s.pay_due < today ? "overdue since " : "due ") + esc(s.pay_due || "") + (s.price > 0 ? " \u00b7 \u09f3" + esc(s.price) : "") + "</span>" : "") + '' + (hasFs(s.service) ? '<br><label class="adm-sw adm-fsw"><input type="checkbox" data-fs="' + s.id + '"' + (s.first_slot ? " checked" : "") + '><b></b><span>First slot</span></label>' : "") + '</div></td><td data-l="Service"><div><b>' + esc(s.service) + "</b><br>" + esc(s.plan) + "<br><small>" + esc(s.source) + '</small>' + (Number(s.refund_amount) > 0 ? '<br><small class="adm-who" style="color:#f59e0b">Refunded ৳' + esc(s.refund_amount) + "</small>" : "") + '</div></td><td data-l="Access"><div class="adm-accs">' + accSummary(s) + '</div></td><td data-l="Expires"><input class="ac-in" type="date" value="' + esc(s.end_date) + '" data-end="' + s.id + '" style="padding:6px 8px;width:150px"></td><td data-l="Left"><span class="adm-chip" style="color:' + c + '">' + (left < 0 ? "Expired" : left + " days") + '</span></td><td data-l=""><div class="adm-btns">' + (s.unpaid ? '<button class="ac-btn ac-sm" data-paid="' + i + '">Mark paid</button>' : "") + '<button class="ac-btn ac-sm" data-edit="' + i + '">Edit</button><button class="ac-btn ac-sm ac-ghost" data-ext="' + i + '">Extend</button>' + (isGift(s.service) ? "" : '<button class="ac-btn ac-sm ac-ghost" data-rep="' + i + '">Replace</button>') + (isCombo(s.service) || isGift(s.service) ? "" : '<button class="ac-btn ac-sm ac-ghost" data-chg="' + i + '">Change plan</button>') + '<button class="adm-x" data-del="' + s.id + '">Delete</button></div></td></tr>';
       }).join("");
       stats(); var qv = $("#q").value.trim(); $("#cnt").textContent = qv ? d.rows.length + (d.rows.length === 1 ? " match" : " matches") + " for \u201c" + qv + "\u201d. Change a date and click away to save." : d.rows.length + " shown (latest 300). Change a date and click away to save.";
     }).catch(function (e) { if (e.status === 401) { key = ""; tok = ""; try { sessionStorage.removeItem("sx_admin"); sessionStorage.removeItem("sx_tok"); } catch (x) {} $("#panel").hidden = true; $("#gate").hidden = false; $("#gm").textContent = e.message; } else { $("#cnt").textContent = e.message; $("#gm").textContent = e.message; } });
@@ -664,7 +665,7 @@
       }).catch(function (er) { done(er.message, true); });
     })(0, 0);
   });
-  $("#sortby").addEventListener("change", list);
+  $("#sortby").addEventListener("change", list); if ($("#ctf")) $("#ctf").addEventListener("change", list);
   $("#rows").addEventListener("change", function (e) {
     var c = e.target.closest("[data-fs]"); if (!c) return; var on = c.checked;
     api("?id=" + c.dataset.fs, { method: "PATCH", body: JSON.stringify({ first_slot: on }) }).then(function () { toast(on ? "Marked as first slot" : "First slot removed"); list(); }).catch(function (er) { c.checked = !on; toast(/column|schema/i.test(er.message || "") ? "Run the first-slot SQL in Supabase first." : er.message, true); });
@@ -676,6 +677,7 @@
     e.preventDefault(); var f = e.target, m = $("#am"), name = f.service.value, gift = isGift(name), o = f.plan.selectedOptions[0], mo = (function (n) { return n > 0 && n < 1 ? Math.round(n * 100) / 100 : Math.floor(n); })(Number(f.months.value)) || (o ? +o.dataset.m : 1), roots = [].slice.call($("#accbox").querySelectorAll(".adm-acc")), box = roots[0], er = "";
     roots.forEach(function (r, i) { var x = accessError(r); if (x && !er) er = (roots.length > 1 ? COMBO_PARTS[i] + ": " : "") + x; });
     if (er) { m.className = "ac-msg"; m.textContent = er; return; }
+    if ($("#ctype") && $("#ctype").querySelector("[data-ct=reseller].on") && !(f.reseller && f.reseller.value)) { m.className = "ac-msg"; m.textContent = "Choose which reseller this sale is for (or switch Client type back to Customer)."; return; }
     if (!gift && !(mo > 0 && mo <= 12)) { m.className = "ac-msg"; m.textContent = "Months must be between 1 and 12."; return; }
     if (f.pay_later && f.pay_later.checked && !f.pay_due.value) { m.className = "ac-msg"; m.textContent = "Pick the date the customer will pay by."; return; }
     var acc = readAccess(box);
@@ -704,7 +706,7 @@
     });
   }
   document.addEventListener("change", curSync); document.addEventListener("click", function () { setTimeout(curSync, 0); });
-  var PAYM = ["Cash", "bKash", "Nagad", "Rocket", "Upay", "Bank transfer", "Binance (USDT)", "Online (EPS)", "Other"], CHAN = ["WhatsApp", "Facebook", "Instagram", "Phone call", "Website", "Other"];
+  var PAYM = ["Cash", "bKash", "Nagad", "Rocket", "Upay", "Bank transfer", "Binance (USDT)", "Online (EPS)", "Other"], CHAN = ["WhatsApp", "Reseller WhatsApp", "Facebook", "Instagram", "Phone call", "Website", "Other"];
   function opts(list, val) { var l = list.slice(); if (val && l.indexOf(val) < 0) l.unshift(val); return '<option value="">Not recorded</option>' + l.map(function (o) { return "<option" + (o === val ? " selected" : "") + ">" + esc(o) + "</option>"; }).join(""); }
   function fld(label, inner, wide) { return "<div" + (wide ? ' style="grid-column:1/-1"' : "") + "><label>" + label + "</label>" + inner + "</div>"; }
   function inp(k, v, extra) { return '<input class="ac-in" data-d="' + k + '" value="' + esc(v == null ? "" : v) + '" ' + (extra || "") + ">"; }
@@ -1006,7 +1008,7 @@
     api("?view=customers&q=" + encodeURIComponent($("#cq").value.trim())).then(function (d) {
       CUS = d.rows; $("#tc4").textContent = CUS.length;
       $("#crows").innerHTML = CUS.map(function (c, i) {
-        return '<tr><td data-l="Customer"><div><b>' + esc(c.name || "No name yet") + "</b><br>" + esc(c.email) + (c.wa_name ? '<br><small class="adm-who">WhatsApp: ' + esc(c.wa_name) + "</small>" : "") + '</div></td><td data-l="Mobile"><div>' + (c.phone ? esc(c.phone) : '<span class="adm-who">Not added</span>') + '</div></td><td data-l="Subscriptions"><div><span class="adm-pill' + (c.active ? " on" : "") + '">' + c.active + " active</span> <small>" + c.subs + ' total</small></div></td><td><button class="ac-btn ac-ghost ac-sm" type="button" data-cedit="' + i + '">Edit</button></td></tr>';
+        return '<tr><td data-l="Customer"><div><b>' + esc(c.name || "No name yet") + "</b>" + (c.reseller ? ' <span class="adm-pill">Reseller</span>' : "") + "<br>" + esc(c.email) + (c.wa_name ? '<br><small class="adm-who">WhatsApp: ' + esc(c.wa_name) + "</small>" : "") + '</div></td><td data-l="Mobile"><div>' + (c.phone ? esc(c.phone) : '<span class="adm-who">Not added</span>') + '</div></td><td data-l="Subscriptions"><div><span class="adm-pill' + (c.active ? " on" : "") + '">' + c.active + " active</span> <small>" + c.subs + ' total</small></div></td><td><button class="ac-btn ac-ghost ac-sm" type="button" data-cedit="' + i + '">Edit</button></td></tr>';
       }).join("");
       $("#ccnt").textContent = CUS.length ? CUS.length + " shown. Pick Edit to change a name or mobile number." : "No customers found.";
     }).catch(function (e) { $("#ccnt").textContent = e.message; });
@@ -1306,7 +1308,7 @@
   var RSL = [], RP = [];
   function rsFill() {
     var sel = $("#rsel"), w = $("#rswrap"), cur = sel ? sel.value : "";
-    if (sel) { sel.innerHTML = '<option value="">Not a reseller sale</option>' + RSL.map(function (r) { return '<option value="' + esc(r.email) + '">' + esc((r.name || r.email) + " · " + r.email) + "</option>"; }).join(""); sel.value = cur; if (w) w.hidden = !RSL.length; }
+    if (sel) { sel.innerHTML = '<option value="">Choose a reseller</option>' + RSL.map(function (r) { return '<option value="' + esc(r.email) + '">' + esc((r.name || r.email) + " · " + r.email) + "</option>"; }).join(""); sel.value = cur; var nn = $("#rsnone"); if (nn) nn.hidden = !!RSL.length; }
     var pw = $("#rpwho"), pc = pw ? pw.value : ""; if (pw) { pw.innerHTML = '<option value="">All resellers (shared list)</option>' + RSL.map(function (r) { return '<option value="' + esc(r.email) + '">Only ' + esc(r.name || r.email) + "</option>"; }).join(""); pw.value = pc; }
     if ($("#tcrs")) $("#tcrs").textContent = RSL.length;
     var L = $("#rslist"); if (!L) return;
@@ -1347,6 +1349,14 @@
   }
   /* Add user: pick a reseller -> their email, and the price from their list */
   if ($("#rsel")) {
+    $("#ctype").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-ct]"); if (!b) return; var rs = b.dataset.ct === "reseller";
+      [].forEach.call(this.querySelectorAll("[data-ct]"), function (x) { var on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on ? "true" : "false"); });
+      $("#rswrap").hidden = !rs;
+      /* A reseller reaches you on the reseller WhatsApp line: preset "Sold through" (only when it is empty or already the other client type's default) */
+      var ch = $("#af").channel; if (ch) { if (rs && !ch.value) ch.value = "Reseller WhatsApp"; else if (!rs && ch.value === "Reseller WhatsApp") ch.value = ""; }
+      if (!rs && $("#rsel").value) { $("#rsel").value = ""; $("#rsel").dispatchEvent(new Event("change")); }
+    });
     $("#af").price.addEventListener("input", function () { this.dataset.man = "1"; });
     $("#rsel").addEventListener("change", function () {
       var em = this.value, f = $("#af"); f.price.dataset.man = "";

@@ -42,7 +42,7 @@
 
     <section class="adm-pane adm-card" data-p="subs" hidden>
       
-      <div class="ac-bar"><input class="ac-in" id="q" placeholder="Search email, mobile, name, WhatsApp @username or service" style="max-width:420px"><button class="ac-btn ac-ghost ac-sm" id="wrbtn" type="button">Replace whole account</button><select class="ac-in" id="sortby" aria-label="Sort users" style="max-width:220px"><option value="unpaid">Sort: Unpaid first</option><option value="soon">Sort: Fewest days left</option><option value="late">Sort: Most days left</option><option value="new">Sort: Newest added</option><option value="old">Sort: Oldest added</option><option value="name">Sort: Name A to Z</option></select></div>
+      <div class="ac-bar"><input class="ac-in" id="q" placeholder="Search email, mobile, name, WhatsApp @username or service" style="max-width:420px"><button class="ac-btn ac-ghost ac-sm" id="wrbtn" type="button">Replace whole account</button><select class="ac-in" id="ctf" aria-label="Client type" style="max-width:170px"><option value="">All clients</option><option value="customer">Customers</option><option value="reseller">Resellers</option></select><select class="ac-in" id="sortby" aria-label="Sort users" style="max-width:220px"><option value="unpaid">Sort: Unpaid first</option><option value="soon">Sort: Fewest days left</option><option value="late">Sort: Most days left</option><option value="new">Sort: Newest added</option><option value="old">Sort: Oldest added</option><option value="name">Sort: Name A to Z</option></select></div>
       <div class="adm-scroll"><table class="adm-tbl"><thead><tr><th>Customer</th><th>Service</th><th>Account access</th><th>Expires</th><th>Left</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
       <p class="ac-note" id="cnt"></p>
     </section>
@@ -63,7 +63,8 @@
           <div><label>Note</label><input class="ac-in" name="notes"></div>
         </div><div class="adm-ret" id="ret" hidden></div></div>
         <div class="adm-sec"><div class="adm-lab">2 · Subscription</div><div class="adm-grid2">
-          <div class="adm-wide" id="rswrap" hidden><label>Reseller <small>(optional: sells to their customer; the price comes from the reseller list)</small></label><select class="ac-in" name="reseller" id="rsel"><option value="">Not a reseller sale</option></select></div>
+          <div class="adm-wide"><label>Client type</label><div class="adm-mchips" id="ctype" role="group" aria-label="Client type"><button type="button" data-ct="customer" class="on" aria-pressed="true">Customer</button><button type="button" data-ct="reseller" aria-pressed="false">Reseller</button></div></div>
+          <div class="adm-wide" id="rswrap" hidden><label>Which reseller <small>(the price comes from the reseller list and is kept for renewals)</small></label><select class="ac-in" name="reseller" id="rsel"><option value="">Choose a reseller</option></select><small class="adm-hint" id="rsnone" hidden>No resellers yet. Add one in the Resellers tab first.</small></div>
           <div><label>Service *</label><select class="ac-in" name="service" id="svc"></select></div>
           <div id="pwrap"><label>Plan *</label><select class="ac-in" name="plan" id="pln"></select></div>
           <div id="mwrap"><label>Months</label><input class="ac-in" name="months" id="mon" type="number" min="0.25" max="12" step="any" inputmode="decimal"><div class="adm-mchips" id="mchips"><button type="button" data-mc="1">1</button><button type="button" data-mc="3">3</button><button type="button" data-mc="6">6</button><button type="button" data-mc="12">12</button></div></div>
@@ -77,7 +78,7 @@
           <div><label>Discount <small>(optional, ৳ or %)</small></label><input class="ac-in" name="discount" inputmode="decimal" placeholder="e.g. 200 or 10%" autocomplete="off"></div>
           <div><label>Paid with</label><select class="ac-in" name="pay_method"><option value="">Not recorded</option><option>Cash</option><option>bKash</option><option>Nagad</option><option>Rocket</option><option>Upay</option><option>Bank transfer</option><option>Binance (USDT)</option><option>Other</option></select></div>
           <div><label>Transaction ID</label><input class="ac-in" name="txn_id" placeholder="e.g. bKash TrxID"></div>
-          <div><label>Sold through</label><select class="ac-in" name="channel"><option value="">Not recorded</option><option>WhatsApp</option><option>Facebook</option><option>Instagram</option><option>Phone call</option><option>Other</option></select></div>
+          <div><label>Sold through</label><select class="ac-in" name="channel"><option value="">Not recorded</option><option>WhatsApp</option><option>Reseller WhatsApp</option><option>Facebook</option><option>Instagram</option><option>Phone call</option><option>Other</option></select></div>
         </div></div>
         <div class="adm-sec"><div class="adm-lab">3 · Account access <small>(what the customer sees in My account)</small></div><div id="accbox"></div></div>
         <button class="ac-btn" type="submit" style="min-width:180px">Add user</button>
@@ -346,6 +347,6 @@
 <div class="adm-toast" id="toast" role="status"></div>
 <script src="/assets/js/data/catalog.js?v=20261207a" defer></script>
 <script src="/assets/js/data/countries.js?v=3" defer></script>
-<script src="/assets/js/admin.js?v=41172" defer></script>
+<script src="/assets/js/admin.js?v=41174" defer></script>
 </body>
 </html>
