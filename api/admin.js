@@ -627,8 +627,11 @@ module.exports = async (req, res) => {
       if (!gift) {
         const plan = clean(body.plan, 80);
         let prev = [];
-        try { prev = await db.rest("GET", `subscriptions?email=eq.${db.q(email)}&service=eq.${db.q(svc)}&source=eq.admin&select=id,plan,months,start_date,created_at,manual_id&order=created_at.desc&limit=30`) || []; } catch (e) { prev = []; }
-        const dup = prev.find((r) => Number(r.months) === months && (r.plan === plan || String(r.plan || "").startsWith(plan + " · ")) && (body.start ? r.start_date === body.start : Date.now() - new Date(r.created_at).getTime() < 600000));
+        try { prev = await db.rest("GET", `subscriptions?email=eq.${db.q(email)}&service=eq.${db.q(svc)}&source=eq.admin&select=id,plan,months,start_date,created_at,manual_id,acct_email,acct_phone&order=created_at.desc&limit=30`) || []; } catch (e) { try { prev = await db.rest("GET", `subscriptions?email=eq.${db.q(email)}&service=eq.${db.q(svc)}&source=eq.admin&select=id,plan,months,start_date,created_at,manual_id&order=created_at.desc&limit=30`) || []; } catch (e2) { prev = []; } }
+        // A second purchase on a different login (another Netflix account) is a new purchase, not a double click.
+        const nl = (v) => String(v || "").trim().toLowerCase(), newAcct = nl(body.acct_email) || String(body.acct_phone || "").replace(/\D/g, "");
+        const sameAcct = (r) => { const old = nl(r.acct_email) || String(r.acct_phone || "").replace(/\D/g, ""); return !newAcct || !old || newAcct === old; };
+        const dup = prev.find((r) => sameAcct(r) && Number(r.months) === months && (r.plan === plan || String(r.plan || "").startsWith(plan + " · ")) && (body.start ? r.start_date === body.start : Date.now() - new Date(r.created_at).getTime() < 600000));
         if (dup) return res.status(409).json({ error: "Already added: " + email + " has this " + svc + " " + plan + " plan" + (dup.manual_id ? " (Manual ID " + dup.manual_id + ")" : "") + " with the same details. Nothing was saved twice." });
       }
       if (gift) {
