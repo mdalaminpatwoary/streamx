@@ -3,7 +3,8 @@
 (function () {
   var root = document.getElementById("cw"); if (!root) return;
   /* weak devices: no chat (the phone tab bar then keeps its WhatsApp button). Phones get the chat through the tab bar's Chat button; the floating bubble is hidden there. */
-  if (document.documentElement.classList.contains("lite")) { root.remove(); return; }
+  var lite = document.documentElement.classList.contains("lite"), phone = matchMedia("(max-width:640px)").matches;
+  if (lite && !phone) { root.remove(); return; }   // weak desktops: no chat. Weak phones keep it, but it loads only when "Ask AI" is tapped
   var btn = document.getElementById("cwBtn"), bubble = document.getElementById("cwBubble");
   var started = false, ready = null, wantOpen = false, lean = !!window.spData, cssP = null, avP = null;
   var CSS = "/assets/css/components/chatbot.css?v=44";
@@ -26,6 +27,7 @@
   /* If the button is tapped before the chat has loaded, load it and open it as soon as it is ready. */
   function early(e) { if (e.target.closest && e.target.closest("#cwX")) return; e.preventDefault(); e.stopPropagation(); wantOpen = true; load(); }
   btn && btn.addEventListener("click", early, true); bubble && bubble.addEventListener("click", early, true);
+  if (lite) return;   // weak phones: nothing loads until the Ask AI button is tapped (early() then loads and opens the chat)
   if (lean) { (window.requestIdleCallback || function (f) { setTimeout(f, 800); })(function () { if (!started) avatarOnly(); }, { timeout: 3000 }); return; }
   ["pointerdown", "keydown", "scroll", "touchstart"].forEach(function (t) { addEventListener(t, load, { capture: true, once: true, passive: true }); });
   function later() { (window.requestIdleCallback || function (f) { setTimeout(f, 800); })(load, { timeout: 3000 }); }

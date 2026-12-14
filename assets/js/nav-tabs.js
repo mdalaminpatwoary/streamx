@@ -7,7 +7,7 @@
    home:'<path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
    svc:'<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>',
    search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
-   help:'<rect x="4" y="8" width="16" height="11" rx="4"/><path d="M12 8V4.8"/><circle cx="12" cy="3.6" r="1.1"/><path d="M9 13.2v1.2M15 13.2v1.2" stroke-width="2.2"/><path d="M2 12.5v3M22 12.5v3"/>',
+   help:'<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 3.5V17A2.5 2.5 0 0 1 4 14.5z"/><path d="m12 7.3.9 2.2 2.2.9-2.2.9-.9 2.2-.9-2.2-2.2-.9 2.2-.9z" fill="currentColor" stroke-width="1"/>',
    me:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/>'};
   var svg=function(k){return'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ic[k]+'</svg>'};
   var act=path==="/"?0:path.indexOf("/services")===0?1:path.indexOf("/account")===0?4:-1;
@@ -16,7 +16,7 @@
    '<a class="sx-tb-i" href="/">'+svg("home")+'<span>Home</span></a>'+
    '<a class="sx-tb-i" href="/services/">'+svg("svc")+'<span>Services</span></a>'+
    '<button type="button" class="sx-tb-i" id="sxTbSearch">'+svg("search")+'<span>Search</span></button>'+
-   '<a class="sx-tb-i" id="sxTbHelp" href="#" target="_blank" rel="noopener" aria-label="Ask the StreamX AI assistant">'+svg("help")+'<span>Ask AI</span></a>'+
+   '<a class="sx-tb-i" id="sxTbHelp" href="#" target="_blank" rel="noopener" aria-label="Chat with the StreamX assistant">'+svg("help")+'<span>Chat</span></a>'+
    '<a class="sx-tb-i" href="/account/">'+svg("me")+'<span>Account</span></a>';
   var st=document.createElement("style");st.textContent=
    ".sx-tb{display:none}"+
