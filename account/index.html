@@ -17,7 +17,7 @@
 <script>try{if(localStorage.getItem("sx_session"))document.documentElement.classList.add("hs")}catch(e){}</script>
 <link rel="stylesheet" href="/assets/css/account.css?v=48">
 <link rel="stylesheet" href="/assets/css/title-sheet.css?v=11">
-<link rel="stylesheet" href="/assets/css/account-v2.css?v=25">
+<link rel="stylesheet" href="/assets/css/account-v2.css?v=26">
 <link rel="stylesheet" href="/assets/css/checkout-modal.css?v=1">
 <link rel="stylesheet" href="/assets/css/account-v3.css?v=25">
 </head>
@@ -149,6 +149,12 @@
       <div class="pp-m" id="ppm" hidden><input class="pp-s" id="pps" type="search" placeholder="Search country or code" autocomplete="off" aria-label="Search country"><ul id="ppl" role="listbox"></ul></div></div>
     <label for="pwa">WhatsApp username <small>(optional)</small></label>
     <input class="ac-in" id="pwa" maxlength="60" autocomplete="off" placeholder="The name shown in your WhatsApp">
+    <div class="pf-two">
+      <div><label for="pgender">Gender <small>(optional)</small></label>
+      <select class="ac-in" id="pgender" autocomplete="sex"><option value="">Prefer not to say</option><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option></select></div>
+      <div><label for="pbirth">Birth date <small>(optional)</small></label>
+      <input class="ac-in" id="pbirth" type="date" min="1920-01-01" autocomplete="bday"></div>
+    </div>
     <p class="rn-h pf-more">Your email <b id="pemail"></b> cannot be changed here.</p>
     <p class="ac-msg" id="pe" role="alert"></p>
     <button class="ac-btn rn-go" id="psave" type="submit">Save changes</button>
@@ -187,7 +193,7 @@
 <script src="/assets/js/data/logos.js?v=20261207a" defer></script>
 <script src="/assets/js/data/countries.js?v=3" defer></script>
 <script src="/assets/js/features/receipt.js?v=1" defer></script>
-<script src="/assets/js/account.js?v=20261214b" defer></script>
+<script src="/assets/js/account.js?v=20261214c" defer></script>
 <script src="/assets/js/features/mylist.js?v=1" defer></script>
 <script src="/assets/js/features/title-sheet.js?v=20" defer></script>
 <script src="/assets/js/features/account-list.js?v=5" defer></script>

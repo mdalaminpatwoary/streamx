@@ -306,3 +306,10 @@ button.ac-stat{cursor:pointer}button.ac-stat:hover{background:rgba(255,255,255,.
 .pf .ac-msg{min-height:0;margin:10px 0 0}
 .pf .ac-msg:empty{margin:0}
 .pf .rn-go{margin-top:16px}
+
+/* Profile popup: gender + birth date side by side */
+.pf-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pf-two label{margin-top:16px}
+.pf-two select.ac-in,.pf-two input[type=date].ac-in{color-scheme:dark;min-height:48px;appearance:none;-webkit-appearance:none}
+.pf-two select.ac-in{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2398a1bc' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:16px;padding-right:34px}
+@media(max-width:340px){.pf-two{grid-template-columns:1fr;gap:0}}

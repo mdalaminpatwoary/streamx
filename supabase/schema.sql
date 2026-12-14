@@ -447,3 +447,7 @@ create table if not exists public.reseller_prices (
 alter table public.reseller_prices enable row level security;   -- no policies: only the server (service key) can read or write
 grant select, insert, update, delete on public.reseller_prices to service_role;
 create index if not exists subscriptions_reseller_idx on public.subscriptions (reseller_email) where reseller_email is not null;
+
+-- Profile: optional gender and birth date (customer's Edit profile)
+alter table public.profiles add column if not exists gender text;
+alter table public.profiles add column if not exists birth_date date;
