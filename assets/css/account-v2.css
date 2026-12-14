@@ -284,7 +284,7 @@ button.ac-stat{cursor:pointer}button.ac-stat:hover{background:rgba(255,255,255,.
 @media(max-width:560px){.ac-hs small{display:none}.ac-help .ac-hb{padding:14px}}
 
 /* Phone-number prompt (phone mode of the profile popup) */
-#pm.phone .pf-ph,#pm.phone .pf-more,#pm.phone label[for=pname],#pm.phone #pname,#pm.phone .ac-x{display:none!important}
+#pm.phone .pf-ph,#pm.phone .pf-more,#pm.phone label[for=pname],#pm.phone #pname,#pm.phone .ac-x,#pm.phone .pf-two{display:none!important}
 #pm.phone .pf-hero{background:linear-gradient(135deg,#16a34a,#25d366);box-shadow:0 14px 30px -10px rgba(37,211,102,.65)}
 .pf-tr{list-style:none;margin:2px 0 16px;padding:0;display:grid;gap:10px}
 .pf-tr[hidden]{display:none!important}
