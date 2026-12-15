@@ -3,24 +3,9 @@
     transform: translateY(-10px);
   }
 }
-@keyframes pulse {
-  50% {
-    box-shadow: 0 0 0 10px rgba(22, 138, 82, 0.2);
-  }
-}
 @keyframes shift {
   to {
     background-position: 200% 0;
-  }
-}
-@keyframes up {
-  from {
-    opacity: 0;
-    transform: translateY(26px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
   }
 }
 @keyframes pop {
@@ -31,11 +16,6 @@
   to {
     opacity: 1;
     transform: none;
-  }
-}
-@keyframes glow {
-  50% {
-    box-shadow: 0 0 110px rgba(237, 49, 36, 0.4);
   }
 }
 @keyframes bump {
@@ -65,31 +45,10 @@
     filter: blur(1.5px);
   }
 }
-@keyframes glyph {
-  from {
-    opacity: 0;
-    transform: scale(0.5) rotate(-25deg);
-  }
-}
-@keyframes fill {
-  to {
-    width: 100%;
-  }
-}
 @keyframes rowIn {
   from {
     opacity: 0;
     transform: translateX(34px);
-  }
-}
-@keyframes cmove {
-  to {
-    background-position: 100% 100%;
-  }
-}
-@keyframes drift {
-  to {
-    transform: translate(6%, 4%) scale(1.12);
   }
 }
 @keyframes dot {
@@ -207,16 +166,6 @@
     opacity: 0;
   }
 }
-@keyframes bob {
-  50% {
-    transform: translateY(-6px);
-  }
-}
-@keyframes mq {
-  to {
-    transform: translateX(-50%);
-  }
-}
 @keyframes caretfade {
   0%,
   100% {
@@ -224,19 +173,6 @@
   }
   50% {
     opacity: 0.1;
-  }
-}
-@keyframes node {
-  to {
-    border-color: var(--ac);
-    background: var(--ac);
-    color: #fff;
-    box-shadow: 0 0 0 7px rgba(237, 49, 36, 0.15);
-  }
-}
-@keyframes donepulse {
-  50% {
-    box-shadow: 0 0 0 12px rgba(237, 49, 36, 0);
   }
 }
 @keyframes livep {
@@ -252,12 +188,6 @@
     transform: scaleX(1);
   }
 }
-@keyframes icpop {
-  from {
-    opacity: 0;
-    transform: scale(0.4) rotate(-30deg);
-  }
-}
 @keyframes rtl {
   to {
     transform: translateX(-50%);
@@ -269,30 +199,11 @@
     transform: scale(0.3);
   }
 }
-@keyframes pring {
-  50% {
-    transform: scale(1.035);
-    opacity: 0.35;
-  }
-}
 @keyframes pimgin {
   from {
     opacity: 0;
     transform: scale(0.9) rotate(-2.5deg);
     filter: blur(10px);
-  }
-}
-@keyframes pfill {
-  from {
-    transform: scaleX(0);
-  }
-}
-@keyframes trynode {
-  to {
-    border-color: var(--ac);
-    background: var(--ac);
-    color: #fff;
-    box-shadow: 0 0 0 8px rgba(237, 49, 36, 0.13);
   }
 }
 @keyframes breathe {

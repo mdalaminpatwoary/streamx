@@ -8,13 +8,6 @@
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--line);
 }
-.nav-in {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 70px;
-  gap: 16px;
-}
 .logo img {
   height: 46px;
   border-radius: 6px;
@@ -40,10 +33,6 @@ nav a:hover {
   color: #fff;
   font-size: 26px;
 }
-.flogo {
-  color: var(--tx);
-  font-size: 22px;
-}
 @media (max-width: 860px) {
   #burger {
     display: block;
@@ -67,9 +56,6 @@ nav a:hover {
   }
 }
 @media (max-width: 860px) {
-  .nav-in {
-    gap: 10px;
-  }
   nav {
     margin-left: 0;
   }
@@ -306,7 +292,6 @@ nav a:hover {
   .nav.pill #ind{opacity:0}
   .nav.pill .navbar{transition:width .62s var(--spring) .14s,padding .62s var(--spring) .14s,background .4s,box-shadow .4s}
 }
-@keyframes nrPush{0%{transform:translateX(0)}38%{transform:translateX(2px)}100%{transform:none}}
 @media (max-width:860px){
   .nav.pill .navbar nav{left:auto;width:min(340px,calc(100vw - 28px))}
 }

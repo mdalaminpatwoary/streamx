@@ -204,16 +204,6 @@
 .cw-x:hover {
   background: rgba(255, 255, 255, 0.18);
 }
-.cw-go {
-  display: inline-block;
-  margin-top: 8px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: #168a52;
-  color: #fff;
-  font-size: 12px;
-  font-weight: 700;
-}
 
 @keyframes cw-bob {
   50% {
@@ -259,15 +249,8 @@
 .cw-av img{object-position:50% 45%}
 @media (max-width:400px){.cw-bubble{max-width:min(236px,calc(100vw - 110px))}}
 @media (max-width:400px){.cw-bubble b small{display:none}}
-.cw-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-.cw-acts .cw-go{margin-top:0;display:inline-flex;align-items:center;gap:6px}
-.cw-go.cw-ms{background:linear-gradient(135deg,#0099ff,#a033ff 60%,#ff5280)}
-.cw-go svg{width:14px;height:14px;fill:#fff}
 
 /* Messenger on the left, WhatsApp on the right, icon before the name */
-.cw-go.cw-wp{background:#1aa85f}
-.cw-acts{flex-wrap:nowrap}
-.cw-acts .cw-go{padding:7px 11px;white-space:nowrap}
 /* Badge on the avatar: WhatsApp and Messenger swap with a small pop */
 .cw-wa{width:22px;height:22px;overflow:hidden;animation:cwBadge 6s ease-in-out infinite}
 .cw-wa svg{position:absolute;inset:0;margin:auto;width:12px;height:12px}
@@ -284,11 +267,5 @@
 .cw-wa[data-p=wa]{background:#25d366}.cw-wa[data-p=wa] .cwi-w,.cw-wa[data-p=ms] .cwi-m,.cw-wa[data-p=ig] .cwi-i{opacity:1;transform:none}
 .cw-wa[data-p=ms]{background:linear-gradient(135deg,#0099ff,#a033ff 60%,#ff5280)}
 .cw-wa[data-p=ig]{background:linear-gradient(45deg,#f9a53b,#e4405f 45%,#8a3ab9)}
-.cw-go.cw-ig{background:linear-gradient(45deg,#f9a53b,#e4405f 45%,#8a3ab9)}
-.cw-acts{flex-wrap:wrap}
 @media (prefers-reduced-motion:reduce){.cw-wa{transition:none}}
 /* Three platforms in one tidy row: logo-only buttons */
-.cw-acts{flex-wrap:nowrap;gap:10px}
-.cw-acts .cw-go{width:46px;height:38px;padding:0;justify-content:center;font-size:0;gap:0;border-radius:12px;transition:transform .25s,filter .25s}
-.cw-acts .cw-go svg{width:19px;height:19px}
-.cw-acts .cw-go:hover{transform:translateY(-2px);filter:brightness(1.1)}

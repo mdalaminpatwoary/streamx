@@ -112,18 +112,6 @@
 .flow.in::after {
   transform: scaleX(1);
 }
-.flow.in .fn2 {
-  animation: node 0.5s calc(var(--k) * 0.75s + 0.3s) both;
-}
-.flow.in .fs:last-child .fn2 {
-  animation:
-    node 0.5s 2.55s both,
-    donepulse 2.4s 3.2s infinite;
-}
-.flow.in .fcard {
-  animation: rise 0.9s calc(var(--k) * 0.2s + 0.2s)
-    cubic-bezier(0.16, 1, 0.3, 1) backwards;
-}
 @media (max-width: 860px) {
   .flow {
     grid-template-columns: 1fr;
@@ -239,10 +227,6 @@
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-.jc svg.fillv {
-  fill: currentColor;
-  stroke: none;
 }
 .jb {
   position: absolute;

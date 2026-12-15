@@ -1,0 +1,20 @@
+/* Last-loaded tweaks: these must come after every other section stylesheet. */
+/* mobile hero CTA above the fold, readable small text, bigger tap targets, footer spacing */
+@media(max-width:960px){
+  .hero-text>.hx-lead{order:3}
+  .hero-text>.cta{order:4}
+  .hx-stage{order:5}
+}
+.hx-tt small{font-size:11px}
+.pr-cat{font-size:12px}
+@media(max-width:560px){
+  .wd-chip{min-height:40px}
+  .pmore{display:inline-block;padding:10px 6px;margin:-10px 0 -10px 2px}
+}
+#cta{padding-bottom:20px}
+@media(min-width:861px){footer .fbar{padding-right:88px}}
+.svc-all a{display:inline-block;padding:12px 10px}
+.pr-rail #productGrid .pc .pr small{font-size:12px}
+@media(max-width:960px){.hx-tt small{font-size:11px}}
+
+footer{margin-top:0!important}

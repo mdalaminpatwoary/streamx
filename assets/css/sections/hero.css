@@ -10,22 +10,6 @@
   color: #fbbf24;
   letter-spacing: 2px;
 }
-.hsteps {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  margin-top: 60px;
-}
-@media (max-width: 860px) {
-  .hsteps {
-    grid-template-columns: 1fr 1fr;
-    margin-top: 36px;
-  }
-}
-@media (max-width: 520px) {
-  .hsteps {
-    grid-template-columns: 1fr;
-  }
-}
 .wp {
   position: relative;
   overflow: hidden;
@@ -33,47 +17,6 @@
   padding: 28px 30px 36px;
   min-height: 560px;
   border-radius: 6px;
-}
-.wc {
-  font-size: 11px;
-  letter-spacing: 1.5px;
-  color: #8fa3ff;
-}
-.wring {
-  position: relative;
-  width: min(310px, 100%);
-  aspect-ratio: 1;
-  margin: 34px auto 26px;
-}
-.wring::before,
-.wring::after {
-  content: "";
-  position: absolute;
-  border-radius: 50%;
-  z-index: 0;
-}
-.wring::before {
-  inset: 0;
-  background: #151b38;
-}
-.wring::after {
-  inset: 10%;
-  background: #1b2140;
-}
-.wtxt {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 1;
-  animation: spin 40s linear infinite reverse;
-}
-.wtxt text {
-  font:
-    600 8px Manrope,
-    sans-serif;
-  letter-spacing: 3px;
-  fill: #8e98be;
 }
 .orbit {
   position: absolute;
@@ -92,24 +35,6 @@
   box-shadow: 0 0 22px #ed3124;
   transform: translate(-50%, -50%);
 }
-.wcore {
-  position: absolute;
-  inset: 22%;
-  z-index: 2;
-  border-radius: 50%;
-  border: 1px solid #454e78;
-  display: grid;
-  place-items: center;
-}
-.wcore b {
-  font-size: 96px;
-  font-weight: 800;
-  line-height: 1;
-  background: linear-gradient(135deg, #ed3124, #ff4f3f);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
 .wp h3 {
   font-size: 26px;
   letter-spacing: -0.5px;
@@ -120,131 +45,21 @@
   font-size: 14px;
   max-width: 330px;
 }
-.sw .wcore b {
-  animation: glyph 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
 .sw h3 {
   animation: swap 0.5s 0.05s ease both;
 }
 .sw p {
   animation: swap 0.5s 0.12s ease both;
 }
-.wi {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  padding: 22px 18px;
-  border-bottom: 1px solid var(--line);
-  cursor: pointer;
-  transition:
-    background 0.3s,
-    padding 0.3s;
-}
-.wic {
-  flex: none;
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  border: 1px solid #2a3258;
-  display: grid;
-  place-items: center;
-  font-size: 17px;
-  color: #fff;
-  transition: 0.35s;
-}
-.wi h3 {
-  font-size: 16px;
-}
-.wi p {
-  font-size: 12.5px;
-  color: #b4bcd6;
-  margin-top: 2px;
-}
 .wn {
   margin-left: auto;
   font-size: 11px;
   color: #7f89b0;
 }
-.wi:hover,
-.wi.on {
-  background: linear-gradient(90deg, rgba(79, 107, 255, 0.14), transparent);
-}
-.wi.on {
-  padding-left: 26px;
-}
-.wi.on .wic {
-  border-color: #ed3124;
-  color: #ffb1aa;
-  box-shadow: 0 0 22px rgba(237, 49, 36, 0.45);
-  transform: scale(1.07);
-}
-.wi::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 18%;
-  bottom: 18%;
-  width: 3px;
-  border-radius: 3px;
-  background: var(--g);
-  transform: scaleY(0);
-  transition: 0.35s;
-}
-.wi.on::before {
-  transform: scaleY(1);
-}
-.wi::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  bottom: -1px;
-  height: 2px;
-  width: 0;
-  background: var(--g);
-}
-.wi.on::after {
-  animation: fill 4.5s linear forwards;
-}
 @media (max-width: 900px) {
   .wp {
     min-height: 0;
   }
-}
-.cov {
-  position: relative;
-  overflow: hidden;
-  height: 120px;
-  background: var(--cv);
-  background-size: 180% 180%;
-  animation: cmove 9s ease-in-out infinite alternate;
-}
-.cov::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(
-      circle at 20% 15%,
-      rgba(255, 255, 255, 0.28),
-      transparent 45%
-    ),
-    linear-gradient(to top, rgba(14, 18, 38, 0.6), transparent 65%);
-  animation: drift 7s ease-in-out infinite alternate;
-}
-.cov .qm {
-  position: absolute;
-  top: auto;
-  left: auto;
-  right: 22px;
-  bottom: -18px;
-  font:
-    700 100px/1 Georgia,
-    serif;
-  background: none;
-  color: rgba(255, 255, 255, 0.22);
-  opacity: 1;
-  z-index: 1;
 }
 .bub {
   display: inline-flex;
@@ -345,30 +160,15 @@
   animation: rowIn 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards;
   animation-delay: calc(var(--k) * 80ms + 220ms);
 }
-.wc,
+
 .wn {
   font-size: 12px;
 }
 .badges {
   font-size: 13px;
 }
-.wi p {
-  font-size: 14px;
-}
 .wp p {
   font-size: 15px;
-}
-.wi h3 {
-  font-size: 17px;
-}
-.wtxt text {
-  font-size: 9.5px;
-  letter-spacing: 2px;
-}
-@media (max-width: 600px) {
-  .wi p {
-    font-size: 15px;
-  }
 }
 .opening .dh {
   animation: rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards;
@@ -403,31 +203,6 @@
   border-radius: 2px;
   background: var(--ac);
   animation: caretfade 1.2s ease-in-out infinite;
-}
-.wic svg {
-  width: 20px;
-  height: 20px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.wcore b {
-  background: none;
-  -webkit-text-fill-color: currentColor;
-  color: var(--ac);
-  line-height: 0;
-  font-size: inherit;
-}
-.wcore svg {
-  width: 84px;
-  height: 84px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 .faces {
   display: flex;
@@ -503,14 +278,6 @@
   justify-content: center;
   width: 100%;
 }
-.hsteps.go .st::before {
-  transform: scaleY(1);
-  transition-delay: calc(var(--k) * 0.15s);
-}
-.hsteps.go .ic {
-  animation: icpop 0.8s cubic-bezier(0.16, 1, 0.3, 1) backwards;
-  animation-delay: calc(var(--k) * 0.15s + 0.2s);
-}
 .pop {
   position: relative;
   display: grid;
@@ -543,41 +310,14 @@
   );
   pointer-events: none;
 }
-.pstage {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 1;
-  cursor: pointer;
-}
-.pstage::before {
-  content: "";
-  position: absolute;
-  inset: -12px;
-  border: 1px solid rgba(237, 49, 36, 0.35);
-  border-radius: 36px;
-  animation: pring 3.4s ease-in-out infinite;
-}
 #pop.in .w {
   animation: wordIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-.psvc {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 18px 0 24px;
-}
-.pop:hover .ptab.on::after {
-  animation-play-state: paused;
 }
 @media (max-width: 860px) {
   .pop {
     grid-template-columns: 1fr;
     gap: 34px;
     padding: 28px 22px 22px;
-  }
-  .pstage {
-    max-width: 280px;
-    margin: 0 auto;
   }
 }
 .fcs span:nth-child(2) {
@@ -627,14 +367,4 @@
     0 0 0 4px rgba(237, 49, 36, 0.3),
     0 0 16px rgba(237, 49, 36, 0.8);
   animation: dotp 2.6s 2.6s infinite;
-}
-.wi {
-  padding-top: 40px;
-  padding-bottom: 40px;
-}
-@media (max-width: 900px) {
-  .wi {
-    padding-top: 24px;
-    padding-bottom: 24px;
-  }
 }

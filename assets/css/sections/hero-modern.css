@@ -33,21 +33,6 @@
   font-weight: 600;
   letter-spacing: 0.2px;
 }
-.hx-dot {
-  position: relative;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #35d07f;
-}
-.hx-dot::after {
-  content: "";
-  position: absolute;
-  inset: -4px;
-  border-radius: 50%;
-  border: 1px solid #35d07f;
-  animation: hx-ping 2s ease-out infinite;
-}
 .hx-title {
   margin: 22px 0 22px;
   font-size: clamp(38px, 5.6vw, 68px);
@@ -233,15 +218,6 @@
 .hx-t::before{content:"";position:absolute;inset:0;z-index:2;background:#000;opacity:var(--dim,0);pointer-events:none}
 .hx-t svg{width:56%;height:auto;max-height:50%;fill:var(--fg,#fff)}
 .hx-t::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.25),transparent 45%,rgba(0,0,0,.25))}
-.hx-ref{position:absolute;left:0;right:0;top:100%;height:100%;margin-top:6px;border-radius:30px;background:var(--bg);opacity:.16;transform:scaleY(-1);-webkit-mask-image:linear-gradient(transparent 55%,#000);mask-image:linear-gradient(transparent 55%,#000);pointer-events:none}
-.hx-info{position:absolute;left:50%;bottom:6px;translate:-50% 0;display:flex;align-items:center;gap:14px;padding:12px 22px;border-radius:99px;background:rgba(12,16,34,.82);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.14);box-shadow:0 18px 40px rgba(0,0,0,.5);white-space:nowrap}
-.hx-info b{font-size:17px}
-.hx-info span{font-size:14px;color:var(--mut)}
-.hx-info strong{color:#fff;font-size:16px}
-.hx-info .hx-pulse{width:8px;height:8px;border-radius:50%;background:#2ed47a;box-shadow:0 0 0 0 rgba(46,212,122,.6);animation:hxPulse 2s infinite}
-@keyframes hxPulse{70%{box-shadow:0 0 0 10px rgba(46,212,122,0)}100%{box-shadow:0 0 0 0 rgba(46,212,122,0)}}
-.hx-info.sw b,.hx-info.sw strong{animation:hxSw .5s}
-@keyframes hxSw{from{opacity:0;transform:translateY(8px)}}
 
 /* ---------- Pay chips with real logos ---------- */
 .hx-pay li img{display:block;filter:drop-shadow(0 4px 10px rgba(0,0,0,.4));height:28px;width:auto;max-width:78px;object-fit:contain}
@@ -249,7 +225,7 @@
 
 /* ---------- Responsive ---------- */
 @media(max-width:960px){.hero{grid-template-columns:1fr;gap:20px;min-height:0;padding-top:112px}.hx-stage{height:480px}}
-@media(max-width:520px){.hx-title{letter-spacing:-1.4px}.hx-stage{height:430px}.hx-orbit{--w:112px;--h:134px}.hx-info{padding:10px 16px}.hero .cta .btn{flex:1 1 100%;justify-content:center;text-align:center}}
+@media(max-width:520px){.hx-title{letter-spacing:-1.4px}.hx-stage{height:430px}.hx-orbit{--w:112px;--h:134px}.hero .cta .btn{flex:1 1 100%;justify-content:center;text-align:center}}
 @media(prefers-reduced-motion:reduce){.hx-title .w,.hero-text>:not(.hx-title),.hx-stage{opacity:1!important;filter:none!important;transform:none!important;animation:none!important}.hx-stage::before{animation:none}.hero-text{translate:none!important}}
 
 /* ---------- Keyframes ---------- */
@@ -264,7 +240,6 @@
 .hx-title{font-size:clamp(34px,4.7vw,58px)}
 .hx-slot{cursor:default}
 .hx-ini{position:relative;z-index:1;font:800 30px/1 Manrope,system-ui,sans-serif;font-style:normal;color:#fff}
-.hx-info{cursor:default}
 
 .rl-list b i.hx-ini{font-size:15px;width:auto}
 
@@ -291,7 +266,6 @@
   .hero-text>.hx-pay{order:7}
   .hero-text>.hx-trust{order:8}
 }
-@keyframes hxShine{to{background-position:-220% 0}}
 @media(prefers-reduced-motion:reduce){.hero-text>.hx-title .grad{animation:none}}
 @media(max-width:960px){
   .hero-text>.hx-tag{order:0;align-self:flex-start}
@@ -334,7 +308,6 @@
   .hx-title.hx-done .grad .w{animation:none!important;will-change:auto!important;background-position:30% 0}
   .hx-title .w{filter:none;will-change:auto}
   .hero *,.hero *::before,.hero *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-  .hx-info{background:rgba(12,16,34,.94)}
   .hx-roll .rl-list b{filter:none}
   .hx-orbit{will-change:transform}
 }
@@ -396,25 +369,3 @@
 @media (pointer:coarse){.hx-stage:not(.flat-on){height:258px!important;margin-top:10px!important;margin-bottom:10px;display:block}}
 @media (min-width:521px) and (max-width:860px){.hx-stage:not(.flat-on){height:316px!important}}
 @media (min-width:521px) and (pointer:coarse){.hx-stage:not(.flat-on){height:316px!important}}
-
-
-/* Audit fixes: mobile hero CTA above the fold, readable small text, bigger tap targets, footer spacing */
-@media(max-width:960px){
-  .hero-text>.hx-lead{order:3}
-  .hero-text>.cta{order:4}
-  .hx-stage{order:5}
-}
-.hx-tt small{font-size:11px}
-.pr-cat{font-size:12px}
-@media(max-width:560px){
-  .wd-chip{min-height:40px}
-  .pmore{display:inline-block;padding:10px 6px;margin:-10px 0 -10px 2px}
-  .prod-all,.pr-browse{display:inline-block;padding:10px 0}
-}
-#cta{padding-bottom:20px}
-@media(min-width:861px){footer .fbar{padding-right:88px}}
-.svc-all a{display:inline-block;padding:12px 10px}
-.pr-rail #productGrid .pc .pr small{font-size:12px}
-@media(max-width:960px){.hx-tt small{font-size:11px}}
-
-footer{margin-top:0!important}

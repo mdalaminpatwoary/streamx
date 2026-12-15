@@ -193,28 +193,6 @@
   gap: 10px;
   margin-bottom: 24px;
 }
-.rm-soc {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  padding-top: 20px;
-  border-top: 1px solid var(--line);
-}
-.rm-soc a {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 11px 18px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  font-size: 14px;
-  font-weight: 600;
-  transition: 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.rm-soc svg {
-  width: 18px;
-  height: 18px;
-}
 @media (max-width: 520px) {
   .rm-body {
     padding: 0 22px 26px;
@@ -225,25 +203,6 @@
     margin-top: -52px;
     font-size: 36px;
   }
-}
-.fdk-open {
-  display: inline-flex;
-  align-items: center;
-  padding: 8px 16px;
-  border: 1px solid rgba(237, 49, 36, 0.45);
-  border-radius: 30px;
-  background: rgba(237, 49, 36, 0.08);
-  color: #fff;
-  font:
-    600 13px Manrope,
-    sans-serif;
-  cursor: pointer;
-  transition: 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.fdk-open:hover {
-  background: var(--ac);
-  border-color: var(--ac);
-  transform: translateY(-2px);
 }
 .fdk {
   position: fixed;
@@ -554,3 +513,7 @@
 /* Frosted glass like the cart drawer: policy, customer story and feedback pop-ups (payment and age-check stay solid) */
 .mdl:not(.pay-m):not(#agate){background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
 .mdl:not(.pay-m):not(#agate) .mdlb,.rmb,.fdk-box{background:radial-gradient(420px circle at 100% 0%,rgba(79,107,255,.28),transparent 60%),radial-gradient(380px circle at 0% 100%,rgba(237,49,36,.2),transparent 60%),rgba(10,13,28,.6);-webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5);border-color:rgba(255,255,255,.1);box-shadow:0 30px 80px rgba(0,0,0,.5)}
+
+/* Performance: closed pop-ups and the cart overlay keep no live backdrop blur (six full-screen blur layers were re-rendered on every hover and tap) */
+.mdl:not(.show),.rmd:not(.show),.fdk:not(.show),#overlay:not(.show),#drawer:not(.open),.mdl:not(.show) .mdlb,.rmd:not(.show) .rmb,.fdk:not(.show) .fdk-box{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+#why .bw{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}

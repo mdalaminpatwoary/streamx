@@ -24,7 +24,7 @@
 .eps-strip { display: block; margin: 18px 0; border-radius: 16px; overflow: hidden; }
 .eps-strip img { display: block; width: 100%; height: auto; }
 .pay-wa{display:block;margin-top:8px;text-align:center}.pay-wa a{color:#fff;font-weight:700;text-decoration:underline}
-.pay-m textarea{resize:vertical;min-height:64px;line-height:1.5}.pay-m form>label{display:block;margin-top:14px}.pay-m .pay-row{margin-top:14px}.pay-m form>label.pay-wa-f{margin-top:14px}
+.pay-m textarea{resize:vertical;min-height:64px;line-height:1.5}.pay-m form>label{display:block;margin-top:14px}.pay-m .pay-row{margin-top:14px}
 #payEmail.is-lock{opacity:.75;cursor:not-allowed}.pay-lock{display:block;margin-top:6px;font-size:13px;line-height:1.45;color:#b4bddb}
 
 /* Coupon code */
@@ -76,10 +76,6 @@
 .pay-row label{min-width:0}.pay-ph input{max-width:100%}
 
 /* Pay online / Pay manually switch */
-.pay-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:0 36px 18px 0;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.04)}
-.pay-tabs button{padding:11px 10px;border:0;border-radius:10px;background:transparent;color:#b4bddb;font:800 14px Manrope,sans-serif;cursor:pointer;transition:background .25s,color .25s,box-shadow .25s}
-.pay-tabs button:hover{color:#fff}
-.pay-tabs button.on{color:#fff;background:linear-gradient(135deg,#ff5a45,#ed3124);box-shadow:0 8px 22px -10px rgba(237,49,36,.9)}
 #payManual[hidden],#payForm[hidden]{display:none}
 
 /* Mobile number and email each get a full row so nothing is cut off */

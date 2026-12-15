@@ -147,41 +147,6 @@
   margin-top: 36px;
   max-width: 520px;
 }
-.payhint {
-  margin-top: 12px;
-  text-align: center;
-  color: var(--mut);
-  font-size: 12.5px;
-}
-.payg {
-  display: grid;
-  grid-template-columns: 1fr 1.15fr;
-  gap: 64px;
-  align-items: center;
-  padding: 20px 0;
-}
-.payl h2 {
-  text-align: left;
-  font-size: clamp(34px, 5vw, 56px);
-  font-weight: 800;
-  letter-spacing: -1.5px;
-  line-height: 1.1;
-  margin: 12px 0 18px;
-  padding: 0;
-}
-.payl h2::after {
-  display: none;
-}
-.payl p {
-  color: #b4bcd6;
-  max-width: 430px;
-  font-size: 15.5px;
-}
-.paym {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 12px;
-}
 .pb {
   position: relative;
   display: grid;
@@ -255,15 +220,6 @@
   border-color: var(--c);
   box-shadow: 0 16px 34px -14px var(--c);
 }
-@media (max-width: 900px) {
-  .payg {
-    grid-template-columns: 1fr;
-    gap: 34px;
-  }
-  .paym {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
 .fb {
   justify-self: end;
   display: inline-flex;
@@ -334,9 +290,6 @@
   line-height: 1.4;
   color: #fff;
 }
-.paym {
-  grid-template-columns: repeat(4, 1fr);
-}
 .pb {
   display: flex;
   flex-direction: column;
@@ -357,37 +310,9 @@
 .pb:last-child {
   grid-column: span 2;
 }
-.plg {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  min-height: 30px;
-}
-.plg svg {
-  width: 26px;
-  height: 26px;
-}
-.plg img {
-  height: 30px;
-  max-width: 92px;
-  object-fit: contain;
-}
-.plg img + b {
-  display: none;
-}
-.plg b {
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--c);
-}
 .pb small {
   font-size: 12px;
   color: var(--mut);
-}
-@media (max-width: 900px) {
-  .paym {
-    grid-template-columns: repeat(2, 1fr);
-  }
 }
 .pbar {
   display: flex;
@@ -519,11 +444,6 @@
 
 /* Apple Gift Card: other amount */
 .gcc{border-style:dashed}
-.gc-in{display:flex;align-items:center;gap:8px;margin:12px 0 6px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04)}
-.gc-in span{font-weight:800;color:var(--mut)}
-.gc-in input{width:100%;padding:13px 0;font:700 20px Manrope,sans-serif;color:#fff;background:none;border:0;outline:0;-moz-appearance:textfield}
-.gc-in input::-webkit-outer-spin-button,.gc-in input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
-.gc-in:focus-within{border-color:var(--ac);box-shadow:0 0 0 3px rgba(237,49,36,.18)}
 .gcc .actions .btn:disabled{opacity:.45;cursor:not-allowed}
 .gc-step{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 4px}
 .gc-step button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.06);color:#fff;font:700 22px/1 Manrope,sans-serif;cursor:pointer;transition:background .2s,transform .15s}
