@@ -512,3 +512,8 @@
 /* Pay online / WhatsApp: one main button that follows the switch */
 .df[data-pm="online"] #payMan,.df[data-pm="manual"] #payBtn{display:none!important}
 .df a.btn#payMan{border:0;color:#fff;font-weight:700;background:linear-gradient(90deg,#4f5fe0,#7f8fff);box-shadow:0 10px 24px -12px rgba(99,115,255,.9)}.df a.btn#payMan.off{opacity:.45;pointer-events:none}
+
+/* Pay popup: Pay manually mode */
+#payPm{margin:14px 0 6px}
+.pay-pmm{display:none}#payForm[data-pm="manual"] .pay-pmm{display:block}
+#payForm[data-pm="manual"] .pay-bar,#payForm[data-pm="manual"] .pay-row,#payForm[data-pm="manual"] label:has(#payName),#payForm[data-pm="manual"] .pay-eps,#payForm[data-pm="manual"] .pay-agree{display:none!important}

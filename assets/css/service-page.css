@@ -475,3 +475,9 @@ body.sp-adult:not(.ok) .sp-age{display:grid}
 
 .sc-f[data-pm="online"] #sc-man,.sc-f[data-pm="manual"] #sc-pay{display:none!important}
 .sc-pay.sc-man{border:0;color:#fff;font-weight:700;font-size:15px;background:linear-gradient(90deg,#4f5fe0,#7f8fff);box-shadow:0 10px 24px -12px rgba(99,115,255,.9);margin:0;line-height:1.2}.sc-pay.sc-man.off{opacity:.45;pointer-events:none}
+
+/* Checkout popup: Pay manually mode */
+.co-box .pmx{margin:14px 0 4px}
+.co-box .pmx[hidden]{display:none}
+.co-pmm{display:none}.co-box[data-pm="manual"] .co-pmm{display:block}
+.co-box[data-pm="manual"] .co-go,.co-box[data-pm="manual"] .co-bal,.co-box[data-pm="manual"] .co-eps,.co-box[data-pm="manual"] .co-agree,.co-box[data-pm="manual"] .co-fld,.co-box[data-pm="manual"] label:has(#co-n),.co-box[data-pm="manual"] label:has(#co-e){display:none!important}

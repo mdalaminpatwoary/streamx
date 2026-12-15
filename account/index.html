@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="/assets/css/title-sheet.css?v=11">
 <link rel="stylesheet" href="/assets/css/account-v2.css?v=37">
 <link rel="stylesheet" href="/assets/css/checkout-modal.css?v=1">
-<link rel="stylesheet" href="/assets/css/account-v3.css?v=20261215c">
+<link rel="stylesheet" href="/assets/css/account-v3.css?v=20261215g">
 </head>
 <body>
 <div class="ac-top"><a href="/"><img src="/assets/img/brand/logo.png" alt="StreamX" width="40" height="40"></a><a class="back" href="/">← Back to StreamX</a></div>
@@ -170,7 +170,7 @@
   </form>
 </div>
 <div class="ac-modal" id="rm" hidden role="dialog" aria-modal="true" aria-labelledby="rt">
-  <form class="ac-card ac-mbox rn" id="rf" novalidate>
+  <form class="ac-card ac-mbox rn" id="rf" novalidate data-pm="online">
     <button class="ac-x" type="button" data-close aria-label="Close">✕</button>
     <div class="ac-eyebrow" id="rmeye">Renew subscription</div>
     <div class="rm-list" id="rmulti" hidden></div>
@@ -181,6 +181,7 @@
     </div>
     <div class="rn-dur" id="rdur" hidden role="group" aria-label="Renewal length"></div>
     <p class="rn-until" id="rnn"></p>
+    <div class="pmx" id="rpm" role="tablist" aria-label="How do you want to pay?" data-m="online"><i class="pmx-th" aria-hidden="true"></i><button type="button" role="tab" aria-selected="true" data-m="online"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/></svg><span>Pay online</span></button><button type="button" role="tab" aria-selected="false" data-m="manual"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="3"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.01M18 12h.01"/></svg><span>Pay manually</span></button></div>
     <div class="rn-f">
       <div class="rn-fl"><label for="remail">Account email</label><input class="ac-in" id="remail" type="email" readonly autocomplete="email" aria-describedby="remailn"><p class="rn-h" id="remailn">Your renewal is applied to this email automatically, and your payment confirmation is sent here.</p></div>
       <div class="rn-two">
@@ -190,6 +191,8 @@
     </div>
     <p class="ac-msg" id="re" role="alert"></p>
     <button class="ac-btn rn-go" id="rgo" type="submit"></button>
+    <div class="rn-pmm" id="rpmm"></div>
+    <p class="rn-h rn-mh">Pay on or before your plan's last day and you still get 2% cashback. We add it when we confirm your payment.</p>
     <div class="rn-eps"><img src="/assets/img/pay/eps-dark.webp?v=3" alt="Pay with EPS: Visa, Mastercard, American Express, bKash, Nagad, Rocket and more" loading="lazy" width="1012" height="162"></div>
     <ul class="rn-fine">
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>You will be taken to the EPS payment page. We never see your card or wallet PIN.</span></li>
@@ -201,11 +204,11 @@
 <script src="/assets/js/data/logos.js?v=20261215a" defer></script>
 <script src="/assets/js/data/countries.js?v=3" defer></script>
 <script src="/assets/js/features/receipt.js?v=1" defer></script>
-<script src="/assets/js/account.js?v=20261215n" defer></script>
+<script src="/assets/js/account.js?v=20261215w" defer></script>
 <script src="/assets/js/features/mylist.js?v=1" defer></script>
 <script src="/assets/js/features/title-sheet.js?v=20" defer></script>
 <script src="/assets/js/features/account-list.js?v=6" defer></script>
-<script src="/assets/js/service-checkout.js?v=20261215p" defer></script>
+<script src="/assets/js/service-checkout.js?v=20261215w" defer></script>
 <script src="/assets/js/features/account-balance.js?v=20261215f" defer></script><script src="/assets/js/features/account-rewards.js?v=6" defer></script>
 </body>
 </html>

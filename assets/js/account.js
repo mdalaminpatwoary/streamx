@@ -513,6 +513,7 @@
   var monthsText = function (m) { return m === 0.25 ? "1 week" : m === 0.5 ? "14 days" : m === 12 ? "1 year" : m + (m === 1 ? " month" : " months"); };
   /* Renew: confirm the contact details, then open the EPS payment page. Expiry is extended automatically once payment is confirmed. */
   var rm = $("#rm"), cur = null;
+  function rpmInit() { var m = "online"; try { if (localStorage.getItem("sx_pm") === "manual") m = "manual"; } catch (x) {} if ($("#rpm")) rpmSet(m); }
   function closeRenew() { rm.hidden = true; document.documentElement.style.overflow = ""; }
   var selM = 0; /* months chosen in the single renew popup */
   function paintDur() {
@@ -527,7 +528,7 @@
     var lab = pl.vr ? pl.vr + " · " : "";
     $("#rn").textContent = lab + pl.v; $("#rp").textContent = taka(pl.price);
     $("#rnn").textContent = "Your plan will run until about " + fmt(end.toISOString().slice(0, 10)) + ". It is added after your current expiry, so no days are lost." + (cur._left >= 0 && bonusOf(pl.price) ? " Renewing on time gives you 2% cashback." : "");
-    $("#rgo").textContent = "Pay " + taka(pl.price) + " securely";
+    $("#rgo").textContent = "Pay " + taka(pl.price) + " securely"; rpmRefresh();
   }
   $("#rdur").addEventListener("click", function (e) { var b = e.target.closest("[data-dm]"); if (!b || !cur) return; selM = +b.dataset.dm; paintDur(); });
   var multi = null; /* {items:[{s,pl,members,on}]} while the "renew together" list is open */
@@ -537,7 +538,7 @@
       var base = x.s.end_date, end = endAfter(x.s.service, base, x.s.months);
       return '<label class="rm-row' + (x.on ? " on" : "") + '"><input type="checkbox" data-mi="' + i + '"' + (x.on ? " checked" : "") + '><span class="rm-tile">' + tile(x.s) + '</span><span class="rm-t"><b>' + esc(x.s.service) + '</b><small>' + esc(x.pl.v) + ' · until about ' + fmt(end.toISOString().slice(0, 10)) + '</small></span><span class="rm-p">' + taka(x.pl.price) + '</span></label>';
     }).join("");
-    $("#rgo").disabled = !on.length; $("#rgo").textContent = on.length ? "Pay " + taka(total) + " securely" : "Select a plan to renew";
+    $("#rgo").disabled = !on.length; $("#rgo").textContent = on.length ? "Pay " + taka(total) + " securely" : "Select a plan to renew"; rpmRefresh();
   }
   $("#list").addEventListener("click", function (e) {
     var all = e.target.closest("[data-renew-all]");
@@ -547,7 +548,7 @@
       $("#rm").classList.add("multi"); $("#rmulti").hidden = false; $("#rdur").hidden = true; $("#rmeye").textContent = "Renew together";
       $("#rnn").textContent = "Each plan is added after its current expiry, so no days are lost. One payment covers all selected plans.";
       $("#remail").value = DATA.email || ""; $("#rname").value = (DATA.contact && DATA.contact.name) || ""; $("#rphone").value = (DATA.contact && DATA.contact.phone) || "";
-      $("#re").textContent = ""; paintMulti(); rm.hidden = false; document.documentElement.style.overflow = "hidden"; return;
+      $("#re").textContent = ""; paintMulti(); rpmInit(); rm.hidden = false; document.documentElement.style.overflow = "hidden"; return;
     }
     var b = e.target.closest("[data-renew]"); if (!b || !DATA) return;
     multi = null; $("#rm").classList.remove("multi"); $("#rmulti").hidden = true; $("#rmeye").textContent = "Renew subscription";
@@ -555,11 +556,31 @@
     $("#rtile").innerHTML = tile(cur); $("#rt").textContent = cur.service; selM = cur.months; paintDur();
     $("#remail").value = DATA.email || ""; $("#rname").value = (DATA.contact && DATA.contact.name) || ""; $("#rphone").value = (DATA.contact && DATA.contact.phone) || "";
     $("#re").textContent = ""; $("#rgo").disabled = false;
-    rm.hidden = false; document.documentElement.style.overflow = "hidden";
+    rpmInit(); rm.hidden = false; document.documentElement.style.overflow = "hidden";
   });
   $("#rmulti").addEventListener("change", function (e) { var c = e.target.closest("[data-mi]"); if (!c || !multi) return; multi.items[+c.dataset.mi].on = c.checked; paintMulti(); });
   rm.addEventListener("click", function (e) { if (e.target === rm || e.target.closest("[data-close]")) closeRenew(); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeRenew(); });
+  /* Pay online / Pay manually: manual opens the /pay page with the amount and what it is for */
+  function rpmSet(m) { var f = $("#rf"), s = $("#rpm"); f.dataset.pm = m; if (m === "manual") rpmMount(); s.dataset.m = m; s.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.m === m); }); try { localStorage.setItem("sx_pm", m); } catch (x) {} }
+  $("#rpm").addEventListener("click", function (e) { var b = e.target.closest("button[data-m]"); if (b) rpmSet(b.dataset.m); });
+  var RPM = null;
+  function ensurePM(cb) {
+    if (window.PayMethods) return cb();
+    if (!document.querySelector('link[href*="pay-methods.css"]')) { var l = document.createElement("link"); l.rel = "stylesheet"; l.href = "/assets/css/components/pay-methods.css?v=6"; document.head.appendChild(l); }
+    var s = document.querySelector('script[src*="pay-methods.js"]'); if (!s) { s = document.createElement("script"); s.src = "/assets/js/features/pay-methods.js?v=20261215w"; document.head.appendChild(s); }
+    s.addEventListener("load", cb);
+  }
+  function rpmAmt() { var amt = 0; if (multi) multi.items.forEach(function (x) { if (x.on) amt += x.pl.price; }); else { var pl = cur && (planOf(cur, selM) || planOf(cur)); if (pl) amt = pl.price; } return amt; }
+  function rpmWhat() { var names = []; if (multi) multi.items.forEach(function (x) { if (x.on) names.push(x.s.service); }); else if (cur) { var pl = planOf(cur, selM) || planOf(cur); names.push(cur.service + (pl && pl.v ? " (" + pl.v + ")" : "")); } return "Renewal: " + names.join(", ") + " \u00b7 " + ($("#remail").value || ""); }
+  function rpmRefresh() { if (RPM) RPM.refresh(); }
+  function rpmMount() {
+    ensurePM(function () {
+      if (!RPM) { RPM = window.PayMethods.mount($("#rpmm"), { getTotal: function () { return rpmAmt() || null; }, getLines: function () { return [rpmWhat()]; }, onName: function () {} }); }
+      try { RPM.setName($("#rname").value); } catch (x) {}
+      RPM.refresh();
+    });
+  }
   $("#rf").addEventListener("submit", function (e) {
     e.preventDefault(); var pl = cur && (planOf(cur, selM) || planOf(cur)), name = $("#rname").value.trim(), phone = $("#rphone").value.replace(/[\s\-()]/g, ""), er = $("#re"), go = $("#rgo");
     var mi = multi ? multi.items.filter(function (x) { return x.on; }) : null, label = go.textContent;

@@ -10,10 +10,11 @@
   m.innerHTML = '<form class="co-box" novalidate><button class="co-x" type="button" data-x aria-label="Close">✕</button><span class="co-eb">Secure checkout</span><h3 id="co-t">Pay online</h3><div class="co-amt" id="co-amt" hidden><div class="co-chips">'+[500,1000,2000].map(function(n){return '<button type="button" class="co-chip" data-amt="'+n+'">৳'+n.toLocaleString("en-US")+'</button>';}).join("")+'</div><input id="co-amti" type="number" inputmode="numeric" min="50" max="20000" placeholder="Amount to add" aria-label="Amount to add in taka"></div><div class="co-sum" id="co-s"></div>' +
     '<button type="button" class="co-cpt" aria-expanded="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg>Have a coupon?</button>' +
     '<div class="co-cp" hidden><label for="co-cpi" class="co-l">Coupon code <em>(optional)</em></label><div class="co-cprow"><input id="co-cpi" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. EID10" maxlength="24"><button type="button" class="co-cpgo">Apply</button></div><p class="co-cpm" role="status"></p></div>' +
+    '<div class="pmx" id="co-pm" role="tablist" aria-label="How do you want to pay?" data-m="online"><i class="pmx-th" aria-hidden="true"></i><button type="button" role="tab" aria-selected="true" data-m="online"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/></svg><span>Pay online</span></button><button type="button" role="tab" aria-selected="false" data-m="manual"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="3"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.01M18 12h.01"/></svg><span>Pay manually</span></button></div>' +
     '<label><span class="co-l">Your name</span><input id="co-n" type="text" autocomplete="name" placeholder="e.g. Rafiq Ahmed" maxlength="60"></label>' +
     '<div class="co-fld"><label for="co-p" class="co-l">Mobile number</label><div class="co-ph"><span class="co-cc"><span class="co-ccv" id="co-ccv" aria-hidden="true"></span><select id="co-cc" aria-label="Country code">' + CC.map(function (c, i) { return '<option value="' + i + '">' + c[1] + " " + c[2] + " +" + c[3] + "</option>"; }).join("") + '</select></span><input id="co-p" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="01XXXXXXXXX" maxlength="20"></div></div>' +
     '<label><span class="co-l">Email</span><input id="co-e" type="email" autocomplete="email" placeholder="you@example.com" maxlength="100"></label>' +
-    '<p class="co-er" role="alert"></p><button class="co-go" type="submit"></button><button class="co-bal" type="button" hidden></button>' +
+    '<p class="co-er" role="alert"></p><button class="co-go" type="submit"></button><div class="co-pmm" id="co-pmm"></div><button class="co-bal" type="button" hidden></button>' +
     '<img class="co-eps" src="/assets/img/pay/eps-dark.webp?v=3" alt="Pay with EPS: Visa, Mastercard, American Express, bKash, Nagad, Rocket and more" loading="lazy" width="1012" height="162">' +
     '<small class="co-fine co-agree">By paying, you agree to our <a href="https://streamx.bd/terms/" target="_blank" rel="noopener">Terms &amp; Conditions</a> and <a href="https://streamx.bd/refund-policy/" target="_blank" rel="noopener">Refund Policy</a>.</small>' +
     '</form>';
@@ -44,6 +45,33 @@ function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "
     else { el.readOnly = false; el.classList.remove("is-lock"); if (h) h.remove(); }
     return se;
   }
+  /* Pay online / Pay manually: manual shows the payment methods right here */
+  var PM = null;
+  function ensurePM(cb) {
+    if (window.PayMethods) return cb();
+    if (!document.querySelector('link[href*="pay-methods.css"]')) { var l = document.createElement("link"); l.rel = "stylesheet"; l.href = "/assets/css/components/pay-methods.css?v=6"; document.head.appendChild(l); }
+    var s = document.querySelector('script[src*="pay-methods.js"]'); if (!s) { s = document.createElement("script"); s.src = "/assets/js/features/pay-methods.js?v=20261215w"; document.head.appendChild(s); }
+    s.addEventListener("load", cb);
+  }
+  function mountPM() {
+    if (!cur) return;
+    ensurePM(function () {
+      if (!PM) {
+        PM = window.PayMethods.mount($("#co-pmm"), {
+          getTotal: function () { return Number(String(cur.price).replace(/[^\d.]/g, "")) || null; },
+          getLines: function () { if (cur.topup) return ["Balance top-up: \u09F3" + fmt(cur.base) + " (please add it to my StreamX balance)"]; return cur.items.map(function (x, i) { return (i + 1) + ". " + x.name + (x.vr ? " \u00b7 " + x.vr : "") + " \u00b7 " + x.v + " \u00d7" + x.q; }).concat(cp ? ["Coupon: " + cp.code] : []); },
+          onName: function (n) { try { var b = JSON.parse(localStorage.getItem(KEY) || "{}"); b.n = n; localStorage.setItem(KEY, JSON.stringify(b)); } catch (x) {} }
+        });
+        try { PM.setName($("#co-n").value || JSON.parse(localStorage.getItem(KEY) || "{}").n); } catch (e) {}
+      }
+      PM.refresh();
+    });
+  }
+  function pmSet(mode) { f.dataset.pm = mode; if (mode === "manual") mountPM(); if (!m.classList.contains("is-top")) $("#co-t").textContent = mode === "manual" ? "Pay manually" : "Pay online"; var sw = $("#co-pm", m); sw.dataset.m = mode; sw.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.m === mode); }); }
+  function pmSaved() { try { return localStorage.getItem("sx_pm") === "manual" ? "manual" : "online"; } catch (e) { return "online"; } }
+  m.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("#co-pm button[data-m]"); if (b) { pmSet(b.dataset.m); try { localStorage.setItem("sx_pm", b.dataset.m); } catch (x) {} return; }
+  });
   var cp = null;
   function paintSum() {
     var d = cp ? cp.discount : 0, tot = cur.baseTxt;
@@ -53,6 +81,7 @@ function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "
       (d ? '<div class="co-disc"><span>Coupon ' + esc(cp.code) + '</span><b>−' + esc(cur.pre + fmt(d)) + '</b></div>' : "") +
       '<div class="co-tot"><span>Total</span><b>' + esc(tot) + "</b></div>";
     go.textContent = "Pay " + tot + " securely";
+    var okM = cur.pre === "\u09F3"; $("#co-pm", m).hidden = !okM; pmSet(okM ? pmSaved() : "online");
     balUi();
     var gb = $(".co-cpgo", m), gi = $("#co-cpi"); gi.readOnly = !!cp; gb.textContent = cp ? "Remove" : "Apply"; gb.classList.toggle("on", !!cp);
   }

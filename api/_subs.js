@@ -141,4 +141,4 @@ async function activateOrder(mtid) {
   }
   return n;
 }
-module.exports = { dhakaToday, addMonths, endFor, validDate, normEmail, addSub, activateOrder };
+module.exports = { dhakaToday, addMonths, endFor, validDate, normEmail, addSub, activateOrder, latestEnd };

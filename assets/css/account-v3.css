@@ -160,3 +160,14 @@ header.ac-id .ac-pi{padding-right:100px}
 .ac-pen:hover{background:rgba(255,255,255,.12)}
 @media(max-width:700px){header.ac-id .ac-acts .ac-pen{top:12px;right:12px;width:36px;height:36px}header.ac-id .ac-acts .ac-bell:not(.ac-pen){top:12px;right:54px;width:36px;height:36px}header.ac-id .ac-pi{padding-right:92px}}
 @media(max-width:400px){header.ac-id .ac-acts .ac-pen{top:8px;right:8px;width:32px;height:32px}header.ac-id .ac-acts .ac-bell:not(.ac-pen){top:8px;right:46px;width:32px;height:32px}header.ac-id .ac-pi{padding-right:82px}}
+
+/* Renew popup: Pay online / Pay manually */
+.pmx{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:4px;margin:14px 0 16px;border-radius:16px;background:rgba(8,11,24,.55);border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 6px rgba(0,0,0,.35)}
+.pmx-th{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:12px;background:linear-gradient(135deg,#ff5a48,#ed3124);box-shadow:0 8px 20px -8px rgba(237,49,36,.85),inset 0 1px 0 rgba(255,255,255,.25);transition:transform .38s cubic-bezier(.3,1.25,.4,1),background .3s,box-shadow .3s}
+.pmx[data-m="manual"] .pmx-th{transform:translateX(100%);background:linear-gradient(135deg,#7f8fff,#4f5fe0);box-shadow:0 8px 20px -8px rgba(99,115,255,.85),inset 0 1px 0 rgba(255,255,255,.28)}
+.pmx button{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 8px;border:0;background:none;border-radius:12px;color:#9aa4c7;font:700 13.5px Manrope,system-ui,sans-serif;cursor:pointer;transition:color .25s}
+.pmx button svg{flex:none}.pmx button[aria-selected="true"]{color:#fff}
+.pmx button:focus-visible{outline:2px solid #fff;outline-offset:-3px}
+@media (prefers-reduced-motion:reduce){.pmx-th{transition:none}}
+#rf[data-pm="online"] .rn-pmm,#rf[data-pm="online"] .rn-mh,#rf[data-pm="manual"] #rgo,#rf[data-pm="manual"] .rn-two,#rf[data-pm="manual"] .rn-eps,#rf[data-pm="manual"] .rn-fine{display:none!important}
+.rn-mh{margin:10px 2px 0;text-align:center}

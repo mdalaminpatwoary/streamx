@@ -34,14 +34,14 @@ ${opt("binance", "BN", "#f0b90b", "Binance", "Binance Pay", "Binance", row("Bina
 ${opt("gp", "GP", "#00a1e0", "Mobile Recharge", "Grameenphone · +5% extra", "Grameenphone recharge", row("Number", N1), "", false)}
 ${opt("", "", "#4F6BFF", "Bank Transfer", BANKS.length + " banks", "Bank transfer", `<div class="mp-bl">${bankBody}</div>`, `<span class="mp-lgs">${BANKS.map((b) => lg(b.k, b.ini, b.c, b.name)).join("")}</span>`)}
 </div>
-<form class="mp-f" novalidate>
+<div class="mp-f">
   <label><span class="pay-l">Your name</span><input class="pm-in" data-f="name" type="text" autocomplete="name" placeholder="e.g. Rafiq Ahmed" maxlength="60"></label>
   <div class="mp-fa" data-amtwrap hidden><label><span class="pay-l">Amount you paid (৳)</span><input class="pm-in" data-f="amt" type="number" inputmode="decimal" min="1" placeholder="e.g. 450"></label></div>
   <label><span class="pay-l" data-txl>Transaction ID or Mobile number</span><input class="pm-in" data-f="tx" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="e.g. 9A7B6C5D4E or 01XXXXXXXXX" maxlength="40"></label>
   <p class="pay-err" data-err role="alert"></p>
-  <button class="btn wa mp-go" type="submit">Confirm on WhatsApp ↗</button>
+  <button class="btn wa mp-go" type="button">Confirm on WhatsApp ↗</button>
   <p class="pay-agree">Delivery starts after we verify the payment. If the amount or ID doesn't match, we will message you. See our <a href="/refund-policy/" target="_blank" rel="noopener">Refund Policy</a>.</p>
-</form>`;
+</div>`;
   }
 
   /* cfg: { getTotal(): number|null, getLines(): string[], askAmount: bool, onName(n) } */
@@ -85,7 +85,8 @@ ${opt("", "", "#4F6BFF", "Bank Transfer", BANKS.length + " banks", "Bank transfe
       const old = () => { const t = document.createElement("textarea"); t.value = v; t.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); done(); } catch (x) {} t.remove(); };
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(done, old); else old();
     });
-    root.querySelector(".mp-f").addEventListener("submit", (e) => {
+    /* a plain block, not a <form>: this panel also sits inside the checkout pop-ups, which are forms already */
+    const submitPm = (e) => {
       e.preventDefault();
       const name = f("name").value.trim(), tx = f("tx").value.trim().replace(/\s+/g, ""), er = q("[data-err]");
       const t = cfg.getTotal && cfg.getTotal(), amt = t || Number(f("amt") && f("amt").value) || 0;
@@ -97,7 +98,9 @@ ${opt("", "", "#4F6BFF", "Bank Transfer", BANKS.length + " banks", "Bank transfe
       const lines = (cfg.getLines && cfg.getLines()) || [];
       const msg = "Hi StreamX! I paid manually.\n\n" + (lines.length ? lines.join("\n") + "\n" : "") + (amt ? (via === "Binance" ? "Order total: " + tk(amt) + "\nPaid: " + usdt(amt) + " USDT\n" : via === "Grameenphone recharge" ? "Order total: " + tk(amt) + "\nRecharged: " + tk(Math.ceil(amt * (1 + RECHARGE_FEE))) + " (incl. 5% recharge charge)\n" : "Amount paid: " + tk(amt) + "\n") : "") + "Paid with: " + via + "\n" + refKind(via).l + ": " + tx + "\nName: " + name;
       window.open("https://wa.me/" + WA + "?text=" + encodeURIComponent(msg), "_blank", "noopener");
-    });
+    };
+    q(".mp-go").addEventListener("click", submitPm);
+    root.querySelector(".mp-f").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.stopPropagation(); submitPm(e); } });
     return { refresh, setName: (n) => { if (n && !f("name").value) f("name").value = n; }, reset: () => { q("[data-err]").textContent = ""; } };
   }
   window.PayMethods = { mount };

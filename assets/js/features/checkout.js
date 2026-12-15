@@ -45,6 +45,7 @@ function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "
   function paintSum() {
     $("#paySum").innerHTML = cart.map((c) => `<div><span>${c.name}${c.vr ? " · " + c.vr : ""} · ${c.v} <em>×${c.q}</em></span><b>${taka(c.p * c.q)}</b></div>`).join("") + (cp ? `<div class="pay-disc"><span>Coupon ${esc(cp.code)} <em>${esc(cp.label)}</em></span><b>−${taka(cp.discount)}</b></div>` : "") + (tip ? `<div><span>Tip</span><b>${taka(tip)}</b></div>` : "") + `<div class="pay-tot"><span>Total</span><b>${taka(total())}</b></div>`;
     lab("Pay " + taka(total()) + " securely");
+    if (typeof PM !== "undefined" && PM) PM.refresh();
     const g = $("#payCp"), b = $("#payCpGo"); g.readOnly = !!cp; b.textContent = cp ? "Remove" : "Apply"; b.classList.toggle("on", !!cp);
   }
   async function applyCp() {
@@ -103,5 +104,24 @@ function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "
     }
   });
 
-  $("#payBtn").onclick=()=>open();
+  /* Pay online / Pay manually (manual opens /pay with the total) */
+  let PM=null;
+  const ensurePM=function(cb) {
+  if (window.PayMethods) return cb();
+  if (!document.querySelector('link[href*="pay-methods.css"]')) { var l = document.createElement("link"); l.rel = "stylesheet"; l.href = "/assets/css/components/pay-methods.css?v=6"; document.head.appendChild(l); }
+  var s = document.querySelector('script[src*="pay-methods.js"]'); if (!s) { s = document.createElement("script"); s.src = "/assets/js/features/pay-methods.js?v=20261215w"; document.head.appendChild(s); }
+  s.addEventListener("load", cb);
+  };
+  const mountPM=()=>ensurePM(()=>{
+    if(!PM){PM=PayMethods.mount($("#payPmm"),{
+      getTotal:()=>total(),
+      getLines:()=>cart.map((c,i)=>(i+1)+". "+c.name+(c.vr?" · "+c.vr:"")+" · "+c.v+" ×"+c.q+" = "+taka(c.p*c.q)).concat(cp?["Coupon: "+cp.code+" (−"+taka(cp.discount)+")"]:[]),
+      onName:n=>{try{const b=JSON.parse(localStorage.getItem(KEY)||"{}");b.n=n;localStorage.setItem(KEY,JSON.stringify(b))}catch(x){}}
+    });try{PM.setName($("#payName").value||JSON.parse(localStorage.getItem(KEY)||"{}").n)}catch(e){}}
+    PM.refresh();
+  });
+  const pmSet=(mode)=>{f.dataset.pm=mode;if(mode==="manual")mountPM();$("#payT").textContent=mode==="manual"?"Pay manually":"Pay online";const sw=$("#payPm");sw.dataset.m=mode;sw.querySelectorAll("button").forEach(b=>b.setAttribute("aria-selected",b.dataset.m===mode))};
+  const pmSaved=()=>{try{return localStorage.getItem("sx_pm")==="manual"?"manual":"online"}catch(e){return "online"}};
+  $("#payPm").addEventListener("click",e=>{const b=e.target.closest("button[data-m]");if(!b)return;pmSet(b.dataset.m);try{localStorage.setItem("sx_pm",b.dataset.m)}catch(x){}});
+  $("#payBtn").onclick=()=>{open();pmSet(pmSaved())};
 })();

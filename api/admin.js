@@ -680,7 +680,22 @@ module.exports = async (req, res) => {
         await logAdd(rows[0], body, " \u00b7 Netflix + Prime Video");
         return res.status(200).json(warn ? { row: rows[0], rows, warn } : { row: rows[0], rows });
       }
+      // Manual payment (bKash, Nagad, bank...): the same 2% on-time cashback as online. On time = the customer paid on or before the last day of their current plan (payment date defaults to today; set "Paid on" if you add it later).
+      const prNum = Number(String(body.price || "").replace(/[^0-9.]/g, "")); let ontime = false;
+      if (prNum > 0 && !body.pay_later) {
+        try {
+          const today = require("./_subs").dhakaToday(), pd = body.paid_on && validDate(body.paid_on) && body.paid_on <= today ? body.paid_on : today;
+          const ce = await require("./_subs").latestEnd(email, body.phone, svc);
+          ontime = !!(ce && ce >= pd);
+        } catch (e) { /* no cashback if this cannot be checked */ }
+      }
       const row = await addSub(Object.assign({}, base, { plan: clean(body.plan, 80) }));
+      let cashback = 0;
+      if (ontime && row && row.id) {
+        const bonus = Math.round(prNum * 2) / 100;   // 2%, to the paisa
+        if (bonus > 0) { try { await require("./_wallet").post(email, bonus, "cashback", "ontime-adm-" + row.id, "2% cashback for renewing " + svc + " on time"); cashback = bonus; } catch (e) { console.error("cashback not added", e && e.message); } }
+        try { await require("./_rewards").streakBonus(email, svc, prNum, "adm-" + row.id); } catch (e) { /* rewards not set up yet */ }
+      }
       let fsWarn = "", waWarn = "";
       const waName = clean(body.wa_name, 60).replace(/[<>]/g, "").replace(/\s+/g, " ").trim();
       if (waName) { try { await db.rest("POST", "profiles?on_conflict=email", [{ email, wa_name: waName, updated_at: new Date().toISOString() }], "resolution=merge-duplicates,return=minimal"); } catch (e) { waWarn = "the WhatsApp name needs the new SQL in Supabase (profiles.wa_name)"; } }
@@ -692,7 +707,7 @@ module.exports = async (req, res) => {
       await sheet.syncSub(row && row.id);
       await logAdd(row, body, "");
       const w2 = payWarn ? "Added, but " + payWarn : fsWarn ? "Added, but " + fsWarn : waWarn ? "Added, but " + waWarn : "";
-      return res.status(200).json(w2 ? { row, warn: w2 } : { row });
+      return res.status(200).json(Object.assign(w2 ? { row, warn: w2 } : { row }, cashback ? { cashback } : {}));
     }
     if (!(id > 0)) return res.status(400).json({ error: "Missing id." });
     if (req.method === "PATCH") {
