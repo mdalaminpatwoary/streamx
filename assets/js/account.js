@@ -598,6 +598,7 @@
       .catch(function (x) { if (x && x.status === 401 && /not set up/.test(x.message || "")) { try { localStorage.removeItem(PKF); } catch (e) {} b.hidden = true; } m.className = "ac-msg"; m.textContent = x && x.name === "NotAllowedError" ? "Cancelled. You can use your email code instead." : pkMsg(x); })
       .then(function () { b.disabled = false; });
   }
+  var PKB = '<span class="pk-ic" aria-hidden="true"><svg class="pk-fp" viewBox="0 0 24 24" fill="none" stroke="url(#pkg)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><defs><linearGradient id="pkg" x1="3" y1="3" x2="21" y2="22" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffb199"/><stop offset=".55" stop-color="#ff6a5c"/><stop offset="1" stop-color="#ed3124"/></linearGradient></defs><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg><svg class="pk-fc" viewBox="0 0 24 24" fill="none" stroke="url(#pkg)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g class="pk-br"><path d="M7 3H5a2 2 0 0 0-2 2v2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M17 21h2a2 2 0 0 0 2-2v-2"/></g><path class="pk-eye" d="M9 9v1.6"/><path class="pk-eye" d="M15 9v1.6"/><path d="M12 9v4.2a1 1 0 0 1-1 1"/><path d="M9 16.8c1.8 1.5 4.2 1.5 6 0"/></svg><svg class="pk-ok" viewBox="0 0 24 24" fill="none" stroke="url(#pkg)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.2" pathLength="1"/><path d="M7.8 12.4l2.9 2.9 5.6-6" pathLength="1"/></svg><i class="pk-sc"></i></span>';
   var PKI = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 11c0 3-.5 5.5-1.5 8M8.5 8.5A4.5 4.5 0 0 1 16.5 11c0 1.5-.1 3-.4 4.4M5 11a7 7 0 0 1 11.5-5.4M19 11c0 2.4-.2 4.5-.7 6.5M12 11v.01"/></svg>';
   (function () {
     var b = $("#pkb"); if (!b) return;
@@ -610,7 +611,7 @@
     api("pk-list", { headers: { Authorization: "Bearer " + (get() || "") } }).then(function (j) {
       if (!j.available) { w.hidden = true; return; }
       w.hidden = false; var here = false; try { here = localStorage.getItem(PKF) === "1"; } catch (e) {}
-      w.innerHTML = '<div class="pk-h">' + PKI + '<div><b>Passkey sign-in</b><small>Use your fingerprint or Face ID on this device instead of an email code.</small></div></div>' +
+      w.innerHTML = '<div class="pk-h">' + PKB + '<div><b>Passkey sign-in</b><small>Use your fingerprint or Face ID on this device instead of an email code.</small></div></div>' +
         (j.items.length ? '<ul class="pk-l">' + j.items.map(function (x) { return "<li><span>" + esc(x.name || "Device") + "</span><button type=\"button\" class=\"ac-lnk\" data-pkdel=\"" + esc(x.id) + "\">Remove</button></li>"; }).join("") + "</ul>" : "") +
         '<button type="button" class="pk-on" id="pkon">' + (here && j.items.length ? "Add this device again" : "Turn on for this device") + "</button><p class=\"ac-msg\" id=\"pkm\"></p>";
     }).catch(function () { w.hidden = true; });
