@@ -62,7 +62,7 @@
       (gift?`<p class="bt-cd">US region. ${taka(GIFT.rate(5))} per $1, any amount from $${GIFT.min} to $${GIFT.max} in steps of $${GIFT.step}.</p>`:rows?`<ul>${rows}</ul>`:"")+
       (!gift&&long&&long.m>1?`<p class="bt-cd">Longer plans cost less per month, up to ${esc(long.v.toLowerCase())}.</p>`:"")+
       (canPick(p)?`<p class="bt-pn"><i></i>Pay online with bKash, Nagad, Rocket, Upay or card</p>`:"")+
-      `<div class="bt-row">${canPick(p)?act("Buy now","pick",`data-i="${idx(p)}"`," bt-go"):""}${btn(canPick(p)?"Full details":"View plans","#plan="+slug(p.name))}${btn(canPick(p)?"Ask on WhatsApp":"Order on WhatsApp",wa("Hi StreamX! I want "+p.name+"."),"  bt-wa")}</div></div>`;
+      `<div class="bt-row">${canPick(p)?act("Buy now","pick",`data-i="${idx(p)}"`," bt-go"):""}${btn(canPick(p)?"Full details":"View plans",canPick(p)&&(p.cat!=="18+"||ADULT_PAGES.includes(p.name))?"/services/"+slug(p.name)+"/":"#plan="+slug(p.name))}${btn(canPick(p)?"Ask on WhatsApp":"Order on WhatsApp",wa("Hi StreamX! I want "+p.name+"."),"  bt-wa")}</div></div>`;
   }
   const featOf=p=>{const f=p.variants[0].f||[];return f[0]||p.desc};
   function deviceLines(p){return `<ul class="bt-ul">`+p.variants.slice(0,4).map(v=>`<li><b>${esc(v.n)}</b>: ${esc((v.f||[]).find(x=>/mobile|tablet|web|tv|android|apple|device/i.test(x))||v.line)}</li>`).join("")+`</ul>`}
