@@ -23,7 +23,11 @@ const GEMV=()=>[
  V("Family Invite + Full warranty","Full warranty","Family invite sent to your email address, with a full 6-month warranty.",[...GEMFM,"Full warranty"],[],{6:800}),
  V("Family Invite + Activation warranty","Activation warranty","Family invite sent to your email address, with an activation warranty.",[...GEMFM,"Activation warranty"],["Activation warranty only"],{6:250}),
  V("Individual + Full warranty","Full warranty","Individual account activated with a redeem link, with a full 6-month warranty.",[...GEMI,"Full warranty"],[],{6:1500}),
- V("Individual + Activation warranty","Activation warranty","Individual account activated with a redeem link, with an activation warranty.",[...GEMI,"Activation warranty"],["Activation warranty only"],{6:500})];
+ V("Individual + Activation warranty","Activation warranty","Individual account activated with a redeem link, with an activation warranty.",[...GEMI,"Activation warranty"],["Activation warranty only"],{6:500}),
+ V("Your Email · 1 Year + Activation warranty","Flash sale","Google AI Plus (400 GB) activated on your own email, valid for 12 months, with an activation warranty.",[...GEMB.slice(0,-1),"Activated on your own email","12 months validity","Activation warranty"],["Activation warranty only"],{12:600})];
+// Flash sale: shown in its own section under the hero on the home page. Empty the list to hide the section.
+// product = product name, variant = plan type name, months = the plan, until = optional last day "YYYY-MM-DD" (Dhaka time): shows a countdown and hides the deal after that day.
+const FLASH=[{product:"Gemini Plus",variant:"Your Email · 1 Year + Activation warranty",months:12,name:"Google AI Plus",line:"400 GB storage with Gemini, activated on your own email",until:""}];
 // 18+ services that also get their own (age-gated, not search-indexed) page under /services/.
 const ADULT_PAGES=[]; // 18+ services have no pages under /services/: they are sold from their own separate page
 // [name, category, brand color, short description, [plan types]]
@@ -112,7 +116,7 @@ const CATALOG=[
  V("Standard","","A premium VPN for private, secure browsing.",["Single-device access"],[],{1:300,6:1500,12:2000})]],
 ["Claude","AI Tools","#d97757","Claude AI on your own email, renewable and ready for multiple devices.",[
  V("Pro","","Claude activated on your own email.",["Activated on your own email","Renewable","Multi-device access"],[],{1:2700})]],
-["Gemini Plus","AI Tools","#4285f4","Google's Gemini plan with 400 GB storage, Google Flow and Gemini in Gmail, on 6-month plans. No login access needed.",GEMV()],
+["Gemini Plus","AI Tools","#4285f4","Google's Gemini plan with 400 GB storage, Google Flow and Gemini in Gmail, on 6-month plans, plus a 1-year Google AI Plus plan on your own email. No login access needed.",GEMV()],
 ["Google One","Productivity","#4285f4","400 GB of shared Google storage with Gemini included, on 6-month plans. No login access needed.",GEMV()],
 ["CapCut","Productivity","#111827","Pro video editing, as a ready-made account or on your own email.",[
  V("Ready-made Account","Instant","A ready-to-use Pro account, delivered instantly.",["Pro plan","Instant delivery"],[],{1:450}),
