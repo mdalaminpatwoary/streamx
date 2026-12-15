@@ -30,7 +30,7 @@
   if (lite) return;   // weak phones: nothing loads until the Ask AI button is tapped (early() then loads and opens the chat)
   if (lean) { (window.requestIdleCallback || function (f) { setTimeout(f, 800); })(function () { if (!started) avatarOnly(); }, { timeout: 3000 }); return; }
   ["pointerdown", "keydown", "scroll", "touchstart"].forEach(function (t) { addEventListener(t, load, { capture: true, once: true, passive: true }); });
-  function later() { (window.requestIdleCallback || function (f) { setTimeout(f, 800); })(load, { timeout: 3000 }); }
+  function later() { setTimeout(function () { (window.requestIdleCallback || function (f) { f(); })(load, { timeout: 4000 }); }, 10000); }   // not in the first seconds: the page stays free for the visitor; touch/scroll/key or the chat button still start it at once
   /* weak phones (lite mode): wait for the first touch instead of loading the chat on idle */
   if (document.documentElement.classList.contains("lite")) return;
   if (document.readyState === "complete") later(); else addEventListener("load", later);

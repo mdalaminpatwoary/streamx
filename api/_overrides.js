@@ -2,10 +2,13 @@
    Key: "Product|Variant|Plan" (a plan) or "Product|Variant|*" (the variant badge). Checkout, renewals and the website all read this. */
 const db = require("./_db");
 
-let cache = { at: 0, map: {} };
+let cache = { at: 0, raw: {}, map: {} };
 const TTL = 20 * 1000;
 const k = (v) => String(v == null ? "" : v).replace(/\|/g, "/").trim().slice(0, 80);
 const keyOf = (p, v, pl) => [k(p), k(v), k(pl)].join("|");
+
+/* Time-limited sales (api/_sale.js) sit on top of the saved prices; they are recomputed on every load, so they end on their own. */
+const withSale = (m) => { try { return require("./_sale").apply(m); } catch (e) { return m; } };
 
 /* Always resolves: if the table is missing or the database is down, the catalog prices apply. */
 async function load(force) {
@@ -14,8 +17,8 @@ async function load(force) {
     const rows = (await db.rest("GET", "catalog_overrides?select=key,price,off,badge&limit=2000")) || [];
     const map = {};
     rows.forEach((r) => { map[r.key] = { p: r.price == null ? null : Number(r.price), off: !!r.off, b: r.badge || "" }; });
-    cache = { at: Date.now(), map };
-  } catch (e) { cache = { at: Date.now() - TTL + 5000, map: cache.map }; } // keep the last good copy, retry in 5 s
+    cache = { at: Date.now(), raw: map, map: withSale(map) };
+  } catch (e) { cache = { at: Date.now() - TTL + 5000, raw: cache.raw, map: withSale(cache.raw) }; } // keep the last good copy, retry in 5 s
   return cache.map;
 }
 const current = () => cache.map;
