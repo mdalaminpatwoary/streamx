@@ -11,11 +11,41 @@ const norm = (e) => String(e || "").trim().toLowerCase();
 
 const AMOUNT = { fb_review: 50, video_review: 200 };
 const LABEL = { fb_review: "Facebook review", video_review: "Video review" };
-const REFER_PCT = 5, REFER_MAX = 50, BDAY = 100, STREAK_PCT = 5, STREAK_EVERY = 6;
+const ONTIME_PCT = 2, ONTIME_MAX = 30, REFER_PCT = 5, REFER_MAX = 50, BDAY = 100, STREAK_PCT = 5, STREAK_EVERY = 6;
 const AB = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 const dhakaToday = () => new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
 const money = (n) => Math.round(Number(n) * 100) / 100;
+
+
+/* Anti-abuse for referrals: the same person must not be able to refer themselves with a second email or number. */
+const canon = (e) => { e = norm(e); const i = e.indexOf("@"); if (i < 1) return e; let l = e.slice(0, i).split("+")[0], d = e.slice(i + 1); if (d === "googlemail.com") d = "gmail.com"; if (d === "gmail.com") l = l.replace(/\./g, ""); return l + "@" + d; };   // a.b+x@gmail.com = ab@gmail.com
+const REFER_MONTH_MAX = 10;   // paid referral rewards one person can earn in 30 days
+async function phonesOf(email) {
+  const e = db.q(norm(email)), set = new Set();
+  for (const t of ["subscriptions", "orders", "profiles"]) {
+    const rows = (await db.rest("GET", `${t}?email=eq.${e}&select=phone&limit=200`).catch(() => [])) || [];
+    rows.forEach((r) => { const c = require("./_phone").cleanPhone(r && r.phone); if (c) set.add(c); });
+  }
+  return [...set];
+}
+/* Returns why this friend cannot count as a new person for this referrer, or "" when it is fine. */
+async function selfReason(friend, referrer) {
+  if (canon(friend) === canon(referrer)) return "same email as the referrer";
+  const [fp, rp] = await Promise.all([phonesOf(friend), phonesOf(referrer)]);
+  if (fp.some((x) => rp.includes(x))) return "same mobile number as the referrer";
+  return "";
+}
+/* A friend is new only when none of their numbers already belongs to another email that has bought or ordered. */
+async function usedElsewhere(friend, phones) {
+  if (!phones.length) return false;
+  const list = phones.map((x) => encodeURIComponent('"' + x.replace(/"/g, "") + '"')).join(",");
+  for (const t of ["subscriptions", "orders"]) {
+    const r = (await db.rest("GET", `${t}?phone=in.(${list})&email=neq.${db.q(norm(friend))}&select=email&limit=1`).catch(() => [])) || [];
+    if (r.length) return true;
+  }
+  return false;
+}
 
 async function codeFor(email) {
   const e = norm(email);
@@ -31,7 +61,7 @@ async function codeFor(email) {
 }
 
 async function info(email) {
-  const e = norm(email), out = { code: "", claims: [], referred_by: "", friends: 0, friends_paid: 0, earned: 0, amounts: AMOUNT, refer: { pct: REFER_PCT, max: REFER_MAX }, total: 0, birthday: BDAY, streak: { pct: STREAK_PCT, months: STREAK_EVERY }, can_refer: false };
+  const e = norm(email), out = { code: "", claims: [], referred_by: "", friends: 0, friends_paid: 0, earned: 0, amounts: AMOUNT, refer: { pct: REFER_PCT, max: REFER_MAX }, total: 0, birthday: BDAY, streak: { pct: STREAK_PCT, months: STREAK_EVERY }, ontime: { pct: ONTIME_PCT, max: ONTIME_MAX }, can_refer: false };
   out.code = await codeFor(e);
   try { out.total = money(((await db.rest("GET", `wallet_ledger?email=eq.${db.q(e)}&kind=eq.reward&select=amount&limit=1000`)) || []).reduce((t, x) => t + (Number(x.amount) || 0), 0)); } catch (er) { out.total = 0; }   // everything earned so far
   out.claims = ((await db.rest("GET", `reward_claims?email=eq.${db.q(e)}&select=id,kind,link,status,amount,created_at&order=id.desc&limit=20`).catch(() => [])) || []);
@@ -63,6 +93,7 @@ async function handle(a, res, body, email) {
       const own = ((await db.rest("GET", `reward_codes?code=eq.${db.q(code)}&select=email&limit=1`)) || [])[0];
       if (!own) return res.status(404).json({ error: "That code was not found." });
       if (norm(own.email) === email) return res.status(400).json({ error: "You cannot use your own code." });
+      if (await selfReason(email, own.email)) return res.status(400).json({ error: "This code cannot be used on your account." });
       if (((await db.rest("GET", `referrals?friend_email=eq.${db.q(email)}&select=friend_email&limit=1`)) || []).length) return res.status(409).json({ error: "A referral code is already saved on your account." });
       if (((await db.rest("GET", `subscriptions?email=eq.${db.q(email)}&select=id&limit=1`)) || []).length) return res.status(400).json({ error: "A referral code works on your first order only." });
       await db.rest("POST", "referrals", [{ friend_email: email, referrer_email: norm(own.email), code }], "return=minimal");
@@ -97,6 +128,13 @@ async function referralPaid(friendEmail, total) {
     if (!(t > 0)) return null;
     const r = ((await db.rest("GET", `referrals?friend_email=eq.${db.q(e)}&paid=eq.false&select=referrer_email&limit=1`)) || [])[0];
     if (!r) return null;
+    // Checks so one person cannot reward themselves: any failure closes this referral with no reward (and is shown in the admin Activity log).
+    const block = async (why) => { try { await db.rest("PATCH", `referrals?friend_email=eq.${db.q(e)}`, { paid: true, reward: 0 }); } catch (x) { /* best effort */ } try { await require("./_activity").log("Referral blocked", { email: e, detail: why + " (referrer " + r.referrer_email + ")" }); } catch (x) { /* optional */ } return null; };
+    let why = await selfReason(e, r.referrer_email);
+    if (!why) { const fp = await phonesOf(e); if (!fp.length) why = "no mobile number on the order"; else if (await usedElsewhere(e, fp)) why = "this number already belongs to another customer, so not a new customer"; }
+    if (!why) { const rs = (await db.rest("GET", `subscriptions?email=eq.${db.q(norm(r.referrer_email))}&select=id&limit=1`).catch(() => [])) || []; if (!rs.length) why = "the referrer has no purchase yet"; }
+    if (!why) { const since = new Date(Date.now() - 30 * 86400000).toISOString(); const n = (await db.rest("GET", `referrals?referrer_email=eq.${db.q(norm(r.referrer_email))}&paid=eq.true&reward=gt.0&created_at=gte.${encodeURIComponent(since)}&select=friend_email&limit=${REFER_MONTH_MAX + 1}`).catch(() => [])) || []; if (n.length >= REFER_MONTH_MAX) why = "the referrer reached " + REFER_MONTH_MAX + " rewards in 30 days"; }
+    if (why) return await block(why);
     const amt = money(Math.min(REFER_MAX, t * REFER_PCT / 100));
     if (!(amt > 0)) return null;
     const p = await wallet.post(r.referrer_email, amt, "reward", "refer-" + e, "Referral reward: your friend's first order");
@@ -117,6 +155,8 @@ async function streakBonus(email, service, price, mtid) {
     while (i > 0 && day(rows[i].start_date) <= day(rows[i - 1].end_date) + 86400000) i--;
     const chain = rows.slice(i), cur = chain[chain.length - 1];
     if (chain.length < 2) return null;
+    // Every on-time renewal (it starts the day after the last plan ended, or earlier) pays 2% of that renewal, up to 30. The ledger ignores a repeated ref, so it is paid once.
+    try { const ot = money(Math.min(ONTIME_MAX, p * ONTIME_PCT / 100)); if (ot > 0) await wallet.post(e, ot, "reward", "ontime-" + e + "-" + service + "-" + String(cur.start_date).slice(0, 10), ONTIME_PCT + "% back for renewing on time"); } catch (x) { console.error("on-time reward skipped", x && x.message); }
     const M = chain.slice(1).reduce((s, r) => s + (Number(r.months) || 0), 0), prev = M - (Number(cur.months) || 0);
     const k = Math.floor(M / STREAK_EVERY);
     if (!(k > Math.floor(prev / STREAK_EVERY))) return null;
@@ -148,4 +188,4 @@ async function runDaily() {
   return out;
 }
 
-module.exports = { handle, info, codeFor, adminList, decide, referralPaid, streakBonus, runDaily, AMOUNT, LABEL, CONST: { REFER_PCT, REFER_MAX, BDAY, STREAK_PCT, STREAK_EVERY } };
+module.exports = { handle, info, codeFor, adminList, decide, referralPaid, streakBonus, runDaily, AMOUNT, LABEL, CONST: { ONTIME_PCT, ONTIME_MAX, REFER_PCT, REFER_MAX, BDAY, STREAK_PCT, STREAK_EVERY } };
