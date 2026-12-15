@@ -67,7 +67,7 @@ async function news() {
 }
 function facts() {
   if (FACTS) return FACTS;
-  const P = products();
+  const P = products().map((p) => ({ ...p, variants: p.variants.filter((v) => !v.hid) }));   // plans no longer sold are not offered
   const from = (p) => Math.min(...p.variants.flatMap((v) => v.plans.map((x) => x.p)).filter((n) => n > 0));
   const faq = readData("faq.js", "FAQS") || [];
   const pol = readData("policies.js", "POL") || {};

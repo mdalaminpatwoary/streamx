@@ -70,8 +70,10 @@ function products() {
   const file = [path.join(process.cwd(), rel), path.join(__dirname, "..", rel), path.join("/var/task", rel)].find((f) => fs.existsSync(f));
   if (!file) throw stage("CATALOG", "catalog.js was not found on the server (is vercel.json uploaded?)");
   const code = fs.readFileSync(file, "utf8");
-  const out = vm.runInNewContext(code + "\n;[PRODUCTS, GIFT];", {}, { timeout: 2000 });
+  const out = vm.runInNewContext(code + "\n;[PRODUCTS, GIFT, typeof LEGACY === 'undefined' ? {} : LEGACY];", {}, { timeout: 2000 });
   _products = out[0];
+  // Plans no longer sold (hid: true) stay priceable so existing customers can still renew them.
+  _products.forEach((p) => { const L = out[2][p.name]; if (L && L.length) p.variants = p.variants.concat(L); });
   _gift = out[1];
   return _products;
 }

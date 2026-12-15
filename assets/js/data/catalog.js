@@ -19,11 +19,13 @@ const SH={1:180,6:800,12:1200},PR={1:250,6:1100,12:1900};
 const ASKN="Price on request, we reply on WhatsApp";
 const GEMB=["400 GB storage shared across Google Photos, Drive and Gmail","Gemini app with 2x the usage limits of a non-AI plan, plus Hydrogen models","Google Flow with higher access to Google's creative models, 200 Flow credits a month","Gemini in Gmail, Calendar and Meet","Gemini Notebook with higher limits and up to 100 sources per notebook","Share your storage with up to 5 others","No login access needed"];
 const GEMI=[...GEMB,"Redeem link provided","No card required to activate"],GEMFM=[...GEMB,"Invite sent to your email address"];
-const GEMV=()=>[
+// Gemini Plus and Google One sell only the 1-year plan now. The older plans are kept in GEMOLD for renewals of existing customers (the server adds them back for pricing, see api/_eps.js); they are not shown on the site.
+const GEMOLD=()=>[
  V("Family Invite + Full warranty","Full warranty","Family invite sent to your email address, with a full 6-month warranty.",[...GEMFM,"Full warranty"],[],{6:800}),
  V("Family Invite + Activation warranty","Activation warranty","Family invite sent to your email address, with an activation warranty.",[...GEMFM,"Activation warranty"],["Activation warranty only"],{6:250}),
  V("Individual + Full warranty","Full warranty","Individual account activated with a redeem link, with a full 6-month warranty.",[...GEMI,"Full warranty"],[],{6:1500}),
- V("Individual + Activation warranty","Activation warranty","Individual account activated with a redeem link, with an activation warranty.",[...GEMI,"Activation warranty"],["Activation warranty only"],{6:500}),
+ V("Individual + Activation warranty","Activation warranty","Individual account activated with a redeem link, with an activation warranty.",[...GEMI,"Activation warranty"],["Activation warranty only"],{6:500})].map(v=>({...v,hid:true}));
+const GEMV=()=>[
  V("Your Email · 1 Year + Activation warranty","Flash sale","Google AI Plus (400 GB) activated on your own email, valid for 12 months, with an activation warranty.",[...GEMB.slice(0,-1),"Activated on your own email","12 months validity","Activation warranty"],["Activation warranty only"],{12:600})];
 // Flash sale: shown in its own section under the hero on the home page. Empty the list to hide the section.
 // product = product name, variant = plan type name, months = the plan, until = optional last day "YYYY-MM-DD" (Dhaka time): shows a countdown and hides the deal after that day.
@@ -116,8 +118,8 @@ const CATALOG=[
  V("Standard","","A premium VPN for private, secure browsing.",["Single-device access"],[],{1:300,6:1500,12:2000})]],
 ["Claude","AI Tools","#d97757","Claude AI on your own email, renewable and ready for multiple devices.",[
  V("Pro","","Claude activated on your own email.",["Activated on your own email","Renewable","Multi-device access"],[],{1:2700})]],
-["Gemini Plus","AI Tools","#4285f4","Google's Gemini plan with 400 GB storage, Google Flow and Gemini in Gmail, on 6-month plans, plus a 1-year Google AI Plus plan on your own email. No login access needed.",GEMV()],
-["Google One","Productivity","#4285f4","400 GB of shared Google storage with Gemini included, on 6-month plans. No login access needed.",GEMV()],
+["Gemini Plus","AI Tools","#4285f4","Google's Gemini plan with 400 GB storage, Google Flow and Gemini in Gmail, as a 1-year Google AI Plus plan activated on your own email, with an activation warranty. No login access needed.",GEMV()],
+["Google One","Productivity","#4285f4","400 GB of shared Google storage with Gemini included, as a 1-year plan activated on your own email, with an activation warranty. No login access needed.",GEMV()],
 ["CapCut","Productivity","#111827","Pro video editing, as a ready-made account or on your own email.",[
  V("Ready-made Account","Instant","A ready-to-use Pro account, delivered instantly.",["Pro plan","Instant delivery"],[],{1:450}),
  V("On Your Email","Pro","The Pro plan activated on your own email.",["Pro plan","Activated on your own email"],[SLOW],{1:800,6:2500,12:4500})]],
@@ -622,6 +624,7 @@ const CATALOG=[
 ["Entertainment Combo","Bundle","#E50914","Netflix + Amazon Prime Video",[V("Packs","","",[],[],{1:230})]]
 ];
 const PRODUCTS=CATALOG.map(([name,cat,color,desc,variants])=>({name,cat,color,desc,icon:name[0],variants}));
+const LEGACY={"Gemini Plus":GEMOLD(),"Google One":GEMOLD()};   // older plans, hidden from the site, still priced for renewals (api/_eps.js adds them back)
 const entry=p=>{const a=p.variants.flatMap(v=>v.plans),b=a.filter(x=>x.p>0);return (b.length?b:a).reduce((x,y)=>y.p<x.p?y:x)}; // starting (cheapest) plan
 // Entertainment Combo packs: shown when a customer opens the combo (monthly price, "old" = regular price)
 const PACKS=[
