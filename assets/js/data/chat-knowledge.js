@@ -8,7 +8,7 @@ var CHAT_KNOWLEDGE = [
   ["Netflix asks for a sign-in code", "On the Netflix sign-in screen tap Get Help, then Use password instead, and enter the account password. Never share the password with anyone."],
   ["Balance (store credit)", "Balance is store credit that works only on StreamX and cannot be withdrawn as cash. Customers add it in My account, Billing, either online (credited automatically) or by sending bKash, Nagad, Rocket or Upay money and entering the Transaction ID, which StreamX approves. At checkout choose Pay with balance."],
   ["Auto-renew", "Auto-renew is off until the customer switches it on for a plan in My account, Billing. On the plan's last day it renews from the balance if the balance covers the price. If the balance is too low the plan simply ends and nothing is charged. Without auto-renew a plan never renews by itself."],
-  ["On-time renewal cashback", "Renewing a plan while it is still running (or on its last day) gives 1% of the plan price back as balance."],
+  ["On-time renewal cashback", "Renewing a plan while it is still running (or on its last day) gives 2% cashback as balance."],
   ["Edit profile", "In My account, Edit profile, customers can add their WhatsApp number (we never send an OTP to it), an optional WhatsApp username, and optional gender and birth date. The WhatsApp number is how the team reaches them for order and renewal updates."],
   ["Support", "The assistant answers instantly. For anything it cannot confirm, or for account problems, customers message the team on WhatsApp +880 1312-850241."],
   ["Gift cards and prepaid plans", "Gift cards are delivered as a code in My account. Prepaid plans show their monthly schedule in Billing."]

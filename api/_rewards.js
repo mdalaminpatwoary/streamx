@@ -11,7 +11,7 @@ const norm = (e) => String(e || "").trim().toLowerCase();
 
 const AMOUNT = { fb_review: 50, video_review: 200 };
 const LABEL = { fb_review: "Facebook review", video_review: "Video review" };
-const ONTIME_PCT = 2, ONTIME_MAX = 30, REFER_PCT = 5, REFER_MAX = 50, BDAY = 100, STREAK_PCT = 5, STREAK_EVERY = 6;
+const ONTIME_PCT = 2, REFER_PCT = 5, REFER_MAX = 50, BDAY = 100, STREAK_PCT = 5, STREAK_EVERY = 6;
 const AB = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 const dhakaToday = () => new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
@@ -61,12 +61,20 @@ async function codeFor(email) {
 }
 
 async function info(email) {
-  const e = norm(email), out = { code: "", claims: [], referred_by: "", friends: 0, friends_paid: 0, earned: 0, amounts: AMOUNT, refer: { pct: REFER_PCT, max: REFER_MAX }, total: 0, birthday: BDAY, streak: { pct: STREAK_PCT, months: STREAK_EVERY }, ontime: { pct: ONTIME_PCT, max: ONTIME_MAX }, can_refer: false };
+  const e = norm(email), out = { code: "", claims: [], referred_by: "", friends: 0, friends_paid: 0, earned: 0, amounts: AMOUNT, refer: { pct: REFER_PCT, max: REFER_MAX }, total: 0, birthday: BDAY, streak: { pct: STREAK_PCT, months: STREAK_EVERY }, ontime: { pct: ONTIME_PCT }, can_refer: false };
   out.code = await codeFor(e);
   try { out.total = money(((await db.rest("GET", `wallet_ledger?email=eq.${db.q(e)}&kind=eq.reward&select=amount&limit=1000`)) || []).reduce((t, x) => t + (Number(x.amount) || 0), 0)); } catch (er) { out.total = 0; }   // everything earned so far
   out.claims = ((await db.rest("GET", `reward_claims?email=eq.${db.q(e)}&select=id,kind,link,status,amount,created_at&order=id.desc&limit=20`).catch(() => [])) || []);
   const fr = (await db.rest("GET", `referrals?referrer_email=eq.${db.q(e)}&select=paid,reward&limit=500`).catch(() => [])) || [];
   out.friends = fr.length; out.friends_paid = fr.filter((x) => x.paid).length; out.earned = money(fr.reduce((s, x) => s + (Number(x.reward) || 0), 0));
+  try {   // renewal streak progress: the longest on-time run among this customer's services (months counted after the first purchase)
+    const rows = (await db.rest("GET", `subscriptions?email=eq.${db.q(e)}&select=service,start_date,end_date,months&order=start_date.asc&limit=500`).catch(() => [])) || [], by = {}, today = dhakaToday();
+    rows.forEach((r) => { (by[r.service] = by[r.service] || []).push(r); });
+    const day = (x) => Date.parse(String(x).slice(0, 10) + "T00:00:00Z");
+    let best = null;
+    Object.keys(by).forEach((sv) => { const L = by[sv]; let i = L.length - 1; while (i > 0 && day(L[i].start_date) <= day(L[i - 1].end_date) + 86400000) i--; const ch = L.slice(i); if (ch.length < 2 || String(L[L.length - 1].end_date).slice(0, 10) < today) return; const M = ch.slice(1).reduce((t, r) => t + (Number(r.months) || 0), 0); if (!best || M > best.total) best = { service: sv, total: M }; });
+    if (best) { out.streak.progress = { service: best.service, total: best.total, into: best.total % STREAK_EVERY, of: STREAK_EVERY }; }
+  } catch (er) { /* progress is optional */ }
   const me = ((await db.rest("GET", `referrals?friend_email=eq.${db.q(e)}&select=referrer_email,paid&limit=1`).catch(() => [])) || [])[0];
   if (me) out.referred_by = "yes";
   else { const subs = (await db.rest("GET", `subscriptions?email=eq.${db.q(e)}&select=id&limit=1`).catch(() => [])) || []; out.can_refer = !subs.length; }
@@ -155,8 +163,6 @@ async function streakBonus(email, service, price, mtid) {
     while (i > 0 && day(rows[i].start_date) <= day(rows[i - 1].end_date) + 86400000) i--;
     const chain = rows.slice(i), cur = chain[chain.length - 1];
     if (chain.length < 2) return null;
-    // Every on-time renewal (it starts the day after the last plan ended, or earlier) pays 2% of that renewal, up to 30. The ledger ignores a repeated ref, so it is paid once.
-    try { const ot = money(Math.min(ONTIME_MAX, p * ONTIME_PCT / 100)); if (ot > 0) await wallet.post(e, ot, "reward", "ontime-" + e + "-" + service + "-" + String(cur.start_date).slice(0, 10), ONTIME_PCT + "% back for renewing on time"); } catch (x) { console.error("on-time reward skipped", x && x.message); }
     const M = chain.slice(1).reduce((s, r) => s + (Number(r.months) || 0), 0), prev = M - (Number(cur.months) || 0);
     const k = Math.floor(M / STREAK_EVERY);
     if (!(k > Math.floor(prev / STREAK_EVERY))) return null;
@@ -188,4 +194,4 @@ async function runDaily() {
   return out;
 }
 
-module.exports = { handle, info, codeFor, adminList, decide, referralPaid, streakBonus, runDaily, AMOUNT, LABEL, CONST: { ONTIME_PCT, ONTIME_MAX, REFER_PCT, REFER_MAX, BDAY, STREAK_PCT, STREAK_EVERY } };
+module.exports = { handle, info, codeFor, adminList, decide, referralPaid, streakBonus, runDaily, AMOUNT, LABEL, CONST: { ONTIME_PCT, REFER_PCT, REFER_MAX, BDAY, STREAK_PCT, STREAK_EVERY } };

@@ -23,6 +23,12 @@
     else body = '<div class="rw-f"><input class="ac-in" data-rwl="' + kind + '" placeholder="Paste the link (https://…)" inputmode="url" autocomplete="off" aria-label="' + esc(title) + ' link"><button type="button" class="ac-btn ac-sm" data-rwc="' + kind + '">Send</button></div>';
     return '<div class="rw-t' + (c && c.status === "approved" ? " done" : "") + '"><div class="rw-th"><span class="rw-i">' + icon + '</span><span class="rw-a">৳' + amt + "</span></div><b>" + title + "</b><p>" + hint + "</p>" + body + "</div>";
   }
+  function streakBar() {
+    var g = D.streak && D.streak.progress; if (!g) return "";
+    var n = g.into, of = g.of, left = of - n, dots = "";
+    for (var k = 0; k < of; k++) dots += '<i' + (k < n ? ' class="on"' : "") + "></i>";
+    return '<div class="rw-bar" aria-label="' + n + " of " + of + ' months"><div class="rw-dots">' + dots + "</div><small>" + esc(g.service) + ": " + n + " of " + of + " months" + (left === 1 ? ", 1 more to go" : ", " + left + " more to go") + "</small></div>";
+  }
   function paint() {
     var box = $("#rwCard"); if (!box || !D) return;
     var link = location.origin + "/account/?ref=" + D.code, ap = "";
@@ -31,14 +37,16 @@
     box.innerHTML =
       '<div class="rw-hero"><div><small>Rewards earned</small><b>৳' + (Number(D.total) || 0).toLocaleString("en-US") + '</b></div><p>Earn balance you can spend on any StreamX plan. Review us, refer friends and keep your plans on time.</p></div>' +
       '<div class="rw-grid">' +
-      claimTile("fb_review", IC.fb, "Facebook review", D.amounts.fb_review, "Review StreamX on our Facebook page and paste the link. We add the balance once we check it.") +
-      claimTile("video_review", IC.vid, "Video review", D.amounts.video_review, "Post a short video about StreamX on Facebook, YouTube or TikTok and paste the link.") +
+      '<h4 class="rw-sec">Earn every time you renew</h4>' +
+      (D.ontime ? '<div class="rw-t rw-wide"><div class="rw-th"><span class="rw-i">' + IC.st + '</span><span class="rw-a">' + D.ontime.pct + '% back</span></div><b>On-time renewal</b><p>Renew before your plan ends and get ' + D.ontime.pct + '% cashback on that renewal, every time.</p></div>' : "") +
+      '<div class="rw-t"><div class="rw-th"><span class="rw-i">' + IC.st + '</span><span class="rw-a">' + D.streak.pct + '% extra</span></div><b>Renewal streak bonus</b><p>Renew on time for ' + D.streak.months + ' months in a row and get ' + D.streak.pct + '% extra, then again at 12 months.</p>' + streakBar() + '</div>' +
+      '<div class="rw-t"><div class="rw-th"><span class="rw-i">' + IC.bd + '</span><span class="rw-a">৳' + D.birthday + '</span></div><b>Birthday gift</b><p>With us for 11+ months and a running plan? Add your birth date in Edit profile and we add the gift on your day.</p></div>' +
+      '<h4 class="rw-sec">Share and earn</h4>' +
       '<div class="rw-t rw-wide"><div class="rw-th"><span class="rw-i">' + IC.ref + '</span><span class="rw-a">' + D.refer.pct + '% back</span></div><b>Refer a friend</b><p>When your friend’s first order uses your code, you get ' + D.refer.pct + '% of it as balance (up to ৳' + D.refer.max + ').</p>' +
       '<div class="rw-code"><code>' + esc(D.code) + '</code><button type="button" class="ac-btn ac-sm" data-rwcp="' + esc(link) + '">Copy invite link</button></div>' +
       (D.friends ? '<small class="rw-ok">' + D.friends_paid + " of " + D.friends + " friends ordered · you earned ৳" + D.earned + "</small>" : "") + ap + "</div>" +
-      (D.ontime ? '<div class="rw-t rw-wide"><div class="rw-th"><span class="rw-i">' + IC.st + '</span><span class="rw-a">' + D.ontime.pct + '% back</span></div><b>On-time renewal</b><p>Renew before your plan ends and get ' + D.ontime.pct + '% of that renewal back as balance (up to ৳' + D.ontime.max + ') every time.</p></div>' : "") +
-      '<div class="rw-t"><div class="rw-th"><span class="rw-i">' + IC.bd + '</span><span class="rw-a">৳' + D.birthday + '</span></div><b>Birthday gift</b><p>With us for 11+ months and a running plan? Add your birth date in Edit profile and we add the gift on your day.</p></div>' +
-      '<div class="rw-t"><div class="rw-th"><span class="rw-i">' + IC.st + '</span><span class="rw-a">' + D.streak.pct + '% extra</span></div><b>Renewal streak bonus</b><p>Renew on time for ' + D.streak.months + ' months in a row and get ' + D.streak.pct + '% back, then again at 12 months. It comes on top of the on-time renewal reward.</p></div>' +
+      claimTile("fb_review", IC.fb, "Facebook review", D.amounts.fb_review, "Review StreamX on our Facebook page and paste the link. We add the balance once we check it.") +
+      claimTile("video_review", IC.vid, "Video review", D.amounts.video_review, "Post a short video about StreamX on Facebook, YouTube or TikTok and paste the link.") +
       '</div><p class="ac-msg" id="rwm" role="alert"></p>';
     var t = $("#tabRw"); if (t) t.hidden = false;
     tease();

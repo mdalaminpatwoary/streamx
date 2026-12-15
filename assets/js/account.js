@@ -279,13 +279,13 @@
     }).join("");
   }
   /* Renew bar: what renewing costs and how long the offer lasts, one main action and a quiet WhatsApp option. */
-  /* On-time renewal bonus: 1% of the price goes back to the balance (to the paisa). */
-  function bonusOf(price) { var b = Math.round(Number(price) || 0) / 100; return b > 0 ? "\u09f3" + (b % 1 === 0 ? b : b.toFixed(2)) : ""; }
+  /* On-time renewal: 2% cashback goes back to the balance. */
+  function bonusOf(price) { return Number(price) > 0 ? "2%" : ""; }
   function renewBar(s, msg) {
     var L = s._left, wa = "https://wa.me/" + WA + "?text=" + encodeURIComponent(msg);
     if (isGift(s)) return '<div class="ac-rn"><div class="ac-rni"><span>Need another?</span><b>Gift cards are one-time</b></div><div class="ac-rnb"><a class="ac-rp" href="/#pricing"><span>Buy another</span>' + ARW + "</a></div></div>";
     var pl = planOf(s), mo = monthsText(s.months), dd = function (n) { return n + (n === 1 ? " day" : " days"); };
-    var tier = L < 0 ? "late" : L === 0 ? "today" : L <= 7 ? "soon" : "calm", cost = pl ? " " + taka(pl.price) + " for " + mo + "." : "", gain = pl && L >= 0 && bonusOf(pl.price) ? " Renew on time and get " + bonusOf(pl.price) + " back in your balance." : "";
+    var tier = L < 0 ? "late" : L === 0 ? "today" : L <= 7 ? "soon" : "calm", cost = pl ? " " + taka(pl.price) + " for " + mo + "." : "", gain = pl && L >= 0 && bonusOf(pl.price) ? " Renew on time and get 2% cashback." : "";
     var T = {
       calm: ["Renew anytime", "Keep your plan going", "Renew early whenever you like." + cost + gain],
       soon: [dd(L) + " left", "Renew before it ends", "Ends in " + dd(L) + "." + cost + gain],
@@ -526,7 +526,7 @@
     }).join("");
     var lab = pl.vr ? pl.vr + " · " : "";
     $("#rn").textContent = lab + pl.v; $("#rp").textContent = taka(pl.price);
-    $("#rnn").textContent = "Your plan will run until about " + fmt(end.toISOString().slice(0, 10)) + ". It is added after your current expiry, so no days are lost." + (cur._left >= 0 && bonusOf(pl.price) ? " Renewing on time adds " + bonusOf(pl.price) + " (1%) to your balance." : "");
+    $("#rnn").textContent = "Your plan will run until about " + fmt(end.toISOString().slice(0, 10)) + ". It is added after your current expiry, so no days are lost." + (cur._left >= 0 && bonusOf(pl.price) ? " Renewing on time gives you 2% cashback." : "");
     $("#rgo").textContent = "Pay " + taka(pl.price) + " securely";
   }
   $("#rdur").addEventListener("click", function (e) { var b = e.target.closest("[data-dm]"); if (!b || !cur) return; selM = +b.dataset.dm; paintDur(); });

@@ -355,6 +355,8 @@ button.ac-stat{cursor:pointer}button.ac-stat:hover{background:rgba(255,255,255,.
 .rw-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .rw-t{display:flex;flex-direction:column;gap:6px;padding:20px;border-radius:20px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);min-width:0}
 .rw-wide{grid-column:1/-1}
+.rw-sec{grid-column:1/-1;margin:10px 2px 0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--mut,#94a3b8)}.rw-grid>.rw-sec:first-child{margin-top:0}
+.rw-bar{margin-top:12px}.rw-dots{display:flex;gap:6px}.rw-dots i{flex:1;height:7px;border-radius:99px;background:rgba(148,163,184,.22)}.rw-dots i.on{background:#22c55e}.rw-bar small{display:block;margin-top:6px;font-size:12px;color:var(--mut,#94a3b8)}
 .rw-t.done{opacity:.8}
 .rw-th{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
 .rw-i{display:inline-grid;place-items:center;width:42px;height:42px;border-radius:13px;background:rgba(239,68,68,.14);color:#f87171}

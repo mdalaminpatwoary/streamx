@@ -101,7 +101,7 @@ async function activateOrder(mtid) {
     const gift = /gift card$/i.test(String(l.name || ""));
     if (!gift && !(l.months > 0)) continue;
     for (let k = 0; k < (l.q || 1); k++) {
-      // Renewing on time (the plan is still running, or ends today) earns 1% of the plan price back as balance.
+      // Renewing on time (the plan is still running, or ends today) earns 2% of the plan price back as balance.
       let onTime = false;
       if (!gift && l.price > 0) { try { const ce = await latestEnd(ord.email, ord.phone, l.name); onTime = !!(ce && ce >= dhakaToday()); } catch (e) { /* no cashback if this cannot be checked */ } }
       // A gift card is valid for 6 months from purchase and never stacks on an earlier one.
@@ -113,8 +113,8 @@ async function activateOrder(mtid) {
         try { await rest("PATCH", `subscriptions?id=eq.${row.id}`, { gift_region: "US", gift_amount: m ? "$" + m[1] : null }); } catch (e) { console.error("gift details not saved", e && e.message); }
       }
       if (row && row.id && onTime) {   // a repeated call finds the row already there (row is empty) and the ledger ignores a repeated ref, so it is credited once
-        const bonus = Math.round(Number(l.price) * 1) / 100;   // exactly 1%, to the paisa (250 -> 2.50)
-        if (bonus > 0) { try { await require("./_wallet").post(ord.email, bonus, "cashback", "ontime-" + mtid + "-" + i + "-" + k, "1% back for renewing " + l.name + " on time"); } catch (e) { console.error("cashback not added", e && e.message); } }
+        const bonus = Math.round(Number(l.price) * 2) / 100;   // 2%, to the paisa (250 -> 5)
+        if (bonus > 0) { try { await require("./_wallet").post(ord.email, bonus, "cashback", "ontime-" + mtid + "-" + i + "-" + k, "2% cashback for renewing " + l.name + " on time"); } catch (e) { console.error("cashback not added", e && e.message); } }
         try { await require("./_rewards").streakBonus(ord.email, l.name, l.price, mtid); } catch (e) { /* rewards not set up yet */ }   // 5% extra after 6 (and 12) straight on-time months
       }
       // Single-slot plans: hand over a ready account from the vault (skipped for renewals, which keep their account, and when the vault is empty: you deliver by hand as before)
