@@ -148,3 +148,12 @@ html:not(.has-bal) .bl-only{display:none}
 }
 /* No "Good morning/evening" line on the profile card: just photo, name, email and sign-in badge */
 header.ac-id .ac-gr{display:none}
+
+/* Profile card corner: pencil (edit profile) in the corner, bell just to its left */
+header.ac-id .ac-acts .ac-pen{right:16px}
+header.ac-id .ac-acts .ac-bell:not(.ac-pen){right:64px}
+header.ac-id .ac-pi{padding-right:100px}
+.ac-pen[hidden]{display:none}
+.ac-pen:hover{background:rgba(255,255,255,.12)}
+@media(max-width:700px){header.ac-id .ac-acts .ac-pen{top:12px;right:12px;width:36px;height:36px}header.ac-id .ac-acts .ac-bell:not(.ac-pen){top:12px;right:54px;width:36px;height:36px}header.ac-id .ac-pi{padding-right:92px}}
+@media(max-width:400px){header.ac-id .ac-acts .ac-pen{top:8px;right:8px;width:32px;height:32px}header.ac-id .ac-acts .ac-bell:not(.ac-pen){top:8px;right:46px;width:32px;height:32px}header.ac-id .ac-pi{padding-right:82px}}
