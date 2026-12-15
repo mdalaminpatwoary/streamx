@@ -51,7 +51,10 @@ button.ac-stat:hover{background:rgba(255,255,255,.07);transform:none}
 .bl-intro{margin:0 0 18px;padding:0 4px;color:#98a1bc;font-size:14px;line-height:1.55}
 
 /* tidy-ups */
-#subl{display:none}
+.ac-grid2:has(#login[hidden]){margin:0}.ac-grid2:has(#login[hidden]) .ac-intro{display:none}
+#subl{display:block;margin:0 2px 12px;color:#98a1bc;font-size:13.5px}#subl:empty{display:none}
+.ac-rg{padding:13px 16px;margin-bottom:12px}
+#rwTease .rw-tz{margin:16px 0 0;padding:10px 14px;gap:12px;border-radius:16px}#rwTease .rw-tz .rw-i{width:34px;height:34px}#rwTease .rw-tz b{font-size:14px}#rwTease .rw-tz small{font-size:12px}#rwTease .rw-tz em{font-size:22px}
 .ac-bal-h{display:block;margin-top:3px;color:#98a1bc;font-size:12.5px;line-height:1.35}
 .ac-bal-h[hidden]{display:none}
 .ac-empty-s{display:inline-block;margin-top:6px;color:#8a93b0;font-size:14px}
