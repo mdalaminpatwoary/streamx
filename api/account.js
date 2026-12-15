@@ -168,6 +168,20 @@ module.exports = async (req, res) => {
       const wallet = require("./_wallet");
       try {
         if (a === "wallet" && req.method === "GET") {
+          // A top-up paid on EPS is added right away: ask EPS about this customer's own unpaid top-ups of the last 3 hours (the result page and the every-minute check do the same, this just removes the wait).
+          try {
+            const since = new Date(Date.now() - 3 * 3600000).toISOString();
+            const pend = ((await db.rest("GET", `orders?email=eq.${db.q(o.e)}&paid=eq.false&created_at=gte.${db.q(since)}&select=mtid,lines&order=created_at.desc&limit=3`)) || []).filter((r) => Array.isArray(r.lines) && r.lines.some((l) => l && l.name === "Balance top-up"));
+            if (pend.length) {
+              const eps = require("./_eps"), c = eps.config(), token = await eps.getToken(c), subs = require("./_subs");
+              await Promise.all(pend.map(async (r) => {
+                try {
+                  const x = await eps.epsFetch(`${c.base}/EPSEngine/CheckMerchantTransactionStatus?merchantTransactionId=${encodeURIComponent(r.mtid)}`, { method: "GET", headers: { Authorization: "Bearer " + token, "x-hash": eps.xhash(c.hashKey, r.mtid) } });
+                  if (String((x.json || {}).Status).toLowerCase() === "success") await subs.activateOrder(r.mtid);   // safe to repeat: the ledger adds an order's top-up once
+                } catch (e) { /* the next check tries again */ }
+              }));
+            }
+          } catch (e) { /* EPS not reachable: the balance is shown as it is */ }
           const [bal, led, reqs] = await Promise.all([wallet.balance(o.e), wallet.ledger(o.e, 30), db.rest("GET", `wallet_requests?email=eq.${db.q(o.e)}&select=id,amount,method,status,created_at&order=id.desc&limit=10`).catch(() => [])]);
           // Plans paid up front by StreamX (Admin → Balance → Prepaid plan): what is covered and when it ends.
           let prepaid = [];

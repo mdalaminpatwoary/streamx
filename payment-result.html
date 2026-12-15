@@ -49,8 +49,14 @@ h1{margin:0 0 8px;font-size:26px}p{margin:0 0 6px;color:var(--mut);line-height:1
   }
   if(!/^\d{10,24}$/.test(t)){show("bad","!","Nothing to show","This page opens after a payment. Go back to the shop to place an order.");acts.innerHTML='<a class="btn" href="./">Back to StreamX</a>';return}
   if(s==="cancel"){show("bad","✕","Payment cancelled","No money was taken, and your cart is still saved. Having trouble paying? Message us on WhatsApp and we will help you finish your order, or pay directly from your bKash, Nagad or Rocket.");acts.innerHTML='<a class="btn" href="./">Back to cart</a><a class="btn alt" id="manPay" href="/pay/">Pay manually</a><a class="btn alt" target="_blank" rel="noopener" href="'+wa("Hi StreamX! My online payment was cancelled and I need help completing my order.")+'">Chat on WhatsApp</a>';fetch("/api/verify?t="+encodeURIComponent(t)).then(function(r){return r.json()}).then(function(d){var n=Math.round(Number(d&&d.amount));if(n>0)document.getElementById("manPay").href="/pay/?amt="+n+"&for="+encodeURIComponent("Order "+(d.reference||t))}).catch(function(){});var tr=document.createElement("p");tr.className="trust";tr.textContent="Fixed prices in BDT \u00B7 Replacement warranty \u00B7 Live support";acts.after(tr);return}
-  fetch("/api/verify?t="+encodeURIComponent(t)).then(function(r){return r.json()}).then(function(d){
+  var tries=0;
+  function check(){fetch("/api/verify?t="+encodeURIComponent(t),{cache:"no-store"}).then(function(r){return r.json()}).then(function(d){
     var st=String(d.status||"").toLowerCase();
+    // Still confirming at the bank: ask again every 3 seconds (up to about a minute) so the order or balance is added the moment EPS confirms.
+    if((st==="pending"||st==="processing"||st==="initiated")&&tries++<20){show("wait","…","Confirming your payment","Please keep this page open for a moment. It updates by itself the moment your bank confirms.");setTimeout(check,3000);return}
+    var topup=/Balance top-up/i.test(String(d.items||""));
+    if(st==="success"&&topup){
+      show("ok","✓","Balance added","৳"+(d.amount||"")+" is now in your StreamX balance. You can use it on your next order.");done(d);acts.innerHTML='<a class="btn" href="/account/">Open my account</a><a class="btn alt" href="./">Back to StreamX</a>';return}
     if(st==="success"){
       try{localStorage.removeItem("sx_cart")}catch(e){}
       show("ok","✓","Payment received","Thank you! Your order is confirmed. Keep the reference below.");done(d);var e=document.getElementById("eta");e.hidden=false;document.getElementById("etaC").href=wa("Hi StreamX! I want to cancel my order. Order ref: "+(d.reference||t)+(d.epsTransactionId?", Transaction ID: "+d.epsTransactionId:"")+".");acts.innerHTML+=' <a class="btn" href="/account/" style="background:transparent;border:1px solid rgba(255,255,255,.2)">My subscriptions</a>';
@@ -62,7 +68,8 @@ h1{margin:0 0 8px;font-size:26px}p{margin:0 0 6px;color:var(--mut);line-height:1
   }).catch(function(){
     show("wait","…","Could not check the payment","Please keep this reference and message us on WhatsApp so we can confirm it.");ref.hidden=false;ref.innerHTML=row("Order reference",t);
     acts.innerHTML='<a class="btn" target="_blank" rel="noopener" href="'+wa("Hi StreamX! I tried to pay online. Order ref: "+t)+'">Message us on WhatsApp</a>';
-  });
+  });}
+  check();
 })();
 </script>
 </body>
