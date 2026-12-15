@@ -136,7 +136,7 @@ module.exports.plans = function plans({ p, esc, taka, slug, buy, wa }) {
   const per = pl => pl.ask ? "Price on WhatsApp" : pl.m > 1 ? `${taka(Math.round(pl.p / pl.m))} / month` : pl.once ? "one-time" : /^\d/.test(pl.v) ? "for " + pl.v.toLowerCase() : esc(pl.v);
   const card = (v, vi) => {
     const top = (p.name === "Netflix" ? v.f.filter(notDev) : v.f).slice(0, 4), ks = main.map((_, k) => k).filter(k => planAt(v, k));
-    return `<article class="nfp-card sp-rv"><header><h3>${esc(v.n)}</h3>${v.tag ? `<span class="nfp-tag">${esc(v.tag)}</span>` : ""}</header>
+    return `<article class="nfp-card sp-rv" id="plan-${vi}"><header><h3>${esc(v.n)}</h3>${v.tag ? `<span class="nfp-tag">${esc(v.tag)}</span>` : ""}</header>
      <div class="nfp-price">${ks.map(k => { const pl = planAt(v, k); return `<div class="nfp-pr${pl.ask ? " nfp-ask" : ""}" data-k="${k}"><b>${pl.ask ? "On request" : taka(pl.p)}</b><span>${per(pl)}</span></div>`; }).join("")}</div>
      ${p.name === "Netflix" ? devStrip(hasTV(v)) : ""}
      <ul class="nfp-ft">${top.map(x => `<li>${chk}${esc(x)}</li>`).join("")}</ul>

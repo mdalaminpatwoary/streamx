@@ -14,7 +14,7 @@
       var p = PRODUCTS[pi], vi = p.variants.findIndex(function (v) { return v.n === f.variant; }); if (vi < 0) return;
       var v = p.variants[vi], ki = v.plans.findIndex(function (x) { return x.m === f.months; }); if (ki < 0) return;
       var pl = v.plans[ki]; if (!(pl.p > 0)) return;
-      out.push({ f: f, p: p, v: v, pl: pl, href: "#plan=" + slug(p.name) + "&v=" + vi + "&k=" + ki });
+      out.push({ f: f, p: p, v: v, pl: pl, href: "/services/" + slug(p.name) + "/#plan-" + vi });
     });
     return out;
   }
