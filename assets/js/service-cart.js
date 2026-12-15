@@ -16,7 +16,7 @@
   var dr = document.createElement("aside"); dr.className = "sc-dr"; dr.setAttribute("aria-label", "Cart"); dr.setAttribute("aria-hidden", "true");
   var TRASH = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>';
   dr.innerHTML = '<div class="sc-h"><h3>' + CART + ' Your Cart <small id="sc-sub"></small></h3><span class="sc-act"><button type="button" class="sc-clr" id="sc-clr" aria-label="Clear cart" title="Clear cart" hidden>' + TRASH + '</button><button type="button" class="sc-x" aria-label="Close cart">✕</button></span></div><div class="sc-items" id="sc-items"></div>' +
-    '<div class="sc-f"><div class="sc-pr"><div class="sc-t"><span>Total</span><b id="sc-tot">৳0</b></div><button type="button" class="sc-pay" id="sc-pay"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/></svg><span>Pay online</span></button></div><a class="sc-wa" id="sc-wa" target="_blank" rel="noopener" href="#">Order on WhatsApp instead ↗</a><p class="sc-tr"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.4 8-8 9-4.6-1-8-4-8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>Secure checkout · Delivery right after payment</p></div>';
+    '<div class="sc-f" data-pm="online"><div class="pmx" role="tablist" aria-label="How do you want to pay?" data-m="online"><i class="pmx-th" aria-hidden="true"></i><button type="button" role="tab" aria-selected="true" data-m="online"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/></svg><span>Pay online</span></button><button type="button" role="tab" aria-selected="false" data-m="manual"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="3"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.01M18 12h.01"/></svg><span>Pay manually</span></button></div><div class="sc-pr"><div class="sc-t"><span>Total</span><b id="sc-tot">৳0</b></div><button type="button" class="sc-pay" id="sc-pay"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/></svg><span>Pay online</span></button><a class="sc-pay sc-man" id="sc-man" href="#"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="3"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.01M18 12h.01"/></svg><span>Pay manually</span></a></div><p class="sc-tr"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.4 8-8 9-4.6-1-8-4-8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>Secure checkout · Delivery right after payment</p></div>';
   document.body.appendChild(ov); document.body.appendChild(dr);
   /* Product logos in the cart (logos.js is already loaded on service pages) */
   function logoOf(c) {
@@ -40,8 +40,8 @@
     }).join("") : '<div class="sc-e"><span class="sc-eb">' + CART + '</span><p>Your cart is empty.<br>Add a plan to get started.</p></div>';
     $("#sc-tot").textContent = taka(total);
     $("#sc-pay").disabled = !cart.length;
-    var wa = $("#sc-wa"); wa.classList.toggle("off", !cart.length);
-    wa.href = cart.length ? "https://wa.me/8801312850241?text=" + encodeURIComponent("Hi StreamX! I want to order:\n" + cart.map(function (c, j) { return (j + 1) + ". " + c.name + (c.vr ? " – " + c.vr : "") + " (" + c.v + ") x" + c.q + " - " + taka(c.p * c.q); }).join("\n") + "\nTotal: " + taka(total)) : "#";
+    var mn = $("#sc-man"); mn.classList.toggle("off", !cart.length);
+    mn.href = cart.length ? "/pay/?amt=" + total + "&for=" + encodeURIComponent(cart.map(function (c) { return c.name + (c.q > 1 ? " \u00d7" + c.q : ""); }).join(", ").slice(0, 80)) : "#";
     save();
   }
   function add(d) {
@@ -82,3 +82,10 @@
   window.spCart = { add: add, has: function (id) { load(); return cart.some(function (c) { return c.id === id; }); }, open: function () { load(); render(); openD(true); }, pay: function () { $("#sc-pay").click(); } };
   load(); render();
 })();
+
+
+(function(){var K="sx_pm",box=document.querySelector(".sc-f"),sw=box&&box.querySelector(".pmx");if(!sw)return;
+function set(m,save){box.dataset.pm=m;sw.dataset.m=m;sw.querySelectorAll("button").forEach(function(b){b.setAttribute("aria-selected",b.dataset.m===m)});if(save)try{localStorage.setItem(K,m)}catch(e){}}
+var m="online";try{var sv=localStorage.getItem(K);if(sv==="manual")m=sv}catch(e){}set(m);
+sw.addEventListener("click",function(e){var b=e.target.closest("button[data-m]");if(b)set(b.dataset.m,true)});
+window.addEventListener("storage",function(e){if(e.key===K&&e.newValue)set(e.newValue==="manual"?"manual":"online")})})();

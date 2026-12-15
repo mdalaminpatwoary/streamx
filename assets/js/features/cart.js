@@ -25,8 +25,8 @@ function renderCart(){
     <div class="qty"><button onclick="changeQty(${j},-1)">−</button><span${c.bump?' class="qbump"':""}>${c.q}</span><button onclick="changeQty(${j},1)">+</button></div><button class="rm" onclick="removeItem(${j})" aria-label="Remove ${c.name}">✕</button></div>`).join(""):`<div class="empty"><span class="eb">${BAG}</span><p>Your cart is empty.<br>Add a plan to get started.</p></div>`;
   const grand=total+tip;tween($("#cartTotal"),shown,grand,600,"৳");shown=grand;
   const msg="Hi StreamX! I want to order:\n"+cart.map((c,j)=>`${j+1}. ${c.name}${c.vr?" – "+c.vr:""} (${c.v}) x${c.q} - ${taka(c.p*c.q)}`).join("\n")+`\nTotal: ${taka(grand)}`;
-  const co=$("#checkout");co.href=cart.length?wa(msg):"#";co.classList.toggle("off",!cart.length);
   const pb=$("#payBtn");if(pb)pb.classList.toggle("off",!cart.length);
+  const pmn=$("#payMan");if(pmn){pmn.href=cart.length?"/pay/?amt="+grand+"&for="+encodeURIComponent(cart.map(c=>c.name+(c.q>1?" ×"+c.q:"")).join(", ").slice(0,80)):"#";pmn.classList.toggle("off",!cart.length)}
   cart.forEach(c=>{c.fresh=false;c.bump=false});$("#cartItemsN").textContent=n;$("#clearCart").hidden=!n;$("#cartSub").textContent=n?`· ${n} item${n>1?"s":""}`:"";saveCart();
 }
 $("#cartBtn").onclick=()=>openCart(true);
@@ -38,3 +38,9 @@ renderCart();
 window.addEventListener("storage",e=>{if(e.key==="sx_cart"){try{cart=JSON.parse(e.newValue)||[]}catch(x){cart=[]}renderCart()}});
 window.addEventListener("pageshow",e=>{if(e.persisted){try{cart=JSON.parse(localStorage.getItem("sx_cart"))||[]}catch(x){}renderCart()}});
 
+
+(function(){var K="sx_pm",box=document.querySelector("#drawer .df"),sw=box&&box.querySelector(".pmx");if(!sw)return;
+function set(m,save){box.dataset.pm=m;sw.dataset.m=m;sw.querySelectorAll("button").forEach(function(b){b.setAttribute("aria-selected",b.dataset.m===m)});if(save)try{localStorage.setItem(K,m)}catch(e){}}
+var m="online";try{var sv=localStorage.getItem(K);if(sv==="manual")m=sv}catch(e){}set(m);
+sw.addEventListener("click",function(e){var b=e.target.closest("button[data-m]");if(b)set(b.dataset.m,true)});
+window.addEventListener("storage",function(e){if(e.key===K&&e.newValue)set(e.newValue==="manual"?"manual":"online")})})();

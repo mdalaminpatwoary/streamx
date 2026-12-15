@@ -16,8 +16,7 @@
     '<p class="co-er" role="alert"></p><button class="co-go" type="submit"></button><button class="co-bal" type="button" hidden></button>' +
     '<img class="co-eps" src="/assets/img/pay/eps-dark.webp?v=3" alt="Pay with EPS: Visa, Mastercard, American Express, bKash, Nagad, Rocket and more" loading="lazy" width="1012" height="162">' +
     '<small class="co-fine co-agree">By paying, you agree to our <a href="https://streamx.bd/terms/" target="_blank" rel="noopener">Terms &amp; Conditions</a> and <a href="https://streamx.bd/refund-policy/" target="_blank" rel="noopener">Refund Policy</a>.</small>' +
-    '<small class="co-fine co-wa">Prefer to pay directly? <button type="button" class="co-man">Pay manually</button></small></form>' +
-    '<div class="co-box co-mbox" hidden><button class="co-x" type="button" data-x aria-label="Close">✕</button><button class="co-back" type="button">← Back to online payment</button><span class="co-eb">Pay manually</span><h3>Send the payment, then confirm</h3><div class="co-sum" id="co-ms"></div><div id="co-mm"></div></div>';
+    '</form>';
   document.body.appendChild(m);
   var ccEl = $("#co-cc", m), ccv = $("#co-ccv", m);
   function ccPaint() { var c = CC[+ccEl.value]; ccv.textContent = c[1] + " +" + c[3]; $("#co-p").placeholder = c[0] === "BD" ? "01XXXXXXXXX" : "Mobile number"; }
@@ -36,8 +35,8 @@
     ccEl.value = 0; ccPaint(); return d.replace(/^\+?88/, "");
   }
   ccPaint();
-  var f = $("form", m), mb = $(".co-mbox", m), PM = null, er = $(".co-er", m), go = $(".co-go", m), cur = null;
-  function close() { m.hidden = true; m.classList.remove("is-top"); $("#co-amt").hidden = true; $("#co-t").textContent = "Pay online"; if (!mb.hidden) { $("#co-s").after($(".co-cpt", m)); $(".co-cpt", m).after($(".co-cp", m)); } f.hidden = false; mb.hidden = true; document.documentElement.style.overflow = ""; }
+  var f = $("form", m), er = $(".co-er", m), go = $(".co-go", m), cur = null;
+  function close() { m.hidden = true; m.classList.remove("is-top"); $("#co-amt").hidden = true; $("#co-t").textContent = "Pay online"; f.hidden = false; document.documentElement.style.overflow = ""; }
 function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "";var o=JSON.parse(atob(t.split(".")[0].replace(/-/g,"+").replace(/_/g,"/")));return o&&o.t==="sess"&&o.exp>Date.now()&&o.e?String(o.e):""}catch(e){return ""}}
   function lockEmail() {
     var el = $("#co-e"), se = sessEmail(), h = $("#co-lock");
@@ -56,7 +55,6 @@ function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "
     go.textContent = "Pay " + tot + " securely";
     balUi();
     var gb = $(".co-cpgo", m), gi = $("#co-cpi"); gi.readOnly = !!cp; gb.textContent = cp ? "Remove" : "Apply"; gb.classList.toggle("on", !!cp);
-    if (!mb.hidden) { $("#co-ms").innerHTML = $("#co-s").innerHTML; if (PM) PM.refresh(); }
   }
   /* Pay with balance: only for signed-in customers, when the balance feature is on and the total is in taka. */
   var BAL = null;
@@ -95,7 +93,7 @@ function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "
     var s = {}; try { s = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) {}
     $("#co-n").value = s.n || ""; $("#co-p").value = splitPhone(s.p); $("#co-e").value = s.e || "";
     lockEmail(); balLoad(); er.textContent = ""; go.disabled = false; go.textContent = "Pay " + totalTxt + " securely";
-    f.hidden = false; mb.hidden = true; m.hidden = false; document.documentElement.style.overflow = "hidden"; setTimeout(function () { ($("#co-n").value ? $("#co-p") : $("#co-n")).focus(); }, 50); return true;
+    f.hidden = false; m.hidden = false; document.documentElement.style.overflow = "hidden"; setTimeout(function () { ($("#co-n").value ? $("#co-p") : $("#co-n")).focus(); }, 50); return true;
   }
   /* Add balance: the same checkout popup, with an amount picker. Pays online (EPS) or manually, like an order. */
   function topSet(n) {
@@ -110,7 +108,7 @@ function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "
     cur = { topup: true, items: [], rows: [], pre: "৳", suf: "", price: "৳0", baseTxt: "৳0", base: 0, label: "Balance top-up" };
     /* open first, then fill in: a problem with saved details must never leave the button doing nothing */
     cp = null; m.classList.add("is-top"); $("#co-amt").hidden = false; $("#co-t").textContent = "Add balance";
-    f.hidden = false; mb.hidden = true; m.hidden = false; document.documentElement.style.overflow = "hidden";
+    f.hidden = false; m.hidden = false; document.documentElement.style.overflow = "hidden";
     try { cpToggle(false); } catch (x) {}
     try {
       var s = {}; try { s = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) {}
@@ -129,32 +127,9 @@ function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "
     var price = ($("b", a) || {}).textContent || (d.p > 0 ? "\u09F3" + fmt(d.p) : ""), label = d.n + (d.vr ? " · " + d.vr : "") + " · " + d.v;
     return show([{ name: d.n, vr: d.vr, v: d.v, q: 1, label: label, priceTxt: price }], price, label);
   }
-  function asset(tag, url) { var el = document.createElement(tag); if (tag === "link") { el.rel = "stylesheet"; el.href = url; } else { el.src = url; } document.head.appendChild(el); return el; }
-  function ensurePM(cb) {
-    if (window.PayMethods) return cb();
-    if (!document.querySelector('link[href*="pay-methods.css"]')) asset("link", "/assets/css/components/pay-methods.css?v=6");
-    var s = document.querySelector('script[src*="pay-methods.js"]') || asset("script", "/assets/js/features/pay-methods.js?v=20261203a");
-    s.addEventListener("load", cb);
-  }
-  function showManual() {
-    if (!cur || (cur.topup && !cur.ok)) { if (cur && cur.topup) er.textContent = "Enter an amount between ৳50 and ৳20,000 first."; return; }
-    ensurePM(function () {
-      if (!PM) PM = window.PayMethods.mount($("#co-mm"), {
-        getTotal: function () { return Number(String(cur.price).replace(/[^\d.]/g, "")) || null; },
-        getLines: function () { if (cur.topup) return ["Balance top-up: ৳" + fmt(cur.base) + " (please add it to my StreamX balance)"]; return cur.items.map(function (x, i) { return (i + 1) + ". " + x.name + (x.vr ? " · " + x.vr : "") + " · " + x.v + " ×" + x.q; }).concat(cp ? ["Coupon: " + cp.code + " (−" + cur.pre + fmt(cp.discount) + ")"] : []); },
-        onName: function (n) { try { var b = JSON.parse(localStorage.getItem(KEY) || "{}"); b.n = n; localStorage.setItem(KEY, JSON.stringify(b)); } catch (x) {} }
-      });
-      var mm = $("#co-mm"); mm.parentNode.insertBefore($(".co-cpt", m), mm); mm.parentNode.insertBefore($(".co-cp", m), mm);
-      $("#co-ms").innerHTML = $("#co-s").innerHTML; PM.refresh(); PM.reset();
-      try { PM.setName(JSON.parse(localStorage.getItem(KEY) || "{}").n); } catch (e) {}
-      mb.hidden = false; paintSum(); f.hidden = true; mb.scrollTop = 0;
-    });
-  }
   m.addEventListener("click", function (e) {
     var t = e.target.closest && e.target.closest("button"); if (!t) return;
-    if (t.classList.contains("co-man")) showManual();
-    else if (t.classList.contains("co-back")) { mb.hidden = true; f.hidden = false; f.scrollTop = 0; $("#co-s").after($(".co-cpt", m)); $(".co-cpt", m).after($(".co-cp", m)); }
-    else if (t.classList.contains("co-cpt")) { cpToggle(true); setTimeout(function () { $("#co-cpi").focus(); }, 50); }
+    if (t.classList.contains("co-cpt")) { cpToggle(true); setTimeout(function () { $("#co-cpi").focus(); }, 50); }
     else if (t.classList.contains("co-cpgo")) cpApply();
   });
   m.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target.id === "co-cpi") { e.preventDefault(); cpApply(); } });
