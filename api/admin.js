@@ -675,7 +675,8 @@ module.exports = async (req, res) => {
         catch (e) { try { pl = (await db.rest("GET", `profiles?select=email,name,phone&${inq}`)) || []; } catch (e2) { pl = []; } }   // wa_name column not added yet
         pl.forEach((p) => { pfBy[p.email] = p; if (p.wa_name) waBy[p.email] = p.wa_name; });
       }
-      return res.status(200).json({ rows: (rows || []).map((r) => Object.assign({}, r, { phone: r.phone || (pfBy[r.email] && pfBy[r.email].phone) || r.phone, name: r.name || (pfBy[r.email] && pfBy[r.email].name) || r.name, wa_name: waBy[r.email] || "", acct_pass: undefined, acct_pin: undefined, gift_code: undefined, access: access.fromRow(r) })) });
+      const chatM = await require("./_chat").map();
+      return res.status(200).json({ rows: (rows || []).map((r) => Object.assign({}, r, chatM[String(r.email || "").trim().toLowerCase()] || {}, { phone: r.phone || (pfBy[r.email] && pfBy[r.email].phone) || r.phone, name: r.name || (pfBy[r.email] && pfBy[r.email].name) || r.name, wa_name: waBy[r.email] || "", acct_pass: undefined, acct_pin: undefined, gift_code: undefined, access: access.fromRow(r) })) });
     }
     if (req.method === "POST") {
       const svc = clean(body.service, 80), gift = /gift card$/i.test(svc), email = normEmail(body.email), months = gift ? 6 : monthsOf(body.months);

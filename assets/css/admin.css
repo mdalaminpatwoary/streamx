@@ -325,3 +325,4 @@ body:has(#panel:not([hidden])) .adm-gtop,.adm-wrap:has(#panel:not([hidden])) .ad
 .adm-chb{display:inline-flex;align-items:center;padding:5px 11px;border-radius:99px;border:1px solid var(--line);font-size:12px;font-weight:800;color:#c9d0e8;text-decoration:none;background:rgba(255,255,255,.04)}
 .adm-chb:hover{border-color:rgba(255,255,255,.3)}
 .adm-chb.on{border-color:#ed3124;background:rgba(237,49,36,.16);color:#fff}
+.adm-pf{align-self:center;font-weight:800;color:#ff8a80}

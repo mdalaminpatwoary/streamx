@@ -110,10 +110,11 @@ async function payDue(today) {
 }
 
 async function list() {
-  const today = subs.dhakaToday(), [t, d, s, pd] = await Promise.all([templates(), due(), sentMap(today), payDue(subs.dhakaToday())]);
+  const today = subs.dhakaToday(), [t, d, s, pd, cm] = await Promise.all([templates(), due(), sentMap(today), payDue(subs.dhakaToday()), require("./_chat").map()]);
+  const cp = require("./_chat").put;
   return {
-    today, payDue: pd, logOk: s.ok, templates: t.text, custom: t.custom, defaults: DEFAULTS,
-    rows: d.map((r) => { const msg = fill(t.text[r.stage], r); return { key: r.key, stage: r.stage, label: r.label, days: r.days, name: r.name, email: r.email, phone: r.phone, services: r.services, end: r.end, price: r.price, msg, wa: waLink(r.phone, msg), sent: s.m[r.key] || {}, later: payBy(s.m[r.key]), reseller: !!r.reseller, auto: !!r.auto, balance: r.auto ? r.balance : null, covered: !!r.covered }; }),
+    today, payDue: pd.map((r) => cp(r, cm)), logOk: s.ok, templates: t.text, custom: t.custom, defaults: DEFAULTS,
+    rows: d.map((r) => { const msg = fill(t.text[r.stage], r); return cp({ key: r.key, stage: r.stage, label: r.label, days: r.days, name: r.name, email: r.email, phone: r.phone, services: r.services, end: r.end, price: r.price, msg, wa: waLink(r.phone, msg), sent: s.m[r.key] || {}, later: payBy(s.m[r.key]), reseller: !!r.reseller, auto: !!r.auto, balance: r.auto ? r.balance : null, covered: !!r.covered }, cm); }),
   };
 }
 
