@@ -100,6 +100,25 @@ const delivered = (req, ord) => {
   };
 };
 
+/* Sent when the owner adds a subscription by hand (manual sale). d = {email, name, items:[{service, plan, start, end}], cashback, payLater, payBy}. Never contains a password or code:
+   login details stay inside My account. */
+const activated = (req, d) => {
+  const S = site(req), first = (d.name || "").trim().split(/\s+/)[0], its = (d.items || []).filter(Boolean);
+  const day = (iso) => { if (!iso) return ""; const m = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], x = new Date(iso + "T00:00:00Z"); return isNaN(x) ? iso : x.getUTCDate() + " " + m[x.getUTCMonth()] + " " + x.getUTCFullYear(); };
+  const one = its.length === 1 ? its[0].service : "";
+  const list = its.map((i) => rows([["Service", i.service], ["Plan", i.plan], ["Starts", day(i.start)], ["Expires", day(i.end)]])).join('<div style="height:10px"></div>');
+  return {
+    subject: one ? `Your ${one} subscription is active` : "Your StreamX subscription is active",
+    html: layout({ req, preheader: "Your subscription is ready. Find your login details in My account.", eyebrow: "Subscription active", title: first ? `${esc(first)}, your subscription is active` : "Your subscription is active",
+      intro: "Thank you for choosing StreamX. Your subscription has been added to your account. You will find your login details and setup steps in <b style=\"color:#c5cce2\">My account</b>, and we are always one message away on WhatsApp." + (d.payLater ? "<br><br>Payment is due by <b style=\"color:#c5cce2\">" + esc(day(d.payBy)) + "</b>. You can pay from My account or message us." : "") + (d.cashback > 0 ? "<br><br>Renewed on time: <b style=\"color:#c5cce2\">৳" + esc(d.cashback) + "</b> cashback was added to your StreamX balance." : ""),
+      body: list,
+      cta: [S + "/account/", "Open my account"],
+      cta2: ["https://wa.me/" + WA + "?text=" + encodeURIComponent("Hi StreamX! I need help with my " + (one || "subscription") + "."), "Get help on WhatsApp"],
+      note: "Sign in with this email address (<b style=\"color:#c5cce2\">" + esc(d.email || "") + "</b>) to see your login details, expiry dates and to renew. Renew on or before your last day and 2% cashback is added to your balance." }),
+    text: `Your StreamX subscription is active.\n` + its.map((i) => `- ${i.service} ${i.plan || ""}: ${day(i.start)} to ${day(i.end)}`).join("\n") + `\nLogin details: ${S}/account/ (sign in with ${d.email})\nHelp: https://wa.me/${WA}`,
+  };
+};
+
 /* Support changed the customer's name or mobile number. d = {email, name, changes:[[label, text]]}. Never contains secrets. */
 const profileChanged = (req, d) => {
   const S = site(req), first = (d.name || "").trim().split(/\s+/)[0], list = (d.changes || []).filter(Boolean);
@@ -163,4 +182,4 @@ const refunded = (req, ord, r = {}) => {
   };
 };
 
-module.exports = { send, layout, signIn, delivered, refunded, profileChanged, emailChanged, orderCopy, esc, site };
+module.exports = { send, layout, signIn, delivered, activated, refunded, profileChanged, emailChanged, orderCopy, esc, site };

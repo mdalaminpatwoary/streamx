@@ -71,6 +71,7 @@
           <div><label>Start date <small>(optional)</small></label><input class="ac-in" name="start" type="date"></div>
         </div></div>
         <div class="adm-sec"><div class="adm-lab">Payment <small>(optional, shown to the customer in My account → Orders)</small></div><div class="adm-grid2">
+          <div class="adm-wide"><label class="adm-sw"><input type="checkbox" name="notify" checked><b></b><span>Email the customer <small>(a "your subscription is active" message with a link to My account; no password is sent)</small></span></label></div>
           <div class="adm-wide"><label class="adm-sw"><input type="checkbox" name="pay_later" id="plater"><b></b><span>Pay later <small>(access now, the customer pays by a due date)</small></span></label></div>
           <div id="pdwrap" hidden><label>Pay by *</label><input class="ac-in" name="pay_due" type="date"></div>
           <div><label>Amount paid (৳) <small id="plhint" hidden>(the agreed price)</small></label><input class="ac-in" name="price" inputmode="decimal" placeholder="e.g. 450"><small class="adm-hint" id="phint" hidden></small></div>
@@ -351,6 +352,6 @@
 <div class="adm-toast" id="toast" role="status"></div>
 <script src="/assets/js/data/catalog.js?v=20261215k" defer></script>
 <script src="/assets/js/data/countries.js?v=3" defer></script>
-<script src="/assets/js/admin.js?v=20261215u" defer></script>
+<script src="/assets/js/admin.js?v=20261216a" defer></script>
 </body>
 </html>

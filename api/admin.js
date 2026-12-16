@@ -102,6 +102,18 @@ async function reconcile(req, days, cap) {
 }
 
 const logRs = (action, detail) => activity.log(action, { detail: String(detail || "").slice(0, 200) });
+/* The customer gets an email when the owner adds a subscription by hand (turn off with notify:false). Never blocks the sale; returns true when sent. */
+async function mailAdded(req, rows, body, cashback) {
+  try {
+    if (body.notify === false || !process.env.RESEND_API_KEY) return false;
+    const rs = (rows || []).filter((r) => r && r.id); if (!rs.length) return false;
+    const mail = require("./_mail"), m = mail.activated(req, { email: rs[0].email, name: rs[0].name, cashback, payLater: !!body.pay_later, payBy: body.pay_due || "",
+      items: rs.map((r) => ({ service: r.service, plan: r.plan, start: r.start_date, end: r.end_date })) });
+    await mail.send({ to: rs[0].email, subject: m.subject, html: m.html, text: m.text, idem: "added-" + rs[0].id });
+    return true;
+  } catch (e) { console.error("added-subscription email failed", e && e.message); return false; }
+}
+
 const logAdd = (row, body, extra) => row ? activity.log(body.pay_later ? "Added (pay later)" : "Added", { email: row.email, name: row.name, service: row.service, sub_id: row.id, detail: (row.plan || "") + " \u00b7 until " + row.end_date + (Number(String(body.price || "").replace(/[^0-9.]/g, "")) > 0 ? " \u00b7 \u09f3" + String(body.price).replace(/[^0-9.]/g, "") : "") + (body.pay_later && body.pay_due ? " \u00b7 pay by " + body.pay_due : "") + (extra || "") }) : null;
 
 module.exports = async (req, res) => {
@@ -661,7 +673,8 @@ module.exports = async (req, res) => {
         { const pw = await savePay(rows[0], body); if (pw) warn = warn || "Added, but " + pw; }
         for (let i = 0; i < rows.length; i++) await sheet.syncSub(rows[i] && rows[i].id);
         await logAdd(rows[0], body, rows.length > 1 ? " \u00b7 " + rows.length + " cards" : "");
-        return res.status(200).json(warn ? { row: rows[0], rows, warn } : { row: rows[0], rows });
+        const em1 = await mailAdded(req, rows, body, 0);
+        return res.status(200).json(Object.assign(warn ? { row: rows[0], rows, warn } : { row: rows[0], rows }, em1 ? { emailed: true } : {}));
       }
       if (!svc || !clean(body.plan, 80) || !(months > 0 && months <= 60)) return res.status(400).json({ error: "Choose a service and plan." });
       if (svc === "Entertainment Combo" && Array.isArray(body.parts) && body.parts.length === 2) {
@@ -678,7 +691,8 @@ module.exports = async (req, res) => {
         { const rsl = String(body.reseller || "").trim().toLowerCase(); if (rsl && rows[1] && rows[1].id && rows[1].email === rsl && await require("./_resellers").isReseller(rsl)) { try { await db.rest("PATCH", `subscriptions?id=eq.${rows[1].id}`, { reseller_email: rsl }); } catch (e) { /* column not added yet: savePay already said so */ } } }
         for (let i = 0; i < rows.length; i++) await sheet.syncSub(rows[i] && rows[i].id);
         await logAdd(rows[0], body, " \u00b7 Netflix + Prime Video");
-        return res.status(200).json(warn ? { row: rows[0], rows, warn } : { row: rows[0], rows });
+        const em2 = await mailAdded(req, rows, body, 0);
+        return res.status(200).json(Object.assign(warn ? { row: rows[0], rows, warn } : { row: rows[0], rows }, em2 ? { emailed: true } : {}));
       }
       // Manual payment (bKash, Nagad, bank...): the same 2% on-time cashback as online. On time = the customer paid on or before the last day of their current plan (payment date defaults to today; set "Paid on" if you add it later).
       const prNum = Number(String(body.price || "").replace(/[^0-9.]/g, "")); let ontime = false;
@@ -707,7 +721,8 @@ module.exports = async (req, res) => {
       await sheet.syncSub(row && row.id);
       await logAdd(row, body, "");
       const w2 = payWarn ? "Added, but " + payWarn : fsWarn ? "Added, but " + fsWarn : waWarn ? "Added, but " + waWarn : "";
-      return res.status(200).json(Object.assign(w2 ? { row, warn: w2 } : { row }, cashback ? { cashback } : {}));
+      const em3 = await mailAdded(req, [row], body, cashback);
+      return res.status(200).json(Object.assign(w2 ? { row, warn: w2 } : { row }, cashback ? { cashback } : {}, em3 ? { emailed: true } : {}));
     }
     if (!(id > 0)) return res.status(400).json({ error: "Missing id." });
     if (req.method === "PATCH") {

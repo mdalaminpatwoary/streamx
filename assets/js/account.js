@@ -69,6 +69,7 @@
     if (issue) t.push("Issue: " + issue);
     if (isGift(s) && lg.gift && lg.gift.amount) t.push("Gift card: " + lg.gift.amount + (lg.gift.region ? " (" + lg.gift.region + ")" : ""));
     if (DATA && DATA.email) t.push("My StreamX email: " + DATA.email);
+    var am = lg.email || lg.phone; if (am && !isGift(s)) t.push((lg.email ? "Account mail: " : "Account number: ") + am);
     if (issue) t.push("Subscription ID: #" + s.id);
     return t.join("\n");
   }

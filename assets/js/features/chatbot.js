@@ -377,7 +377,8 @@
   const I_OK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>';
   const I_LK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
   const planPrice=x=>{const p=PRODUCTS.find(q=>q.name===x.service);if(!p||p.gift)return 0;const lb=x.plan.indexOf(" · ")>-1?x.plan.split(" · ")[0]:"",vr=lb?p.variants.find(v=>v.n===lb):p.variants[0],pl=vr&&vr.plans.find(y=>y.m===x.months);return pl?pl.p:0};
-  const renewWa=x=>wa(`Hi StreamX! I want to renew ${x.service} (${x.plan}).\nMy StreamX email: ${ACC.email}`);
+  const accLn=x=>{const l=x.login||{},v=l.email||l.phone;return v?`\n${l.email?"Account mail":"Account number"}: ${v}`:""};
+  const renewWa=x=>wa(`Hi StreamX! I want to renew ${x.service} (${x.plan}).\nMy StreamX email: ${ACC.email}${accLn(x)}`);
   /* "Trending now" under a subscription: live top titles for that service (TMDB via /api/trending) */
   const TRP=[[/netflix/i,"netflix","Netflix"],[/prime/i,"prime","Amazon Prime Video"],[/disney/i,"disney","Disney+"],[/hbo/i,"hbomax","HBO Max"],[/crunchyroll/i,"crunchyroll","Crunchyroll"],[/hotstar/i,"hotstar","JioHotstar"],[/paramount/i,"paramount","Paramount+"],[/hulu/i,"hulu","Hulu"],[/apple tv/i,"appletv","Apple TV+"],[/zee5/i,"zee5","ZEE5"],[/sonyliv|sony liv/i,"sonyliv","SonyLIV"]];
   const trendLine=x=>{const m=TRP.find(t=>t[0].test(x.service||""));return m?`<p class="bt-trn" data-p="${m[1]}" data-n="${m[2]}" hidden></p>`:""};
@@ -392,7 +393,7 @@
     });
   }
   const renewBtns=x=>{const pr=planPrice(x);return `<div class="bt-rn"><button type="button" class="bt-btn bt-go" data-act="renew" data-sid="${x.id}">Renew online${pr?" · "+taka(pr):""}</button><a class="bt-rwa" href="${esc(renewWa(x))}" target="_blank" rel="noopener">or renew on WhatsApp</a></div>`};
-  const helpWa=x=>wa(`Hi StreamX! I need help with ${x.service} (${x.plan}).\nMy StreamX email: ${ACC.email}\nSubscription ID: #${x.id}`);
+  const helpWa=x=>wa(`Hi StreamX! I need help with ${x.service} (${x.plan}).\nMy StreamX email: ${ACC.email}${accLn(x)}\nSubscription ID: #${x.id}`);
   /* renew right here: pay on EPS straight from the chat (no trip to My account) */
   const planOfSub=x=>{const p=PRODUCTS.find(q=>q.name===x.service);if(!p)return null;const lb=x.plan.indexOf(" · ")>-1?x.plan.split(" · ")[0]:"",vr=lb?p.variants.find(v=>v.n===lb):p.variants[0],pl=vr&&vr.plans.find(y=>y.m===x.months);return pl?{name:p.name,vr:lb||undefined,v:pl.v,price:pl.p}:null};
   const BDPH=/^(?:(?:\+?88)?01[3-9]\d{8}|\+[1-9]\d{7,14})$/;
@@ -461,7 +462,7 @@
       if(lg.profile)rows.push(rowHtml("Profile",lg.profile,id,"profile"));
       if(lg.pin)rows.push(rowHtml("PIN","",id,"pin",true));
       if(lg.family)rows.push(rowHtml(/spotify/i.test(x.service)?"Account mail":"Family mail",lg.family,id,"family"));
-      if(mode==="email_otp"||mode==="phone_otp"||lg.otp)rows.push(`<p class="bt-cd">Login is OTP based. Ask us for your login code.</p><div class="bt-row">${btn(I_WA+" Get my login code",wa(`Hi StreamX! I need my login code for ${x.service}.\nMy StreamX email: ${ACC.email}`),"  bt-wa")}</div>`);
+      if(mode==="email_otp"||mode==="phone_otp"||lg.otp)rows.push(`<p class="bt-cd">Login is OTP based. Ask us for your login code.</p><div class="bt-row">${btn(I_WA+" Get my login code",wa(`Hi StreamX! I need my login code for ${x.service}.\nMy StreamX email: ${ACC.email}${accLn(x)}`),"  bt-wa")}</div>`);
       if(lg.vpn&&lg.vpn.required)rows.push(`<div class="bt-kv"><span class="bt-k">VPN</span><span class="bt-v">Required${lg.vpn.country?" · connect to "+esc(lg.vpn.country):""}</span></div>`);
       const it=(lg.devices&&lg.devices.items)||[];if(it.length)rows.push(`<div class="bt-kv"><span class="bt-k">Devices</span><span class="bt-v">${it.map(d=>esc((d.name||d.type||"Device")+(d.type?" ("+d.type+")":""))).join(", ")}</span></div>`);
       if(!rows.length)rows.push(`<p class="bt-cd">Your login details will appear here once your account is ready. Need them now? Message us.</p>`);
