@@ -694,22 +694,9 @@ module.exports = async (req, res) => {
         const em2 = await mailAdded(req, rows, body, 0);
         return res.status(200).json(Object.assign(warn ? { row: rows[0], rows, warn } : { row: rows[0], rows }, em2 ? { emailed: true } : {}));
       }
-      // Manual payment (bKash, Nagad, bank...): the same 2% on-time cashback as online. On time = the customer paid on or before the last day of their current plan (payment date defaults to today; set "Paid on" if you add it later).
-      const prNum = Number(String(body.price || "").replace(/[^0-9.]/g, "")); let ontime = false;
-      if (prNum > 0 && !body.pay_later) {
-        try {
-          const today = require("./_subs").dhakaToday(), pd = body.paid_on && validDate(body.paid_on) && body.paid_on <= today ? body.paid_on : today;
-          const ce = await require("./_subs").latestEnd(email, body.phone, svc);
-          ontime = !!(ce && ce >= pd);
-        } catch (e) { /* no cashback if this cannot be checked */ }
-      }
+      // A manual sale is a purchase made right now: no renewal cashback here (cashback goes to online renewals and to Extend on a plan that has not ended).
       const row = await addSub(Object.assign({}, base, { plan: clean(body.plan, 80) }));
-      let cashback = 0;
-      if (ontime && row && row.id) {
-        const bonus = Math.round(prNum * 2) / 100;   // 2%, to the paisa
-        if (bonus > 0) { try { await require("./_wallet").post(email, bonus, "cashback", "ontime-adm-" + row.id, "2% cashback for renewing " + svc + " on time"); cashback = bonus; } catch (e) { console.error("cashback not added", e && e.message); } }
-        try { await require("./_rewards").streakBonus(email, svc, prNum, "adm-" + row.id); } catch (e) { /* rewards not set up yet */ }
-      }
+      const cashback = 0;
       let fsWarn = "", waWarn = "";
       const waName = clean(body.wa_name, 60).replace(/[<>]/g, "").replace(/\s+/g, " ").trim();
       if (waName) { try { await db.rest("POST", "profiles?on_conflict=email", [{ email, wa_name: waName, updated_at: new Date().toISOString() }], "resolution=merge-duplicates,return=minimal"); } catch (e) { waWarn = "the WhatsApp name needs the new SQL in Supabase (profiles.wa_name)"; } }
@@ -808,7 +795,17 @@ module.exports = async (req, res) => {
         try { await db.rest("POST", "profiles?on_conflict=email", [{ email: out[0].email, wa_name: wn || null, updated_at: new Date().toISOString() }], "resolution=merge-duplicates,return=minimal"); await sheet.syncSub(id); }
         catch (e) { return res.status(200).json({ row: out[0], warn: "Saved, but the WhatsApp name needs the new SQL in Supabase (profiles.wa_name)." }); }
       }
-      return res.status(200).json(both ? { row: out[0], both: true } : { row: out[0] });
+      // Extend (the admin button): 2% cashback when the plan had not ended yet and an amount was received. ext_paid = the amount for this extension only.
+      let cashback = 0;
+      try {
+        const paid = Number(String(body.ext_paid || "").replace(/[^0-9.]/g, "")) || 0, was = before && before.end_date, today = require("./_subs").dhakaToday();
+        if (paid > 0 && was && was >= today && upd.end_date && upd.end_date > was && before.email) {
+          const bonus = Math.round(paid * 2) / 100, em = normEmail(before.email);
+          if (bonus > 0) { await require("./_wallet").post(em, bonus, "cashback", "ontime-ext-" + id + "-" + upd.end_date, "2% cashback for renewing " + before.service + " on time"); cashback = bonus; }
+          try { await require("./_rewards").streakBonus(em, before.service, paid, "ext-" + id + "-" + upd.end_date); } catch (e) { /* rewards not set up yet */ }
+        }
+      } catch (e) { console.error("extend cashback not added", e && e.message); }
+      return res.status(200).json(Object.assign(both ? { row: out[0], both: true } : { row: out[0] }, cashback ? { cashback } : {}));
     }
     if (req.method === "DELETE") {
       // Deleting a user is permanent, so the admin password is checked again on the server (not just at sign-in).
