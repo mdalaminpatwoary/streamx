@@ -111,7 +111,7 @@
       <p class="ac-note" id="ccnt"></p>
     </section>
     <section class="adm-pane adm-card" data-p="act" hidden>
-      <div class="ac-bar"><input class="ac-in" id="actq" placeholder="Search customer, email, service or detail" style="max-width:380px"><select class="ac-in" id="actt" aria-label="Filter by action" style="max-width:240px"><option value="">All actions</option><option>Added</option><option>Added (pay later)</option><option>Marked paid</option><option>Expiry extended</option><option>Expiry shortened</option><option>Plan changed</option><option>Service changed</option><option>Account replaced</option><option>Whole account replaced</option><option>Refund</option><option>Balance top-up</option><option>Edited</option><option>Deleted</option></select><button class="ac-btn ac-ghost ac-sm" id="actr" type="button">Refresh</button></div>
+      <div class="ac-bar"><input class="ac-in" id="actq" placeholder="Search customer, email, service or detail" style="max-width:380px"><select class="ac-in" id="actt" aria-label="Filter by action" style="max-width:240px"><option value="">All actions</option><option>Added</option><option>Added (pay later)</option><option>Marked paid</option><option>Expiry extended</option><option>Expiry shortened</option><option>Plan changed</option><option>Service changed</option><option>Account replaced</option><option>Whole account replaced</option><option>Refund</option><option>Balance top-up</option><option>Code forwarded</option><option>Code not forwarded</option><option>Edited</option><option>Deleted</option></select><button class="ac-btn ac-ghost ac-sm" id="actr" type="button">Refresh</button></div>
       <div class="adm-scroll"><table class="adm-tbl"><thead><tr><th>When</th><th>Action</th><th>Customer</th><th>Service</th><th>Details</th></tr></thead><tbody id="actrows"></tbody></table></div>
       <p class="ac-note" id="actn"></p>
     </section>
@@ -247,6 +247,10 @@
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px"><input class="ac-in" id="fwk" readonly placeholder="Press Show key" style="flex:1;min-width:220px"><button class="ac-btn ac-ghost" type="button" id="fwshow">Show key</button><button class="ac-btn ac-ghost" type="button" id="fwcopy">Copy</button></div>
       <div class="adm-lab">Customers being forwarded <span id="fwn"></span></div>
       <div id="fwlist" class="adm-rl"></div>
+      <hr class="adm-hr">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div class="adm-lab" style="margin:0">Code emails <span id="fwhn"></span></div><button class="ac-btn ac-ghost ac-sm" type="button" id="fwhr">Refresh</button></div>
+      <span class="ac-note" style="display:block;margin:6px 0 12px">Every Netflix code email the script forwarded, and the ones it skipped with the reason. Times are Bangladesh time.</span>
+      <div id="fwhist" class="adm-rl"></div>
     </section>
   </div>
   </div>
@@ -341,6 +345,6 @@
 <div class="adm-toast" id="toast" role="status"></div>
 <script src="/assets/js/data/catalog.js?v=20261215k" defer></script>
 <script src="/assets/js/data/countries.js?v=3" defer></script>
-<script src="/assets/js/admin.js?v=20261216e" defer></script>
+<script src="/assets/js/admin.js?v=20261216f" defer></script>
 </body>
 </html>

@@ -493,7 +493,7 @@
       if (d.setup) { $("#actrows").innerHTML = ""; $("#actn").textContent = "The activity log is not set up yet. Run the new SQL at the bottom of supabase/schema.sql in Supabase first."; return; }
       $("#actrows").innerHTML = r.map(function (x) {
         var t = new Date(Date.parse(x.at) + 6 * 3600000), hh = t.getUTCHours(), tm = (hh % 12 || 12) + ":" + ("0" + t.getUTCMinutes()).slice(-2) + (hh < 12 ? " am" : " pm");
-        var tone = /Deleted|Refund|shortened/.test(x.action) ? "bad" : /Added|paid|extended|Top-up/.test(x.action) ? "ok" : "warn";
+        var tone = /Deleted|Refund|shortened/.test(x.action) ? "bad" : /Added|paid|extended|Top-up|Code forwarded/.test(x.action) ? "ok" : "warn";
         return '<tr><td data-l="When"><b>' + t.getUTCDate() + " " + M[t.getUTCMonth()] + "</b><br><small>" + esc(tm) + '</small></td><td data-l="Action"><span class="adm-pill ' + tone + '">' + esc(x.action) + '</span></td><td data-l="Customer"><div><b>' + esc(x.name || "") + "</b><br>" + esc(x.email || "") + '</div></td><td data-l="Service">' + esc(x.service || "") + '</td><td data-l="Details"><small>' + esc(x.detail || "") + "</small></td></tr>";
       }).join("");
       $("#actn").textContent = r.length ? r.length + " shown (latest 300, kept for 90 days). Times are Bangladesh time." : "No activity yet. Changes made from this panel from now on will appear here.";
@@ -1261,6 +1261,18 @@
       }).join("") : '<p class="ac-note">No active Netflix customers.</p>';
     }).catch(function (er) { $("#fwlist").innerHTML = '<p class="ac-note">' + esc(er.message) + "</p>"; });
   }
+  function fwHist() {
+    api("?fwlog=1").then(function (d) {
+      var r = d.rows || [], M = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      $("#fwhn").textContent = "(" + r.length + ")";
+      $("#fwhist").innerHTML = r.length ? r.map(function (x) {
+        var t = new Date(Date.parse(x.at) + 6 * 3600000), hh = t.getUTCHours(), tm = t.getUTCDate() + " " + M[t.getUTCMonth()] + ", " + (hh % 12 || 12) + ":" + ("0" + t.getUTCMinutes()).slice(-2) + (hh < 12 ? " am" : " pm"), ok = x.action === "Code forwarded";
+        return '<div class="adm-fw"><div><b>' + esc(tm) + '</b><small><span class="adm-pill ' + (ok ? "ok" : "warn") + '">' + (ok ? "Sent" : "Skipped") + '</span></small></div><div><b>' + esc(x.name || "") + "</b><small>" + esc(x.email || "No customer") + "</small></div><div style=\"grid-column:span 2\"><small>" + esc(x.detail || "") + "</small></div></div>";
+      }).join("") : '<p class="ac-note">No code emails yet. They appear here once the updated script is running.</p>';
+    }).catch(function (er) { $("#fwhist").innerHTML = '<p class="ac-note">' + esc(er.message) + "</p>"; });
+  }
+  $("#fwhr").addEventListener("click", fwHist);
+  document.querySelectorAll('.adm-tab[data-t="fwd"]').forEach(function (b) { b.addEventListener("click", fwHist); });
   $("#fwshow").addEventListener("click", function () { $("#fwk").value = FWK || "Loading\u2026"; if (!FWK) fwList(); setTimeout(function () { $("#fwk").value = FWK; }, 700); });
   $("#fwcopy").addEventListener("click", function () { if (!FWK) return; try { navigator.clipboard.writeText(FWK).then(function () { pkMsg($("#pkm"), "Forwarder key copied.", 1); }); } catch (e) { $("#fwk").select(); } });
   document.querySelectorAll('.adm-tab[data-t="sec"]').forEach(function (b) { b.addEventListener("click", pkList); });

@@ -138,6 +138,17 @@ module.exports = async (req, res) => {
       if (!fw.keyOk(req.headers["x-forwarder-key"])) { await throttle.fail(ip); return res.status(401).json({ error: "Wrong forwarder key." }); }
       try { return res.status(200).json({ rules: await fw.rules() }); } catch (e) { return res.status(500).json({ error: "Could not read the list: " + String(e.message || "").slice(0, 120) }); }
     }
+    // Netflix forwarder report: the script tells the site each time it sends (or skips) a code email, so Admin > Netflix Forwarder can list them. Never carries the code link.
+    if (req.query && req.query.fwlog !== undefined && req.method === "POST") {
+      const fw = require("./_forwarder");
+      if (wait) return res.status(429).json({ error: "Too many wrong attempts." });
+      if (!fw.keyOk(req.headers["x-forwarder-key"])) { await throttle.fail(ip); return res.status(401).json({ error: "Wrong forwarder key." }); }
+      const b = typeof req.body === "string" ? (() => { try { return JSON.parse(req.body || "{}"); } catch (e) { return {}; } })() : req.body || {};
+      const sent = b.kind === "sent", c = (v, n) => String(v == null ? "" : v).replace(/https?:\/\/\S+/g, "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, n);
+      const bits = [c(b.type, 20) && "Netflix " + c(b.type, 20), c(b.account, 80) && "account " + c(b.account, 80), c(b.profile, 40) && "profile " + c(b.profile, 40), !sent && c(b.reason, 160), c(b.subject, 100) && "\u201c" + c(b.subject, 100) + "\u201d"].filter(Boolean);
+      await require("./_activity").log(sent ? "Code forwarded" : "Code not forwarded", { email: c(b.to, 120), name: c(b.name, 80), service: "Netflix", detail: bits.join(" \u00b7 ") });
+      return res.status(200).json({ ok: true });
+    }
     // Fingerprint sign-in: asking for options and logging in need no key (the signed fingerprint is the proof); everything else needs a normal sign-in.
     if (pkq === "options" || pkq === "login") {
       if (wait) return res.status(429).json({ error: "Too many wrong attempts. Try again in " + Math.ceil(wait / 60) + " minute(s)." });
@@ -165,6 +176,11 @@ module.exports = async (req, res) => {
         return res.status(200).json({ rows: (await db.rest("GET", `admin_activity?select=*&order=at.desc&limit=300${f}`)) || [] });
       }
       catch (e) { return res.status(200).json({ rows: [], setup: /admin_activity|relation|42P01/i.test(String(e && e.message)) }); }
+    }
+    // Netflix code emails (latest 100): GET ?fwlog=1
+    if (req.query && req.query.fwlog !== undefined && req.method === "GET") {
+      try { return res.status(200).json({ rows: (await db.rest("GET", "admin_activity?select=at,action,email,name,detail&action=in.(%22Code%20forwarded%22,%22Code%20not%20forwarded%22)&order=at.desc&limit=100")) || [] }); }
+      catch (e) { return res.status(200).json({ rows: [] }); }
     }
     // Products: price / on-off / badge overrides on top of the catalog file (signed in)
     if (req.query && req.query.ovr !== undefined) {
