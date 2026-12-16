@@ -2,6 +2,11 @@
 // Pricing: choose a product, then the plan type, then how long
 $("#pickProduct").innerHTML=[...CATS,"Bundle"].map(c=>`<optgroup label="${c==="Bundle"?"Premium Bundles":c==="18+"?"18+ (adults only)":c}">`+PRODUCTS.map((p,i)=>p.cat===c?`<option value="${i}">${p.name}</option>`:"").join("")+"</optgroup>").join("");
 $("#pickProduct").onchange=e=>showPlans(+e.target.value);
+/* #pricing is far below the first screen and the browser skips drawing it until it is near. Anything that measures it (scroll widths, offsets) or animates inside it waits until it has been seen, so it no longer forces that section to be laid out while the page loads. */
+let prSeen=false;const prQ=[];
+(function(){const el=$("#pricing");if(!el||!("IntersectionObserver" in window)){prSeen=true;return}
+  const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){prSeen=true;io.disconnect();prQ.splice(0).forEach(f=>f())}},{rootMargin:"300px 0px"});io.observe(el)})();
+const whenSeen=f=>prSeen?f():prQ.push(f);
 // Horizontal product rail: drag, arrows, keyboard, auto-centres the chosen product
 (function(){
   const sc=$("#prSc"),L=$("#prL"),R=$("#prR"),box=$("#prail");
@@ -18,8 +23,8 @@ $("#pickProduct").onchange=e=>showPlans(+e.target.value);
   addEventListener("pointerup",()=>{down=false;sc.classList.remove("drag")});
   sc.addEventListener("click",e=>{if(moved){e.stopPropagation();e.preventDefault();moved=false;return}const b=e.target.closest(".pkchip");if(b)showPlans(+b.dataset.i)},true);
   sc.addEventListener("keydown",e=>{if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft")return;const c=[...sc.querySelectorAll(".pkchip")],k=c.indexOf(document.activeElement);if(k<0)return;e.preventDefault();const n=c[Math.max(0,Math.min(c.length-1,k+(e.key==="ArrowRight"?1:-1)))];n.focus();n.scrollIntoView({inline:"center",block:"nearest",behavior:"smooth"})});
-  window.markRail=i=>{sc.querySelectorAll(".pkchip").forEach(b=>{const on=+b.dataset.i===i;b.classList.toggle("on",on);b.setAttribute("aria-selected",on);if(on){const x=b.offsetLeft-sc.clientWidth/2+b.offsetWidth/2;sc.scrollTo({left:x,behavior:"smooth"})}});setTimeout(edge,350)};
-  requestAnimationFrame(edge); /* after the first paint, so it reads a layout the browser already has */
+  window.markRail=i=>{sc.querySelectorAll(".pkchip").forEach(b=>{const on=+b.dataset.i===i;b.classList.toggle("on",on);b.setAttribute("aria-selected",on);if(on)whenSeen(()=>{const x=b.offsetLeft-sc.clientWidth/2+b.offsetWidth/2;sc.scrollTo({left:x,behavior:"smooth"})})});whenSeen(()=>setTimeout(edge,350))};
+  whenSeen(()=>requestAnimationFrame(edge)); /* after the first paint, and only once the section is near */
 })();
 let cur={i:0,v:0};
 function showPlans(i,scroll,v=0){
@@ -54,7 +59,7 @@ function showPlans(i,scroll,v=0){
     T.innerHTML=tabs+`<div class="vbody">${info}<div class="vplans">${cards}${custom}</div></div>`;
     if(p.gift)gcInit();
   }
-  document.querySelectorAll("#planTable .amt b[data-to]").forEach((b,k)=>setTimeout(()=>tween(b,0,+b.dataset.to,900),k*110));
+  whenSeen(()=>document.querySelectorAll("#planTable .amt b[data-to]").forEach((b,k)=>setTimeout(()=>tween(b,0,+b.dataset.to,900),k*110)));
   if(scroll)$("#pricing").scrollIntoView();
 }
 showPlans(0);

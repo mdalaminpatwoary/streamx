@@ -369,3 +369,6 @@
 @media (pointer:coarse){.hx-stage:not(.flat-on){height:258px!important;margin-top:10px!important;margin-bottom:10px;display:block}}
 @media (min-width:521px) and (max-width:860px){.hx-stage:not(.flat-on){height:316px!important}}
 @media (min-width:521px) and (pointer:coarse){.hx-stage:not(.flat-on){height:316px!important}}
+
+/* hero loops stop while the hero is off screen */
+.hx-off *,.hx-off *::before,.hx-off *::after{animation-play-state:paused!important}

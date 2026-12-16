@@ -22,6 +22,10 @@
   const col=s=>s.L.bg==="#1E2545"||s.L.bg==="#000000"||s.L.bg==="#000"?"#fff":s.L.bg;
   const price=s=>s.from?taka(s.from):"";
 
+  // ---------- Pause the hero's looping animations while it is off screen ----------
+  const heroEl=$("#home");let heroOff=false;
+  if(heroEl&&"IntersectionObserver" in window)new IntersectionObserver(e=>{heroOff=!e[e.length-1].isIntersecting;heroEl.classList.toggle("hx-off",heroOff)},{rootMargin:"120px 0px"}).observe(heroEl);
+
   // ---------- Rolling ticker ----------
   const list=$("#rlList"),pr=$("#rlPrice"),win=list&&list.parentElement;
   if(list){
@@ -34,7 +38,7 @@
     list.innerHTML=TK.concat(TK[0]).map(s=>`<b style="--c:${col(s)}">${lg(s)}${s.n}</b>`).join("");
     const setP=()=>{pr.textContent=price(TK[i%TN])||"৳"};setP();
     const tick=()=>{
-      if(document.hidden)return;
+      if(document.hidden||heroOff)return;
       i++;list.style.transition="transform .7s cubic-bezier(.77,0,.18,1)";list.style.transform=`translateY(${-i*(list.firstElementChild.offsetHeight)}px)`;setP();
       if(i===TN)setTimeout(()=>{list.style.transition="none";list.style.transform="translateY(0)";i=0},750);
     };
