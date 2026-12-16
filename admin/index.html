@@ -213,6 +213,9 @@
       <b class="adm-h">Balance</b><span class="ac-note" style="display:block;margin:6px 0 14px">Customers can add balance online (it is credited automatically) or send a payment and enter the Transaction ID. Manual requests wait here: check the payment in your bKash / Nagad / Rocket / Upay history, then press Approve.</span>
       <div class="adm-lab">Waiting for approval</div>
       <div id="wpend" class="adm-rl"></div>
+      <div class="adm-sec" style="margin-top:22px"><div class="adm-lab">Who has balance <small id="whsum"></small></div>
+        <input class="ac-in" id="whq" placeholder="Search email or name" style="max-width:340px;margin-bottom:10px" autocomplete="off">
+        <div id="whl" class="adm-rl"><p class="ac-note">Loading...</p></div></div>
       <div class="adm-sec" style="margin-top:22px"><div class="adm-lab">Add balance by hand</div>
         <form id="wf" novalidate><div class="adm-grid2">
           <div><label>Customer email *</label><input class="ac-in" name="email" type="email" autocomplete="off" placeholder="name@example.com"></div>
@@ -221,20 +224,6 @@
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button class="ac-btn" type="submit" data-sign="1">Add balance</button><button class="ac-btn ac-ghost" type="submit" data-sign="-1">Take away</button><button class="ac-btn ac-ghost" type="button" id="wlook">Look up balance</button></div></form>
         <p class="ac-msg" id="wm"></p><div id="wlook-out"></div>
-      </div>
-      <div class="adm-sec" style="margin-top:22px"><div class="adm-lab">Prepaid plan <small>(customer paid several months up front)</small></div>
-        <p class="ac-note" style="margin:0 0 12px">Example: the customer paid ৳1,200 for Combo Pack 3 × 3 months. This adds the amount to their balance, pays the order from it and creates one subscription for the full period. They see it in My account → Balance with the expected expiry date, and there is nothing to switch off because it is already paid.</p>
-        <form id="pf2" novalidate><div class="adm-grid2">
-          <div><label>Customer email *</label><input class="ac-in" name="email" type="email" autocomplete="off" placeholder="name@example.com"></div>
-          <div><label>Customer name <small>(optional)</small></label><input class="ac-in" name="name" maxlength="60" autocomplete="off"></div>
-          <div><label>Service *</label><select class="ac-in" name="svc" id="ppsvc"></select></div>
-          <div><label>Plan (monthly) *</label><select class="ac-in" name="plan" id="pppln"></select></div>
-          <div><label>Months *</label><input class="ac-in" name="months" type="number" min="1" max="12" inputmode="numeric" value="3"></div>
-          <div><label>Amount received (৳) *</label><input class="ac-in" name="amount" type="number" min="1" inputmode="numeric"></div>
-        </div>
-        <p class="ac-note" id="ppsum" style="margin:12px 0 0"></p>
-        <button class="ac-btn" type="submit" style="margin-top:12px">Create prepaid plan</button></form>
-        <p class="ac-msg" id="ppm"></p>
       </div>
       <div class="adm-lab" style="margin-top:22px">Recent balance history</div>
       <div id="wled" class="adm-rl"></div>
@@ -352,6 +341,6 @@
 <div class="adm-toast" id="toast" role="status"></div>
 <script src="/assets/js/data/catalog.js?v=20261215k" defer></script>
 <script src="/assets/js/data/countries.js?v=3" defer></script>
-<script src="/assets/js/admin.js?v=20261216b" defer></script>
+<script src="/assets/js/admin.js?v=20261216d" defer></script>
 </body>
 </html>

@@ -431,7 +431,24 @@ module.exports = async (req, res) => {
             db.rest("GET", "wallet_ledger?select=id,email,amount,kind,note,created_at&order=id.desc&limit=40"),
           ]);
           let look = null; if (/^[^\s@]+@[^\s@]+$/.test(em)) look = { email: em, balance: await wallet.balance(em), ledger: await wallet.ledger(em, 15) };
-          return res.status(200).json({ pending: pend || [], ledger: led || [], look });
+          // Everyone who holds balance: add up the ledger (paged, the database returns 1000 rows at a time), then attach names.
+          let holders = [], total = 0;
+          try {
+            const sum = {};
+            for (let off = 0; off < 60000; off += 1000) {
+              const part = (await db.rest("GET", `wallet_ledger?select=email,amount&order=id.asc&limit=1000&offset=${off}`)) || [];
+              part.forEach((r) => { const e = normEmail(r.email); sum[e] = Math.round(((sum[e] || 0) + Number(r.amount || 0)) * 100) / 100; });
+              if (part.length < 1000) break;
+            }
+            const em = Object.keys(sum).filter((e) => Math.abs(sum[e]) >= 0.005), names = {};
+            for (let i = 0; i < em.length; i += 80) {
+              const rows = (await db.rest("GET", `profiles?select=email,name&email=in.(${em.slice(i, i + 80).map((e) => '"' + e.replace(/"/g, "") + '"').join(",")})`).catch(() => [])) || [];
+              rows.forEach((r) => { if (r.name) names[normEmail(r.email)] = r.name; });
+            }
+            holders = em.map((e) => ({ email: e, name: names[e] || "", balance: sum[e] })).sort((a, b) => b.balance - a.balance);
+            total = Math.round(holders.reduce((t, h) => t + (h.balance > 0 ? h.balance : 0), 0) * 100) / 100;
+          } catch (e) { console.error("balance list failed", e && e.message); }
+          return res.status(200).json({ pending: pend || [], ledger: led || [], look, holders, total });
         }
         if (req.method === "PATCH" && req.query.wallet_req) {
           const rid = parseInt(req.query.wallet_req, 10);

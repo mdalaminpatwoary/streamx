@@ -366,6 +366,13 @@
   var KD = { topup: "Top-up", spend: "Spent", refund: "Refund", adjust: "Adjusted", cashback: "Renewal bonus", reward: "Reward" };
   function taka(n) { return (n < 0 ? "−" : "+") + "৳" + Math.abs(n).toLocaleString("en-US", { maximumFractionDigits: 2 }); }
   function led(r, who) { return '<div class="adm-rr"><span class="adm-av adm-cd">৳</span><div><b>' + taka(r.amount) + "</b> <span class=\"adm-pill " + (r.amount < 0 ? "warn" : "ok") + '">' + esc(KD[r.kind] || r.kind) + "</span><p>" + (who ? esc(r.email) + " · " : "") + esc(r.note || "") + " · " + esc(String(r.created_at || "").slice(0, 16).replace("T", " ")) + "</p></div></div>"; }
+  var WH = [];
+  function whDraw() {
+    var q = ($("#whq").value || "").trim().toLowerCase(), l = WH.filter(function (h) { return !q || h.email.indexOf(q) > -1 || (h.name || "").toLowerCase().indexOf(q) > -1; });
+    $("#whl").innerHTML = l.length ? l.map(function (h) { return '<div class="adm-rr" data-wh="' + esc(h.email) + '" style="cursor:pointer" title="Use this customer below"><span class="adm-av adm-cd">\u09f3</span><div><b>' + esc(h.name || h.email) + '</b><p>' + (h.name ? esc(h.email) + " \u00b7 " : "") + 'Balance: <b' + (h.balance < 0 ? ' style="color:#ff8a80"' : "") + ">\u09f3" + h.balance.toLocaleString("en-US", { maximumFractionDigits: 2 }) + "</b></p></div></div>"; }).join("") : '<p class="ac-note">' + (WH.length ? "No match." : "Nobody has balance yet.") + "</p>";
+  }
+  $("#whq").addEventListener("input", whDraw);
+  $("#whl").addEventListener("click", function (e) { var r = e.target.closest("[data-wh]"); if (!r) return; var f = $("#wf"); f.email.value = r.dataset.wh; balance(r.dataset.wh); f.amount.focus(); });
   function balance(q) {
     api("?view=wallet" + (q ? "&q=" + encodeURIComponent(q) : "")).then(function (j) {
       var p = j.pending || []; $("#tc7").textContent = p.length;
@@ -374,6 +381,7 @@
           '<label style="font-size:13px">Amount you received (৳)</label><input class="ac-in" data-wamt="' + r.id + '" type="number" inputmode="numeric" value="' + r.amount + '" style="max-width:160px"></div>' +
           '<div class="adm-ra"><button type="button" class="ac-btn ac-sm" data-wok="' + r.id + '">Approve</button><button type="button" class="ac-btn ac-ghost ac-sm" data-wno="' + r.id + '">Reject</button></div></div>';
       }).join("") : '<p class="ac-note">No requests waiting.</p>';
+      WH = j.holders || []; $("#whsum").textContent = WH.length ? "· " + WH.length + " customer" + (WH.length > 1 ? "s" : "") + " · total \u09f3" + (j.total || 0).toLocaleString("en-US", { maximumFractionDigits: 2 }) : ""; whDraw();
       $("#wled").innerHTML = (j.ledger || []).length ? j.ledger.map(function (r) { return led(r, true); }).join("") : '<p class="ac-note">Nothing yet.</p>';
       if (j.look) $("#wlook-out").innerHTML = '<div class="adm-rr" style="margin-top:12px"><span class="adm-av adm-cd">৳</span><div><b>' + esc(j.look.email) + "</b><p>Balance: <b>৳" + j.look.balance.toLocaleString("en-US", { maximumFractionDigits: 2 }) + "</b></p></div></div>" + (j.look.ledger || []).map(function (r) { return led(r, false); }).join("");
     }).catch(function (e) { $("#wpend").innerHTML = '<p class="ac-msg err" style="display:block">' + esc(e.message) + "</p>"; });
