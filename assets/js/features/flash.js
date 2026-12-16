@@ -37,6 +37,7 @@
         '<a class="btn grad-bg fl-go" href="' + d.href + '">Grab this deal</a></div></div></article>';
     }).join("");
     sec.hidden = false;
+    if (window.flSlider) window.flSlider(box);
     clearInterval(timer);
     if (box.querySelector(".fl-cd")) timer = setInterval(function () {
       box.querySelectorAll(".fl-cd").forEach(function (e) { var t = left(e.dataset.u); if (t) e.textContent = t; else paint(); });

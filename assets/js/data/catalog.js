@@ -29,7 +29,7 @@ const GEMV=()=>[
  V("Your Email · 1 Year + Activation warranty","Flash sale","Google AI Plus (400 GB) activated on your own email, valid for 12 months, with an activation warranty.",[...GEMB.slice(0,-1),"Activated on your own email","12 months validity","Activation warranty"],["Activation warranty only"],{12:600})];
 // Flash sale: shown in its own section under the hero on the home page. Empty the list to hide the section.
 // product = product name, variant = plan type name, months = the plan, until = optional last day "YYYY-MM-DD" (Dhaka time): shows a countdown and hides the deal after that day.
-const FLASH=[{product:"Gemini Plus",variant:"Your Email · 1 Year + Activation warranty",months:12,name:"Google AI Plus",line:"400 GB storage with Gemini, activated on your own email",until:""}];
+const FLASH=[{product:"Gemini Plus",variant:"Your Email · 1 Year + Activation warranty",months:12,name:"Google AI Plus",line:"400 GB storage with Gemini, activated on your own email",until:""},{product:"ChatGPT",variant:"Business · Invite on Your Email",months:1,name:"ChatGPT Business",line:"Business invite on your own email, with a 25-day warranty",until:""}];
 // 18+ services that also get their own (age-gated, not search-indexed) page under /services/.
 const ADULT_PAGES=[]; // 18+ services have no pages under /services/: they are sold from their own separate page
 // [name, category, brand color, short description, [plan types]]
@@ -47,11 +47,12 @@ const CATALOG=[
 ["YouTube Premium","Streaming","#ff0000","Ad-free videos, background play and YouTube Music Premium included, on your own email, for Android, web or Apple, as a renewable family invite or a 3-month individual plan.",[
  V("Family Invite","Renewable","Ad-free YouTube with background play and YouTube Music Premium, added to your own email by a family invite. Works on Android, iPhone, iPad and web, and you can renew it.",["Includes YouTube Music Premium","Works on Android, iPhone, iPad and web","Activated on your own email","Renewable","Instant delivery"],["Invitation must be accepted every month"],{1:185,6:1000,12:1900},["Android & Web","Apple Users"]),
  V("Individual · Your Account","3 months","A 3-month YouTube Premium individual plan, activated directly on your own YouTube account.",["Individual plan for 3 months","Includes YouTube Music Premium","Works on Android, iOS and web","Ad-free videos, background play and offline downloads","No need to accept an invite every month"],["Your account email and password are needed to activate it"],{3:600})]],
-["ChatGPT","AI Tools","#10a37f","Your everyday AI assistant, as a shared or personal account, renewable or ready-made.",[
+["ChatGPT","AI Tools","#10a37f","Your everyday AI assistant, as a shared or personal account, a business invite on your own email, renewable or ready-made.",[
  V("Share · Non-renewable","Lowest price","A shared account at the lowest price.",["Shared account","Single-device access"],["Non-renewable"],{1:250,6:1200,12:2000}),
  V("Share · Renewable","Renewable","A shared account that you can renew.",["Shared account","Single-device access","Renewable"],[],{1:350,6:1800,12:3000}),
  V("Personal · Ready-made","Personal","A personal, ready-made account with multi-device access.",["Personal account","Ready-made account","Multi-device access"],["Non-renewable"],{1:1500}),
- V("Personal · Your Email","Renewable","A personal plan activated on your own email.",["Activated on your own email","Renewable","Multi-device access"],[],{1:2500})]],
+ V("Personal · Your Email","Renewable","A personal plan activated on your own email.",["Activated on your own email","Renewable","Multi-device access"],[],{1:2500}),
+ V("Business · Invite on Your Email","Business invite","A ChatGPT Business invite sent to your own email address, with a 25-day warranty.",["ChatGPT Business invite on your own email","25-day warranty","Invite sent to your email address","Multi-device access"],["Your email address is needed to send the invite","Warranty covers 25 days from activation"],{1:1000})]],
 ["Canva","Productivity","#00c4cc","Design posts, logos and presentations with premium tools via an Edu Team invite.",[
  V("Edu Team","","Premium design tools through an Edu Team invite plan.",["Edu Team invite plan","Activated on your own email","Instant delivery"],[],{1:50,6:100,12:150})]],
 ["Zoom Pro","Productivity","#0b5cff","Zoom Workplace Pro activated on your own email: long meetings, up to 100 participants and AI Companion.",[

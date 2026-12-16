@@ -411,3 +411,14 @@ html.hs-nochat #cw{opacity:0;transform:translateY(18px) scale(.92);pointer-event
 .nfp-card[id^=plan-]{scroll-margin-top:110px}
 .nfp-card[id^=plan-]:target{border-color:#ff6a5e;box-shadow:0 0 0 1px #ff6a5e,0 0 34px rgba(255,59,48,.35);animation:flTgt 1.6s ease-out 2}
 @keyframes flTgt{50%{box-shadow:0 0 0 1px #ff6a5e,0 0 54px rgba(255,59,48,.6)}}
+
+/* Flash sale slider (2+ deals): swipe sideways, dots below */
+.fl-list.fl-sl{display:flex;gap:14px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;position:relative;padding:2px 2px 26px;margin-bottom:-18px}
+.fl-list.fl-sl::-webkit-scrollbar{display:none}
+.fl-list.fl-sl>.fl-c{flex:0 0 100%;min-width:0;scroll-snap-align:start}
+.fl-dots{display:flex;justify-content:center;gap:8px;margin-top:6px;position:relative;z-index:2}
+.fl-dots button{width:8px;height:8px;padding:0;border:0;border-radius:99px;background:rgba(255,255,255,.28);cursor:pointer;transition:width .3s,background .3s}
+.fl-dots button.on{width:24px;background:#ff5a4d}
+.fl-dots button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+@media(max-width:700px){.fl-list.fl-sl>.fl-c{flex-basis:88%}}
+@media(prefers-reduced-motion:reduce){.fl-dots button{transition:none}}
