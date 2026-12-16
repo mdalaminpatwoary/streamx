@@ -186,3 +186,12 @@ header.ac-id .ac-pi{padding-right:100px}
 @keyframes acSpin{to{transform:rotate(360deg)}}
 @keyframes acSlow{from{opacity:0;max-height:0;margin-top:0}to{opacity:1;max-height:80px;margin-top:6px}}
 @media (prefers-reduced-motion:reduce){.ac-ldr .sp{animation-duration:2s}}
+
+/* Preferred chat channel pills (profile form) */
+.pf-ch{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+.pf-ch button{min-height:46px;border-radius:12px;border:1px solid var(--line,#1f2542);background:rgba(255,255,255,.04);color:var(--mut,#98a1bc);font:600 13.5px/1 inherit;font-family:inherit;cursor:pointer;transition:border-color .15s,background .15s,color .15s}
+.pf-ch button:hover{border-color:rgba(255,255,255,.25)}
+.pf-ch button.on{border-color:#ed3124;background:rgba(237,49,36,.14);color:#fff}
+.pf-ch button:focus-visible{outline:2px solid #ed3124;outline-offset:2px}
+#pm.phone .pf-ch,#pm.phone #pchl{display:none!important}
+#pchl{margin-top:16px}

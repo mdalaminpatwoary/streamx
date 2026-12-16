@@ -1028,12 +1028,19 @@
   $("#rows").addEventListener("change", function (e) { var i = e.target.closest("[data-end]"); if (i && i.value) api("?id=" + i.dataset.end, { method: "PATCH", body: JSON.stringify({ end_date: i.value }) }).then(function () { toast("Date saved."); list(); }).catch(function (er) { toast(er.message, 1); }); });
 
   /* ---------- Customers: edit name / mobile (never the email) ---------- */
+  /* One-click chat buttons for a customer; the channel they chose in My account is marked */
+  function chatBtns(c) {
+    var d = String(c.phone || "").replace(/\D/g, ""); if (/^0\d{10}$/.test(d)) d = "88" + d;
+    var L = [["whatsapp", "WhatsApp", d.length >= 8 ? "https://wa.me/" + d : ""], ["messenger", "Messenger", c.fb ? "https://m.me/" + encodeURIComponent(c.fb) : ""], ["instagram", "Instagram", c.ig ? "https://ig.me/m/" + encodeURIComponent(c.ig) : ""]];
+    var h = L.filter(function (x) { return x[2]; }).map(function (x) { var on = c.pref === x[0]; return '<a class="adm-chb' + (on ? " on" : "") + '" href="' + esc(x[2]) + '" target="_blank" rel="noopener"' + (on ? ' title="Preferred by the customer"' : "") + ">" + (on ? "★ " : "") + x[1] + "</a>"; }).join("");
+    return h ? '<div class="adm-chs">' + h + "</div>" : "";
+  }
   var CUS = [], cedlg = $("#cedlg"), ccur = null;
   function custs() {
     api("?view=customers&q=" + encodeURIComponent($("#cq").value.trim())).then(function (d) {
       CUS = d.rows; $("#tc4").textContent = CUS.length;
       $("#crows").innerHTML = CUS.map(function (c, i) {
-        return '<tr><td data-l="Customer"><div><b>' + esc(c.name || "No name yet") + "</b>" + (c.reseller ? ' <span class="adm-pill">Reseller</span>' : "") + "<br>" + esc(c.email) + (c.wa_name ? '<br><small class="adm-who">WhatsApp: ' + esc(c.wa_name) + "</small>" : "") + '</div></td><td data-l="Mobile"><div>' + (c.phone ? esc(c.phone) : '<span class="adm-who">Not added</span>') + '</div></td><td data-l="Subscriptions"><div><span class="adm-pill' + (c.active ? " on" : "") + '">' + c.active + " active</span> <small>" + c.subs + ' total</small></div></td><td><button class="ac-btn ac-ghost ac-sm" type="button" data-cedit="' + i + '">Edit</button></td></tr>';
+        return '<tr><td data-l="Customer"><div><b>' + esc(c.name || "No name yet") + "</b>" + (c.reseller ? ' <span class="adm-pill">Reseller</span>' : "") + "<br>" + esc(c.email) + (c.wa_name ? '<br><small class="adm-who">WhatsApp: ' + esc(c.wa_name) + "</small>" : "") + chatBtns(c) + '</div></td><td data-l="Mobile"><div>' + (c.phone ? esc(c.phone) : '<span class="adm-who">Not added</span>') + '</div></td><td data-l="Subscriptions"><div><span class="adm-pill' + (c.active ? " on" : "") + '">' + c.active + " active</span> <small>" + c.subs + ' total</small></div></td><td><button class="ac-btn ac-ghost ac-sm" type="button" data-cedit="' + i + '">Edit</button></td></tr>';
       }).join("");
       $("#ccnt").textContent = CUS.length ? CUS.length + " shown. Pick Edit to change a name or mobile number." : "No customers found.";
     }).catch(function (e) { $("#ccnt").textContent = e.message; });

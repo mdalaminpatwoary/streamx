@@ -529,6 +529,7 @@ module.exports = async (req, res) => {
         const get = (e) => { e = normEmail(e); if (!m.has(e)) m.set(e, { email: e, name: "", phone: "", wa_name: "", subs: 0, active: 0, account: false }); return m.get(e); };
         (sb || []).forEach((r) => { const c = get(r.email); c.name = c.name || r.name || ""; c.phone = c.phone || r.phone || ""; c.subs++; if (r.end_date >= today) c.active++; });
         (pr || []).forEach((r) => { const c = get(r.email); c.account = true; if (r.name) c.name = r.name; if (r.phone) c.phone = r.phone; if (r.wa_name) c.wa_name = r.wa_name; });
+        try { const ems = [...m.keys()].slice(0, 300); if (ems.length) ((await db.rest("GET", `profiles?select=email,fb_name,ig_name,chat_pref&or=(${ems.map((e) => `email.eq.${db.q(e)}`).join(",")})&limit=300`)) || []).forEach((r) => { const c = m.get(normEmail(r.email)); if (c && (r.fb_name || r.ig_name || r.chat_pref)) { c.fb = r.fb_name || ""; c.ig = r.ig_name || ""; c.pref = r.chat_pref || ""; } }); } catch (e) { /* chat columns not added yet */ }
         try { ((await db.rest("GET", "profiles?reseller=eq.true&select=email&limit=500")) || []).forEach((r) => { const c = m.get(normEmail(r.email)); if (c) c.reseller = true; }); } catch (e) { /* reseller column not added yet */ }
         return res.status(200).json({ rows: [...m.values()].slice(0, 300) });
       }

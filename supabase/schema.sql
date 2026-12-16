@@ -381,6 +381,11 @@ grant usage, select on all sequences in schema public to service_role;
 -- WhatsApp profile name of a customer, entered by the admin (never shown to the customer).
 alter table public.profiles add column if not exists wa_name text;
 
+-- Chat channels a customer chose in My account: Facebook / Instagram usernames and the channel they prefer (whatsapp, messenger, instagram).
+alter table public.profiles add column if not exists fb_name text;
+alter table public.profiles add column if not exists ig_name text;
+alter table public.profiles add column if not exists chat_pref text;
+
 -- Account vault: single-slot accounts (e.g. Netflix Single Slot) waiting for their next customer.
 -- needs_password = just returned, change the password on the service then enter it in Admin > Vault; ready = delivered automatically to the next buyer; used = with a customer.
 create table if not exists public.vault_accounts (

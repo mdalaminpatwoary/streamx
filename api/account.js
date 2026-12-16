@@ -137,7 +137,20 @@ module.exports = async (req, res) => {
         catch (e2) { console.error("profile not saved", e2 && e2.message); return res.status(424).json({ error: "Profile editing is not available yet. Please try again later." }); }
       }
       if (waGiven && !waWarn) { try { const sh = require("./_sheet"); for (const x of (await db.rest("GET", `subscriptions?email=eq.${db.q(normEmail(o.e))}&select=id&order=id.desc&limit=30`)) || []) await sh.syncSub(x.id); } catch (e) { /* sheet sync is best effort */ } }
-      return res.status(200).json({ ok: true, profile: { name, phone, wa_name: waGiven && !waWarn ? wa : undefined, gender: row.gender, birth_date: row.birth_date, picture: row.picture !== undefined ? row.picture : undefined } });
+      // Chat channels (own columns, saved on their own so the rest of the profile never depends on them)
+      let chatOut;
+      if (body.fb_name !== undefined || body.ig_name !== undefined || body.chat_pref !== undefined) {
+        const h = (v) => String(v || "").trim().replace(/^https?:\/\//i, "").replace(/^(www\.|m\.|web\.)?(facebook\.com|fb\.com|fb\.me|m\.me|instagram\.com|ig\.me)\//i, "").replace(/^(profile\.php\?id=)/i, "").replace(/^m\//, "").replace(/[?#/].*$/, "").replace(/^@+/, "").trim();
+        const fb = h(body.fb_name), ig = h(body.ig_name), pref = String(body.chat_pref || "").toLowerCase();
+        if (fb && !/^[A-Za-z0-9._-]{3,60}$/.test(fb)) return res.status(400).json({ error: "Enter your Facebook username or paste your profile link." });
+        if (ig && !/^[A-Za-z0-9._]{2,30}$/.test(ig)) return res.status(400).json({ error: "Enter your Instagram username without spaces." });
+        if (pref && !["whatsapp", "messenger", "instagram"].includes(pref)) return res.status(400).json({ error: "Please choose a chat channel from the list." });
+        if (pref === "messenger" && !fb) return res.status(400).json({ error: "Add your Facebook username to choose Messenger." });
+        if (pref === "instagram" && !ig) return res.status(400).json({ error: "Add your Instagram username to choose Instagram." });
+        try { await db.rest("POST", "profiles?on_conflict=email", [{ email: normEmail(o.e), fb_name: fb || null, ig_name: ig || null, chat_pref: pref || null, updated_at: new Date().toISOString() }], "resolution=merge-duplicates,return=minimal"); chatOut = { fb, ig, pref }; }
+        catch (e) { console.error("chat channels not saved", e && e.message); return res.status(424).json({ error: "Chat channels are not available yet. Please try again later." }); }
+      }
+      return res.status(200).json({ ok: true, chat: chatOut, profile: { name, phone, wa_name: waGiven && !waWarn ? wa : undefined, gender: row.gender, birth_date: row.birth_date, picture: row.picture !== undefined ? row.picture : undefined } });
     }
     if (a === "list") {
       const o = verify(bearer(req), "sess");
@@ -277,6 +290,8 @@ module.exports = async (req, res) => {
       catch (e00) { try { custom = ((await db.rest("GET", `profiles?email=eq.${db.q(normEmail(o.e))}&select=name,picture,phone,admin_changed_at,admin_change&limit=1`)) || [])[0] || null; }
       catch (e0) { try { custom = ((await db.rest("GET", `profiles?email=eq.${db.q(normEmail(o.e))}&select=name,picture,phone&limit=1`)) || [])[0] || null; }
       catch (e) { try { custom = ((await db.rest("GET", `profiles?email=eq.${db.q(normEmail(o.e))}&select=name,picture&limit=1`)) || [])[0] || null; } catch (e2) { editable = false; } } } } }
+      let chat = { fb: "", ig: "", pref: "" };
+      try { const cr = ((await db.rest("GET", `profiles?email=eq.${db.q(normEmail(o.e))}&select=fb_name,ig_name,chat_pref&limit=1`)) || [])[0]; if (cr) chat = { fb: cr.fb_name || "", ig: cr.ig_name || "", pref: cr.chat_pref || "" }; } catch (e) { /* chat columns not added yet */ }
       // StreamX support changed the customer's details: show it in the bell for 30 days
       if (custom && custom.admin_changed_at && Date.now() - Date.parse(custom.admin_changed_at) < 30 * 86400000)
         notices.unshift({ id: "pf" + Date.parse(custom.admin_changed_at), title: "StreamX updated your profile", message: String(custom.admin_change || "").split("\n").filter(Boolean).join(" · "), kind: "important", at: custom.admin_changed_at });
@@ -289,7 +304,7 @@ module.exports = async (req, res) => {
       try { const ro = await require("./_resellers").ovFor(o.e); if (ro) { isRsl = true; Object.assign(ov, ro); } } catch (e) { /* reseller tables not created yet */ }
       return res.status(200).json({
         reseller: isRsl, ov, notices, replacements: await require("./_replace").forCustomer(o.e).catch(() => []), email: o.e, today: dhakaToday(), geo: String(req.headers["x-vercel-ip-country"] || "").toLowerCase().slice(0, 2), contact: { name: c.name || "", phone: c.phone || "" },
-        profile: { name: (custom && custom.name) || o.n || c.name || "", phone: (custom && custom.phone) || c.phone || "", wa_name: (custom && custom.wa_name) || "", gender: (custom && custom.gender) || "", birth_date: (custom && custom.birth_date) || "", picture: custom && custom.picture !== null && custom.picture !== undefined ? custom.picture : (o.pic || ""), provider: o.pv || "", editable, custom: !!(custom && custom.picture) },
+        chat, profile: { name: (custom && custom.name) || o.n || c.name || "", phone: (custom && custom.phone) || c.phone || "", wa_name: (custom && custom.wa_name) || "", gender: (custom && custom.gender) || "", birth_date: (custom && custom.birth_date) || "", picture: custom && custom.picture !== null && custom.picture !== undefined ? custom.picture : (o.pic || ""), provider: o.pv || "", editable, custom: !!(custom && custom.picture) },
         subscriptions: (rows || []).map((r) => ({ id: r.id, service: r.service, plan: r.plan, months: r.months, start_date: r.start_date, end_date: r.end_date, order_ref: r.order_ref || null, login: access.fromRow(r) })),
         orders: orders.map((r) => ({ id: r.mtid, date: r.paid_at || r.created_at, kind: "online", delivery: r.delivery || "pending", delivered_at: r.delivered_at || null, lines: Array.isArray(r.lines) ? r.lines : [] })).concat(offline).sort((a, b) => Date.parse(b.date) - Date.parse(a.date)),
       });
