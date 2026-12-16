@@ -128,7 +128,8 @@ module.exports = async (req, res) => {
         if (pic.length > 60000) return res.status(400).json({ error: "That photo is too large. Please choose a smaller one." });
         row.picture = pic;
       }
-      let waWarn = "";
+      let waWarn = "", prevWa = "";
+      if (waGiven) { try { prevWa = (((await db.rest("GET", `profiles?email=eq.${db.q(normEmail(o.e))}&select=wa_name&limit=1`)) || [])[0] || {}).wa_name || ""; } catch (e) { prevWa = ""; } }
       try { await db.rest("POST", "profiles?on_conflict=email", [row], "resolution=merge-duplicates,return=minimal"); }
       catch (e) {
         if (!waGiven && !gdGiven) { console.error("profile not saved", e && e.message); return res.status(424).json({ error: "Profile editing is not available yet. Please try again later." }); }
@@ -136,7 +137,13 @@ module.exports = async (req, res) => {
         try { await db.rest("POST", "profiles?on_conflict=email", [row], "resolution=merge-duplicates,return=minimal"); }
         catch (e2) { console.error("profile not saved", e2 && e2.message); return res.status(424).json({ error: "Profile editing is not available yet. Please try again later." }); }
       }
-      if (waGiven && !waWarn) { try { const sh = require("./_sheet"); for (const x of (await db.rest("GET", `subscriptions?email=eq.${db.q(normEmail(o.e))}&select=id&order=id.desc&limit=30`)) || []) await sh.syncSub(x.id); } catch (e) { /* sheet sync is best effort */ } }
+      // Re-sync the sheet rows only when the WhatsApp name really changed, all at once and never longer than 6 s (one slow Google call must not hold up the save)
+      if (waGiven && !waWarn && wa !== prevWa) {
+        try {
+          const sh = require("./_sheet"), ids = ((await db.rest("GET", `subscriptions?email=eq.${db.q(normEmail(o.e))}&select=id&order=id.desc&limit=30`)) || []).map((x) => x.id);
+          await Promise.race([Promise.all(ids.map((id) => sh.syncSub(id).catch(() => {}))), new Promise((r) => setTimeout(r, 6000))]);
+        } catch (e) { /* sheet sync is best effort */ }
+      }
       // Chat channels (own columns, saved on their own so the rest of the profile never depends on them)
       let chatOut;
       if (body.fb_name !== undefined || body.ig_name !== undefined || body.chat_pref !== undefined) {
