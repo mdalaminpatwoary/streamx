@@ -1031,9 +1031,11 @@
   /* One-click chat buttons for a customer; the channel they chose in My account is marked */
   function chatBtns(c) {
     var d = String(c.phone || "").replace(/\D/g, ""); if (/^0\d{10}$/.test(d)) d = "88" + d;
-    var L = [["whatsapp", "WhatsApp", d.length >= 8 ? "https://wa.me/" + d : ""], ["messenger", "Messenger", c.fb ? "https://m.me/" + encodeURIComponent(c.fb) : ""], ["instagram", "Instagram", c.ig ? "https://ig.me/m/" + encodeURIComponent(c.ig) : ""]];
-    var h = L.filter(function (x) { return x[2]; }).map(function (x) { var on = c.pref === x[0]; return '<a class="adm-chb' + (on ? " on" : "") + '" href="' + esc(x[2]) + '" target="_blank" rel="noopener"' + (on ? ' title="Preferred by the customer"' : "") + ">" + (on ? "★ " : "") + x[1] + "</a>"; }).join("");
-    return h ? '<div class="adm-chs">' + h + "</div>" : "";
+    var hd = function (v) { return /^[A-Za-z0-9._-]{2,60}$/.test(v || ""); };
+    var L = [["whatsapp", "WhatsApp", d.length >= 8 ? "https://wa.me/" + d : ""], ["messenger", "Messenger", c.fb ? (hd(c.fb) ? "https://m.me/" + encodeURIComponent(c.fb) : "https://www.facebook.com/search/people/?q=" + encodeURIComponent(c.fb)) : ""], ["instagram", "Instagram", c.ig ? (hd(c.ig) ? "https://ig.me/m/" + encodeURIComponent(c.ig) : "") : ""]];
+    var h = L.filter(function (x) { return x[2]; }).map(function (x) { var on = c.pref === x[0]; return '<a class="adm-chb' + (on ? " on" : "") + '" href="' + esc(x[2]) + '" target="_blank" rel="noopener"' + (on ? ' title="Preferred by the customer"' : "") + ">" + (on ? "\u2605 " : "") + x[1] + "</a>"; }).join("");
+    var nms = (c.fb ? "Facebook: " + esc(c.fb) : "") + (c.fb && c.ig ? " \u00b7 " : "") + (c.ig ? "Instagram: " + esc(c.ig) : "");
+    return (nms ? '<br><small class="adm-who">' + nms + "</small>" : "") + (h ? '<div class="adm-chs">' + h + "</div>" : "");
   }
   var CUS = [], cedlg = $("#cedlg"), ccur = null;
   function custs() {

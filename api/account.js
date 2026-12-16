@@ -141,12 +141,13 @@ module.exports = async (req, res) => {
       let chatOut;
       if (body.fb_name !== undefined || body.ig_name !== undefined || body.chat_pref !== undefined) {
         const h = (v) => String(v || "").trim().replace(/^https?:\/\//i, "").replace(/^(www\.|m\.|web\.)?(facebook\.com|fb\.com|fb\.me|m\.me|instagram\.com|ig\.me)\//i, "").replace(/^(profile\.php\?id=)/i, "").replace(/^m\//, "").replace(/[?#/].*$/, "").replace(/^@+/, "").trim();
-        const fb = h(body.fb_name), ig = h(body.ig_name), pref = String(body.chat_pref || "").toLowerCase();
-        if (fb && !/^[A-Za-z0-9._-]{3,60}$/.test(fb)) return res.status(400).json({ error: "Enter your Facebook username or paste your profile link." });
-        if (ig && !/^[A-Za-z0-9._]{2,30}$/.test(ig)) return res.status(400).json({ error: "Enter your Instagram username without spaces." });
+        const nm = (v) => { const t = h(v); return t ? t.replace(/[\u0000-\u001f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 60) : ""; };
+        const fb = nm(body.fb_name), ig = nm(body.ig_name), pref = String(body.chat_pref || "").toLowerCase();
+        if (fb && fb.length < 2) return res.status(400).json({ error: "Enter your Facebook name or username." });
+        if (ig && ig.length < 2) return res.status(400).json({ error: "Enter your Instagram name or username." });
         if (pref && !["whatsapp", "messenger", "instagram"].includes(pref)) return res.status(400).json({ error: "Please choose a chat channel from the list." });
-        if (pref === "messenger" && !fb) return res.status(400).json({ error: "Add your Facebook username to choose Messenger." });
-        if (pref === "instagram" && !ig) return res.status(400).json({ error: "Add your Instagram username to choose Instagram." });
+        if (pref === "messenger" && !fb) return res.status(400).json({ error: "Add your Facebook name or username to choose Messenger." });
+        if (pref === "instagram" && !ig) return res.status(400).json({ error: "Add your Instagram name or username to choose Instagram." });
         try { await db.rest("POST", "profiles?on_conflict=email", [{ email: normEmail(o.e), fb_name: fb || null, ig_name: ig || null, chat_pref: pref || null, updated_at: new Date().toISOString() }], "resolution=merge-duplicates,return=minimal"); chatOut = { fb, ig, pref }; }
         catch (e) { console.error("chat channels not saved", e && e.message); return res.status(424).json({ error: "Chat channels are not available yet. Please try again later." }); }
       }

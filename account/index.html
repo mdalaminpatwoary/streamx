@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="/assets/css/title-sheet.css?v=11">
 <link rel="stylesheet" href="/assets/css/account-v2.css?v=37">
 <link rel="stylesheet" href="/assets/css/checkout-modal.css?v=1">
-<link rel="stylesheet" href="/assets/css/account-v3.css?v=20261216b">
+<link rel="stylesheet" href="/assets/css/account-v3.css?v=20261216f">
 </head>
 <body>
 <div class="ac-top"><a href="/"><img src="/assets/img/brand/logo.png" alt="StreamX" width="40" height="40"></a><a class="back" href="/">← Back to StreamX</a></div>
@@ -155,13 +155,16 @@
     <label for="pphone">Mobile number</label>
     <div class="pp-w"><div class="pp" id="pp"><button type="button" class="pp-c" id="ppc" aria-haspopup="listbox" aria-expanded="false" aria-label="Country code"><span class="pp-f" id="ppf"></span><b id="ppd">+880</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><input id="pphone" type="tel" inputmode="tel" maxlength="16" autocomplete="tel-national" placeholder="1712 345678"></div>
       <div class="pp-m" id="ppm" hidden><input class="pp-s" id="pps" type="search" placeholder="Search country or code" autocomplete="off" aria-label="Search country"><ul id="ppl" role="listbox"></ul></div></div>
-    <label for="pwa">WhatsApp username <small>(optional)</small></label>
-    <input class="ac-in" id="pwa" maxlength="60" autocomplete="off" placeholder="The name shown in your WhatsApp">
-    <label id="pchl">Chat with us on <small>(pick the one you prefer)</small></label>
-    <div class="pf-ch" id="pch" role="radiogroup" aria-label="Preferred chat channel"><button type="button" role="radio" data-c="whatsapp">WhatsApp</button><button type="button" role="radio" data-c="messenger">Messenger</button><button type="button" role="radio" data-c="instagram">Instagram</button></div>
-    <div class="pf-two">
-      <div><label for="pfb">Facebook <small>(optional)</small></label><input class="ac-in" id="pfb" maxlength="80" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Username or link"></div>
-      <div><label for="pig">Instagram <small>(optional)</small></label><input class="ac-in" id="pig" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="@username"></div>
+    <div class="pf-ct">
+      <div class="pf-ct-h"><b>Contact channels</b><small>Tell us where you like to chat, and we will reach you there</small></div>
+      <label id="pchl" class="pf-x">Preferred channel</label>
+      <div class="pf-ch pf-x" id="pch" role="radiogroup" aria-label="Preferred chat channel"><button type="button" role="radio" data-c="whatsapp">WhatsApp</button><button type="button" role="radio" data-c="messenger">Messenger</button><button type="button" role="radio" data-c="instagram">Instagram</button></div>
+      <label for="pwa">WhatsApp username <small>(optional)</small></label>
+      <input class="ac-in" id="pwa" maxlength="60" autocomplete="off" placeholder="The name shown in your WhatsApp">
+      <label for="pfb" class="pf-x">Facebook name or username <small>(optional)</small></label>
+      <input class="ac-in pf-x" id="pfb" maxlength="60" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="The name shown on your Facebook">
+      <label for="pig" class="pf-x">Instagram name or username <small>(optional)</small></label>
+      <input class="ac-in pf-x" id="pig" maxlength="60" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Your Instagram @username">
     </div>
     <div class="pf-two">
       <div><label for="pgender">Gender <small>(optional)</small></label>
@@ -211,7 +214,7 @@
 <script src="/assets/js/data/logos.js?v=20261215a" defer></script>
 <script src="/assets/js/data/countries.js?v=3" defer></script>
 <script src="/assets/js/features/receipt.js?v=1" defer></script>
-<script src="/assets/js/account.js?v=20261216b" defer></script>
+<script src="/assets/js/account.js?v=20261216c" defer></script>
 <script src="/assets/js/features/mylist.js?v=1" defer></script>
 <script src="/assets/js/features/title-sheet.js?v=20" defer></script>
 <script src="/assets/js/features/account-list.js?v=6" defer></script>

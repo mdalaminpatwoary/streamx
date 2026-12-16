@@ -193,5 +193,14 @@ header.ac-id .ac-pi{padding-right:100px}
 .pf-ch button:hover{border-color:rgba(255,255,255,.25)}
 .pf-ch button.on{border-color:#ed3124;background:rgba(237,49,36,.14);color:#fff}
 .pf-ch button:focus-visible{outline:2px solid #ed3124;outline-offset:2px}
-#pm.phone .pf-ch,#pm.phone #pchl{display:none!important}
-#pchl{margin-top:16px}
+#pm.phone .pf-x{display:none!important}
+#pchl,label[for=pfb],label[for=pig]{display:block;margin-top:16px}
+.pf-ch{margin-bottom:0}
+
+/* Grouped contact channels + pinned Save */
+.pf-ct{margin-top:20px;padding:4px 16px 18px;border:1px solid var(--line,#1f2542);border-radius:16px;background:rgba(255,255,255,.025)}
+.pf-ct-h{display:flex;flex-direction:column;gap:3px;padding-top:14px}
+.pf-ct-h b{font-size:12px;font-weight:800;line-height:1.2;letter-spacing:.09em;text-transform:uppercase;color:#fff}
+.pf-ct-h small{color:var(--mut,#98a1bc);font-size:12.5px;line-height:1.4}
+#pm.phone .pf-ct{padding-bottom:4px}
+#psave{position:sticky;bottom:10px;z-index:4;box-shadow:0 0 0 10px rgba(16,20,42,.92),0 10px 26px rgba(237,49,36,.28)}
