@@ -240,13 +240,15 @@ ${STORY.has(p.name) ? `<script>window.spData=function(){if(window.__spd)return w
 /* Flash sale block for the services page (same deals as the home page, from FLASH in the catalog). A deal with "until" hides itself after that day (Dhaka) the next time the pages are built. */
 function flashHtml() {
   const today = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
-  const cards = FLASH.filter(f => !f.until || today <= f.until).map(f => {
+  const list = FLASH.filter(f => !f.until || today <= f.until).map(f => {
     const p = PRODUCTS.find(x => x.name === f.product), vi = p ? p.variants.findIndex(v => v.n === f.variant) : -1; if (vi < 0) return "";
     const v = p.variants[vi], ki = v.plans.findIndex(x => x.m === f.months); if (ki < 0) return "";
     const pl = v.plans[ki], pts = v.f.filter(x => !/No login|Share your storage|Notebook/i.test(x)).slice(0, 4);
     return `<article class="fl-c"><span class="fl-tag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="currentColor"/></svg>Flash sale</span><div class="fl-in"><div class="fl-l">${logo(p)}<div class="fl-t"><h3>${esc(f.name || p.name)}</h3><p>${esc(f.line || v.line)}</p></div></div><ul class="fl-f">${pts.map(x => `<li>${esc(x)}</li>`).join("")}</ul><div class="fl-r"><div class="fl-p"><b>৳${pl.p.toLocaleString("en-US")}</b><span>/ ${esc(pl.v)}</span></div><a class="sp-btn fl-go" href="/services/${slug(p.name)}/#plan-${vi}">Grab this deal</a></div></div></article>`;
-  }).join("");
-  return cards ? `<section class="sp-sec hb-flash" id="flash"><div class="sp-wrap"><div class="hb-sh"><h2 class="sp-rv">Flash <span class="fl-acc">sale</span></h2><span class="hb-sn">Limited-time deal</span></div><div class="fl-list">${cards}</div></div></section>` : "";
+  }).filter(Boolean);
+  // With two or more deals the slider layout (and the dots) is built into the page, so the script only adds swiping and never changes the layout after load.
+  const multi = list.length > 1, dots = multi ? `<div class="fl-dots" role="group" aria-label="Flash sale deals">${list.map((_, i) => `<button type="button" aria-label="Show deal ${i + 1} of ${list.length}"${i === 0 ? ' class="on"' : ""}></button>`).join("")}</div>` : "";
+  return list.length ? `<section class="sp-sec hb-flash" id="flash"><div class="sp-wrap"><div class="hb-sh"><h2 class="sp-rv">Flash <span class="fl-acc">sale</span></h2><span class="hb-sn">Limited-time deal</span></div><div class="fl-list${multi ? " fl-sl" : ""}">${list.join("")}</div>${dots}</div></section>` : "";
 }
 
 function hubPage() {

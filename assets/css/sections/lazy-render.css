@@ -1,0 +1,9 @@
+/* Below-the-fold sections are not styled, laid out or painted until the visitor scrolls near them (big win on phones). The sizes are the real heights per screen width, so nothing jumps when a section appears; "auto" then remembers the exact height once it has been seen. */
+#pricing,#reviews,#why,#faq,#contact{content-visibility:auto}
+#pricing{contain-intrinsic-size:auto 1600px}
+#reviews{contain-intrinsic-size:auto 1840px}
+#why{contain-intrinsic-size:auto 2890px}
+#faq{contain-intrinsic-size:auto 1430px}
+#contact{contain-intrinsic-size:auto 1710px}
+@media(min-width:760px) and (max-width:1099px){#pricing{contain-intrinsic-size:auto 1410px}#reviews{contain-intrinsic-size:auto 1710px}#why{contain-intrinsic-size:auto 2800px}#faq{contain-intrinsic-size:auto 1260px}#contact{contain-intrinsic-size:auto 1540px}}
+@media(min-width:1100px){#pricing{contain-intrinsic-size:auto 1120px}#reviews{contain-intrinsic-size:auto 1450px}#why{contain-intrinsic-size:auto 1990px}#faq{contain-intrinsic-size:auto 1000px}#contact{contain-intrinsic-size:auto 620px}}
