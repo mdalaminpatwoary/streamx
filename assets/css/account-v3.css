@@ -171,3 +171,18 @@ header.ac-id .ac-pi{padding-right:100px}
 @media (prefers-reduced-motion:reduce){.pmx-th{transition:none}}
 #rf[data-pm="online"] .rn-pmm,#rf[data-pm="online"] .rn-mh,#rf[data-pm="manual"] #rgo,#rf[data-pm="manual"] .rn-two,#rf[data-pm="manual"] .rn-eps,#rf[data-pm="manual"] .rn-fine{display:none!important}
 .rn-mh{margin:10px 2px 0;text-align:center}
+
+/* Loading state: shows while the account is being fetched, so the screen never looks empty or broken */
+.ac-ldr{display:flex;flex-direction:column;align-items:center;gap:8px;padding:34px 16px 10px;text-align:center;opacity:0;animation:acLd .3s .2s forwards}
+.ac-ldr[hidden]{display:none}
+.ac-ldr .sp{width:36px;height:36px;border-radius:50%;border:3px solid rgba(255,255,255,.14);border-top-color:#E11D2E;animation:acSpin .8s linear infinite;margin-bottom:4px}
+.ac-ldr b{font:700 15.5px Manrope,system-ui,sans-serif;color:#fff}
+.ac-ldr small{font-size:12.5px;color:#9aa3c2}
+.ac-ldr .slow{max-width:300px;font-size:12.5px;line-height:1.5;color:#ffb86b;opacity:0;max-height:0;overflow:hidden;animation:acSlow .3s 10s forwards}
+.ac-ldr .slow a{color:#fff;font-weight:700;text-decoration:underline}
+.ac-wrap:has(#login:not([hidden])) .ac-ldr,.ac-wrap:has(#app:not([hidden])) .ac-ldr{display:none}
+.ac-sk{background-image:linear-gradient(100deg,rgba(255,255,255,.08) 30%,rgba(255,255,255,.18) 50%,rgba(255,255,255,.08) 70%)}
+@keyframes acLd{to{opacity:1}}
+@keyframes acSpin{to{transform:rotate(360deg)}}
+@keyframes acSlow{from{opacity:0;max-height:0;margin-top:0}to{opacity:1;max-height:80px;margin-top:6px}}
+@media (prefers-reduced-motion:reduce){.ac-ldr .sp{animation-duration:2s}}
