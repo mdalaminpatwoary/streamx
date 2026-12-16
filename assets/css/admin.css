@@ -322,9 +322,12 @@ body:has(#panel:not([hidden])) .adm-gtop,.adm-wrap:has(#panel:not([hidden])) .ad
 
 /* Customer chat buttons (WhatsApp / Messenger / Instagram) */
 .adm-chs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.adm-chb{display:inline-flex;align-items:center;padding:5px 11px;border-radius:99px;border:1px solid var(--line);font-size:12px;font-weight:800;color:#c9d0e8;text-decoration:none;background:rgba(255,255,255,.04)}
+.adm-chb{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:99px;border:1px solid var(--line);font-size:12px;font-weight:800;color:#c9d0e8;text-decoration:none;background:rgba(255,255,255,.04)}
 .adm-chb:hover{border-color:rgba(255,255,255,.3)}
-.adm-chb.on{border-color:#ed3124;background:rgba(237,49,36,.16);color:#fff}
+.adm-chb .ci{width:14px;height:14px;flex:none}
+.adm-chb.whatsapp .ci{color:#25d366}.adm-chb.messenger .ci{color:#4c9bff}.adm-chb.instagram .ci{color:#f0508a}
+.adm-chb.on{color:#fff}.adm-chb.on.whatsapp{border-color:#25d366;background:rgba(37,211,102,.14)}.adm-chb.on.messenger{border-color:#4c9bff;background:rgba(0,132,255,.15)}.adm-chb.on.instagram{border-color:#e1306c;background:rgba(225,48,108,.15)}
+.adm-ck{font-size:11px;margin-left:1px}
 .adm-pf{align-self:center;font-weight:800;color:#ff8a80}
 
 /* Active Users: one-row toolbar, compact customer cell, "More" menu */

@@ -189,8 +189,15 @@ header.ac-id .ac-pi{padding-right:100px}
 
 /* Preferred chat channel pills (profile form) */
 .pf-ch{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
-.pf-ch button{min-height:46px;border-radius:12px;border:1px solid var(--line,#1f2542);background:rgba(255,255,255,.04);color:var(--mut,#98a1bc);font:600 13.5px/1 inherit;font-family:inherit;cursor:pointer;transition:border-color .15s,background .15s,color .15s}
+.pf-ch button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 8px;border-radius:12px;border:1px solid var(--line,#1f2542);background:rgba(255,255,255,.04);color:var(--mut,#98a1bc);font:600 13.5px/1 inherit;font-family:inherit;cursor:pointer;transition:border-color .15s,background .15s,color .15s}
+.pf-ch .ci{width:18px;height:18px;flex:none;opacity:.75;transition:color .15s,opacity .15s}
 .pf-ch button:hover{border-color:rgba(255,255,255,.25)}
+.pf-ch button:hover .ci{opacity:1}
+.pf-ch button.on .ci{opacity:1}
+.pf-ch [data-c=whatsapp].on{border-color:#25d366;background:rgba(37,211,102,.12);box-shadow:0 0 0 3px rgba(37,211,102,.12)}.pf-ch [data-c=whatsapp].on .ci{color:#25d366}
+.pf-ch [data-c=messenger].on{border-color:#4c9bff;background:rgba(0,132,255,.13);box-shadow:0 0 0 3px rgba(0,132,255,.13)}.pf-ch [data-c=messenger].on .ci{color:#4c9bff}
+.pf-ch [data-c=instagram].on{border-color:#e1306c;background:rgba(225,48,108,.12);box-shadow:0 0 0 3px rgba(225,48,108,.12)}.pf-ch [data-c=instagram].on .ci{color:#f0508a}
+@media(max-width:380px){.pf-ch button{flex-direction:column;gap:5px;font-size:12px}}
 .pf-ch button.on{border-color:#ed3124;background:rgba(237,49,36,.14);color:#fff}
 .pf-ch button:focus-visible{outline:2px solid #ed3124;outline-offset:2px}
 #pm.phone .pf-x{display:none!important}
