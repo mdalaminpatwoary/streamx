@@ -92,7 +92,11 @@ async function activateOrder(mtid) {
   // "Balance top-up" lines add to the customer's balance (the ledger ignores a repeated order number, so refreshing the result page never credits twice).
   for (const l of lines) {
     if (l && l.name === "Balance top-up" && l.price > 0) {
-      try { await require("./_wallet").post(ord.email, l.price * (l.q || 1), "topup", "order-" + mtid, "Online top-up"); } catch (e) { console.error("balance not added", e && e.message); }
+      try {
+        const amt = l.price * (l.q || 1), w = await require("./_wallet").post(ord.email, amt, "topup", "order-" + mtid, "Online top-up");
+        // Shown in Admin > Activity once per order (a repeated confirmation is a duplicate and is not logged again).
+        if (w && w.ok && !w.dup) await require("./_activity").log("Balance top-up", { email: ord.email, name: ord.name, service: "Balance", detail: "\u09f3" + amt + " added online \u00b7 order " + mtid + (w.balance != null ? " \u00b7 balance now \u09f3" + w.balance : "") });
+      } catch (e) { console.error("balance not added", e && e.message); }
     }
   }
   for (let i = 0; i < lines.length; i++) {

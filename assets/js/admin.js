@@ -493,7 +493,7 @@
       if (d.setup) { $("#actrows").innerHTML = ""; $("#actn").textContent = "The activity log is not set up yet. Run the new SQL at the bottom of supabase/schema.sql in Supabase first."; return; }
       $("#actrows").innerHTML = r.map(function (x) {
         var t = new Date(Date.parse(x.at) + 6 * 3600000), hh = t.getUTCHours(), tm = (hh % 12 || 12) + ":" + ("0" + t.getUTCMinutes()).slice(-2) + (hh < 12 ? " am" : " pm");
-        var tone = /Deleted|Refund|shortened/.test(x.action) ? "bad" : /Added|paid|extended/.test(x.action) ? "ok" : "warn";
+        var tone = /Deleted|Refund|shortened/.test(x.action) ? "bad" : /Added|paid|extended|Top-up/.test(x.action) ? "ok" : "warn";
         return '<tr><td data-l="When"><b>' + t.getUTCDate() + " " + M[t.getUTCMonth()] + "</b><br><small>" + esc(tm) + '</small></td><td data-l="Action"><span class="adm-pill ' + tone + '">' + esc(x.action) + '</span></td><td data-l="Customer"><div><b>' + esc(x.name || "") + "</b><br>" + esc(x.email || "") + '</div></td><td data-l="Service">' + esc(x.service || "") + '</td><td data-l="Details"><small>' + esc(x.detail || "") + "</small></td></tr>";
       }).join("");
       $("#actn").textContent = r.length ? r.length + " shown (latest 300, kept for 90 days). Times are Bangladesh time." : "No activity yet. Changes made from this panel from now on will appear here.";
