@@ -584,7 +584,21 @@ module.exports = async (req, res) => {
         if (body.remove_photo) changes.push(["Profile photo", "removed"]);
         const waChanged = waGiven && wa !== was.wa;   // internal note: the customer is never told about it
         if (waChanged && !waOk) return res.status(424).json({ error: "The WhatsApp name needs the new SQL in Supabase (profiles.wa_name)." });
-        if (!changes.length && !waChanged) return res.status(400).json({ error: "Nothing to change." });
+        // Facebook / Instagram names and the preferred chat channel (internal: the customer is not told)
+        const chatGiven = body.fb_name !== undefined || body.ig_name !== undefined || body.chat_pref !== undefined;
+        let chatNew = null, chatChanged = false;
+        if (chatGiven) {
+          const cl = (v) => clean(v, 60).replace(/[<>]/g, "").replace(/^https?:\/\//i, "").replace(/^(www\.|m\.)?(facebook\.com|fb\.com|fb\.me|m\.me|instagram\.com|ig\.me)\//i, "").replace(/^m\//, "").replace(/[?#/].*$/, "").replace(/^@+/, "").replace(/\s+/g, " ").trim();
+          chatNew = { fb: cl(body.fb_name), ig: cl(body.ig_name), pref: String(body.chat_pref || "").toLowerCase() };
+          if (chatNew.pref && !["whatsapp", "messenger", "instagram"].includes(chatNew.pref)) return res.status(400).json({ error: "Choose WhatsApp, Messenger or Instagram." });
+          if (chatNew.pref === "messenger" && !chatNew.fb) return res.status(400).json({ error: "Add the Facebook name to choose Messenger." });
+          if (chatNew.pref === "instagram" && !chatNew.ig) return res.status(400).json({ error: "Add the Instagram name to choose Instagram." });
+          let was2 = { fb: "", ig: "", pref: "" };
+          try { const r0 = ((await db.rest("GET", `profiles?email=eq.${db.q(email)}&select=fb_name,ig_name,chat_pref&limit=1`)) || [])[0]; if (r0) was2 = { fb: r0.fb_name || "", ig: r0.ig_name || "", pref: r0.chat_pref || "" }; }
+          catch (e) { return res.status(424).json({ error: "The chat channels need the new SQL in Supabase (profiles.fb_name, ig_name, chat_pref)." }); }
+          chatChanged = chatNew.fb !== was2.fb || chatNew.ig !== was2.ig || chatNew.pref !== was2.pref;
+        }
+        if (!changes.length && !waChanged && !chatChanged) return res.status(400).json({ error: "Nothing to change." });
         const notify = body.notify !== false && changes.length > 0, row = { email, name: name || null, phone: phone || null, updated_at: new Date().toISOString() };
         if (waGiven && waOk) row.wa_name = wa || null;
         if (body.remove_photo) row.picture = "";
@@ -596,6 +610,7 @@ module.exports = async (req, res) => {
           try { await save(row); warn = notify ? "Saved, but the in-account notice needs the latest SQL in Supabase." : ""; }
           catch (e2) { console.error("customer not saved", e2 && e2.message); return res.status(424).json({ error: "Could not save. Run the latest SQL in Supabase (profiles.phone)." }); }
         }
+        if (chatChanged) { try { await db.rest("POST", "profiles?on_conflict=email", [{ email, fb_name: chatNew.fb || null, ig_name: chatNew.ig || null, chat_pref: chatNew.pref || null, updated_at: new Date().toISOString() }], "resolution=merge-duplicates,return=minimal"); } catch (e) { console.error("chat channels not saved", e && e.message); warn = warn || "Saved, but the chat channels could not be saved."; } }
         // keep the purchase rows in step so the admin list and sheets show the same details
         const sp = {}; if (name !== was.name && name) sp.name = name; if (phone !== was.phone && phone) sp.phone = phone;
         if (Object.keys(sp).length) { try { await db.rest("PATCH", `subscriptions?email=eq.${db.q(email)}`, sp); } catch (e) { console.error("subscriptions not synced", e && e.message); } }
@@ -605,7 +620,7 @@ module.exports = async (req, res) => {
           try { const mail = require("./_mail"), m = mail.profileChanged(req, { email, name: name || was.name, changes }); await mail.send({ to: email, subject: m.subject, html: m.html, text: m.text, idem: "profile-" + email + "-" + Date.now() }); mailed = true; }
           catch (e) { console.error("profile email failed", e && e.message); warn = warn || "Saved, but the email could not be sent."; }
         }
-        return res.status(200).json({ ok: true, customer: { email, name, phone, wa_name: waGiven ? wa : was.wa }, changes, inapp, mailed, warn });
+        return res.status(200).json({ ok: true, customer: Object.assign({ email, name, phone, wa_name: waGiven ? wa : was.wa }, chatNew ? { fb: chatNew.fb, ig: chatNew.ig, pref: chatNew.pref } : {}), changes, inapp, mailed, warn });
       }
     }
     const ord = clean(req.query && req.query.order, 40).replace(/[^0-9A-Za-z]/g, "");

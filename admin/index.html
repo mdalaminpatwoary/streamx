@@ -8,7 +8,7 @@
 <link rel="icon" href="/favicon.ico">
 <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/manrope-latin.woff2" crossorigin><style>@font-face{font-family:Manrope;font-style:normal;font-weight:200 800;font-display:swap;src:url(/assets/fonts/manrope-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}</style>
 <link rel="stylesheet" href="/assets/css/account.css?v=48">
-<link rel="stylesheet" href="/assets/css/admin.css?v=43">
+<link rel="stylesheet" href="/assets/css/admin.css?v=46">
 </head>
 <body>
 <div class="ac-top adm-gtop"><a href="/"><img src="/assets/img/brand/logo.png" alt="StreamX" width="40" height="40"></a><a class="back" href="/">Open site</a></div>
@@ -23,7 +23,7 @@
   <div id="panel" class="adm-app" hidden>
     <aside class="adm-side">
       <a class="adm-brand" href="/"><img src="/assets/img/brand/logo.png" alt="" width="34" height="34"><span><b>StreamX</b><small>Admin console</small></span></a>
-      <nav class="adm-tabs" role="tablist" aria-label="Admin sections"><div class="adm-ng" aria-hidden="true">Sales</div><button class="adm-tab" role="tab" aria-selected="true" data-t="orders" data-d="Paid orders waiting for delivery, and their history.">Orders<i id="tc1">0</i></button><button class="adm-tab" role="tab" aria-selected="false" data-t="subs" data-d="Everyone with a running subscription.">Active Users<i id="tc2">0</i></button><button class="adm-tab" role="tab" aria-selected="false" data-t="add" data-d="Add a customer and their account access by hand.">Add user</button><button class="adm-tab" role="tab" aria-selected="false" data-t="cust" data-d="Every customer who has bought from StreamX.">Customers<i id="tc4">0</i></button><button class="adm-tab" role="tab" aria-selected="false" data-t="rsl" data-d="Resellers you added by hand, their price list, and what they sold.">Resellers<i id="tcrs">0</i></button><div class="adm-ng" aria-hidden="true">Engagement</div><button class="adm-tab" role="tab" aria-selected="false" data-t="board" data-d="Notices shown to customers on the site.">Announcements<i id="tc3">0</i></button><button class="adm-tab" role="tab" aria-selected="false" data-t="rmd" data-d="Renewal reminders for subscriptions about to end.">Reminders<i id="tc8">0</i></button><button class="adm-tab" role="tab" aria-selected="false" data-t="rev" data-d="Reviews customers left on service pages.">Reviews<i id="tc5">0</i></button><div class="adm-ng" aria-hidden="true">Store</div><button class="adm-tab" role="tab" aria-selected="false" data-t="cpn" data-d="Discount codes and how often they were used.">Coupons<i id="tc6">0</i></button><button class="adm-tab" role="tab" aria-selected="false" data-t="bal" data-d="Store credit held by customers.">Balance<i id="tc7">0</i></button><button class="adm-tab" role="tab" aria-selected="false" data-t="vault" data-d="Single-slot accounts waiting for their next customer. Set a new password and the next buyer gets it automatically.">Vault<i id="tc9">0</i></button><button class="adm-tab" role="tab" aria-selected="false" data-t="prod" data-d="Services, plans and prices on the site.">Products</button><div class="adm-ng" aria-hidden="true">System</div><button class="adm-tab" role="tab" aria-selected="false" data-t="act" data-d="What was changed from this panel: expiry, plans, replacements, edits and deletes.">Activity</button><button class="adm-tab" role="tab" aria-selected="false" data-t="sheets" data-d="Send customers to the Active Users and Track Accounts Google Sheets.">Google Sheets</button><button class="adm-tab" role="tab" aria-selected="false" data-t="fwd" data-d="The Google script that forwards Netflix access-code and household emails to customers.">Netflix Forwarder<i id="tc10">0</i></button><button class="adm-tab" role="tab" aria-selected="false" data-t="sec" data-d="Fingerprint sign-in for this panel.">Security</button></nav>
+      <nav class="adm-tabs" role="tablist" aria-label="Admin sections"><div class="adm-ng" aria-hidden="true">Overview</div><button class="adm-tab" role="tab" aria-selected="true" data-t="today" data-d="What needs you right now, and a quick customer lookup.">Today</button><div class="adm-ng" aria-hidden="true">Sales</div><button class="adm-tab" role="tab" aria-selected="false" data-t="orders" data-d="Paid orders waiting for delivery, and their history.">Orders<i id="tc1">0</i></button><button class="adm-tab" role="tab" aria-selected="false" data-t="subs" data-d="Everyone with a running subscription.">Active Users<i id="tc2">0</i></button><button class="adm-tab" role="tab" aria-selected="false" data-t="add" data-d="Add a customer and their account access by hand.">Add user</button><button class="adm-tab" role="tab" aria-selected="false" data-t="cust" data-d="Every customer who has bought from StreamX.">Customers<i id="tc4">0</i></button><button class="adm-tab" role="tab" aria-selected="false" data-t="rsl" data-d="Resellers you added by hand, their price list, and what they sold.">Resellers<i id="tcrs">0</i></button><div class="adm-ng" aria-hidden="true">Engagement</div><button class="adm-tab" role="tab" aria-selected="false" data-t="board" data-d="Notices shown to customers on the site.">Announcements<i id="tc3">0</i></button><button class="adm-tab" role="tab" aria-selected="false" data-t="rmd" data-d="Renewal reminders for subscriptions about to end.">Reminders<i id="tc8">0</i></button><button class="adm-tab" role="tab" aria-selected="false" data-t="rev" data-d="Reviews customers left on service pages.">Reviews<i id="tc5">0</i></button><div class="adm-ng" aria-hidden="true">Store</div><button class="adm-tab" role="tab" aria-selected="false" data-t="cpn" data-d="Discount codes and how often they were used.">Coupons<i id="tc6">0</i></button><button class="adm-tab" role="tab" aria-selected="false" data-t="bal" data-d="Store credit held by customers.">Balance<i id="tc7">0</i></button><button class="adm-tab" role="tab" aria-selected="false" data-t="vault" data-d="Single-slot accounts waiting for their next customer. Set a new password and the next buyer gets it automatically.">Vault<i id="tc9">0</i></button><button class="adm-tab" role="tab" aria-selected="false" data-t="prod" data-d="Services, plans and prices on the site.">Products</button><div class="adm-ng" aria-hidden="true">System</div><button class="adm-tab" role="tab" aria-selected="false" data-t="act" data-d="What was changed from this panel: expiry, plans, replacements, edits and deletes.">Activity</button><button class="adm-tab" role="tab" aria-selected="false" data-t="sheets" data-d="Send customers to the Active Users and Track Accounts Google Sheets.">Google Sheets</button><button class="adm-tab" role="tab" aria-selected="false" data-t="fwd" data-d="The Google script that forwards Netflix access-code and household emails to customers.">Netflix Forwarder<i id="tc10">0</i></button><button class="adm-tab" role="tab" aria-selected="false" data-t="sec" data-d="Fingerprint sign-in for this panel.">Security</button></nav>
       <div class="adm-sfoot"><a class="adm-sl2" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Open site</a><button class="adm-sl2" id="sideout" type="button" aria-label="Sign out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 16l-4-4 4-4M6 12h10"/></svg>Sign out</button></div>
     </aside>
     <div class="adm-main">
@@ -34,7 +34,16 @@
       <div class="adm-stat" style="--sc:#4f6bff"><span>Active subs</span><b id="s3">0</b></div>
       <div class="adm-stat" style="--sc:#ef4444"><span>Ending in 7 days</span><b id="s4">0</b></div>
     </div>
-    <section class="adm-pane adm-card" data-p="orders">
+    <section class="adm-pane td" data-p="today">
+      <div class="td-find adm-card">
+        <div class="td-fh"><b>Find a customer</b><small>Email, name, mobile or WhatsApp name</small></div>
+        <div class="td-sw"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input class="ac-in" id="tdq" type="search" autocomplete="off" spellcheck="false" placeholder="Start typing to find someone"></div>
+        <div id="tdr" class="td-res" aria-live="polite"></div>
+      </div>
+      <div class="td-cards" id="tdc"></div>
+      <div class="td-soon adm-card"><div class="td-fh"><b>Ending in the next 7 days</b><small id="tdsn"></small></div><div id="tds" class="td-list"></div></div>
+    </section>
+    <section class="adm-pane adm-card" data-p="orders" hidden>
       <div class="ac-bar"><b>Paid orders</b><button class="ac-btn ac-sm" id="reco" type="button" title="Asks EPS about unpaid orders of the last 7 days">Check EPS for missed payments</button><select class="ac-in" id="of" style="max-width:210px"><option value="pending">Not delivered yet</option><option value="delivered">Delivered</option><option value="refunded">Refunded</option><option value="all">All</option></select></div>
       <div class="adm-scroll"><table class="adm-tbl"><thead><tr><th>Paid (Dhaka)</th><th>Customer</th><th>Bought</th><th>Order ID</th><th>Delivery</th></tr></thead><tbody id="orows"></tbody></table></div>
       <p class="ac-note" id="ocnt"></p>
@@ -106,8 +115,8 @@
       </div>
     </section>
     <section class="adm-pane adm-card" data-p="cust" hidden>
-      <div class="ac-bar"><input class="ac-in" id="cq" placeholder="Search email, name, mobile or WhatsApp @username" style="max-width:420px"></div>
-      <div class="adm-scroll"><table class="adm-tbl"><thead><tr><th>Customer</th><th>Mobile</th><th>Subscriptions</th><th></th></tr></thead><tbody id="crows"></tbody></table></div>
+      <div class="ac-bar"><input class="ac-in" id="cq" placeholder="Search email, name, mobile or WhatsApp @username" style="max-width:420px"><select class="ac-in" id="cpf" aria-label="Preferred chat channel" style="max-width:210px"><option value="">Prefers: anyone</option><option value="whatsapp">Prefers WhatsApp</option><option value="messenger">Prefers Messenger</option><option value="instagram">Prefers Instagram</option><option value="none">No preference set</option></select></div>
+      <div class="adm-scroll"><table class="adm-tbl"><thead><tr><th>Customer</th><th>Subscriptions</th><th></th></tr></thead><tbody id="crows"></tbody></table></div>
       <p class="ac-note" id="ccnt"></p>
     </section>
     <section class="adm-pane adm-card" data-p="act" hidden>
@@ -311,6 +320,9 @@
       <div><label for="cnm">Full name</label><input class="ac-in" id="cnm" maxlength="60" autocomplete="off"></div>
       <div><label for="cph">Mobile / WhatsApp</label><input class="ac-in" id="cph" maxlength="25" inputmode="tel" autocomplete="off" placeholder="01712345678 or +14155550123"></div>
       <div><label for="cwa">WhatsApp name <small>(optional)</small></label><input class="ac-in" id="cwa" maxlength="60" autocomplete="off" placeholder="The name shown in WhatsApp"></div>
+      <div><label for="cfb">Facebook name or username <small>(optional)</small></label><input class="ac-in" id="cfb" maxlength="60" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Their Facebook name"></div>
+      <div><label for="cig">Instagram name or username <small>(optional)</small></label><input class="ac-in" id="cig" maxlength="60" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Their Instagram @username"></div>
+      <div><label for="cpr">Preferred chat channel</label><select class="ac-in" id="cpr"><option value="">Not chosen</option><option value="whatsapp">WhatsApp</option><option value="messenger">Messenger</option><option value="instagram">Instagram</option></select></div>
     </div>
     <label class="adm-sw" style="margin-top:14px"><input type="checkbox" id="crp"><b></b><span>Remove profile photo</span></label>
     <button class="ac-btn ac-ghost ac-sm" id="cpkr" type="button" style="margin-top:14px">Remove fingerprint / Face ID devices</button><p class="adm-who" id="cpkm" style="margin:6px 0 0"></p></div>
@@ -345,6 +357,6 @@
 <div class="adm-toast" id="toast" role="status"></div>
 <script src="/assets/js/data/catalog.js?v=20261216a" defer></script>
 <script src="/assets/js/data/countries.js?v=3" defer></script>
-<script src="/assets/js/admin.js?v=20261216i" defer></script>
+<script src="/assets/js/admin.js?v=20261216m" defer></script>
 </body>
 </html>

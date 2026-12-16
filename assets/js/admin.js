@@ -224,9 +224,9 @@
       SUBS = d.rows;
       $("#rows").innerHTML = d.rows.map(function (s, i) {
         var left = days(today, s.end_date), c = left < 0 ? "#ef4444" : left <= 7 ? "#f59e0b" : "#22c55e";
-        return '<tr><td data-l="Customer"><div><b>' + esc(s.name || "") + "</b>" + (s.reseller_email ? ' <span class="adm-pill">Reseller</span>' : "") + (s.first_slot && hasFs(s.service) ? ' <span class="adm-fs">1st slot</span>' : "") + "<br>" + esc(s.email) + "<br>" + phoneCp(s.phone) + (s.manual_id ? '<br><small class="adm-who">Manual ID ' + esc(s.manual_id) + "</small>" : "") + chatBtns(s) + (s._prev && s._prev.length ? '<br><span class="adm-pill ok" title="Renewal stacked after the earlier period">Renewed</span> <small class="adm-who">earlier: ' + s._prev.map(function (r) { return esc(r.start_date) + " \u2192 " + esc(r.end_date) + (r.manual_id ? " (ID " + esc(r.manual_id) + ")" : ""); }).join(", ") + "</small>" : "") + (s.unpaid ? '<br><span class="adm-pill ' + (s.pay_due && s.pay_due < today ? "bad" : "warn") + '">Unpaid \u00b7 ' + (s.pay_due && s.pay_due < today ? "overdue since " : "due ") + esc(s.pay_due || "") + (s.price > 0 ? " \u00b7 \u09f3" + esc(s.price) : "") + "</span>" : "") + '' + (hasFs(s.service) ? '<br><label class="adm-sw adm-fsw"><input type="checkbox" data-fs="' + s.id + '"' + (s.first_slot ? " checked" : "") + '><b></b><span>First slot</span></label>' : "") + '</div></td><td data-l="Service"><div><b>' + esc(s.service) + "</b><br>" + esc(s.plan) + "<br><small>" + esc(s.source) + '</small>' + (Number(s.refund_amount) > 0 ? '<br><small class="adm-who" style="color:#f59e0b">Refunded ৳' + esc(s.refund_amount) + "</small>" : "") + '</div></td><td data-l="Access"><div class="adm-accs">' + accSummary(s) + '</div></td><td data-l="Expires"><input class="ac-in" type="date" value="' + esc(s.end_date) + '" data-end="' + s.id + '" style="padding:6px 8px;width:150px"></td><td data-l="Left"><span class="adm-chip" style="color:' + c + '">' + (left < 0 ? "Expired" : left + " days") + '</span></td><td data-l=""><div class="adm-btns">' + (s.unpaid ? '<button class="ac-btn ac-sm" data-paid="' + i + '">Mark paid</button>' : "") + '<button class="ac-btn ac-sm" data-edit="' + i + '">Edit</button><button class="ac-btn ac-sm ac-ghost" data-ext="' + i + '">Extend</button>' + (isGift(s.service) ? "" : '<button class="ac-btn ac-sm ac-ghost" data-rep="' + i + '">Replace</button>') + (isCombo(s.service) || isGift(s.service) ? "" : '<button class="ac-btn ac-sm ac-ghost" data-chg="' + i + '">Change plan</button>') + '<button class="adm-x" data-del="' + s.id + '">Delete</button></div></td></tr>';
+        return '<tr><td data-l="Customer"><div><b>' + esc(s.name || s.email) + "</b>" + (s.reseller_email ? ' <span class="adm-pill">Reseller</span>' : "") + (s.first_slot && hasFs(s.service) ? ' <span class="adm-fs">1st slot</span>' : "") + (s.name ? '<br><span class="adm-em">' + esc(s.email) + "</span>" : "") + "<br>" + phoneCp(s.phone) + (s.manual_id ? ' <span class="adm-mid" title="Manual ID">ID ' + esc(s.manual_id) + "</span>" : "") + chatBtns(s) + (s._prev && s._prev.length ? '<br><span class="adm-pill ok" title="Renewal stacked after the earlier period">Renewed</span> <small class="adm-who">earlier: ' + s._prev.map(function (r) { return esc(r.start_date) + " \u2192 " + esc(r.end_date) + (r.manual_id ? " (ID " + esc(r.manual_id) + ")" : ""); }).join(", ") + "</small>" : "") + (s.unpaid ? '<br><span class="adm-pill ' + (s.pay_due && s.pay_due < today ? "bad" : "warn") + '">Unpaid \u00b7 ' + (s.pay_due && s.pay_due < today ? "overdue since " : "due ") + esc(s.pay_due || "") + (s.price > 0 ? " \u00b7 \u09f3" + esc(s.price) : "") + "</span>" : "") + '' + (hasFs(s.service) ? '<label class="adm-sw adm-fsw"><input type="checkbox" data-fs="' + s.id + '"' + (s.first_slot ? " checked" : "") + '><b></b><span>First slot</span></label>' : "") + '</div></td><td data-l="Service"><div><b>' + esc(s.service) + "</b><br>" + esc(s.plan) + "<br><small>" + esc(s.source) + '</small>' + (Number(s.refund_amount) > 0 ? '<br><small class="adm-who" style="color:#f59e0b">Refunded ৳' + esc(s.refund_amount) + "</small>" : "") + '</div></td><td data-l="Access"><div class="adm-accs">' + accSummary(s) + '</div></td><td data-l="Expires"><input class="ac-in" type="date" value="' + esc(s.end_date) + '" data-end="' + s.id + '" style="padding:6px 8px;width:150px"></td><td data-l="Left"><span class="adm-chip" style="color:' + c + '">' + (left < 0 ? "Expired" : left + " days") + '</span></td><td data-l=""><div class="adm-btns">' + (s.unpaid ? '<button class="ac-btn ac-sm" data-paid="' + i + '">Mark paid</button>' : "") + '<button class="ac-btn ac-sm" data-edit="' + i + '">Edit</button><button class="ac-btn ac-sm ac-ghost" data-ext="' + i + '">Extend</button><details class="adm-more"><summary class="ac-btn ac-sm ac-ghost" aria-label="More actions">More \u22ef</summary><div class="adm-mm">' + (isGift(s.service) ? "" : '<button class="ac-btn ac-sm ac-ghost" data-rep="' + i + '">Replace</button>') + (isCombo(s.service) || isGift(s.service) ? "" : '<button class="ac-btn ac-sm ac-ghost" data-chg="' + i + '">Change plan</button>') + '<button class="adm-x" data-del="' + s.id + '">Delete</button></div></details></div></td></tr>';
       }).join("");
-      stats(); var qv = $("#q").value.trim(); $("#cnt").textContent = qv ? d.rows.length + (d.rows.length === 1 ? " match" : " matches") + " for \u201c" + qv + "\u201d. Change a date and click away to save." : d.rows.length + " shown (latest 300). Change a date and click away to save.";
+      stats(); todayPaint(); var qv = $("#q").value.trim(); $("#cnt").textContent = qv ? d.rows.length + (d.rows.length === 1 ? " match" : " matches") + " for \u201c" + qv + "\u201d. Change a date and click away to save." : d.rows.length + " shown (latest 300). Change a date and click away to save.";
     }).catch(function (e) { if (e.status === 401) { key = ""; tok = ""; try { sessionStorage.removeItem("sx_admin"); sessionStorage.removeItem("sx_tok"); } catch (x) {} $("#panel").hidden = true; $("#gate").hidden = false; $("#gm").textContent = e.message; } else { $("#cnt").textContent = e.message; $("#gm").textContent = e.message; } });
   }
   var ORD = [], SUBS = [];
@@ -235,6 +235,58 @@
     var act = SUBS.filter(function (s) { return days(today, s.end_date) >= 0; }).length, soon = SUBS.filter(function (s) { var l = days(today, s.end_date); return l >= 0 && l <= 7; }).length;
     $("#s1").textContent = p; $("#s2").textContent = dn; $("#s3").textContent = act; $("#s4").textContent = soon; $("#tc1").textContent = p; $("#tc2").textContent = SUBS.length;
   }
+  /* ---------- Today: what needs you now + customer lookup ---------- */
+  var tdTab = function (t) { var b = document.querySelector('.adm-tab[data-t="' + t + '"]'); if (b) b.click(); };
+  function todayPaint() {
+    var box = $("#tdc"); if (!box) return;
+    var tdy = today, pend = ORD.filter(function (o) { return (o.delivery || "pending") === "pending"; }).length;
+    var unp = SUBS.filter(function (s) { return s.unpaid; }), late = unp.filter(function (s) { return s.pay_due && s.pay_due < tdy; }).length;
+    var end3 = SUBS.filter(function (s) { var l = days(tdy, s.end_date); return l >= 0 && l <= 3; }).length;
+    var num = function (id) { return Number(($(id) && $(id).textContent) || 0) || 0; };
+    var C = [
+      ["orders", "To deliver", pend, pend ? "paid orders waiting" : "all delivered", "#f59e0b", "M6 3h12l1 4H5zM5 7v13h14V7M9 11h6"],
+      ["subs", "Unpaid", unp.length, late ? late + " overdue" : unp.length ? "none overdue yet" : "nobody owes you", "#ef4444", "M12 3v18M16.5 7.5c-.8-1.2-2.4-2-4.5-2-2.6 0-4.2 1.2-4.2 3s1.4 2.4 4.2 3 4.4 1.3 4.4 3.2-1.8 3.3-4.6 3.3c-2.2 0-3.9-.9-4.8-2.3"],
+      ["subs", "Ending in 3 days", end3, end3 ? "worth a nudge" : "none this week", "#4f6bff", "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0"],
+      ["rmd", "Reminders due", num("#tc8"), "renewal messages to send", "#22c55e", "M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0"],
+      ["rev", "Reviews to approve", num("#tc5"), "left by customers", "#a855f7", "m12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 17l-5.4 2.8 1.1-6.1L3.2 9.4l6.1-.8z"],
+      ["bal", "Top-ups to approve", num("#tc7"), "added to balance", "#06b6d4", "M3 7h18v12H3zM3 11h18M16 15h2"]
+    ];
+    box.innerHTML = C.map(function (c) {
+      return '<button type="button" class="td-card' + (c[2] ? " hot" : "") + '" style="--sc:' + c[4] + '" data-go="' + c[0] + '"><span class="td-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + c[5] + '"/></svg></span><span class="td-n">' + c[2] + '</span><b>' + c[1] + '</b><small>' + c[3] + "</small></button>";
+    }).join("");
+    var soon = SUBS.filter(function (s) { var l = days(tdy, s.end_date); return l >= 0 && l <= 7; }).sort(function (a, b) { return String(a.end_date).localeCompare(String(b.end_date)); });
+    $("#tdsn").textContent = soon.length ? soon.length + (soon.length === 1 ? " plan" : " plans") : "";
+    $("#tds").innerHTML = soon.length ? soon.slice(0, 8).map(function (s) {
+      var l = days(tdy, s.end_date);
+      return '<div class="td-row"><div class="td-who"><b>' + esc(s.name || s.email) + "</b><small>" + esc(s.service) + (s.plan ? " · " + esc(s.plan) : "") + '</small></div><span class="adm-chip" style="color:' + (l <= 1 ? "#ef4444" : "#f59e0b") + '">' + (l === 0 ? "Today" : l === 1 ? "Tomorrow" : "In " + l + " days") + "</span>" + chatBtns(s) + "</div>";
+    }).join("") + (soon.length > 8 ? '<button type="button" class="td-more" data-go="subs">See all ' + soon.length + " in Active Users</button>" : "") : '<p class="td-empty">Nothing ends this week. Nice.</p>';
+  }
+  document.addEventListener("click", function (e) { var g = e.target.closest && e.target.closest(".td [data-go]"); if (g) tdTab(g.dataset.go); });
+  (function () {
+    var q = $("#tdq"), out = $("#tdr"), seq = 0, tm, CS = [];
+    if (!q) return;
+    function sub(s) { var l = days(today, s.end_date); return '<div class="td-sub"><span><b>' + esc(s.service) + "</b>" + (s.plan ? " · " + esc(s.plan) : "") + '</span><span class="adm-chip" style="color:' + (l < 0 ? "#ef4444" : l <= 7 ? "#f59e0b" : "#22c55e") + '">' + (l < 0 ? "Expired" : l + " days") + "</span>" + (s.unpaid ? '<span class="adm-pill warn">Unpaid</span>' : "") + "</div>"; }
+    function card(c, i) {
+      return '<div class="td-cust"><div class="td-ch"><span class="td-av" aria-hidden="true">' + esc(String(c.name || c.email).trim().charAt(0).toUpperCase()) + '</span><div class="td-ci"><b>' + esc(c.name || c.email) + (c.reseller ? ' <span class="adm-pill">Reseller</span>' : "") + "</b><small>" + (c.name ? esc(c.email) + " · " : "") + (c.phone ? phoneCp(c.phone) : "no mobile yet") + '</small></div><span class="adm-pill' + (c.active ? " on" : "") + '">' + c.active + " active</span></div>" + chatBtns(c) + '<div class="td-subs" data-subs="' + i + '"><small class="adm-who">Loading subscriptions…</small></div><div class="td-act"><button type="button" class="ac-btn ac-sm" data-tdu="' + i + '">Open in Active Users</button><button type="button" class="ac-btn ac-sm ac-ghost" data-tdc="' + i + '">Open in Customers</button></div></div>';
+    }
+    function run() {
+      var t = q.value.trim(), my = ++seq;
+      if (t.length < 2) { out.innerHTML = ""; return; }
+      out.innerHTML = '<p class="td-empty">Searching…</p>';
+      api("?view=customers&q=" + encodeURIComponent(t)).then(function (d) {
+        if (my !== seq) return; CS = (d.rows || []).slice(0, 5);
+        if (!CS.length) { out.innerHTML = '<p class="td-empty">No one found for “' + esc(t) + "”.</p>"; return; }
+        out.innerHTML = CS.map(card).join("");
+        CS.forEach(function (c, i) { api("?q=" + encodeURIComponent(c.email)).then(function (r) { if (my !== seq) return; var rows = (r.rows || []).filter(function (x) { return String(x.email).toLowerCase() === String(c.email).toLowerCase(); }).sort(function (a, b) { return String(b.end_date).localeCompare(String(a.end_date)); }), el = out.querySelector('[data-subs="' + i + '"]'); if (el) el.innerHTML = rows.length ? rows.slice(0, 6).map(sub).join("") + (rows.length > 6 ? '<small class="adm-who">+ ' + (rows.length - 6) + " more</small>" : "") : '<small class="adm-who">No subscriptions yet.</small>'; }).catch(function () {}); });
+      }).catch(function (e) { if (my === seq) out.innerHTML = '<p class="td-empty">' + esc(e.message || "Could not search.") + "</p>"; });
+    }
+    q.addEventListener("input", function () { clearTimeout(tm); tm = setTimeout(run, 300); });
+    out.addEventListener("click", function (e) {
+      var u = e.target.closest("[data-tdu]"), c = e.target.closest("[data-tdc]");
+      if (u) { $("#q").value = CS[+u.dataset.tdu].email; tdTab("subs"); list(); }
+      if (c) { $("#cq").value = CS[+c.dataset.tdc].email; tdTab("cust"); custs(); }
+    });
+  })();
   /* ---------- Notice board ---------- */
   var KIND = { info: "Update", price: "Price change", offer: "Offer", maintenance: "Maintenance", important: "Important" };
   function notices() {
@@ -539,7 +591,7 @@
     }).catch(function (e) { toast(e.message || "Could not check EPS.", 1); }).then(function () { b.disabled = false; b.textContent = "Check EPS for missed payments"; });
   });
   function orders() {
-    api("?view=orders").then(function (d) { ORD = d.rows; drawOrders(); stats(); }).catch(function (e) { $("#ocnt").textContent = e.message; });
+    api("?view=orders").then(function (d) { ORD = d.rows; drawOrders(); stats(); todayPaint(); }).catch(function (e) { $("#ocnt").textContent = e.message; });
   }
   function drawOrders() {
     var f = $("#of").value, rows = ORD.filter(function (o) { return f === "all" || (o.delivery || "pending") === f; });
@@ -833,6 +885,11 @@
     if (o.refund_amount) { var rf = Number(o.refund_amount.replace(/[^0-9.]/g, "")), pd = Number(String(o.price || "").replace(/[^0-9.]/g, "")); if (!(rf > 0)) return "Refund amount is not valid."; if (pd > 0 && rf > pd) return "The refund cannot be more than the amount paid (৳" + pd + ")."; }
     return "";
   }
+  /* "More" menu on each Active Users row: closes after a choice or a click anywhere else */
+  document.addEventListener("click", function (e) {
+    var mine = e.target.closest && e.target.closest(".adm-more"), pick = e.target.closest && e.target.closest(".adm-mm button");
+    document.querySelectorAll(".adm-more[open]").forEach(function (m) { if (m !== mine || pick) m.open = false; });
+  });
   /* Edit access dialog */
   var dlg = $("#dlg"), cur = null;
   $("#rows").addEventListener("click", function (e) {
@@ -1033,21 +1090,26 @@
     var d = String(c.phone || "").replace(/\D/g, ""); if (/^0\d{10}$/.test(d)) d = "88" + d;
     var hd = function (v) { return /^[A-Za-z0-9._-]{2,60}$/.test(v || ""); };
     var L = [["whatsapp", "WhatsApp", d.length >= 8 ? "https://wa.me/" + d : ""], ["messenger", "Messenger", c.fb ? (hd(c.fb) ? "https://m.me/" + encodeURIComponent(c.fb) : "https://www.facebook.com/search/people/?q=" + encodeURIComponent(c.fb)) : ""], ["instagram", "Instagram", c.ig ? (hd(c.ig) ? "https://ig.me/m/" + encodeURIComponent(c.ig) : "") : ""]];
-    var PN = { whatsapp: "WhatsApp", messenger: "Messenger", instagram: "Instagram" }, pf = c.pref && PN[c.pref] ? '<small class="adm-who adm-pf">Prefers ' + PN[c.pref] + "</small>" : "";
+    var PN = { whatsapp: "WhatsApp", messenger: "Messenger", instagram: "Instagram" }, pf = "";
     var h = L.filter(function (x) { return x[2] && !(noWa && x[0] === "whatsapp"); }).map(function (x) { var on = c.pref === x[0]; return '<a class="adm-chb' + (on ? " on" : "") + '" href="' + esc(x[2]) + '" target="_blank" rel="noopener"' + (on ? ' title="Preferred by the customer"' : "") + ">" + (on ? "\u2605 " : "") + x[1] + "</a>"; }).join("");
+    if (c.pref && PN[c.pref] && !L.some(function (x) { return x[0] === c.pref && x[2] && !(noWa && x[0] === "whatsapp"); })) pf = '<small class="adm-who adm-pf">Prefers ' + PN[c.pref] + "</small>";
     var nms = (c.fb ? "Facebook: " + esc(c.fb) : "") + (c.fb && c.ig ? " \u00b7 " : "") + (c.ig ? "Instagram: " + esc(c.ig) : "");
     return (nms ? '<br><small class="adm-who">' + nms + "</small>" : "") + (h || pf ? '<div class="adm-chs">' + h + pf + "</div>" : "");
   }
-  var CUS = [], cedlg = $("#cedlg"), ccur = null;
+  var CSHOWN = 0, CUS = [], cedlg = $("#cedlg"), ccur = null;
   function custs() {
     api("?view=customers&q=" + encodeURIComponent($("#cq").value.trim())).then(function (d) {
       CUS = d.rows; $("#tc4").textContent = CUS.length;
-      $("#crows").innerHTML = CUS.map(function (c, i) {
-        return '<tr><td data-l="Customer"><div><b>' + esc(c.name || "No name yet") + "</b>" + (c.reseller ? ' <span class="adm-pill">Reseller</span>' : "") + "<br>" + esc(c.email) + (c.wa_name ? '<br><small class="adm-who">WhatsApp: ' + esc(c.wa_name) + "</small>" : "") + chatBtns(c) + '</div></td><td data-l="Mobile"><div>' + (c.phone ? esc(c.phone) : '<span class="adm-who">Not added</span>') + '</div></td><td data-l="Subscriptions"><div><span class="adm-pill' + (c.active ? " on" : "") + '">' + c.active + " active</span> <small>" + c.subs + ' total</small></div></td><td><button class="ac-btn ac-ghost ac-sm" type="button" data-cedit="' + i + '">Edit</button></td></tr>';
+      var pf = $("#cpf").value, shown = CUS.map(function (c, i) { return [c, i]; }).filter(function (x) { return !pf || (pf === "none" ? !x[0].pref : x[0].pref === pf); });
+      $("#crows").innerHTML = shown.map(function (x) {
+        var c = x[0], i = x[1];
+        return '<tr><td data-l="Customer"><div><b>' + esc(c.name || c.email) + "</b>" + (c.reseller ? ' <span class="adm-pill">Reseller</span>' : "") + (c.name ? '<br><span class="adm-em">' + esc(c.email) + "</span>" : "") + "<br>" + (c.phone ? phoneCp(c.phone) : '<span class="adm-who">No mobile yet</span>') + (c.wa_name ? '<br><small class="adm-who">WhatsApp: ' + esc(c.wa_name) + "</small>" : "") + chatBtns(c) + '</div></td><td data-l="Subscriptions"><div><span class="adm-pill' + (c.active ? " on" : "") + '">' + c.active + " active</span> <small>" + c.subs + ' total</small></div></td><td><button class="ac-btn ac-ghost ac-sm" type="button" data-cedit="' + i + '">Edit</button></td></tr>';
       }).join("");
-      $("#ccnt").textContent = CUS.length ? CUS.length + " shown. Pick Edit to change a name or mobile number." : "No customers found.";
+      CSHOWN = shown.length;
+      $("#ccnt").textContent = CUS.length ? (CSHOWN === CUS.length ? CUS.length : CSHOWN + " of " + CUS.length) + " shown. Pick Edit to change a name, mobile number or chat channel." : "No customers found.";
     }).catch(function (e) { $("#ccnt").textContent = e.message; });
   }
+  $("#cpf").addEventListener("change", custs);
   var ct; $("#cq").addEventListener("input", function () { clearTimeout(ct); ct = setTimeout(custs, 300); });
   /* What the customer will be told, built from the fields as they are now */
   function cDiff() {
@@ -1057,20 +1119,21 @@
     if ($("#crp").checked) out.push(["Profile photo", "<i>removed</i>"]);
     return out;
   }
+  function chCh() { return !!ccur && ($("#cfb").value.trim().replace(/\s+/g, " ") !== (ccur.fb || "") || $("#cig").value.trim().replace(/\s+/g, " ") !== (ccur.ig || "") || $("#cpr").value !== (ccur.pref || "")); }
   function waCh() { return !!ccur && $("#cwa").value.trim().replace(/\s+/g, " ") !== (ccur.wa_name || ""); }
   function cPaint() {
     if (!ccur) return; var d = cDiff(), on = $("#cnt").checked;
-    var emCh = $("#cem").value.trim().toLowerCase() !== String(ccur.email).toLowerCase(); $("#csave").disabled = !d.length && !waCh() && !emCh;
+    var emCh = $("#cem").value.trim().toLowerCase() !== String(ccur.email).toLowerCase(); $("#csave").disabled = !d.length && !waCh() && !chCh() && !emCh;
     $("#cprev").className = "adm-prev" + (on ? "" : " off");
-    $("#cprev").innerHTML = d.length ? "<b>" + (on ? "The customer will see" : "Silent change, no message sent") + "</b><ul>" + d.map(function (x) { return "<li>" + x[0] + ": " + x[1] + "</li>"; }).join("") + "</ul>" : waCh() ? "<b>Saved for you only</b>The WhatsApp name is not shown to the customer, so no message is sent." : "<b>Preview</b>Change a field to see what the customer will be told.";
+    $("#cprev").innerHTML = d.length ? "<b>" + (on ? "The customer will see" : "Silent change, no message sent") + "</b><ul>" + d.map(function (x) { return "<li>" + x[0] + ": " + x[1] + "</li>"; }).join("") + "</ul>" : waCh() || chCh() ? "<b>Saved for you only</b>The WhatsApp, Facebook and Instagram names and the preferred channel are not announced to the customer, so no message is sent." : "<b>Preview</b>Change a field to see what the customer will be told.";
   }
   $("#crows").addEventListener("click", function (e) {
     var b = e.target.closest("[data-cedit]"); if (!b) return; ccur = CUS[+b.dataset.cedit];
-    $("#cds").textContent = ccur.email; $("#cem").value = ccur.email; $("#cnm").value = ccur.name || ""; $("#cph").value = ccur.phone || ""; $("#cwa").value = ccur.wa_name || ""; $("#crp").checked = false; $("#cnt").checked = true; $("#cpkm").textContent = ""; cPaint();
+    $("#cds").textContent = ccur.email; $("#cem").value = ccur.email; $("#cnm").value = ccur.name || ""; $("#cph").value = ccur.phone || ""; $("#cwa").value = ccur.wa_name || ""; $("#cfb").value = ccur.fb || ""; $("#cig").value = ccur.ig || ""; $("#cpr").value = ccur.pref || ""; $("#crp").checked = false; $("#cnt").checked = true; $("#cpkm").textContent = ""; cPaint();
     if (cedlg.showModal) cedlg.showModal(); else cedlg.setAttribute("open", "");
   });
   $("#cpkr").addEventListener("click", function () { if (!ccur) return; var b = this, m = $("#cpkm"); b.disabled = true; m.textContent = ""; api("?cpk=reset", { method: "POST", body: JSON.stringify({ email: ccur.email }) }).then(function (d) { m.textContent = d.removed ? d.removed + " device(s) removed. They can turn it on again after signing in with an email code." : "This customer had no devices saved."; }).catch(function (e) { m.textContent = e.message; }).then(function () { b.disabled = false; }); });
-  ["#cem", "#cnm", "#cph", "#cwa"].forEach(function (s) { $(s).addEventListener("input", cPaint); }); ["#crp", "#cnt"].forEach(function (s) { $(s).addEventListener("change", cPaint); });
+  ["#cem", "#cnm", "#cph", "#cwa", "#cfb", "#cig"].forEach(function (s) { $(s).addEventListener("input", cPaint); }); ["#crp", "#cnt", "#cpr"].forEach(function (s) { $(s).addEventListener("change", cPaint); });
   var closeCE = function () { if (cedlg.close) cedlg.close(); else cedlg.removeAttribute("open"); };
   $("#cdx").addEventListener("click", closeCE);
   /* permanent email change: asks for the admin password (or a fingerprint) again, the server checks it too */
@@ -1081,7 +1144,7 @@
   }
   function runEm(headers) {
     var go = $("#emgo"), fp = $("#emfp"), er = $("#emerr"); go.disabled = true; fp.disabled = true; er.hidden = true;
-    var other = $("#cnm").value.trim() !== String(ccur.name || "") || $("#cph").value.trim() !== String(ccur.phone || "") || $("#cwa").value.trim() !== String(ccur.wa_name || "") || $("#crp").checked, notify = $("#cnt").checked, f = { name: $("#cnm").value, phone: $("#cph").value, wa_name: $("#cwa").value, remove_photo: $("#crp").checked };
+    var other = $("#cnm").value.trim() !== String(ccur.name || "") || $("#cph").value.trim() !== String(ccur.phone || "") || $("#cwa").value.trim() !== String(ccur.wa_name || "") || chCh() || $("#crp").checked, notify = $("#cnt").checked, f = { name: $("#cnm").value, phone: $("#cph").value, wa_name: $("#cwa").value, fb_name: $("#cfb").value, ig_name: $("#cig").value, chat_pref: $("#cpr").value, remove_photo: $("#crp").checked };
     return api("?customer=" + encodeURIComponent(ccur.email), { method: "PATCH", headers: headers, body: JSON.stringify({ new_email: emNew }) }).then(function (d) {
       ccur.email = d.email; closeEm();
       var msg = d.warn || ("Email changed. " + (d.mailedOld ? "The old address was emailed. " : "") + "The customer signs in with " + d.email + " now.");
@@ -1107,7 +1170,7 @@
     if (!ccur) return; var b = this, ne = $("#cem").value.trim().toLowerCase();
     if (ne && ne !== String(ccur.email).toLowerCase()) { openEm(ne); return; }   /* permanent email change: password or fingerprint first */
     b.disabled = true;
-    api("?customer=" + encodeURIComponent(ccur.email), { method: "PATCH", body: JSON.stringify({ name: $("#cnm").value, phone: $("#cph").value, wa_name: $("#cwa").value, remove_photo: $("#crp").checked, notify: $("#cnt").checked }) })
+    api("?customer=" + encodeURIComponent(ccur.email), { method: "PATCH", body: JSON.stringify({ name: $("#cnm").value, phone: $("#cph").value, wa_name: $("#cwa").value, fb_name: $("#cfb").value, ig_name: $("#cig").value, chat_pref: $("#cpr").value, remove_photo: $("#crp").checked, notify: $("#cnt").checked }) })
       .then(function (d) {
         closeCE(); custs(); list();
         toast(d.warn || (d.mailed ? "Saved. The customer was emailed and notified in My account." : d.inapp ? "Saved. The customer was notified in My account." : "Saved."), !!d.warn);
@@ -1313,6 +1376,7 @@
   /* Tab bar: line icons, dimmed zero counts, and the active tab always scrolled into view */
   (function () {
     var I = {
+      today: '<rect x="3.5" y="4.5" width="17" height="16" rx="3"/><path d="M3.5 9.5h17M8 3v3M16 3v3"/><path d="m9 14.5 2 2 4-4"/>',
       orders: '<path d="M6 3h12l1 4H5z"/><path d="M5 7v13h14V7"/><path d="M9 11h6"/>',
       subs: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.8c1.8.7 3 2.4 3 5.2"/>',
       add: '<circle cx="10" cy="8" r="3.4"/><path d="M3.5 20c0-3.4 2.9-5.6 6.5-5.6"/><path d="M18 14v6M15 17h6"/>',
@@ -1345,6 +1409,8 @@
       var name = [].map.call(b.childNodes, function (n) { return n.nodeType === 3 ? n.textContent : ""; }).join("").trim();
       if ($("#pgt")) { $("#pgt").textContent = name; $("#pgg").textContent = grp; $("#pgd").textContent = b.dataset.d || ""; }
       document.title = name + " \u00b7 StreamX admin";
+      var pn = $("#panel"); if (pn) pn.dataset.pane = b.dataset.t;
+      if (b.dataset.t === "today") todayPaint();
     }
     document.querySelectorAll(".adm-tab").forEach(function (b) { b.addEventListener("click", function () { head(b); window.scrollTo({ top: 0 }); }); });
     var on = document.querySelector('.adm-tab[aria-selected="true"]'); if (on) head(on);
