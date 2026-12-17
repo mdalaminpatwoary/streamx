@@ -275,7 +275,7 @@ module.exports = async (req, res) => {
       // Purchase history: paid online orders for this email (empty if the orders table has not been upgraded yet).
       let orders = [];
       try {
-        orders = await db.rest("GET", `orders?email=eq.${db.q(o.e)}&paid=eq.true&select=mtid,lines,paid_at,created_at,delivery,delivered_at&order=created_at.desc&limit=50`) || [];
+        orders = (await db.rest("GET", `orders?email=eq.${db.q(o.e)}&paid=eq.true&select=mtid,lines,paid_at,created_at,delivery,delivered_at&order=created_at.desc&limit=50`) || []).map((od) => Object.assign({}, od, { lines: require("./_profreq").strip(od.lines) }));
       } catch (e) { console.error("orders history", e && e.message); }
       // Purchases the admin added by hand (offline): shown beside online orders, grouped by order reference.
       let offline = [];

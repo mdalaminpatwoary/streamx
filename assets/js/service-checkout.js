@@ -14,7 +14,7 @@
     '<label><span class="co-l">Your name</span><input id="co-n" type="text" autocomplete="name" placeholder="e.g. Rafiq Ahmed" maxlength="60"></label>' +
     '<div class="co-fld"><label for="co-p" class="co-l">Mobile number</label><div class="co-ph"><span class="co-cc"><span class="co-ccv" id="co-ccv" aria-hidden="true"></span><select id="co-cc" aria-label="Country code">' + CC.map(function (c, i) { return '<option value="' + i + '">' + c[1] + " " + c[2] + " +" + c[3] + "</option>"; }).join("") + '</select></span><input id="co-p" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="01XXXXXXXXX" maxlength="20"></div></div>' +
     '<label><span class="co-l">Email</span><input id="co-e" type="email" autocomplete="email" placeholder="you@example.com" maxlength="100"></label>' +
-    '<p class="co-er" role="alert"></p><button class="co-go" type="submit"></button><div class="co-pmm" id="co-pmm"></div><button class="co-bal" type="button" hidden></button>' +
+    '<div id="co-prof"></div><p class="co-er" role="alert"></p><button class="co-go" type="submit"></button><div class="co-pmm" id="co-pmm"></div><button class="co-bal" type="button" hidden></button>' +
     '<img class="co-eps" src="/assets/img/pay/eps-dark.webp?v=3" alt="Pay with EPS: Visa, Mastercard, American Express, bKash, Nagad, Rocket and more" loading="lazy" width="1012" height="162">' +
     '<small class="co-fine co-agree">By paying, you agree to our <a href="https://streamx.bd/terms/" target="_blank" rel="noopener">Terms &amp; Conditions</a> and <a href="https://streamx.bd/refund-policy/" target="_blank" rel="noopener">Refund Policy</a>.</small>' +
     '</form>';
@@ -37,6 +37,15 @@
   }
   ccPaint();
   var f = $("form", m), er = $(".co-er", m), go = $(".co-go", m), cur = null;
+  /* Signed in and we already know their name (saved from My account): no name box */
+  function knownName() { try { var n = sessEmail() ? (localStorage.getItem("sx_nm") || "").trim() : ""; return n.length >= 2 ? n : ""; } catch (e) { return ""; } }
+  function nameBox() { var kn = knownName(), el = $("#co-n"); if (kn) el.value = kn; el.closest("label").style.display = kn ? "none" : ""; }
+  /* Private profile plans: profile name + 4-digit PIN chosen here (features/profile-req.js, loaded only when needed) */
+  var PQ = null;
+  function maybeProf() { return !!cur && !cur.topup && cur.items.some(function (x) { return /private|signature|crunchyroll|sonyliv|prime video|chorki|entertainment combo/i.test(x.name + " " + (x.vr || "")); }); }
+  function ensureProf(cb) { if (window.ProfReq) return cb(); var s = document.querySelector('script[src*="profile-req.js"]'); if (!s) { s = document.createElement("script"); s.src = "/assets/js/features/profile-req.js?v=20261217d"; document.head.appendChild(s); } s.addEventListener("load", cb); }
+  function paintProf() { if (!maybeProf()) { if (PQ) PQ.show([]); return; } ensureProf(function () { if (!PQ) PQ = window.ProfReq.mount($("#co-prof", m)); PQ.show(cur.items); }); }
+  function profErr() { return !maybeProf() ? null : !PQ ? "One moment, the form is still loading. Please try again." : PQ.check(); }
   function close() { m.hidden = true; m.classList.remove("is-top"); $("#co-amt").hidden = true; $("#co-t").textContent = "Pay online"; f.hidden = false; document.documentElement.style.overflow = ""; }
 function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "";var o=JSON.parse(atob(t.split(".")[0].replace(/-/g,"+").replace(/_/g,"/")));return o&&o.t==="sess"&&o.exp>Date.now()&&o.e?String(o.e):""}catch(e){return ""}}
   function lockEmail() {
@@ -50,7 +59,7 @@ function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "
   function ensurePM(cb) {
     if (window.PayMethods) return cb();
     if (!document.querySelector('link[href*="pay-methods.css"]')) { var l = document.createElement("link"); l.rel = "stylesheet"; l.href = "/assets/css/components/pay-methods.css?v=6"; document.head.appendChild(l); }
-    var s = document.querySelector('script[src*="pay-methods.js"]'); if (!s) { s = document.createElement("script"); s.src = "/assets/js/features/pay-methods.js?v=20261217b"; document.head.appendChild(s); }
+    var s = document.querySelector('script[src*="pay-methods.js"]'); if (!s) { s = document.createElement("script"); s.src = "/assets/js/features/pay-methods.js?v=20261217e"; document.head.appendChild(s); }
     s.addEventListener("load", cb);
   }
   function mountPM() {
@@ -59,7 +68,9 @@ function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "
       if (!PM) {
         PM = window.PayMethods.mount($("#co-pmm"), {
           getTotal: function () { return Number(String(cur.price).replace(/[^\d.]/g, "")) || null; },
-          getLines: function () { if (cur.topup) return ["Balance top-up: \u09F3" + fmt(cur.base) + " (please add it to my StreamX balance)"]; return cur.items.map(function (x, i) { return (i + 1) + ". " + x.name + (x.vr ? " \u00b7 " + x.vr : "") + " \u00b7 " + x.v + " \u00d7" + x.q; }).concat(cp ? ["Coupon: " + cp.code] : []); },
+          getLines: function () { if (cur.topup) return ["Balance top-up: \u09F3" + fmt(cur.base) + " (please add it to my StreamX balance)"]; return cur.items.map(function (x, i) { return (i + 1) + ". " + x.name + (x.vr ? " \u00b7 " + x.vr : "") + " \u00b7 " + x.v + " \u00d7" + x.q; }).concat(cp ? ["Coupon: " + cp.code] : []).concat(PQ ? PQ.lines() : []); },
+          validate: function () { return profErr(); },
+          knownName: knownName,
           onName: function (n) { try { var b = JSON.parse(localStorage.getItem(KEY) || "{}"); b.n = n; localStorage.setItem(KEY, JSON.stringify(b)); } catch (x) {} }
         });
         try { PM.setName($("#co-n").value || JSON.parse(localStorage.getItem(KEY) || "{}").n); } catch (e) {}
@@ -118,10 +129,10 @@ function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "
     cur = { items: items.map(function (x) { return { name: x.name, vr: x.vr || undefined, v: x.v, q: x.q || 1 }; }), price: totalTxt, label: label, rows: items, baseTxt: totalTxt, pre: mt ? mt[1] : "৳", base: mt ? Number(mt[2].replace(/,/g, "")) : 0, suf: mt ? mt[3] : "" };
     m.classList.remove("is-top"); $("#co-amt").hidden = true; $("#co-t").textContent = "Pay online";
     cp = null; $("#co-cpi").value = ""; $(".co-cpm", m).textContent = ""; $(".co-cpm", m).className = "co-cpm"; cpToggle(false);
-    paintSum();
+    paintSum(); paintProf();
     var s = {}; try { s = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) {}
     $("#co-n").value = s.n || ""; $("#co-p").value = splitPhone(s.p); $("#co-e").value = s.e || "";
-    lockEmail(); balLoad(); er.textContent = ""; go.disabled = false; go.textContent = "Pay " + totalTxt + " securely";
+    lockEmail(); nameBox(); balLoad(); er.textContent = ""; go.disabled = false; go.textContent = "Pay " + totalTxt + " securely";
     f.hidden = false; m.hidden = false; document.documentElement.style.overflow = "hidden"; setTimeout(function () { ($("#co-n").value ? $("#co-p") : $("#co-n")).focus(); }, 50); return true;
   }
   /* Add balance: the same checkout popup, with an amount picker. Pays online (EPS) or manually, like an order. */
@@ -134,7 +145,7 @@ function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "
     document.querySelectorAll(".co-chip").forEach(function (c) { c.classList.toggle("on", Number(c.dataset.amt) === n); });
   }
   function topup(start) {
-    cur = { topup: true, items: [], rows: [], pre: "৳", suf: "", price: "৳0", baseTxt: "৳0", base: 0, label: "Balance top-up" };
+    cur = { topup: true, items: [], rows: [], pre: "৳", suf: "", price: "৳0", baseTxt: "৳0", base: 0, label: "Balance top-up" }; if (PQ) PQ.show([]);
     /* open first, then fill in: a problem with saved details must never leave the button doing nothing */
     cp = null; m.classList.add("is-top"); $("#co-amt").hidden = false; $("#co-t").textContent = "Add balance";
     f.hidden = false; m.hidden = false; document.documentElement.style.overflow = "hidden";
@@ -142,7 +153,7 @@ function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "
     try {
       var s = {}; try { s = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) {}
       var tp = ""; try { tp = localStorage.getItem("sx_tp") || ""; } catch (e) {}
-      $("#co-n").value = s.n || ""; $("#co-p").value = splitPhone(s.p || tp); lockEmail(); er.textContent = "";
+      $("#co-n").value = s.n || ""; $("#co-p").value = splitPhone(s.p || tp); lockEmail(); nameBox(); er.textContent = "";
     } catch (x) { if (window.console) console.error(x); }
     var ai = $("#co-amti"); ai.value = start || "";
     try { topSet(start || 0); } catch (x) { if (window.console) console.error(x); }
@@ -176,9 +187,10 @@ function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "
     if (name.length < 2) { er.textContent = "Please enter your name."; return; }
     if (!PHONE.test(phone)) { er.textContent = "Enter a valid mobile number for the selected country."; return; }
     if (!se) { er.textContent = "Please sign in to pay with balance."; return; }
+    var pe = profErr(); if (pe) { er.textContent = pe; return; }
     er.textContent = ""; b.disabled = true; var old = b.textContent; b.textContent = "Paying…";
     try { localStorage.setItem(KEY, JSON.stringify({ n: name, p: phone, e: "" })); } catch (x) {}
-    fetch("/api/checkout", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + localStorage.getItem("sx_session") }, body: JSON.stringify({ name: name, phone: phone, email: email, tip: 0, coupon: cp ? cp.code : "", comment: "", wallet: true, items: cur.items }) })
+    fetch("/api/checkout", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + localStorage.getItem("sx_session") }, body: JSON.stringify({ name: name, phone: phone, email: email, tip: 0, coupon: cp ? cp.code : "", comment: "", wallet: true, items: cur.items, profile: PQ ? PQ.read() : undefined }) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.redirectUrl) { if (typeof j.balance === "number") { BAL = j.balance; } throw new Error(j.error || "Could not pay with balance. Please try again."); } location.href = j.redirectUrl; }); })
       .catch(function (x) { er.textContent = x.message; b.disabled = false; b.textContent = old; balUi(); });
   });
@@ -190,9 +202,10 @@ function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "
     if (!PHONE.test(phone)) { er.textContent = "Enter a valid mobile number for the selected country."; return; }
     if (!EMAIL.test(email)) { er.textContent = "Enter a valid email address."; return; }
     if (cur.topup && !se) { er.textContent = "Please sign in to add balance."; return; }
+    var pe = profErr(); if (pe) { er.textContent = pe; return; }
     er.textContent = ""; go.disabled = true; go.textContent = "Opening secure payment…";
     try { localStorage.setItem(KEY, JSON.stringify({ n: name, p: phone, e: se ? "" : email })); } catch (x) {}
-    fetch("/api/checkout", { method: "POST", headers: se ? { "Content-Type": "application/json", Authorization: "Bearer " + localStorage.getItem("sx_session") } : { "Content-Type": "application/json" }, body: JSON.stringify({ name: name, phone: phone, email: email, tip: 0, coupon: cp ? cp.code : "", comment: "", items: cur.items, topup: cur.topup ? cur.base : undefined }) })
+    fetch("/api/checkout", { method: "POST", headers: se ? { "Content-Type": "application/json", Authorization: "Bearer " + localStorage.getItem("sx_session") } : { "Content-Type": "application/json" }, body: JSON.stringify({ name: name, phone: phone, email: email, tip: 0, coupon: cp ? cp.code : "", comment: "", items: cur.items, topup: cur.topup ? cur.base : undefined, profile: PQ ? PQ.read() : undefined }) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.redirectUrl) throw new Error(j.error || "Online payment is unavailable right now. Please order on WhatsApp."); location.href = j.redirectUrl; }); })
       .catch(function (x) { er.textContent = x.message; go.disabled = false; go.textContent = "Pay " + cur.price + " securely"; });
   });

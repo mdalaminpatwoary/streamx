@@ -625,7 +625,7 @@ module.exports = async (req, res) => {
     }
     const ord = clean(req.query && req.query.order, 40).replace(/[^0-9A-Za-z]/g, "");
     if (req.method === "GET" && req.query && req.query.view === "orders")
-      return res.status(200).json({ rows: await db.rest("GET", "orders?select=*&paid=eq.true&order=created_at.desc&limit=200") });
+      return res.status(200).json({ rows: ((await db.rest("GET", "orders?select=*&paid=eq.true&order=created_at.desc&limit=200")) || []).map((od) => Object.assign({}, od, { lines: require("./_profreq").reveal(od.lines) })) });
     // The purchases created by one paid order, with their login details, so access can be given right from the Paid orders list.
     if (req.method === "GET" && req.query && req.query.view === "ordersubs") {
       const mt = clean(req.query.order, 80);

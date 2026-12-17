@@ -52,6 +52,8 @@ ${opt("", "", "#4F6BFF", "Bank Transfer", BANKS.length + " banks", "Bank transfe
     root.innerHTML = html();
     const q = (s) => root.querySelector(s), f = (n) => q('[data-f="' + n + '"]');
     function refresh() {
+      const kn = cfg.knownName && cfg.knownName(), nl = f("name").closest("label");   // signed in and the name is known: no name box
+      if (kn) { f("name").value = kn; nl.style.display = "none"; } else nl.style.display = "";
       q("[data-amtwrap]").hidden = !cfg.askAmount;
       const t = cfg.getTotal && cfg.getTotal(), amt = f("amt"), v = t || (amt && Number(amt.value)) || 0;
       root.querySelectorAll("[data-amt]").forEach((p) => {
@@ -90,6 +92,7 @@ ${opt("", "", "#4F6BFF", "Bank Transfer", BANKS.length + " banks", "Bank transfe
     const submitPm = (e) => {
       e.preventDefault();
       const name = f("name").value.trim(), tx = f("tx").value.trim().replace(/\s+/g, ""), er = q("[data-err]");
+      const pre = cfg.validate && cfg.validate(); if (pre) return (er.textContent = pre);
       const t = cfg.getTotal && cfg.getTotal(), amt = t || Number(f("amt") && f("amt").value) || 0;
       if (name.length < 2) return (er.textContent = "Please enter your name.");
       if (cfg.askAmount && !(amt > 0)) return (er.textContent = "Enter the amount you paid.");

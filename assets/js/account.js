@@ -119,6 +119,10 @@
     if ((mode === "email_pass" || mode === "email_otp") && /netflix/i.test(s.service || "")) h += '<p class="ac-lbn ac-hint"><b>Netflix asks for a sign-in code?</b> On the sign-in screen tap <b>Get Help</b>, then <b>Use password instead</b>, and enter the account password.</p>';
     else if (mode === "phone_otp" || mode === "phone_pass" || mode === "number") { any = true; h += lrow("Number", ph, lg.phone ? cp("t", s) : ""); h += mode === "phone_otp" ? lrow("Password", otp) : mode === "phone_pass" ? (lg.password ? secret("pass", s, "••••••••••") : lrow("Password", "<em>Not added yet</em>")) : '<p class="ac-lbn ac-hint">Activated on this number. No password needed.</p>'; }
     else if (mode === "own") { any = true; var onNum = !lg.email && lg.phone, v = lg.email || lg.phone || (DATA && DATA.email) || ""; h += lrow("Activated on", (onNum ? phoneFlag(lg.phone) + " " : "") + esc(v), cp("e0", s)); h += '<p class="ac-lbn ac-hint">Activated on your own ' + (onNum ? "number" : "mail") + ". No password needed.</p>"; }
+    if (mode === "none" && !lg.email && !lg.phone && (lg.profile || lg.pin)) {   /* chosen while ordering; the login is not ready yet */
+      h += lrow("Profile you chose", esc(lg.profile || "")) + (lg.pin ? lrow("PIN you chose", "\u2022\u2022\u2022\u2022") : "");
+      return h + '<p class="ac-lbn">We are setting up your private profile. Your login details will appear here once your account is ready. Need them now? Please ' + sup + ".</p>" + replHist(s) + "</div>";
+    }
     if (lg.profile) { any = true; h += lrow("Profile", esc(lg.profile), cp("f", s)); }
     if (lg.pin) { any = true; h += secret("pin", s, "••••"); }
     if (lg.family) { any = true; h += lrow(/spotify/i.test(s.service) ? "Account mail" : "Family mail", esc(lg.family), cp("m", s)) + '<p class="ac-lbn ac-hint">Your plan is activated from this mail.</p>'; }
@@ -574,7 +578,7 @@
   function ensurePM(cb) {
     if (window.PayMethods) return cb();
     if (!document.querySelector('link[href*="pay-methods.css"]')) { var l = document.createElement("link"); l.rel = "stylesheet"; l.href = "/assets/css/components/pay-methods.css?v=6"; document.head.appendChild(l); }
-    var s = document.querySelector('script[src*="pay-methods.js"]'); if (!s) { s = document.createElement("script"); s.src = "/assets/js/features/pay-methods.js?v=20261217b"; document.head.appendChild(s); }
+    var s = document.querySelector('script[src*="pay-methods.js"]'); if (!s) { s = document.createElement("script"); s.src = "/assets/js/features/pay-methods.js?v=20261217e"; document.head.appendChild(s); }
     s.addEventListener("load", cb);
   }
   function rpmAmt() { var amt = 0; if (multi) multi.items.forEach(function (x) { if (x.on) amt += x.pl.price; }); else { var pl = cur && (planOf(cur, selM) || planOf(cur)); if (pl) amt = pl.price; } return amt; }

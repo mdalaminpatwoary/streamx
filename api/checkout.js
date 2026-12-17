@@ -4,6 +4,7 @@ const { config, xhash, epsFetch, getToken, priceCart, clean, stage } = require("
 const db = require("./_db");
 const coupons = require("./_coupon");
 const auth = require("./_auth");
+const profreq = require("./_profreq");
 
 const PHONE = /^(?:(?:\+?88)?01[3-9]\d{8}|\+[1-9]\d{7,14})$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -39,6 +40,9 @@ module.exports = async (req, res) => {
       catch (e) { if (e instanceof coupons.CouponError) return res.status(400).json({ error: e.message, coupon: true }); throw e; }
     }
     if (b.check) { if (!cp) return res.status(400).json({ error: "Enter a coupon code.", coupon: true }); const st = lines.reduce((s, l) => s + l.price * l.q, 0); return res.status(200).json({ coupon: cp.code, label: cp.label, discount: cp.discount, subtotal: st, total: st - cp.discount }); }
+    // Private profile: the name and 4-digit PIN the customer chose while ordering (saved with the order; the PIN is encrypted)
+    let prof = null;
+    if (!topup && b.profile) { try { prof = profreq.parse(b.profile); } catch (e) { return res.status(400).json({ error: e.message }); } }
     const tip = topup ? 0 : Math.max(0, Math.min(5000, Math.floor(Number(b.tip) || 0)));
     const comment = clean(b.comment, 300);
     const subtotal = lines.reduce((s, l) => s + l.price * l.q, 0);
@@ -55,7 +59,7 @@ module.exports = async (req, res) => {
       try { sp = await wallet.post(email, -total, "spend", wm, wsum.slice(0, 120)); }
       catch (e) { console.error("wallet spend failed", e && e.message); return res.status(503).json({ error: "Balance is not available right now. Please pay another way." }); }
       if (!sp.ok) return res.status(402).json({ error: "Your balance is ৳" + sp.balance + ", and this order is ৳" + total + ". Add balance or pay another way.", balance: sp.balance });
-      const wrow = { mtid: wm, email: email.toLowerCase(), name, phone, lines: lines.map((l) => ({ name: l.name, plan: l.plan, months: l.months, q: l.q, price: l.price })), paid: true, paid_at: new Date().toISOString(), paid_with: "balance" };
+      const wrow = { mtid: wm, email: email.toLowerCase(), name, phone, lines: profreq.attach(lines.map((l) => ({ name: l.name, plan: l.plan, months: l.months, q: l.q, price: l.price })), prof), paid: true, paid_at: new Date().toISOString(), paid_with: "balance" };
       try { await db.rest("POST", "orders?on_conflict=mtid", [cp ? { ...wrow, coupon: cp.code, discount: cp.discount } : wrow], "resolution=ignore-duplicates"); }
       catch (e) {
         console.error("wallet order save failed, refunding", e && e.message);
@@ -85,7 +89,7 @@ module.exports = async (req, res) => {
 
     // Remember what was ordered so a confirmed payment can create the customer's subscription records. Never blocks checkout.
     if (db.enabled()) {
-      const row = { mtid, email: email.toLowerCase(), name, phone, lines: lines.map((l) => ({ name: l.name, plan: l.plan, months: l.months, q: l.q, price: l.price })) };
+      const row = { mtid, email: email.toLowerCase(), name, phone, lines: profreq.attach(lines.map((l) => ({ name: l.name, plan: l.plan, months: l.months, q: l.q, price: l.price })), prof) };
       try { await db.rest("POST", "orders?on_conflict=mtid", [cp ? { ...row, coupon: cp.code, discount: cp.discount } : row], "resolution=ignore-duplicates"); }
       catch (e) {
         console.error("order save failed", e && e.message);

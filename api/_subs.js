@@ -111,7 +111,7 @@ async function activateOrder(mtid) {
       // A gift card is valid for 6 months from purchase and never stacks on an earlier one.
       const combo = l.name === "Entertainment Combo";   // two accounts (Netflix + Prime Video): one row each, same dates
       const row = await addSub({ email: ord.email, name: ord.name, phone: ord.phone, service: l.name, plan: combo ? l.plan + " · Netflix" : l.plan, months: gift ? 6 : l.months, nostack: gift, source: "online", order_ref: mtid, line_idx: i * 20 + k, reseller: isRsl, price: isRsl && !gift ? l.price : 0 });
-      if (combo && row) { try { const r2 = await addSub({ email: ord.email, name: ord.name, phone: ord.phone, service: l.name, plan: l.plan + " · Prime Video", months: l.months, nostack: true, start: row.start_date, source: "online", order_ref: mtid, line_idx: 1000 + i * 20 + k, reseller: isRsl }); if (r2 && r2.id) { if (!(await carryAccount(r2, ord.email, ord.phone))) allCarried = false; try { await require("./_sheet").syncSub(r2.id); } catch (e) { /* optional */ } } } catch (e) { console.error("combo second row not saved", e && e.message); } }
+      if (combo && row) { try { const r2 = await addSub({ email: ord.email, name: ord.name, phone: ord.phone, service: l.name, plan: l.plan + " · Prime Video", months: l.months, nostack: true, start: row.start_date, source: "online", order_ref: mtid, line_idx: 1000 + i * 20 + k, reseller: isRsl }); if (r2 && r2.id) { if (!(await carryAccount(r2, ord.email, ord.phone))) { allCarried = false; if (l.prof && l.prof.n) { try { await rest("PATCH", `subscriptions?id=eq.${r2.id}`, { acct_profile: String(l.prof.n).slice(0, 60), acct_pin: l.prof.p || "" }); } catch (e) { console.error("requested profile not saved", e && e.message); } } } try { await require("./_sheet").syncSub(r2.id); } catch (e) { /* optional */ } } } catch (e) { console.error("combo second row not saved", e && e.message); } }
       if (gift && row && row.id) {
         const m = /\$\s?(\d+)/.exec(String(l.plan || ""));
         try { await rest("PATCH", `subscriptions?id=eq.${row.id}`, { gift_region: "US", gift_amount: m ? "$" + m[1] : null }); } catch (e) { console.error("gift details not saved", e && e.message); }
@@ -130,7 +130,7 @@ async function activateOrder(mtid) {
         } catch (e) { console.error("vault delivery skipped", e && e.message); }   // not set up yet or a hiccup: the order is still delivered by hand
       }
       if (row && row.id) {
-        if (!gift) { subLines++; if (!(await carryAccount(row, ord.email, ord.phone))) { const v = await rest("GET", `subscriptions?id=eq.${row.id}&select=acct_email,acct_phone,acct_family`).catch(() => []); if (!(v && v[0] && (v[0].acct_email || v[0].acct_phone || v[0].acct_family))) allCarried = false; } }
+        if (!gift) { subLines++; if (!(await carryAccount(row, ord.email, ord.phone))) { if (l.prof && l.prof.n && (!combo || /^pack\s*[24]\b/i.test(String(l.plan || "")))) { try { await rest("PATCH", `subscriptions?id=eq.${row.id}`, { acct_profile: String(l.prof.n).slice(0, 60), acct_pin: l.prof.p || "" }); } catch (e) { console.error("requested profile not saved", e && e.message); } } const v = await rest("GET", `subscriptions?id=eq.${row.id}&select=acct_email,acct_phone,acct_family`).catch(() => []); if (!(v && v[0] && (v[0].acct_email || v[0].acct_phone || v[0].acct_family))) allCarried = false; } }
         else allCarried = false;
         try { await require("./_sheet").syncSub(row.id); } catch (e) { /* the sheet is optional */ }
       }

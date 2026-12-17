@@ -32,6 +32,15 @@
   const total = () => Math.max(1, cart.reduce((s, c) => s + c.q * c.p, 0) - (cp ? cp.discount : 0)) + tip;
   const itemsOf = () => cart.map((c) => ({ name: c.name, vr: c.vr, v: c.v, q: c.q }));
   const hdrs = (se) => se ? { "Content-Type": "application/json", Authorization: "Bearer " + localStorage.getItem("sx_session") } : { "Content-Type": "application/json" };
+  /* Signed in and we already know their name (saved from My account): no name box */
+  const knownName = () => { try { const n = sessEmail() ? (localStorage.getItem("sx_nm") || "").trim() : ""; return n.length >= 2 ? n : ""; } catch (e) { return ""; } };
+  const nameBox = () => { const kn = knownName(), el = $("#payName"); if (kn) el.value = kn; el.closest("label").style.display = kn ? "none" : ""; };
+  /* Private profile plans: the customer chooses the profile name and a 4-digit PIN here (features/profile-req.js, loaded only when needed) */
+  let PQ = null;
+  const maybeProf = () => cart.some((c) => /private|signature|crunchyroll|sonyliv|prime video|chorki|entertainment combo/i.test(c.name + " " + (c.vr || "")));
+  const ensureProf = (cb) => { if (window.ProfReq) return cb(); let s = document.querySelector('script[src*="profile-req.js"]'); if (!s) { s = document.createElement("script"); s.src = "/assets/js/features/profile-req.js?v=20261217d"; document.head.appendChild(s); } s.addEventListener("load", cb); };
+  const paintProf = () => { if (!maybeProf()) { if (PQ) PQ.show([]); return; } ensureProf(() => { if (!PQ) PQ = ProfReq.mount($("#payProf")); PQ.show(cart); }); };
+  const profErr = () => (!maybeProf() ? null : !PQ ? "One moment, the form is still loading. Please try again." : PQ.check());
   const esc = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "";var o=JSON.parse(atob(t.split(".")[0].replace(/-/g,"+").replace(/_/g,"/")));return o&&o.t==="sess"&&o.exp>Date.now()&&o.e?String(o.e):""}catch(e){return ""}}
@@ -68,13 +77,13 @@ function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "
   function open() {
     if (!cart.length) return;
     try { const b = JSON.parse(localStorage.getItem(KEY) || "{}"); $("#payName").value = b.n || ""; $("#payPhone").value = splitPhone(b.p); $("#payEmail").value = b.e || ""; } catch (e) {}
-    lockEmail();
-    cp = null; paintSum();
+    lockEmail(); nameBox();
+    cp = null; paintSum(); paintProf();
     
     $("#payCpM").textContent = ""; $("#payCpM").className = "pay-cpm"; $("#payCp").value = (function () { try { return (new URLSearchParams(location.search).get("coupon") || sessionStorage.getItem("sx_cp") || "").toUpperCase().slice(0, 24); } catch (e) { return ""; } })();
     cpToggle(!!$("#payCp").value);
     err.textContent = ""; go.disabled = false;
-    m.classList.add("show"); openCart(false); setTimeout(() => $("#payName").focus(), 300);
+    m.classList.add("show"); openCart(false); setTimeout(() => { if (!knownName()) $("#payName").focus(); }, 300);
   }
   const close = () => m.classList.remove("show");
 
@@ -87,12 +96,13 @@ function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "
     if (name.length < 2) return (err.textContent = "Please enter your name.");
     if (!PHONE.test(phone)) return (err.textContent = "Enter a valid mobile number for the selected country.");
     if (!EMAIL.test(email)) return (err.textContent = "Enter a valid email address.");
+    const pe = profErr(); if (pe) return (err.textContent = pe);
     err.textContent = ""; go.disabled = true; go.classList.add("busy"); lab("Opening secure payment…");
     try { localStorage.setItem(KEY, JSON.stringify({ n: name, p: phone, e: se ? "" : email })); } catch (x) {}
     try {
       const r = await fetch("/api/checkout", {
         method: "POST", headers: se ? { "Content-Type": "application/json", Authorization: "Bearer " + localStorage.getItem("sx_session") } : { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, phone, email, tip, coupon: cp ? cp.code : "", comment: note.slice(0, 300), items: itemsOf() }),
+        body: JSON.stringify({ name, phone, email, tip, coupon: cp ? cp.code : "", comment: note.slice(0, 300), items: itemsOf(), profile: PQ ? PQ.read() : undefined }),
       });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.redirectUrl) throw new Error(j.error || "Online payment is unavailable right now. Please order on WhatsApp.");
@@ -109,13 +119,15 @@ function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "
   const ensurePM=function(cb) {
   if (window.PayMethods) return cb();
   if (!document.querySelector('link[href*="pay-methods.css"]')) { var l = document.createElement("link"); l.rel = "stylesheet"; l.href = "/assets/css/components/pay-methods.css?v=6"; document.head.appendChild(l); }
-  var s = document.querySelector('script[src*="pay-methods.js"]'); if (!s) { s = document.createElement("script"); s.src = "/assets/js/features/pay-methods.js?v=20261217b"; document.head.appendChild(s); }
+  var s = document.querySelector('script[src*="pay-methods.js"]'); if (!s) { s = document.createElement("script"); s.src = "/assets/js/features/pay-methods.js?v=20261217e"; document.head.appendChild(s); }
   s.addEventListener("load", cb);
   };
   const mountPM=()=>ensurePM(()=>{
     if(!PM){PM=PayMethods.mount($("#payPmm"),{
       getTotal:()=>total(),
-      getLines:()=>cart.map((c,i)=>(i+1)+". "+c.name+(c.vr?" · "+c.vr:"")+" · "+c.v+" ×"+c.q+" = "+taka(c.p*c.q)).concat(cp?["Coupon: "+cp.code+" (−"+taka(cp.discount)+")"]:[]),
+      getLines:()=>cart.map((c,i)=>(i+1)+". "+c.name+(c.vr?" · "+c.vr:"")+" · "+c.v+" ×"+c.q+" = "+taka(c.p*c.q)).concat(cp?["Coupon: "+cp.code+" (−"+taka(cp.discount)+")"]:[]).concat(PQ?PQ.lines():[]),
+      validate:()=>profErr(),
+      knownName,
       onName:n=>{try{const b=JSON.parse(localStorage.getItem(KEY)||"{}");b.n=n;localStorage.setItem(KEY,JSON.stringify(b))}catch(x){}}
     });try{PM.setName($("#payName").value||JSON.parse(localStorage.getItem(KEY)||"{}").n)}catch(e){}}
     PM.refresh();
