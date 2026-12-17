@@ -13,10 +13,14 @@ function doPost(e) {
     if (!SECRET || SECRET === "CHANGE_ME" || b.secret !== SECRET) return out({ ok: false, error: "unauthorized" });
     if (b.action === "list") {
       var start = Math.max(0, parseInt(b.start, 10) || 0), limit = Math.min(30, Math.max(1, parseInt(b.limit, 10) || 20));
-      var threads = GmailApp.search(String(b.q || "in:inbox").slice(0, 200), start, limit);
-      return out({ ok: true, more: threads.length === limit, rows: threads.map(function (t) {
-        var ms = t.getMessages(), last = ms[ms.length - 1];
-        return { id: t.getId(), subject: t.getFirstMessageSubject() || "(no subject)", from: last.getFrom(), date: t.getLastMessageDate().toISOString(), unread: t.isUnread(), count: ms.length, snippet: last.getPlainBody().replace(/\s+/g, " ").slice(0, 160) };
+      /* Gmail's search can leave recently updated threads below older ones, so take the latest 50 and sort them by their real last-message time */
+      var pool = GmailApp.search(String(b.q || "in:inbox").slice(0, 200), 0, 50).map(function (t) { return { t: t, d: t.getLastMessageDate().getTime() }; });
+      pool.sort(function (x, y) { return y.d - x.d; });
+      var threads = pool.slice(start, start + limit).map(function (x) { return x.t; });
+      var all = GmailApp.getMessagesForThreads(threads); /* one batch call instead of one per thread */
+      return out({ ok: true, more: start + limit < pool.length, rows: threads.map(function (t, i) {
+        var ms = all[i], last = ms[ms.length - 1];
+        return { id: t.getId(), subject: t.getFirstMessageSubject() || "(no subject)", from: last.getFrom(), date: last.getDate().toISOString(), unread: t.isUnread(), count: ms.length, snippet: last.getPlainBody().replace(/\s+/g, " ").slice(0, 160) };
       }) });
     }
     if (b.action === "get") {

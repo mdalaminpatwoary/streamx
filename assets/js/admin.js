@@ -655,18 +655,25 @@
   /* ---------- Mail: the shared inbox, read-only ---------- */
   var MAIL = { start: 0 };
   function mailWhen(iso) { var t = new Date(Date.parse(iso) + 6 * 3600000), M = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], hh = t.getUTCHours(); return t.getUTCDate() + " " + M[t.getUTCMonth()] + ", " + (hh % 12 || 12) + ":" + ("0" + t.getUTCMinutes()).slice(-2) + (hh < 12 ? " am" : " pm"); }
+  function mailRows(rows) {
+    return rows.map(function (m) {
+      return '<div class="adm-rr" data-mid="' + esc(m.id) + '" style="cursor:pointer;align-items:flex-start;flex-wrap:wrap"><div style="flex:1;min-width:0"><b' + (m.unread ? "" : ' style="font-weight:600;opacity:.85"') + ">" + (m.unread ? "\u25cf " : "") + esc(m.subject) + (m.count > 1 ? " (" + m.count + ")" : "") + "</b><p><small>" + esc(m.from) + " \u00b7 " + esc(mailWhen(m.date)) + "</small></p><small style=\"opacity:.7\">" + esc(m.snippet) + '</small></div><div class="mbody" style="flex-basis:100%;display:none"></div></div>';
+    }).join("");
+  }
+  /* The first page shows at once from the last visit (kept only in this browser tab), then refreshes in the background */
   function mailList(more) {
-    var q = ($("#mq").value || "").trim(); if (!more) MAIL.start = 0;
-    if (!more) $("#mlist").innerHTML = '<p class="ac-note">Loading…</p>';
+    var q = ($("#mq").value || "").trim(), ck = "mailc:" + q, shown = false; if (!more) MAIL.start = 0;
+    if (!more) {
+      var c = null; try { c = JSON.parse(sessionStorage.getItem(ck) || "null"); } catch (e) { c = null; }
+      if (c && c.rows && c.rows.length) { $("#mlist").innerHTML = mailRows(c.rows); $("#mmore").innerHTML = ""; shown = true; }
+      else $("#mlist").innerHTML = '<p class="ac-note">Loading\u2026</p>';
+    }
     return api("?view=mail&q=" + encodeURIComponent(q) + "&start=" + MAIL.start).then(function (d) {
       if (d.setup) { $("#mlist").innerHTML = '<p class="ac-note"><b>Mail is not connected yet.</b> Paste <code>scripts/mail-inbox.gs</code> into a new Apps Script project signed in as the inbox, set a SECRET, deploy it as a Web app (Execute as Me, access Anyone), then add the Web app URL and the SECRET in Vercel as <code>INBOX_WEBHOOK_URL</code> and <code>INBOX_WEBHOOK_SECRET</code> and redeploy.</p>'; $("#mmore").innerHTML = ""; return; }
-      var rows = d.rows || [];
-      var h = rows.map(function (m) {
-        return '<div class="adm-rr" data-mid="' + esc(m.id) + '" style="cursor:pointer;align-items:flex-start;flex-wrap:wrap"><div style="flex:1;min-width:0"><b' + (m.unread ? "" : ' style="font-weight:600;opacity:.85"') + ">" + (m.unread ? "● " : "") + esc(m.subject) + (m.count > 1 ? " (" + m.count + ")" : "") + "</b><p><small>" + esc(m.from) + " · " + esc(mailWhen(m.date)) + "</small></p><small style=\"opacity:.7\">" + esc(m.snippet) + '</small></div><div class="mbody" style="flex-basis:100%;display:none"></div></div>';
-      }).join("");
-      if (more) $("#mlist").insertAdjacentHTML("beforeend", h); else $("#mlist").innerHTML = h || '<p class="ac-note">No mail found.</p>';
+      var rows = d.rows || [], h = mailRows(rows);
+      if (more) $("#mlist").insertAdjacentHTML("beforeend", h); else { $("#mlist").innerHTML = h || '<p class="ac-note">No mail found.</p>'; try { sessionStorage.setItem(ck, JSON.stringify({ rows: rows })); } catch (e) { /* optional */ } }
       MAIL.start += rows.length; $("#mmore").innerHTML = d.more ? '<button type="button" class="ac-btn" id="mmb" style="background:transparent;border:1px solid rgba(255,255,255,.18)">Load more</button>' : "";
-    }).catch(function (e) { $("#mlist").innerHTML = '<p class="ac-msg err" style="display:block">' + esc(/not set up|setup/i.test(e.message) ? "Mail is not connected yet." : e.message) + "</p>"; });
+    }).catch(function (e) { if (shown) return; $("#mlist").innerHTML = '<p class="ac-msg err" style="display:block">' + esc(/not set up|setup/i.test(e.message) ? "Mail is not connected yet." : e.message) + "</p>"; });
   }
   document.querySelectorAll('.adm-tab[data-t="mail"]').forEach(function (b) { b.addEventListener("click", function () { if (!$("#mlist").children.length) mailList(); }); });
   document.addEventListener("submit", function (e) { if (e.target.id === "mf") { e.preventDefault(); mailList(); } });
