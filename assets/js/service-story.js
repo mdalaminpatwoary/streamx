@@ -21,8 +21,16 @@
     var lab = card.querySelector(".nfc-price small"), out = card.querySelector("[data-nfp]"), bs = [].slice.call(card.querySelectorAll(".nfc-seg button"));
     bs.forEach(function (b) { b.addEventListener("click", function () {
       bs.forEach(function (x) { var on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on ? "true" : "false"); });
-      countTo(out, num(out.textContent), b.getAttribute("data-p")); var dv = card.querySelector(".nfc-dev"); if (dv) dv.setAttribute("data-tv", b.getAttribute("data-tv") || "0"); lab.textContent = bs.indexOf(b) ? "Price" : "Starting from"; var fo = card.querySelector(".nfc-price span"); if (fo) fo.textContent = b.getAttribute("data-f") || ""; var bl = document.getElementById("spBuyL"), bp = document.getElementById("spBuyP"); if (bl && bp) { bl.textContent = b.firstChild.textContent.trim() + (b.querySelector(".ed") ? " Edition" : "") + " · " + (bs.indexOf(b) ? "price" : "from"); bp.textContent = b.getAttribute("data-p"); } out.classList.remove("pop"); void out.offsetWidth; out.classList.add("pop");
+      countTo(out, num(out.textContent), b.getAttribute("data-p")); var dv = card.querySelector(".nfc-dev"); if (dv) dv.setAttribute("data-tv", b.getAttribute("data-tv") || "0"); lab.textContent = bs.indexOf(b) ? "Price" : "Starting from"; var gt = card.querySelector(".nfc-gt"), nm = (b.textContent || "").trim(); if (gt && !/^(See what we offer)/.test(gt.textContent)) gt.textContent = /^[\d$]/.test(nm) ? "See plans & prices" : "See " + nm + " plans"; var fo = card.querySelector(".nfc-price span"); if (fo) fo.textContent = b.getAttribute("data-f") || ""; var bl = document.getElementById("spBuyL"), bp = document.getElementById("spBuyP"); if (bl && bp) { bl.textContent = b.firstChild.textContent.trim() + (b.querySelector(".ed") ? " Edition" : "") + " · " + (bs.indexOf(b) ? "price" : "from"); bp.textContent = b.getAttribute("data-p"); } out.classList.remove("pop"); void out.offsetWidth; out.classList.add("pop");
     }); });
+  })();
+  (function () {
+    var card = document.querySelector(".nf-card"), go = card && card.querySelector(".nfc-go"); if (!go) return;
+    go.addEventListener("click", function (e) {
+      var bs = [].slice.call(card.querySelectorAll(".nfc-seg button")), i = bs.findIndex(function (x) { return x.classList.contains("on"); }), cs = document.querySelectorAll(".nfp-card"), c = i > -1 && cs[i];
+      if (!c) return; e.preventDefault(); c.scrollIntoView({ behavior: "smooth", block: "center" });
+      setTimeout(function () { c.classList.add("nfp-hl"); setTimeout(function () { c.classList.remove("nfp-hl"); }, 1800); }, 500);
+    });
   })();
   (function () {
     var g = document.querySelector(".nfp-grid"), tabs = [].slice.call(document.querySelectorAll(".nfp-dur button")); if (!g || !tabs.length) return;

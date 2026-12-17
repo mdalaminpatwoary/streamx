@@ -71,7 +71,7 @@ module.exports.card = function card({ p, esc, taka, logo, ic }) {
    <div class="nfc-price"><small>${p.ask ? "Price" : "Starting from"}</small><div><b data-nfp>${pr(first.p)}</b><span>${esc(first.f)}</span></div></div>
    ${tiles.length > 1 ? `<div class="nfc-seg" role="group" aria-label="Plan types">${tiles.map((t, i) => `<button type="button" class="${i ? "" : "on"}" data-tv="${t.tv}" data-p="${pr(t.p)}" data-f="${esc(t.f)}" aria-pressed="${i ? "false" : "true"}">${esc(String(t.n).replace(/\s+Edition$/i, ""))}${/\s+Edition$/i.test(String(t.n)) ? '<span class="ed"> Edition</span>' : ""}</button>`).join("")}</div>` : ""}
    ${p.name === "Netflix" || p.packs ? `<div class="nfc-dev" data-tv="${first.tv}" aria-label="Where you can watch"><span class="dv"><i><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></i>Phone</span><span class="dv"><i><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M3 9h18M6.6 6.8h.01M9.2 6.8h.01"/></svg></i>Web</span><span class="dv dv-tv"><i><svg viewBox="0 0 24 24"><rect x="2.5" y="7.5" width="19" height="12" rx="2.5"/><path d="m8.5 3 3.5 4.5L15.5 3M7.5 19.5v1.5M16.5 19.5v1.5"/></svg></i>TV</span></div>` : ""}
-   <a class="sp-btn nfc-go" href="#plans">${p.ask ? "See what we offer" : "See plans &amp; prices"} <span aria-hidden="true">→</span></a></aside>`;
+   <a class="sp-btn nfc-go" href="#plans"><b class="nfc-gt">${p.ask ? "See what we offer" : tiles.length > 1 && !/^[\d$]/.test(first.n) ? "See " + esc(String(first.n)) + " plans" : "See plans &amp; prices"}</b> <span aria-hidden="true">→</span></a></aside>`;
 };
 
 
@@ -157,12 +157,12 @@ module.exports.plans = function plans({ p, esc, taka, slug, buy, wa }) {
       ["Customizable profile", v => /customizable/i.test(feat(v)) && !/no customization/i.test(feat(v))],
       ["Multi-device access", v => /multi-device/i.test(feat(v))],
       ["4K Ultra HD streaming", v => /4K/i.test(feat(v))],
-      ["Instant delivery", v => /instant delivery/i.test(feat(v)), v => /within minutes to a few hours/i.test(feat(v)) ? "Minutes to hours" : null],
+      ["Instant delivery", v => /instant delivery/i.test(feat(v)), v => /when a slot is in stock/i.test(feat(v)) ? "Instant if in stock" : null],
       ["Priority service", v => /priority/i.test(feat(v))],
       ["Renewable", v => /\brenewable\b/i.test(feat(v)) && !/non-renewable/i.test(feat(v))],
       ["No monthly invite to accept", v => /no need to accept/i.test(feat(v))]
     ].filter(r => vs.some(r[1]));
-    if (rows.length) cmp = `<div class="nfp-cmp sp-rv"><h3>Compare plans</h3><div class="nfp-cmpw"><table><thead><tr><th scope="col"><span class="sr">Feature</span></th>${vs.map(v => `<th scope="col">${esc(v.n)}<small>from ${taka(v.plans[0].p)}</small></th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr><th scope="row">${esc(r[0])}</th>${vs.map(v => { const t = r[2] && r[2](v); return `<td>${t ? `<span class="t">${esc(t)}</span>` : r[1](v) ? yes : no}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div></div>`;
+    if (rows.length) cmp = `<details class="nfp-cmp sp-rv"><summary><h3>Compare plans</h3><span class="nfp-cmpx" aria-hidden="true"></span></summary><div class="nfp-cmpw"><table><thead><tr><th scope="col"><span class="sr">Feature</span></th>${vs.map(v => `<th scope="col">${esc(v.n)}<small>from ${taka(v.plans[0].p)}</small></th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr><th scope="row">${esc(r[0])}</th>${vs.map(v => { const t = r[2] && r[2](v); return `<td>${t ? `<span class="t">${esc(t)}</span>` : r[1](v) ? yes : no}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div></details>`;
   }
   const sub = p.ask ? "Tell us what you need and we reply on WhatsApp with a price." : multi ? "Pick a duration, then add to cart or pay. Longer plans cost less." : "Add to cart or pay. Every price is fixed in BDT.";
   return shell(sub, dur, vs.map(card).join(""), vs.length, cmp);

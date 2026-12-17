@@ -167,7 +167,7 @@
 .nf .sp-herogrid{align-items:center}
 .nf .sp-herogrid>.sp-rv{opacity:1;transform:none;animation:nfUp .8s cubic-bezier(.16,1,.3,1) both}
 .nf .sp-hero .sp-crumb{opacity:.7}
-.nf .sp-hero h1{font-size:clamp(40px,6.4vw,72px);font-weight:700;letter-spacing:-.045em;line-height:1.02;color:#fff;background:none;-webkit-text-fill-color:currentColor;margin:12px 0 16px}
+.nf .sp-hero h1{font-size:clamp(36px,5vw,58px);font-weight:700;letter-spacing:-.045em;line-height:1.02;color:#fff;background:none;-webkit-text-fill-color:currentColor;margin:12px 0 16px}
 .nf .sp-hero h1 span{display:block;background:linear-gradient(95deg,#ffffff 0%,#9aa6cc 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;animation:none}
 .nf .sp-hero .sp-lead{font-size:clamp(16px,2vw,19px);line-height:1.6;color:#aeb8d6;max-width:44ch}
 .nf .sp-cta{margin-top:26px;gap:12px}
@@ -855,3 +855,40 @@ html.nfs-lock{overflow:hidden}
 @keyframes nfhName{0%{opacity:0;transform:translateY(.32em);filter:blur(7px) drop-shadow(0 0 0 transparent)}35%{opacity:1;transform:none;filter:blur(0) drop-shadow(0 0 30px color-mix(in srgb,var(--nm,#fff) 55%,transparent))}100%{opacity:1;transform:none;filter:blur(0) drop-shadow(0 0 22px color-mix(in srgb,var(--nm,#fff) 24%,transparent))}}
 @keyframes nfhShine{0%{background-position:100% 0}26%,100%{background-position:0 0}}
 @media(prefers-reduced-motion:reduce){.nf .sp-hero h1 .nfh-b,.nf .sp-hero h1 .nfh-n,.nf .sp-hero h1 span,.nf .sp-hero .sp-lead,.nf .sp-hero h1 .nfh-ln path{animation:none!important}.nf .sp-hero h1 .nfh-ln path{stroke-dashoffset:0}}
+
+.nfp-card.nfp-hl{animation:nfpHl 1.8s ease-out}
+@keyframes nfpHl{0%{box-shadow:0 0 0 0 rgba(237,49,36,.7)}35%{box-shadow:0 0 0 6px rgba(237,49,36,.35),0 0 40px rgba(237,49,36,.35)}100%{box-shadow:0 0 0 0 rgba(237,49,36,0)}}
+@media(prefers-reduced-motion:reduce){.nfp-card.nfp-hl{animation:none;outline:2px solid #ed3124}}
+.nfc-go .nfc-gt{font-weight:inherit;min-width:0;text-align:center}
+
+/* ---- shorter service pages ---- */
+/* how it works: same animation, less scrolling */
+.nj.nj-on{height:calc(var(--nvh,100svh)*2.3)}
+@media(max-width:860px){.nj.nj-on{height:calc(var(--nvh,100svh)*2.4)}}
+/* compare plans: closed until asked for */
+.nfp-cmp{margin-top:34px}
+.nfp-cmp summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none;padding:16px 20px;border-radius:18px;border:1px solid rgba(255,255,255,.11);background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.015))}
+.nfp-cmp summary::-webkit-details-marker{display:none}
+.nfp-cmp summary h3{margin:0;font-size:clamp(17px,2vw,20px)}
+.nfp-cmpx{flex:none;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.08) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center/16px no-repeat;transition:transform .3s}
+.nfp-cmp[open] .nfp-cmpx{transform:rotate(180deg)}
+.nfp-cmp[open] summary{border-bottom-left-radius:0;border-bottom-right-radius:0}
+.nfp-cmp[open] .nfp-cmpw{border-top-left-radius:0;border-top-right-radius:0;border-top:0}
+.nfp-cmp summary:focus-visible{outline:2px solid #fff;outline-offset:3px}
+/* combo packs: slimmer cards */
+.nfc2{padding-top:8px}
+.nfc2-head{margin-bottom:18px}
+.nfc2-card .nfp-ft,.nfc2-card .nfp-all,.nfc2-card .nfc-dev{display:none}
+/* why StreamX: one compact row */
+.nfw{padding:48px 0}
+.nfw-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:22px}
+.nfw-a,.nfw-b,.nfw-c3,.nfw-d{grid-column:auto}
+.nfw-c{padding:22px 22px 20px;border-radius:22px}
+.nfw-chips,.nfw-flow,.nfw-seal,.nfw-chat{display:none}
+.nfw-c h3{margin:16px 0 6px;font-size:18px}
+.nfw-c p{font-size:14px;line-height:1.55}
+@media(max-width:980px){.nfw-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.nfw-grid{grid-template-columns:1fr;gap:10px}.nfw-c{padding:18px}.nfw-c h3{margin-top:12px}}
+/* tighter space between sections */
+.sp-sec{padding:60px 0}.nfp{padding-top:52px;padding-bottom:56px}.nfr{padding:56px 0}.nfc2{padding-top:4px}
+@media(max-width:520px){.sp-sec{padding:44px 0}.nfp{padding-top:40px;padding-bottom:44px}.nfr{padding:40px 0}}
