@@ -597,6 +597,39 @@
       }).join("") : '<p class="ac-note">The vault is empty. Expired Single Slot accounts appear here when you delete the customer, or add one by hand above.</p>';
     }).catch(function (e) { $("#vlist").innerHTML = '<p class="ac-msg err" style="display:block">' + esc(/vault_accounts|relation|DB/i.test(e.message) ? "The vault is not set up yet. Run the new SQL (vault_accounts) in Supabase first." : e.message) + "</p>"; });
   }
+  /* ---------- Share Profile accounts (one account, several customers) ---------- */
+  function shareList() {
+    return api("?view=share").then(function (j) {
+      var R = j.rows || [], free = R.reduce(function (t, v) { return t + (v.active ? Math.max(0, v.slots - v.used) : 0); }, 0);
+      $("#ssum").textContent = R.length ? R.length + " account(s) · " + free + " free slot(s)" : "";
+      $("#slist").innerHTML = R.length ? R.map(function (v) {
+        var cp = function (val, l) { return val ? ' <button type="button" class="adm-cp" data-copy="' + esc(val) + '" aria-label="Copy ' + l + '" title="Copy ' + l + '">' + CPI + "</button>" : ""; };
+        var full = v.used >= v.slots;
+        return '<div class="adm-rr" style="align-items:flex-start"><div style="flex:1;min-width:0"><b>' + esc(v.service) + '</b> <span class="adm-pill ' + (!v.active ? "" : full ? "warn" : "ok") + '">' + (!v.active ? "Off" : v.used + " / " + v.slots + " used") + "</span>" +
+          "<p>" + esc(v.email) + cp(v.email, "email") + (v.password ? " · password: <code>" + esc(v.password) + "</code>" + cp(v.password, "password") : " · code login (OTP)") + (v.profile ? " · profile " + esc(v.profile) : "") + (v.pin ? " · PIN " + esc(v.pin) : "") + "</p>" +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="ac-btn" data-stog="' + v.id + '" data-on="' + (v.active ? 1 : 0) + '" style="background:transparent;border:1px solid rgba(255,255,255,.18)">' + (v.active ? "Turn off" : "Turn on") + "</button></div></div>" +
+          '<button type="button" class="ac-btn" data-sdel="' + v.id + '" style="background:transparent;border:1px solid rgba(255,255,255,.18)">Delete</button></div>';
+      }).join("") : '<p class="ac-note">No Share Profile accounts yet. Add one above to start automatic delivery.</p>';
+    }).catch(function (e) { $("#slist").innerHTML = '<p class="ac-msg err" style="display:block">' + esc(/share_accounts|relation|DB/i.test(e.message) ? "Not set up yet. Run the new SQL (share_accounts) in Supabase first." : e.message) + "</p>"; });
+  }
+  document.querySelectorAll('.adm-tab[data-t="vault"]').forEach(function (b) { b.addEventListener("click", shareList); });
+  document.addEventListener("submit", function (e) {
+    if (e.target.id !== "sf") return; e.preventDefault();
+    var f = e.target, m = $("#sm"), b = f.querySelector("button[type=submit]"); m.className = "ac-msg"; m.textContent = "";
+    if (!/^\S+@\S+\.\S+$/.test(f.email.value.trim())) { m.className = "ac-msg err"; m.textContent = "Enter the login email."; return; }
+    b.disabled = true;
+    api("?share=new", { method: "POST", body: JSON.stringify({ email: f.email.value.trim(), profile: f.profile.value, pin: f.pin.value, slots: f.slots.value }) })
+      .then(function () { f.email.value = ""; toast("Share Profile account added"); shareList(); })
+      .catch(function (er) { m.className = "ac-msg err"; m.textContent = er.message; }).then(function () { b.disabled = false; });
+  });
+  document.addEventListener("click", function (e) {
+    var sv = e.target.closest("[data-ssave]"), tg = e.target.closest("[data-stog]"), dl = e.target.closest("[data-sdel]");
+    if (sv) { var id = sv.dataset.ssave, inp = document.querySelector('[data-spw="' + id + '"]'), pw = inp && inp.value.trim(); if (!pw) { toast("Enter the new password first.", true); return; }
+      if (!confirm("Change the password? Customers already on this account get the new one too, so change it on Netflix first.")) return;
+      sv.disabled = true; api("?share=" + id, { method: "PATCH", body: JSON.stringify({ password: pw }) }).then(function () { toast("Password saved"); shareList(); }).catch(function (er) { toast(er.message, true); sv.disabled = false; }); }
+    if (tg) api("?share=" + tg.dataset.stog, { method: "PATCH", body: JSON.stringify({ active: tg.dataset.on !== "1" }) }).then(function () { toast(tg.dataset.on === "1" ? "Turned off: no new customers" : "Turned on"); shareList(); }).catch(function (er) { toast(er.message, true); });
+    if (dl && confirm("Delete this account? Its login details will be gone for good.")) api("?share=" + dl.dataset.sdel, { method: "DELETE" }).then(function () { toast("Removed"); shareList(); }).catch(function (er) { toast(er.message, true); });
+  });
   /* ---------- Activity log ---------- */
   function actList() {
     var q = $("#actq").value.trim(), ty = $("#actt").value;

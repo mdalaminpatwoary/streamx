@@ -393,6 +393,47 @@ module.exports = async (req, res) => {
         return res.status(200).json({ ok: true });
       }
     }
+    // Share Profile accounts: one Netflix account, several customers (see _vault.js)
+    if (req.query && (req.query.view === "share" || req.query.share)) {
+      const vault = require("./_vault"), cred = require("./_cred"), lc = (x) => String(x || "").trim().toLowerCase();
+      if (req.method === "GET") return res.status(200).json({ rows: await vault.shareList() });
+      const secret = (v) => { const t = clean(v, 120); if (t && !cred.ready()) throw new Error("AUTH_SECRET is not set, so passwords cannot be stored safely."); return cred.enc(t); };
+      const slotsOf = (v) => Math.max(1, Math.min(20, parseInt(v, 10) || 6));
+      if (req.method === "POST") {
+        const email = clean(body.email, 120), svc = clean(body.service, 40) || "Netflix", pw = clean(body.password, 120);
+        if (!/^\S+@\S+\.\S+$/.test(email)) return res.status(400).json({ error: "Enter the account's login email." });
+        if ((await db.rest("GET", `share_accounts?service=eq.${db.q(svc)}&select=acct_email&limit=500`) || []).some((v) => lc(v.acct_email) === lc(email))) return res.status(409).json({ error: "That account is already added." });
+        const row = { service: svc, acct_email: email, acct_pass: secret(pw), acct_pin: secret(body.pin), acct_profile: clean(body.profile, 60), slots: slotsOf(body.slots), note: clean(body.note, 160), active: true };
+        const out = (await db.rest("POST", "share_accounts", [row], "return=representation"))[0];
+        return res.status(200).json({ row: vault.shareView(out, 0) });
+      }
+      const sid = parseInt(req.query.share, 10);
+      if (!(sid > 0)) return res.status(400).json({ error: "Missing id." });
+      const cur = ((await db.rest("GET", `share_accounts?id=eq.${sid}&select=*&limit=1`)) || [])[0];
+      if (!cur) return res.status(404).json({ error: "Not found." });
+      if (req.method === "PATCH") {
+        const upd = {}, has = (k) => body[k] !== undefined;
+        if (has("slots")) upd.slots = slotsOf(body.slots);
+        if (has("active")) upd.active = !!body.active;
+        if (has("note")) upd.note = clean(body.note, 160);
+        if (has("profile")) upd.acct_profile = clean(body.profile, 60);
+        if (has("pin")) upd.acct_pin = secret(body.pin);
+        if (has("password")) { const pw = clean(body.password, 120); if (!pw) return res.status(400).json({ error: "Enter the new password." }); upd.acct_pass = secret(pw); }
+        if (!Object.keys(upd).length) return res.status(400).json({ error: "Nothing to change." });
+        const out = (await db.rest("PATCH", `share_accounts?id=eq.${sid}`, upd, "return=representation"))[0];
+        // Customers already on this account keep working: carry a new password / PIN / profile to their running subscriptions.
+        const carry = {}; if (upd.acct_pass) carry.acct_pass = upd.acct_pass; if (upd.acct_pin !== undefined) carry.acct_pin = upd.acct_pin; if (upd.acct_profile !== undefined) carry.acct_profile = upd.acct_profile;
+        if (Object.keys(carry).length) { try { await db.rest("PATCH", `subscriptions?service=eq.${db.q(cur.service)}&acct_email=eq.${db.q(cur.acct_email)}&plan=ilike.*share*&end_date=gte.${require("./_subs").dhakaToday()}`, carry, "return=minimal"); } catch (e) { console.error("share details not carried", e && e.message); } }
+        const used = (await vault.shareUsage(cur.service, 0))[lc(cur.acct_email)] || 0;
+        return res.status(200).json({ row: vault.shareView(out, used) });
+      }
+      if (req.method === "DELETE") {
+        const used = (await vault.shareUsage(cur.service, 0))[lc(cur.acct_email)] || 0;
+        if (used > 0) return res.status(409).json({ error: "This account still has " + used + " running customer(s). Turn it off instead (no new customers), and delete it after they expire." });
+        await db.rest("DELETE", `share_accounts?id=eq.${sid}`); return res.status(200).json({ ok: true });
+      }
+      return res.status(405).json({ error: "Method not allowed" });
+    }
     // Account vault: single-slot accounts waiting for their next customer (see _vault.js)
     if (req.query && (req.query.view === "vault" || req.query.vault)) {
       const vault = require("./_vault"), cred = require("./_cred"), lc = (x) => String(x || "").trim().toLowerCase();

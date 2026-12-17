@@ -57,4 +57,48 @@ async function claim({ service, plan, subId, email, mtid }) {
   return null;
 }
 
-module.exports = { isSingle, view, archive, claim };
+/* ---- Share Profile accounts: one Netflix account holds several customers (slots), all with the same profile name and PIN. ----
+   Slots used are counted live from running subscriptions, so nothing needs to be released when a customer expires or is deleted. */
+const isShare = (service, plan) => /netflix/i.test(String(service || "")) && /share/i.test(String(plan || ""));
+const today = () => new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);   // Dhaka date
+
+async function shareUsage(service, exceptId) {
+  const rows = (await rest("GET", `subscriptions?service=eq.${q(service)}&end_date=gte.${today()}&acct_email=not.is.null&plan=ilike.*share*&select=id,acct_email&limit=2000`)) || [];
+  const m = {};
+  rows.forEach((r) => { if (r.id !== exceptId) { const k = lc(r.acct_email); m[k] = (m[k] || 0) + 1; } });
+  return m;
+}
+function shareView(r, used) {
+  return { id: r.id, service: r.service, email: r.acct_email, password: cred.dec(r.acct_pass), profile: r.acct_profile || "", pin: cred.dec(r.acct_pin), slots: r.slots || 6, used: used || 0, active: r.active !== false, note: r.note || "", created_at: r.created_at };
+}
+async function shareList() {
+  const rows = (await rest("GET", "share_accounts?select=*&order=id.asc&limit=500")) || [];
+  const usage = {};
+  for (const svc of [...new Set(rows.map((r) => r.service))]) usage[svc] = await shareUsage(svc, 0);
+  return rows.map((r) => shareView(r, (usage[r.service] || {})[lc(r.acct_email)]));
+}
+
+/* Called after a paid Share Profile purchase from a NEW customer. Gives them the first account with a free slot; null when all are full. */
+async function claimShare({ service, plan, subId }) {
+  if (!isShare(service, plan) || !subId) return null;
+  const accts = ((await rest("GET", `share_accounts?service=ilike.${q(service)}&active=eq.true&order=id.asc&limit=200`)) || [])
+  if (!accts.length) return null;
+  const usage = await shareUsage(service, subId);
+  for (const a of accts) {
+    if ((usage[lc(a.acct_email)] || 0) >= (a.slots || 6)) continue;
+    // Share Profile accounts sign in with an emailed code (no password): the customer enters the login email and the code arrives in their account page.
+    const base = { acct_email: a.acct_email, acct_pass: "", acct_pin: a.acct_pin || "", acct_profile: a.acct_profile || "", acct_mode: "email_otp", acct_otp: true };
+    let saved = false;
+    for (const extra of [{ acct_changed_at: now(), acct_change: "Your login details are now available" }, {}]) {
+      try { await rest("PATCH", `subscriptions?id=eq.${subId}`, Object.assign({}, base, extra)); saved = true; break; } catch (e) { console.error("share login not saved", e && e.message); }
+    }
+    if (!saved) return null;
+    // If two orders raced for the last slot, the later one moves on to the next account.
+    const again = await shareUsage(service, 0);
+    if ((again[lc(a.acct_email)] || 0) > (a.slots || 6)) { usage[lc(a.acct_email)] = a.slots || 6; try { await rest("PATCH", `subscriptions?id=eq.${subId}`, { acct_email: null, acct_pass: "", acct_pin: "", acct_profile: "", acct_mode: null, acct_otp: false }); } catch (e) { /* admin can fix it */ } continue; }
+    return shareView(a, again[lc(a.acct_email)]);
+  }
+  return null;
+}
+
+module.exports = { isSingle, view, archive, claim, isShare, shareView, shareList, shareUsage, claimShare };

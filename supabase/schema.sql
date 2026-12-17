@@ -411,6 +411,23 @@ create index if not exists vault_accounts_ready on public.vault_accounts (status
 alter table public.vault_accounts enable row level security;
 grant select, insert, update, delete on public.vault_accounts to service_role;
 
+-- Share Profile accounts: one Netflix account serves up to `slots` customers (same profile name and PIN for all); used slots are counted from running subscriptions
+create table if not exists public.share_accounts (
+  id           bigint generated always as identity primary key,
+  service      text not null default 'Netflix',
+  acct_email   text not null,
+  acct_pass    text,                         -- encrypted by the server
+  acct_pin     text,                         -- encrypted by the server
+  acct_profile text,
+  slots        int  not null default 6,
+  active       boolean not null default true,
+  note         text,
+  created_at   timestamptz not null default now()
+);
+create unique index if not exists share_accounts_acct on public.share_accounts (service, lower(acct_email));
+alter table public.share_accounts enable row level security;
+grant select, insert, update, delete on public.share_accounts to service_role;
+
 -- Pay later: access is given now, the customer pays by the due date
 alter table public.subscriptions add column if not exists unpaid  boolean not null default false;
 alter table public.subscriptions add column if not exists pay_due date;
