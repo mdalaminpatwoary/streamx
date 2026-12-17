@@ -1551,7 +1551,7 @@
       mail: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/>',
       vault: '<rect x="4" y="3" width="16" height="18" rx="2.5"/><circle cx="12" cy="12" r="3"/><path d="M12 9v-1M12 16v1M9 12H8M16 12h1"/>',
       act: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
-      fwd: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7 8.5 6.5L20.5 7"/>',
+      fwd: '<path d="m15 4 6 5.5-6 5.5"/><path d="M21 9.5H9a5 5 0 0 0-5 5V20"/>',
       sec: '<path d="M12 3 5 6v5.5c0 4.2 2.8 7.6 7 9.5 4.2-1.9 7-5.3 7-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>'
     }, bar = document.querySelector(".adm-tabs");
     if (!bar) return;
