@@ -431,9 +431,14 @@
   function load() {
     var t = get(); if (!t) return showLogin();
     var pre = takePre(t); if (pre) { render(pre); return; }
-    api("me", { headers: { Authorization: "Bearer " + t } }).then(render).catch(function (e) {
-      if (e.status === 401) { set(null); showLogin("Your session ended. Please sign in again."); } else { showLogin(e.message); }
-    });
+    var fail = function (e) { if (e.status === 401) { set(null); showLogin("Your session ended. Please sign in again."); } else { showLogin(e.message); } };
+    var early = window.__acc; window.__acc = null;   // the request the page started before this script had loaded
+    var slow = function () { api("me", { headers: { Authorization: "Bearer " + t } }).then(render).catch(fail); };
+    if (early && early.t === t) early.p.then(function (r) {
+      if (!r) return slow();
+      if (r.ok) return render(r.j);
+      var e = new Error((r.j && r.j.error) || "Error"); e.status = r.status; fail(e);
+    }); else slow();
   }
 
   var curEmail = "", lockT = null;

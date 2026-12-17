@@ -267,17 +267,21 @@ module.exports = async (req, res) => {
     if (a === "me" && req.method === "GET") {
       const o = verify(bearer(req), "sess");
       if (!o) return res.status(401).json({ error: "Please sign in again." });
+      const pRows = (async () => {
       let rows;
       for (const cols of access.TIERS) { // newer columns may not exist yet
         try { rows = await db.rest("GET", `subscriptions?email=eq.${db.q(o.e)}&select=${access.BASE}${cols}&order=end_date.desc`); break; } catch (e) { if (!cols) throw e; }
       }
-      const c = (rows || []).find((r) => r.phone) || (rows || [])[0] || {};
-      // Purchase history: paid online orders for this email (empty if the orders table has not been upgraded yet).
+      return rows;
+      })();
+      const pOrders = (async () => {
       let orders = [];
       try {
         orders = (await db.rest("GET", `orders?email=eq.${db.q(o.e)}&paid=eq.true&select=mtid,lines,paid_at,created_at,delivery,delivered_at&order=created_at.desc&limit=50`) || []).map((od) => Object.assign({}, od, { lines: require("./_profreq").strip(od.lines) }));
       } catch (e) { console.error("orders history", e && e.message); }
-      // Purchases the admin added by hand (offline): shown beside online orders, grouped by order reference.
+      return orders;
+      })();
+      const pOffline = (async () => {
       let offline = [];
       try {
         let adm;
@@ -287,31 +291,49 @@ module.exports = async (req, res) => {
         (adm || []).forEach((r) => { const k = r.order_ref || "ADM" + r.id; if (!g.has(k)) g.set(k, { id: k, date: r.created_at, kind: "offline", delivery: "delivered", delivered_at: r.created_at, pay_method: r.pay_method || "", txn_id: r.txn_id || "", channel: r.channel || "", start: r.start_date, end: r.end_date, lines: [] }); const x = g.get(k); x.lines.push({ name: r.service, plan: r.plan, q: 1, price: /^binance/i.test(r.pay_method || "") ? Math.round((Number(r.price) || 0) * USDT_BDT) : Number(r.price) || 0, usdt: /^binance/i.test(r.pay_method || "") ? Number(r.price) || 0 : 0 }); /* Binance amounts are stored in USDT; customers see taka at the fixed rate */ if (r.pay_method && !x.pay_method) x.pay_method = r.pay_method; if (r.txn_id && !x.txn_id) x.txn_id = r.txn_id; if (r.channel && !x.channel) x.channel = r.channel; });
         offline = [...g.values()];
       } catch (e) { console.error("offline purchases", e && e.message); }
+      return offline;
+      })();
+      const pNotices = (async () => {
       let notices = [];
       try {
         notices = ((await db.rest("GET", "notices?select=id,title,message,kind,created_at,expires_at&order=created_at.desc&limit=20")) || [])
           .filter((n) => !n.expires_at || new Date(n.expires_at) > new Date()).map((n) => ({ id: n.id, title: n.title, message: n.message, kind: n.kind, at: n.created_at }));
       } catch (e) { /* notices table not created yet */ }
+      return notices;
+      })();
+      const pCustom = (async () => {
       let custom = null, editable = true; // the customer's own name and photo (profiles table; may not exist yet)
       try { custom = ((await db.rest("GET", `profiles?email=eq.${db.q(normEmail(o.e))}&select=name,picture,phone,wa_name,gender,birth_date,admin_changed_at,admin_change&limit=1`)) || [])[0] || null; }
       catch (e000) { try { custom = ((await db.rest("GET", `profiles?email=eq.${db.q(normEmail(o.e))}&select=name,picture,phone,wa_name,admin_changed_at,admin_change&limit=1`)) || [])[0] || null; }
       catch (e00) { try { custom = ((await db.rest("GET", `profiles?email=eq.${db.q(normEmail(o.e))}&select=name,picture,phone,admin_changed_at,admin_change&limit=1`)) || [])[0] || null; }
       catch (e0) { try { custom = ((await db.rest("GET", `profiles?email=eq.${db.q(normEmail(o.e))}&select=name,picture,phone&limit=1`)) || [])[0] || null; }
       catch (e) { try { custom = ((await db.rest("GET", `profiles?email=eq.${db.q(normEmail(o.e))}&select=name,picture&limit=1`)) || [])[0] || null; } catch (e2) { editable = false; } } } } }
+      return { custom, editable };
+      })();
+      const pChat = (async () => {
       let chat = { fb: "", ig: "", pref: "" };
       try { const cr = ((await db.rest("GET", `profiles?email=eq.${db.q(normEmail(o.e))}&select=fb_name,ig_name,chat_pref&limit=1`)) || [])[0]; if (cr) chat = { fb: cr.fb_name || "", ig: cr.ig_name || "", pref: cr.chat_pref || "" }; } catch (e) { /* chat columns not added yet */ }
-      // StreamX support changed the customer's details: show it in the bell for 30 days
-      if (custom && custom.admin_changed_at && Date.now() - Date.parse(custom.admin_changed_at) < 30 * 86400000)
-        notices.unshift({ id: "pf" + Date.parse(custom.admin_changed_at), title: "StreamX updated your profile", message: String(custom.admin_change || "").split("\n").filter(Boolean).join(" · "), kind: "important", at: custom.admin_changed_at });
-      // Renewal reminders the owner sent to this customer's bell (hidden again once they renew)
-      try { (await require("./_reminders").bellFor(o.e, rows || [], dhakaToday())).forEach((n) => notices.unshift(n)); } catch (e) { /* reminder tables not created yet */ }
-      // Admin > Products changes (price / switched off) so the renew popup shows what checkout will really charge.
+      return chat;
+      })();
+      const pRepl = require("./_replace").forCustomer(o.e).catch(() => []);
+      const pBell = pRows.then((r0) => require("./_reminders").bellFor(o.e, r0 || [], dhakaToday())).catch(() => []); // reminder tables may not exist yet
+      const pOv = (async () => {
       const ov = {};
       try { const OV = await require("./_overrides").load(); Object.keys(OV).forEach((k) => { const x = OV[k]; if (x && (x.off || x.p > 0)) ov[k] = { p: x.p > 0 ? x.p : 0, off: !!x.off }; }); } catch (e) { /* catalog defaults apply */ }
       let isRsl = false;   // a reseller sees the reseller prices (and the price each plan was sold at) everywhere the page shows a price
       try { const ro = await require("./_resellers").ovFor(o.e); if (ro) { isRsl = true; Object.assign(ov, ro); } } catch (e) { /* reseller tables not created yet */ }
+      return { ov, isRsl };
+      })();
+      // All the lookups above run at the same time; the page only waits for the slowest one.
+      const [rows, orders, offline, notices, cu, chat, ovr, replacements, bell] = await Promise.all([pRows, pOrders, pOffline, pNotices, pCustom, pChat, pOv, pRepl, pBell]);
+      const { custom, editable } = cu, { ov, isRsl } = ovr;
+      const c = (rows || []).find((r) => r.phone) || (rows || [])[0] || {};
+      // StreamX support changed the customer's details: show it in the bell for 30 days
+      if (custom && custom.admin_changed_at && Date.now() - Date.parse(custom.admin_changed_at) < 30 * 86400000)
+        notices.unshift({ id: "pf" + Date.parse(custom.admin_changed_at), title: "StreamX updated your profile", message: String(custom.admin_change || "").split("\n").filter(Boolean).join(" · "), kind: "important", at: custom.admin_changed_at });
+      bell.forEach((n) => notices.unshift(n));
       return res.status(200).json({
-        reseller: isRsl, ov, notices, replacements: await require("./_replace").forCustomer(o.e).catch(() => []), email: o.e, today: dhakaToday(), geo: String(req.headers["x-vercel-ip-country"] || "").toLowerCase().slice(0, 2), contact: { name: c.name || "", phone: c.phone || "" },
+        reseller: isRsl, ov, notices, replacements, email: o.e, today: dhakaToday(), geo: String(req.headers["x-vercel-ip-country"] || "").toLowerCase().slice(0, 2), contact: { name: c.name || "", phone: c.phone || "" },
         chat, profile: { name: (custom && custom.name) || o.n || c.name || "", phone: (custom && custom.phone) || c.phone || "", wa_name: (custom && custom.wa_name) || "", gender: (custom && custom.gender) || "", birth_date: (custom && custom.birth_date) || "", picture: custom && custom.picture !== null && custom.picture !== undefined ? custom.picture : (o.pic || ""), provider: o.pv || "", editable, custom: !!(custom && custom.picture) },
         subscriptions: (rows || []).map((r) => ({ id: r.id, service: r.service, plan: r.plan, months: r.months, start_date: r.start_date, end_date: r.end_date, order_ref: r.order_ref || null, login: access.fromRow(r) })),
         orders: orders.map((r) => ({ id: r.mtid, date: r.paid_at || r.created_at, kind: "online", delivery: r.delivery || "pending", delivered_at: r.delivered_at || null, lines: Array.isArray(r.lines) ? r.lines : [] })).concat(offline).sort((a, b) => Date.parse(b.date) - Date.parse(a.date)),

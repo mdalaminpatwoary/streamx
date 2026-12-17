@@ -14,7 +14,9 @@
 <link rel="icon" href="/favicon.ico">
 <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/manrope-latin.woff2" crossorigin><style>@font-face{font-family:Manrope;font-style:normal;font-weight:200 800;font-display:swap;src:url(/assets/fonts/manrope-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}</style>
 
-<script>try{if(localStorage.getItem("sx_session"))document.documentElement.classList.add("hs")}catch(e){}</script>
+<script>try{var _t=localStorage.getItem("sx_session");if(_t){document.documentElement.classList.add("hs");
+/* Ask for the account data right away, while the scripts below are still downloading. account.js picks this answer up (unless the home page already prepared one). */
+if(!sessionStorage.getItem("sx_acc_pre"))window.__acc={t:_t,p:fetch("/api/account?a=me",{headers:{Authorization:"Bearer "+_t}}).then(function(r){return r.json().then(function(j){return{ok:r.ok,status:r.status,j:j}})}).catch(function(){return null})}}}catch(e){}</script>
 <link rel="stylesheet" href="/assets/css/account.css?v=48">
 <link rel="stylesheet" href="/assets/css/title-sheet.css?v=11">
 <link rel="stylesheet" href="/assets/css/account-v2.css?v=40">
@@ -214,7 +216,7 @@
 <script src="/assets/js/data/logos.js?v=20261215a" defer></script>
 <script src="/assets/js/data/countries.js?v=3" defer></script>
 <script src="/assets/js/features/receipt.js?v=1" defer></script>
-<script src="/assets/js/account.js?v=20261217q" defer></script>
+<script src="/assets/js/account.js?v=20261218a" defer></script>
 <script src="/assets/js/features/mylist.js?v=1" defer></script>
 <script src="/assets/js/features/title-sheet.js?v=20" defer></script>
 <script src="/assets/js/features/account-list.js?v=6" defer></script>
