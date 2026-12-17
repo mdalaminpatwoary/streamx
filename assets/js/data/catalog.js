@@ -34,13 +34,13 @@ const FLASH=[{product:"Gemini Plus",variant:"Your Email · 1 Year + Activation w
 const ADULT_PAGES=[]; // 18+ services have no pages under /services/: they are sold from their own separate page
 // [name, category, brand color, short description, [plan types]]
 const CATALOG=[
-["Netflix","Streaming","#e50914","Blockbusters and binge-worthy series in FHD / 4K, with four plan types to choose from.",[
+["Netflix","Streaming","#e50914","Blockbusters and binge-worthy series in 4K, with four plan types to choose from.",[
  V("Share Profile","Most affordable","An affordable option for everyday streaming on mobile, tablet or web.",["Mobile, tablet and web","Single-device access","Automated household code","4K Ultra HD streaming","Instant delivery","Priority service","Secure OTP-based login"],[SHN],{1:180,6:1000,12:1800}),
  V("Private Profile","Best value","A personalized, PIN-protected profile with customization options.",["Mobile, tablet and web","Profile and PIN protected","Customizable profile","Automated household code","4K Ultra HD streaming","Instant delivery","Priority service","Secure OTP-based login"],[],{1:300,6:1700,12:3100}),
  V("Single Slot","Most flexible","The most flexible plan, with TV support and multi-device access.",["Mobile, tablet, web and TV","Profile and PIN protected","Multi-device access","Customizable profile","4K Ultra HD streaming","Password-based login"],["Delivered within minutes to a few hours"],{1:350,6:1900,12:3600}),
  V("Signature Edition","Premium","A premium private-profile experience with TV support, instant delivery and priority service.",["Mobile, tablet, web and TV","Profile and PIN protected","Multi-device access","Customizable profile","4K Ultra HD streaming","Instant delivery","Secure OTP-based login","Hassle-free priority service for signature clients"],[],{1:400,6:2240,12:4200})]],
-["Amazon Prime Video","Streaming","#00a8e1","Prime originals, movies and series in FHD / 4K, on your own PIN-protected profile.",[
- V("Standard","","Amazon Prime Video with a personal, PIN-protected profile at an everyday price.",["Profile and PIN protected","Customizable profile","FHD / 4K quality","Instant delivery"],[],{1:100,6:400,12:600})]],
+["Amazon Prime Video","Streaming","#00a8e1","Prime originals, movies and series in 4K, on your own PIN-protected profile.",[
+ V("Standard","","Amazon Prime Video with a personal, PIN-protected profile at an everyday price.",["Profile and PIN protected","Customizable profile","4K quality","Instant delivery"],[],{1:100,6:400,12:600})]],
 ["Spotify","Music & Audio","#1db954","Ad-free music on your own email, with a Bangladesh or Global region plan.",[
  V("Bangladesh Region","Instant","Ad-free music for listeners in Bangladesh.",["Works in Bangladesh only","Activated on your own email","Instant delivery"],[],{1:135,6:780,12:1440}),
  V("Global Region","Any country","Ad-free music that works in any country.",["Works in any country","Activated on your own email"],[SLOW],{1:200,6:1000,12:1650})]],
@@ -94,9 +94,9 @@ const CATALOG=[
 ["Hulu","Streaming","#1ce783","Popular series and originals, on a shared or private profile.",[
  V("Share Profile","Most affordable","A shared profile for everyday viewing.",["Single-device access","Instant delivery"],[SHN,VPNN],SH),
  V("Private Profile","Private","Your own profile, name and PIN.",PRIVF,[VPNN],PR)]],
-["JioHotstar","Streaming","#1f4fb4","Movies, series and live sports in HD or FHD / 4K quality.",[
+["JioHotstar","Streaming","#1f4fb4","Movies, series and live sports in HD or 4K quality.",[
  V("HD Plan","HD","Everyday viewing in HD quality.",["HD quality","Single-device access"],[VPNN,SLOW],{1:300,6:1400,12:2200}),
- V("FHD / 4K Plan","FHD / 4K","The sharpest quality for bigger screens.",["FHD / 4K quality","Single-device access"],[VPNN,SLOW],{1:400,6:1800,12:2600})]],
+ V("FHD / 4K Plan","FHD / 4K","The sharpest quality for bigger screens.",["4K quality","Single-device access"],[VPNN,SLOW],{1:400,6:1800,12:2600})]],
 ["Crunchyroll","Streaming","#f47521","The world of anime on your own private, PIN-protected profile.",[
  V("Private Profile","","Your own profile, name and PIN.",PRIVF,[],{1:100,6:400,12:700})]],
 ["ZEE5","Streaming","#8230c6","Series, movies and originals on an affordable ad-supported plan.",[
