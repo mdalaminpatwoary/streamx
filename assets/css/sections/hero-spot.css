@@ -65,6 +65,20 @@
 @media(prefers-reduced-motion:reduce){.sp-stage,.sp-body,.sp-go svg{transition:none!important}.sp-logo,.sp-logo::after,.sp-body.in>*,.sp-body.in .sp-logo,.sp-card.shine .sp-sheen::before{animation:none!important}}
 /* ---- desktop showcase: tilted "My account" phone behind the card, floating chips ---- */
 .sp-phone{display:none}
+.sp-phone{position:absolute;z-index:1;right:-6px;top:4px;width:226px;height:410px;padding:4px;border-radius:40px;background:linear-gradient(160deg,#3a4066,#0e1020 60%);border:1px solid rgba(255,255,255,.2);box-shadow:0 50px 90px -30px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.2);transform:rotate(8deg);animation:sp-sway 8s ease-in-out infinite}
+.sp-ph-in{position:relative;height:100%;padding:40px 17px 16px;border-radius:35px;overflow:hidden;background:linear-gradient(180deg,#13152b,#0a0b18)}
+.sp-ph-in::before{content:"";position:absolute;top:12px;left:50%;width:64px;height:19px;margin-left:-32px;border-radius:12px;background:#05060d}
+.sp-ph-in>small{display:block;font-size:9.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#7b84a3}
+.sp-ph-in>b{display:block;margin:4px 0 14px;font-size:20px;line-height:1.15;color:#fff}
+.sp-ph-card{padding:14px;border-radius:20px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09)}
+  .sp-ph-top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.sp-ph-logo{flex:none;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:var(--bg);color:var(--fg)}.sp-ph-logo svg{width:24px;height:24px;fill:currentColor}.sp-ph-logo .hx-ini{font-style:normal;font-weight:800;font-size:13px}
+.sp-ph-top b{display:block;font-size:15px;color:#fff;line-height:1.15}.sp-ph-top small{display:block;margin-top:2px;font-size:11px;color:#8f98b5}
+.sp-ph-days{display:inline-flex;align-items:center;gap:5px;margin-bottom:12px;padding:4px 10px;border-radius:99px;background:rgba(52,210,123,.14);border:1px solid rgba(52,210,123,.3);font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#5ee39a}
+.sp-ph-days b{font-weight:800}
+.sp-ph-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid rgba(255,255,255,.07);font-size:11px;color:#8f98b5}.sp-ph-row b{color:#e3e7f6;font-size:11.5px;white-space:nowrap}
+.sp-ph-pay{display:block;margin-top:10px;padding:10px 0;border-radius:12px;text-align:center;font-size:12px;font-weight:700;color:#fff;background:linear-gradient(135deg,#f0283a,#c4101f)}
+.sp-phone.in .sp-ph-card{animation:sp-rise .6s .1s cubic-bezier(.2,.8,.2,1) both}
 @media(min-width:1180px){
   .sp-stage{margin-bottom:0}
   .sp{max-width:none;width:calc(100% + 56px);margin-left:-56px;min-height:500px}
@@ -74,21 +88,8 @@
   .sp-name{font-size:25px}.sp-price{font-size:34px}.sp-go{padding:13px 18px;font-size:15px}
   .sp-card{z-index:2}
   .sp::before{content:"";position:absolute;z-index:0;right:-30px;top:30px;width:340px;height:340px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--sc,#e11d2e) 42%,transparent),transparent 68%);filter:blur(28px);opacity:.75;transition:background .6s;pointer-events:none}
-  .sp-phone{display:block;position:absolute;z-index:1;right:-6px;top:4px;width:226px;height:410px;padding:4px;border-radius:40px;background:linear-gradient(160deg,#3a4066,#0e1020 60%);border:1px solid rgba(255,255,255,.2);box-shadow:0 50px 90px -30px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.2);transform:rotate(8deg);animation:sp-sway 8s ease-in-out infinite}
-  .sp-ph-in{position:relative;height:100%;padding:40px 17px 16px;border-radius:35px;overflow:hidden;background:linear-gradient(180deg,#13152b,#0a0b18)}
-  .sp-ph-in::before{content:"";position:absolute;top:12px;left:50%;width:64px;height:19px;margin-left:-32px;border-radius:12px;background:#05060d}
-  .sp-ph-in>small{display:block;font-size:9.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#7b84a3}
-  .sp-ph-in>b{display:block;margin:4px 0 14px;font-size:20px;line-height:1.15;color:#fff}
-  .sp-ph-card{padding:14px;border-radius:20px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09)}
-    .sp-ph-top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
-  .sp-ph-logo{flex:none;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:var(--bg);color:var(--fg)}.sp-ph-logo svg{width:24px;height:24px;fill:currentColor}.sp-ph-logo .hx-ini{font-style:normal;font-weight:800;font-size:13px}
-  .sp-ph-top b{display:block;font-size:15px;color:#fff;line-height:1.15}.sp-ph-top small{display:block;margin-top:2px;font-size:11px;color:#8f98b5}
-  .sp-ph-days{display:inline-flex;align-items:center;gap:5px;margin-bottom:12px;padding:4px 10px;border-radius:99px;background:rgba(52,210,123,.14);border:1px solid rgba(52,210,123,.3);font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#5ee39a}
-  .sp-ph-days b{font-weight:800}
-  .sp-ph-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid rgba(255,255,255,.07);font-size:11px;color:#8f98b5}.sp-ph-row b{color:#e3e7f6;font-size:11.5px;white-space:nowrap}
-  .sp-ph-pay{display:block;margin-top:10px;padding:10px 0;border-radius:12px;text-align:center;font-size:12px;font-weight:700;color:#fff;background:linear-gradient(135deg,#f0283a,#c4101f)}
-  .sp-phone.in .sp-ph-card{animation:sp-rise .6s .1s cubic-bezier(.2,.8,.2,1) both}
 }
+@media(min-width:1180px),(max-width:960px){.sp-phone{display:block}}
 @keyframes sp-sway{0%,100%{transform:rotate(8deg) translateY(0)}50%{transform:rotate(6.5deg) translateY(-9px)}}
 
 .hx-off .sp-phone,html.selecting .sp-phone{animation-play-state:paused}
@@ -98,3 +99,20 @@
 html:not(.lite) .hero-text .hx-trust li,.hero-text .hx-trust li{background:none;border:0;box-shadow:none;padding:0;border-radius:0;font-size:13px;font-weight:600;color:#a9b2cc;gap:8px}
 .hero-text .hx-trust{gap:10px 24px;padding-top:20px;margin-top:6px}
 .hero-text .hx-trust svg{width:16px;height:16px;stroke:#ff6b5a;stroke-width:2}
+
+/* ---- phones and tablets: same showcase, scaled down (card with the tilted phone peeking out behind it) ---- */
+@media(max-width:960px){
+  .sp{position:relative;max-width:440px}
+  .sp::before{content:"";position:absolute;z-index:0;right:-20px;top:20px;width:230px;height:230px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--sc,#e11d2e) 42%,transparent),transparent 68%);filter:blur(24px);opacity:.75;transition:background .6s;pointer-events:none}
+  .sp-card{position:relative;z-index:2;width:70%}
+  .sp-rail{position:relative;z-index:2;width:100%;justify-content:center}
+  .sp-body{padding:18px 16px 18px}
+  .sp-logo{width:54px;height:54px;border-radius:17px}.sp-logo svg{width:31px;height:31px}.sp-name{font-size:21px}
+  .sp-price{font-size:26px;white-space:nowrap}.sp-price em{font-size:12px}.sp-go{padding:11px 12px;font-size:13.5px;gap:6px}
+  .sp-name{font-size:20px}.sp-feat{min-height:0;margin-bottom:14px}
+  .sp-bot{flex-direction:column;align-items:stretch;gap:12px}.sp-bot .sp-go{width:100%;align-self:stretch}
+  .sp-phone{right:-12px;top:22px;transform-origin:100% 0;transform:rotate(8deg) scale(.74);animation-name:sp-sway-m}
+  .sp-all{margin-left:0}
+}
+@keyframes sp-sway-m{0%,100%{transform:rotate(8deg) scale(.74) translateY(0)}50%{transform:rotate(6.5deg) scale(.74) translateY(-12px)}}
+@media(prefers-reduced-motion:reduce){.sp-phone{animation:none!important}}
