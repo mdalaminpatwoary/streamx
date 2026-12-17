@@ -398,7 +398,7 @@ module.exports = async (req, res) => {
       if (req.method !== "GET") return res.status(405).json({ error: "Method not allowed" });
       const inbox = require("./_inbox"), qs = (v) => String(v || "").slice(0, 200);
       const r = req.query.id ? await inbox.call({ action: "get", id: qs(req.query.id) }) : await inbox.call({ action: "list", q: qs(req.query.q), start: parseInt(req.query.start, 10) || 0, limit: 20 });
-      if (r.error) return res.status(502).json({ error: r.error });
+      if (r.error) return res.status(500).json({ error: r.error });
       return res.status(200).json(r);
     }
     // Share Profile accounts: one Netflix account, several customers (see _vault.js)
