@@ -10,7 +10,7 @@
    POST   /api/admin?sheetsync=1[&only=Netflix|Netflix Single Slot|Amazon Prime Video|Crunchyroll|Spotify|HBO Max|Hoichoi|ChatGPT|active]   send purchases to the Google Sheets (one tab, or all)
    GET/POST /api/admin?remind=1 | tpl | mark | bell | email   renewal reminders (due list, message texts, sent marks)
    GET    /api/admin?view=orders    list paid orders (newest first) with delivery status
-   PATCH  /api/admin?review=<id>  feature or unfeature a review {popular:true|false} (shown in the home page spotlight)
+   PATCH  /api/admin?review=<id>  feature or unfeature a review {popular:true|false}; or edit it {edit:true, name, body, … photo_img, photo_clear}
    PATCH  /api/admin?order=<mtid>   set delivery  {delivery:"pending"|"delivered"|"refunded"}
    GET    /api/admin?view=customers&q=<text>   list customers (profiles + purchase history)
    GET/POST/PATCH/DELETE /api/admin?view=coupons | ?coupon=new | ?coupon=<id>   coupon codes
@@ -342,24 +342,47 @@ module.exports = async (req, res) => {
         catch (e) { rows = await db.rest("GET", `reviews?select=${RV}&order=created_at.desc&limit=200`); } // new columns not added yet
         return res.status(200).json({ rows });
       }
-      if (req.method === "POST") {
+      /* Shared by "post" and "edit": checks the fields and builds the row. photoV is a short version token so a changed photo is never served from an old cache. */
+      const parseReview = (edit) => {
         const name = clean(body.name, 60), text = clean(body.body, 600);
-        if (!name || !text) return res.status(400).json({ error: "Please add the customer's name and the review text." });
+        if (!name || !text) return { error: "Please add the customer's name and the review text." };
         const services = (Array.isArray(body.services) ? body.services : []).map((x) => clean(x, 60)).filter(Boolean).slice(0, 6);
         const rating = Math.min(5, Math.max(1, parseInt(body.rating, 10) || 5));
         let kind = ["image", "link"].includes(body.proof_kind) ? body.proof_kind : "", purl = "", pimg = "";
-        if (kind === "link") { purl = clean(body.proof_url, 400); if (!/^https?:\/\//i.test(purl)) return res.status(400).json({ error: "The review link must start with https://" }); }
-        if (kind === "image") { pimg = String(body.proof_img || ""); if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(pimg) || pimg.length > 400000) return res.status(400).json({ error: "The screenshot must be a JPEG, PNG or WebP image under 300 KB." }); }
+        if (kind === "link") { purl = clean(body.proof_url, 400); if (!/^https?:\/\//i.test(purl)) return { error: "The review link must start with https://" }; }
+        if (kind === "image") { pimg = String(body.proof_img || ""); if (pimg && (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(pimg) || pimg.length > 400000)) return { error: "The screenshot must be a JPEG, PNG or WebP image under 300 KB." }; if (!pimg && !edit) return { error: "The screenshot must be a JPEG, PNG or WebP image under 300 KB." }; }
         let photo = clean(body.photo, 400); if (photo && !/^https?:\/\//i.test(photo)) photo = "";
         const student = body.kind === "student", country = /^[A-Za-z]{2}$/.test(String(body.country || "")) ? String(body.country).toUpperCase() : "";
-        let phimg = String(body.photo_img || ""); if (phimg && (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(phimg) || phimg.length > 150000)) return res.status(400).json({ error: "The customer photo must be a JPEG, PNG or WebP image." });
-        const row = { name, role: clean(body.role, 60) || (student ? "Student" : ""), company: student ? "" : clean(body.company, 80), loc: clean(body.loc, 60), services, rating, body: text, photo: phimg ? "" : photo, proof_kind: kind, proof_url: purl, proof_img: pimg, has_img: !!pimg, popular: !!body.popular, kind: student ? "student" : "pro", institution: student ? clean(body.institution, 100) : "", country, expat: !!body.expat && country !== "BD", photo_img: phimg, has_photo: !!phimg };
-        const out = (await db.rest("POST", "reviews", row, "return=representation"))[0];
+        let phimg = String(body.photo_img || ""); if (phimg && (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(phimg) || phimg.length > 150000)) return { error: "The customer photo must be a JPEG, PNG or WebP image." };
+        const row = { name, role: clean(body.role, 60) || (student ? "Student" : ""), company: student ? "" : clean(body.company, 80), loc: clean(body.loc, 60), services, rating, body: text, popular: !!body.popular, kind: student ? "student" : "pro", institution: student ? clean(body.institution, 100) : "", country, expat: !!body.expat && country !== "BD" };
+        if (!edit) Object.assign(row, { photo: phimg ? "" : photo, photo_img: phimg, has_photo: !!phimg, proof_kind: kind, proof_url: purl, proof_img: pimg, has_img: !!pimg });
+        else {
+          // Edit: the saved photo / screenshot stay unless a new one is sent (or removal is asked for)
+          if (phimg) Object.assign(row, { photo_img: phimg, has_photo: true, photo: Date.now().toString(36) });
+          else if (body.photo_clear) Object.assign(row, { photo_img: "", has_photo: false, photo });
+          if (kind === "image") { row.proof_kind = "image"; row.proof_url = ""; if (pimg) Object.assign(row, { proof_img: pimg, has_img: true }); }
+          else Object.assign(row, { proof_kind: kind, proof_url: purl, proof_img: "", has_img: false });
+        }
+        if (!edit && phimg) row.photo = Date.now().toString(36);
+        return { row };
+      };
+      if (req.method === "POST") {
+        const r = parseReview(false); if (r.error) return res.status(400).json({ error: r.error });
+        const out = (await db.rest("POST", "reviews", r.row, "return=representation"))[0];
         delete out.proof_img; delete out.photo_img; return res.status(200).json({ row: out });
       }
       if (req.method === "PATCH") {
         const rid = parseInt(req.query.review, 10);
         if (!(rid > 0)) return res.status(400).json({ error: "Invalid review." });
+        if (body.edit) {
+          const r = parseReview(true); if (r.error) return res.status(400).json({ error: r.error });
+          if (r.row.proof_kind === "image" && !r.row.proof_img) { // keeping the old screenshot: it must exist
+            const cur = ((await db.rest("GET", `reviews?id=eq.${rid}&select=has_img`)) || [])[0];
+            if (!cur || !cur.has_img) return res.status(400).json({ error: "Choose the screenshot of the original review." });
+          }
+          await db.rest("PATCH", `reviews?id=eq.${rid}`, r.row);
+          return res.status(200).json({ ok: true });
+        }
         await db.rest("PATCH", `reviews?id=eq.${rid}`, body.approved !== undefined ? { approved: !!body.approved } : { popular: !!body.popular });
         return res.status(200).json({ ok: true });
       }

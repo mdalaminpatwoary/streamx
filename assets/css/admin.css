@@ -405,3 +405,23 @@ body:has(#panel:not([hidden])) .adm-gtop,.adm-wrap:has(#panel:not([hidden])) .ad
 @media(max-width:560px){.td-cards{gap:10px}.td-card{padding:14px 12px 14px 16px}.td-n{font-size:28px}.td-ic{width:34px;height:34px}.td-row .adm-chs{flex-basis:100%}}
 .td-cust br,.td-row br{display:none}
 .td-cust>small.adm-who,.td-row>small.adm-who{display:block}
+
+/* Review photo adjuster + edit banner */
+.adm-crop{display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap;margin-top:8px}
+.adm-cf,.adm-cph{flex:none;width:200px;height:250px;border-radius:22px;overflow:hidden;position:relative;border:1px solid var(--line);background:#141936;box-shadow:0 18px 40px -22px rgba(0,0,0,.8)}
+.adm-cf{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}.adm-cf.on{cursor:grabbing;border-color:#ff5a45}
+.adm-cf img{position:absolute;max-width:none!important;pointer-events:none;user-select:none;display:block}
+.adm-cf::after{content:"";position:absolute;inset:0;border-radius:22px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);pointer-events:none}
+.adm-cph{display:grid;place-items:center;border-style:dashed;color:#8d95b5;font-size:13px}
+.adm-cr{flex:1 1 240px;min-width:0;display:flex;flex-direction:column;gap:14px}
+.adm-pvs{display:flex;gap:18px;align-items:flex-end}
+.adm-pvs>div{display:flex;flex-direction:column;gap:6px;align-items:center}.adm-pvs small{color:#8d95b5;font-size:11.5px}
+.adm-pv4{position:relative;width:64px;height:80px;border-radius:14px;overflow:hidden;background:#1b2140;border:1px solid var(--line)}
+.adm-cr .adm-pv{position:relative;width:52px;height:52px;overflow:hidden;font-size:0}
+.adm-pv4 img,.adm-cr .adm-pv img{position:absolute;max-width:none!important;display:block}
+.adm-zl{display:flex;align-items:center;gap:12px;font-size:13px;color:#c9d0e8}.adm-zl input{flex:1;accent-color:#ff4f3f}
+.adm-cbt{display:flex;gap:8px;flex-wrap:wrap}.adm-fl{cursor:pointer;display:inline-flex;align-items:center}
+.adm-eb{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:14px 0 4px;padding:12px 16px;border-radius:14px;border:1px solid rgba(255,90,69,.4);background:rgba(255,90,69,.09)}
+.adm-eb span{color:#ffd2cb}.adm-eb b{color:#fff}
+.adm-cf[hidden],.adm-cph[hidden],.adm-pvs[hidden],.adm-zl[hidden]{display:none}
+.adm-cbt .ac-btn{width:auto;flex:0 0 auto}.adm-zl input{min-width:0}

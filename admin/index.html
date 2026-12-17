@@ -8,7 +8,7 @@
 <link rel="icon" href="/favicon.ico">
 <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/manrope-latin.woff2" crossorigin><style>@font-face{font-family:Manrope;font-style:normal;font-weight:200 800;font-display:swap;src:url(/assets/fonts/manrope-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}</style>
 <link rel="stylesheet" href="/assets/css/account.css?v=48">
-<link rel="stylesheet" href="/assets/css/admin.css?v=47">
+<link rel="stylesheet" href="/assets/css/admin.css?v=20261217d">
 </head>
 <body>
 <div class="ac-top adm-gtop"><a href="/"><img src="/assets/img/brand/logo.png" alt="StreamX" width="40" height="40"></a><a class="back" href="/">Open site</a></div>
@@ -149,6 +149,7 @@
     <section class="adm-pane adm-card" data-p="rev" hidden>
       <div id="rwq"></div>
       <b class="adm-h">Customer reviews</b><span class="ac-note" style="display:block;margin:6px 0 0">Reviews shown in the Reviews section and on each service page. Add the proof so visitors can open the original review: a screenshot or a link.</span>
+      <div class="adm-eb" id="reb" hidden><span>Editing <b id="rebn"></b></span><button type="button" class="ac-btn ac-ghost ac-sm" id="rebx">Cancel</button></div>
       <form id="rf" novalidate>
         <div class="adm-sec"><div class="adm-lab">1 · Customer</div>
           <div class="adm-seg" role="radiogroup" aria-label="Customer type"><label><input type="radio" name="kind" value="pro" checked><span>Professional</span></label><label><input type="radio" name="kind" value="student"><span>Student</span></label></div>
@@ -164,7 +165,16 @@
           <label class="adm-sw" id="rxw" hidden><input type="checkbox" name="expat"><b></b><span>Expatriate <small>(Bangladeshi living abroad)</small></span></label>
         </div>
         <div style="margin-top:14px"><label>Customer photo <small>(optional)</small></label>
-          <div class="adm-photo"><span class="adm-pv" id="rpv" aria-hidden="true">?</span><div><input class="ac-in" id="rpf" type="file" accept="image/jpeg,image/png,image/webp"><p class="ac-note" style="margin:6px 0 0">Shown as the round profile picture. It is cropped to a square and shrunk automatically.</p><button type="button" class="ac-btn ac-ghost ac-sm" id="rpx" hidden style="margin-top:8px">Remove photo</button></div></div>
+          <div class="adm-crop" id="rcrop">
+            <div class="adm-cf" id="rcf" aria-label="Photo frame: drag to move, scroll or use the slider to zoom" hidden><img id="rci" alt="" draggable="false"></div>
+            <div class="adm-cph" id="rcd"><span>No photo yet</span></div>
+            <div class="adm-cr">
+              <div class="adm-pvs" id="rcp" hidden><div><span class="adm-pv4" id="rpv4"></span><small>Review card</small></div><div><span class="adm-pv" id="rpv" aria-hidden="true"></span><small>Small round</small></div></div>
+              <label class="adm-zl" id="rzw" hidden>Zoom <input type="range" id="rz" min="100" max="400" value="100" step="1"></label>
+              <p class="ac-note" id="rch" style="margin:0" hidden>Drag the photo to move it. Zoom until the face sits where you want. What is inside the frame is exactly what visitors see.</p>
+              <div class="adm-cbt"><label class="ac-btn ac-ghost ac-sm adm-fl">Choose photo<input id="rpf" type="file" accept="image/jpeg,image/png,image/webp" hidden></label><button type="button" class="ac-btn ac-ghost ac-sm" id="rpt" hidden>Reset</button><button type="button" class="ac-btn ac-ghost ac-sm" id="rpx" hidden>Remove photo</button></div>
+            </div>
+          </div>
           <label style="margin-top:12px;display:block">…or a photo link <small>(optional)</small></label><input class="ac-in" name="photo" maxlength="400" placeholder="https://…" autocomplete="off">
         </div></div>
         <div class="adm-sec"><div class="adm-lab">2 · Review</div>
@@ -176,7 +186,7 @@
           <div id="pfImg" hidden style="margin-top:12px"><input class="ac-in" id="pfFile" type="file" accept="image/jpeg,image/png,image/webp"><p class="ac-note" style="margin:6px 0 0">The image is shrunk automatically. Hide private details such as phone numbers first.</p><img id="pfPrev" alt="" hidden></div>
           <div id="pfLink" hidden style="margin-top:12px"><input class="ac-in" name="proof_url" maxlength="400" placeholder="https://www.facebook.com/…" autocomplete="off"></div>
         </div>
-        <button class="ac-btn" type="submit" style="min-width:180px">Post review</button>
+        <button class="ac-btn" type="submit" id="rsub" style="min-width:180px">Post review</button>
       </form>
       <p class="ac-msg" id="rm"></p>
       <div id="rlist" class="adm-rl"></div>
@@ -365,6 +375,6 @@
 <div class="adm-toast" id="toast" role="status"></div>
 <script src="/assets/js/data/catalog.js?v=20261216a" defer></script>
 <script src="/assets/js/data/countries.js?v=3" defer></script>
-<script src="/assets/js/admin.js?v=20261217i" defer></script>
+<script src="/assets/js/admin.js?v=20261217a" defer></script>
 </body>
 </html>

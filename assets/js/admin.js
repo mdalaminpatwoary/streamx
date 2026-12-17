@@ -323,29 +323,84 @@
   (function () {
     $("#rcc").innerHTML = '<option value="">Not specified</option>' + CTRY.map(function (c) { return '<option value="' + c[0] + '"' + (c[0] === "BD" ? " selected" : "") + ">" + esc(c[1]) + "</option>"; }).join("");
   })();
-  /* Review photo: a sharp 4:5 portrait (the size of the review card), cropped from the middle and slightly toward the top so faces stay in frame. */
-  function cropSquare(file, w) {
-    return new Promise(function (ok, no) {
-      var u = URL.createObjectURL(file), im = new Image();
-      im.onload = function () {
-        var h = Math.round(w * 1.25), sw = im.width, sh = sw * 1.25;
-        if (sh > im.height) { sh = im.height; sw = sh * 0.8; }
-        var c = document.createElement("canvas"); c.width = w; c.height = h;
-        var x = c.getContext("2d"); x.imageSmoothingQuality = "high";
-        x.drawImage(im, (im.width - sw) / 2, (im.height - sh) * 0.25, sw, sh, 0, 0, w, h); URL.revokeObjectURL(u);
-        var q = 0.92, d = c.toDataURL("image/jpeg", q); while (d.length > 140000 && q > 0.5) { q -= 0.06; d = c.toDataURL("image/jpeg", q); }
-        d.length > 148000 ? no(new Error("That photo is too detailed. Try another one.")) : ok(d);
-      };
-      im.onerror = function () { no(new Error("That file could not be read as an image.")); }; im.src = u;
-    });
+  /* Review photo adjuster. The saved photo is a sharp 4:5 portrait (the shape of the review card on the site).
+     The frame below is that same shape: drag to move, zoom with the slider or the mouse wheel, and what is inside the frame is what gets saved.
+     Editing an old review reloads its saved photo here, so it can be moved or zoomed again at any time. */
+  var FW = 200, FH = 250, CR = { img: null, nw: 0, nh: 0, cov: 1, z: 1, ox: 0, oy: 0, dirty: false, had: false, gone: false };
+  var EDIT = 0, KEEPIMG = false, RROWS = {};
+  function crPlace() {
+    var sc = CR.cov * CR.z, w = CR.nw * sc, h = CR.nh * sc;
+    CR.ox = Math.min(0, Math.max(FW - w, CR.ox)); CR.oy = Math.min(0, Math.max(FH - h, CR.oy));
+    var i = $("#rci"); i.style.width = w + "px"; i.style.height = h + "px"; i.style.left = CR.ox + "px"; i.style.top = CR.oy + "px";
+    // previews: the review card (whole frame) and the small round picture (centre square of the frame)
+    var k4 = 64 / FW, k2 = 52 / FW, c4 = $("#rpv4 img"), c2 = $("#rpv img");
+    if (c4) { c4.style.width = w * k4 + "px"; c4.style.height = h * k4 + "px"; c4.style.left = CR.ox * k4 + "px"; c4.style.top = CR.oy * k4 + "px"; }
+    if (c2) { c2.style.width = w * k2 + "px"; c2.style.height = h * k2 + "px"; c2.style.left = CR.ox * k2 + "px"; c2.style.top = (CR.oy - (FH - FW) / 2) * k2 + "px"; }
   }
-  function setPhoto(d) { RPHOTO = d || ""; var p = $("#rpv"); p.style.backgroundImage = d ? "url(" + d + ")" : ""; p.textContent = d ? "" : "?"; $("#rpx").hidden = !d; }
+  function crUI() {
+    var on = !!CR.img;
+    $("#rcf").hidden = !on; $("#rcd").hidden = on; $("#rcp").hidden = !on; $("#rzw").hidden = !on; $("#rch").hidden = !on; $("#rpt").hidden = !on; $("#rpx").hidden = !on;
+    $("#rpv4").innerHTML = on ? '<img alt="" src="' + CR.img.src + '">' : ""; $("#rpv").innerHTML = on ? '<img alt="" src="' + CR.img.src + '">' : "";
+  }
+  function crReset() { // start fully zoomed out, face area (upper third) in view
+    CR.z = 1; CR.cov = Math.max(FW / CR.nw, FH / CR.nh); $("#rz").value = 100;
+    CR.ox = (FW - CR.nw * CR.cov) / 2; CR.oy = (FH - CR.nh * CR.cov) * 0.25; crPlace();
+  }
+  function crLoad(src, existing, done) {
+    var im = new Image(); if (!/^blob:|^data:/.test(src)) im.crossOrigin = "anonymous";
+    im.onload = function () {
+      CR.img = im; CR.nw = im.naturalWidth; CR.nh = im.naturalHeight; CR.had = !!existing; CR.gone = false; CR.dirty = !existing;
+      $("#rci").src = src; crUI(); crReset(); if (done) done();
+    };
+    im.onerror = function () { toast("That file could not be read as an image.", true); };
+    im.src = src;
+  }
+  function crClear() { CR.img = null; CR.dirty = false; CR.had = false; CR.gone = false; $("#rpf").value = ""; $("#rci").removeAttribute("src"); crUI(); }
+  function crOut() { // the framed area, 560 x 700, as a small sharp JPEG
+    var sc = CR.cov * CR.z, c = document.createElement("canvas"); c.width = 560; c.height = 700;
+    var x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(CR.img, -CR.ox / sc, -CR.oy / sc, FW / sc, FH / sc, 0, 0, 560, 700);
+    var q = 0.92, d = c.toDataURL("image/jpeg", q); while (d.length > 140000 && q > 0.5) { q -= 0.06; d = c.toDataURL("image/jpeg", q); }
+    if (d.length > 148000) throw new Error("That photo is too detailed. Try another one."); return d;
+  }
+  (function () {
+    var f = $("#rcf"), drag = null;
+    f.addEventListener("pointerdown", function (e) { drag = { x: e.clientX, y: e.clientY, ox: CR.ox, oy: CR.oy }; f.setPointerCapture(e.pointerId); f.classList.add("on"); });
+    f.addEventListener("pointermove", function (e) { if (!drag) return; CR.ox = drag.ox + e.clientX - drag.x; CR.oy = drag.oy + e.clientY - drag.y; CR.dirty = true; crPlace(); });
+    var end = function () { drag = null; f.classList.remove("on"); };
+    f.addEventListener("pointerup", end); f.addEventListener("pointercancel", end);
+    function zoom(z) { // zoom around the middle of the frame
+      var old = CR.cov * CR.z, k = (CR.cov * z) / old, cx = FW / 2, cy = FH / 2;
+      CR.ox = cx - (cx - CR.ox) * k; CR.oy = cy - (cy - CR.oy) * k; CR.z = z; CR.dirty = true; $("#rz").value = Math.round(z * 100); crPlace();
+    }
+    $("#rz").addEventListener("input", function () { zoom(this.value / 100); });
+    f.addEventListener("wheel", function (e) { if (!CR.img) return; e.preventDefault(); zoom(Math.min(4, Math.max(1, CR.z * (e.deltaY < 0 ? 1.06 : 1 / 1.06)))); }, { passive: false });
+    $("#rpt").addEventListener("click", function () { crReset(); CR.dirty = true; });
+  })();
   document.addEventListener("change", function (e) {
-    if (e.target.id === "rpf" && e.target.files[0]) cropSquare(e.target.files[0], 560).then(setPhoto).catch(function (er) { e.target.value = ""; toast(er.message, true); });
+    if (e.target.id === "rpf" && e.target.files[0]) crLoad(URL.createObjectURL(e.target.files[0]), false);
     if (e.target.name === "kind" && e.target.form && e.target.form.id === "rf") { var st = e.target.value === "student"; $("#rrl").textContent = st ? "Class / degree" : "Designation"; e.target.form.role.placeholder = st ? "e.g. BSc in CSE, Class 10" : "e.g. Software Engineer"; $("#rcow").hidden = st; $("#rinw").hidden = !st; }
     if (e.target.id === "rcc") $("#rxw").hidden = !e.target.value || e.target.value === "BD";
   });
-  document.addEventListener("click", function (e) { if (e.target.id === "rpx") { setPhoto(""); $("#rpf").value = ""; } });
+  document.addEventListener("click", function (e) { if (e.target.id === "rpx") { var had = CR.had; crClear(); CR.gone = had; } });
+  /* Edit a review: loads it into the form above (photo included, so it can be re-framed), then "Save changes" updates it. */
+  function resetReviewForm() {
+    var f = $("#rf"); f.reset(); crClear(); EDIT = 0; KEEPIMG = false; $("#rcow").hidden = false; $("#rinw").hidden = true; $("#rxw").hidden = true; $("#rrl").textContent = "Designation";
+    SHOT = ""; RPROOF = ""; $("#pfPrev").hidden = true; $("#pfImg").hidden = true; $("#pfLink").hidden = true; $("#reb").hidden = true; $("#rsub").textContent = "Post review";
+    f.querySelectorAll("#rsv input").forEach(function (i) { i.checked = false; });
+  }
+  function startEdit(v) {
+    resetReviewForm(); var f = $("#rf"); EDIT = v.id;
+    var k = f.querySelector('input[name=kind][value="' + (v.kind === "student" ? "student" : "pro") + '"]'); k.checked = true; k.dispatchEvent(new Event("change", { bubbles: true }));
+    f.name.value = v.name || ""; f.role.value = v.role || ""; f.company.value = v.company || ""; f.institution.value = v.institution || ""; f.rating.value = String(v.rating || 5); f.body.value = v.body || "";
+    f.country.value = v.country || ""; $("#rxw").hidden = !v.country || v.country === "BD"; f.expat.checked = !!v.expat; f.popular.checked = !!v.popular; f.photo.value = v.has_photo ? "" : (v.photo || "");
+    f.querySelectorAll("#rsv input").forEach(function (i) { i.checked = (v.services || []).indexOf(i.value) > -1; });
+    var pk = v.proof_kind === "image" && v.has_img ? "image" : v.proof_kind === "link" ? "link" : ""; var pr = f.querySelector('input[name=proof][value="' + pk + '"]'); pr.checked = true; pr.dispatchEvent(new Event("change", { bubbles: true }));
+    if (pk === "link") f.proof_url.value = v.proof_url || "";
+    if (pk === "image") { KEEPIMG = true; var pv = $("#pfPrev"); pv.src = "/api/catalog?a=rvimg&w=proof&id=" + v.id + "&t=" + Date.now(); pv.hidden = false; }
+    if (v.has_photo) crLoad("/api/catalog?a=rvimg&w=photo&id=" + v.id + "&t=" + Date.now(), true);
+    $("#rebn").textContent = v.name || "review"; $("#reb").hidden = false; $("#rsub").textContent = "Save changes";
+    f.scrollIntoView({ behavior: "smooth", block: "start" }); f.name.focus({ preventScroll: true });
+  }
   /* Reward claims: Facebook / video review links waiting for your approval. Approve adds the balance (50 / 200) once. */
   function rwList() {
     var box = $("#rwq"); if (!box) return;
@@ -362,10 +417,10 @@
   });
   function reviews() {
     api("?view=reviews").then(function (j) {
-      var r = j.rows || []; $("#tc5").textContent = r.length;
+      var r = j.rows || []; $("#tc5").textContent = r.length; RROWS = {}; r.forEach(function (v) { RROWS[v.id] = v; });
       $("#rlist").innerHTML = r.length ? r.map(function (v) {
         var pf = v.proof_kind === "image" && v.has_img ? "Screenshot" : v.proof_kind === "link" ? "Link" : "";
-        return '<div class="adm-rr"><span class="adm-av"' + (v.has_photo ? ' style="background:url(/api/catalog?a=rvimg&amp;w=photo&amp;id=' + v.id + ') center/cover"' : "") + ">" + (v.has_photo ? "" : esc(String(v.name).split(" ").map(function (w) { return w[0]; }).join("").slice(0, 2).toUpperCase())) + '</span><div><b>' + esc(v.name) + '</b> <span class="adm-st">' + stars(v.rating) + "</span>" + (v.popular ? ' <span class="adm-pill feat">Featured</span>' : "") + (v.approved === false ? ' <span class="adm-pill warn">Waiting for approval</span>' : v.source === "site" ? ' <span class="adm-pill ok">From website</span>' : "") + '<p>' + esc(v.body) + "</p>" + (v.contact ? "<small>Contact (private): " + esc(v.contact) + "</small><br>" : "") + "<small>" + esc([v.role, v.kind === "student" ? v.institution : v.company].filter(Boolean).join(" · ")) + (v.country ? " · " + flagImg(v.country) + " " + esc((CTRY.filter(function (c) { return c[0] === v.country; })[0] || [0, v.country])[1]) + (v.expat ? " (expatriate)" : "") : "") + ((v.services || []).length ? " · " + esc(v.services.join(", ")) : "") + "</small>" + (pf ? '<span class="adm-pill ok">Proof: ' + pf + "</span>" : '<span class="adm-pill warn">No proof</span>') + '</div><div class="adm-ra">' + (v.approved === false ? '<button type="button" class="ac-btn ac-sm" data-rok="' + v.id + '">Approve</button>' : "") + '<button type="button" class="ac-btn ac-ghost ac-sm" data-rfeat="' + v.id + '" data-on="' + (v.popular ? 1 : 0) + '">' + (v.popular ? "Remove from featured" : "Feature") + '</button><button type="button" class="ac-btn ac-ghost ac-sm" data-rdel="' + v.id + '">Delete</button></div></div>';
+        return '<div class="adm-rr"><span class="adm-av"' + (v.has_photo ? ' style="background:url(/api/catalog?a=rvimg&amp;w=photo&amp;id=' + v.id + (v.photo ? '&amp;v=' + encodeURIComponent(v.photo) : '') + ') center/cover"' : "") + ">" + (v.has_photo ? "" : esc(String(v.name).split(" ").map(function (w) { return w[0]; }).join("").slice(0, 2).toUpperCase())) + '</span><div><b>' + esc(v.name) + '</b> <span class="adm-st">' + stars(v.rating) + "</span>" + (v.popular ? ' <span class="adm-pill feat">Featured</span>' : "") + (v.approved === false ? ' <span class="adm-pill warn">Waiting for approval</span>' : v.source === "site" ? ' <span class="adm-pill ok">From website</span>' : "") + '<p>' + esc(v.body) + "</p>" + (v.contact ? "<small>Contact (private): " + esc(v.contact) + "</small><br>" : "") + "<small>" + esc([v.role, v.kind === "student" ? v.institution : v.company].filter(Boolean).join(" · ")) + (v.country ? " · " + flagImg(v.country) + " " + esc((CTRY.filter(function (c) { return c[0] === v.country; })[0] || [0, v.country])[1]) + (v.expat ? " (expatriate)" : "") : "") + ((v.services || []).length ? " · " + esc(v.services.join(", ")) : "") + "</small>" + (pf ? '<span class="adm-pill ok">Proof: ' + pf + "</span>" : '<span class="adm-pill warn">No proof</span>') + '</div><div class="adm-ra">' + (v.approved === false ? '<button type="button" class="ac-btn ac-sm" data-rok="' + v.id + '">Approve</button>' : "") + '<button type="button" class="ac-btn ac-sm" data-redit="' + v.id + '">Edit</button><button type="button" class="ac-btn ac-ghost ac-sm" data-rfeat="' + v.id + '" data-on="' + (v.popular ? 1 : 0) + '">' + (v.popular ? "Remove from featured" : "Feature") + '</button><button type="button" class="ac-btn ac-ghost ac-sm" data-rdel="' + v.id + '">Delete</button></div></div>';
       }).join("") : '<p class="ac-note">No reviews yet.</p>';
     }).catch(function (e) { $("#rlist").innerHTML = '<p class="ac-msg err" style="display:block">' + esc(/reviews|DB|relation/i.test(e.message) ? "Reviews are not set up yet. Run the new SQL in Supabase first." : e.message) + "</p>"; });
   }
@@ -393,15 +448,20 @@
   document.addEventListener("submit", function (e) {
     if (e.target.id !== "rf") return; e.preventDefault();
     var f = e.target, m = $("#rm"), b = f.querySelector("button[type=submit]"); m.className = "ac-msg"; m.textContent = "";
-    var stu = f.kind.value === "student"; var err = stu && !f.institution.value.trim() ? "Please add the school or university." : !f.name.value.trim() || !f.body.value.trim() ? "Please add the customer's name and the review text." : RPROOF === "image" && !SHOT ? "Choose the screenshot of the original review." : RPROOF === "link" && !/^https?:\/\//i.test(f.proof_url.value.trim()) ? "The review link must start with https://" : "";
+    var stu = f.kind.value === "student"; var err = stu && !f.institution.value.trim() ? "Please add the school or university." : !f.name.value.trim() || !f.body.value.trim() ? "Please add the customer's name and the review text." : RPROOF === "image" && !SHOT && !KEEPIMG ? "Choose the screenshot of the original review." : RPROOF === "link" && !/^https?:\/\//i.test(f.proof_url.value.trim()) ? "The review link must start with https://" : "";
     if (err) { m.className = "ac-msg err"; m.textContent = err; return; }
     var sv = Array.prototype.map.call(f.querySelectorAll("#rsv input:checked"), function (i) { return i.value; });
+    var ph = ""; try { if (CR.img && CR.dirty) ph = crOut(); } catch (er) { m.className = "ac-msg err"; m.textContent = er.message; return; }
+    var data = { name: f.name.value, kind: f.kind.value, role: f.role.value, company: f.company.value, institution: f.institution.value, country: f.country.value, expat: f.expat.checked, photo_img: ph, loc: "", photo: f.photo.value, rating: f.rating.value, body: f.body.value, services: sv, popular: f.popular.checked, proof_kind: RPROOF, proof_url: f.proof_url.value, proof_img: RPROOF === "image" ? SHOT : "" };
+    var was = EDIT; if (was) { data.edit = true; if (CR.gone && !ph) data.photo_clear = true; }
     b.disabled = true;
-    api("?review=new", { method: "POST", body: JSON.stringify({ name: f.name.value, kind: f.kind.value, role: f.role.value, company: f.company.value, institution: f.institution.value, country: f.country.value, expat: f.expat.checked, photo_img: RPHOTO, loc: "", photo: f.photo.value, rating: f.rating.value, body: f.body.value, services: sv, popular: f.popular.checked, proof_kind: RPROOF, proof_url: f.proof_url.value, proof_img: RPROOF === "image" ? SHOT : "" }) })
-      .then(function () { f.reset(); setPhoto(""); $("#rcow").hidden = false; $("#rinw").hidden = true; $("#rxw").hidden = true; $("#rrl").textContent = "Designation"; SHOT = ""; RPROOF = ""; $("#pfPrev").hidden = true; $("#pfImg").hidden = true; $("#pfLink").hidden = true; toast("Review posted"); reviews(); })
+    api(was ? "?review=" + was : "?review=new", { method: was ? "PATCH" : "POST", body: JSON.stringify(data) })
+      .then(function () { resetReviewForm(); toast(was ? "Changes saved" : "Review posted"); reviews(); })
       .catch(function (er) { m.className = "ac-msg err"; m.textContent = er.message; }).then(function () { b.disabled = false; });
   });
   document.addEventListener("click", function (e) {
+    var ed = e.target.closest("[data-redit]"); if (ed && RROWS[ed.dataset.redit]) { startEdit(RROWS[ed.dataset.redit]); return; }
+    if (e.target.id === "rebx") { resetReviewForm(); return; }
     var ft = e.target.closest("[data-rfeat]");
     if (ft) { ft.disabled = true; var on = ft.dataset.on !== "1"; api("?review=" + ft.dataset.rfeat, { method: "PATCH", body: JSON.stringify({ popular: on }) }).then(function () { toast(on ? "Added to featured reviews" : "Removed from featured reviews"); reviews(); }).catch(function (er) { ft.disabled = false; toast(er.message, true); }); return; }
     var ok = e.target.closest("[data-rok]");
