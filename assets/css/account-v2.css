@@ -405,3 +405,13 @@ button.ac-stat{cursor:pointer}button.ac-stat:hover{background:rgba(255,255,255,.
 .rw-tz .rw-i svg:first-child{display:none}
 @media(max-width:640px){.rw-grid{grid-template-columns:1fr}.rw-hero{flex-direction:column;align-items:flex-start;gap:10px;padding:18px}.rw-hero b{font-size:30px}.rw-t{padding:18px}}
 @media(max-width:400px){.ac-tabs button{font-size:12px;padding:10px 3px}}
+
+/* renew bar v4: clearer words, WhatsApp as a real (quiet) button, dates in bold */
+.ac-rni small{font-size:13px;line-height:1.5;max-width:520px}
+.ac-rni small b{color:#e6e9f5;font-weight:700;font-size:inherit;letter-spacing:0;white-space:normal}
+.ac-rni small+small{margin-top:3px}
+.ac-rni b{white-space:normal}
+.ac-rn .ac-rwb{height:42px;padding:0 18px;border:1px solid rgba(37,211,102,.35);border-radius:13px;background:rgba(37,211,102,.07);color:#6fe3a9;font-size:13.5px;font-weight:700}
+.ac-rn .ac-rwb svg{width:17px;height:17px;color:#3ddc84}
+.ac-rn .ac-rwb:hover{background:rgba(37,211,102,.15);border-color:rgba(37,211,102,.6);color:#9af0c3;text-decoration:none}
+@media(max-width:640px){.ac-rn .ac-rwb{flex:none;width:100%;padding:0 18px}}

@@ -307,16 +307,19 @@
     var L = s._left, wa = "https://wa.me/" + WA + "?text=" + encodeURIComponent(msg);
     if (isGift(s)) return '<div class="ac-rn"><div class="ac-rni"><span>Need another?</span><b>Gift cards are one-time</b></div><div class="ac-rnb"><a class="ac-rp" href="/#pricing"><span>Buy another</span>' + ARW + "</a></div></div>";
     var pl = planOf(s), mo = monthsText(s.months), dd = function (n) { return n + (n === 1 ? " day" : " days"); };
-    var tier = L < 0 ? "late" : L === 0 ? "today" : L <= 7 ? "soon" : "calm", cost = pl ? " " + taka(pl.price) + " for " + mo + "." : "", gain = pl && L >= 0 && bonusOf(pl.price) ? " Renew on time and get 2% cashback." : "";
+    var tier = L < 0 ? "late" : L === 0 ? "today" : L <= 7 ? "soon" : "calm", price = pl ? taka(pl.price) : "", cb = pl && bonusOf(pl.price) ? Math.round(pl.price * 2) / 100 : 0;
+    var until = "Valid until <b>" + fmt(s.end_date) + "</b>.", cost = pl ? price + " for " + mo + "." : "";
+    var gain = cb && L >= 0 ? (L === 0 ? "Renew today" : "Renew before it ends") + " and get <b>2% cashback (" + taka(cb) + ")</b>." : "";
     var T = {
-      calm: ["Renew anytime", "Keep your plan going", "Renew early whenever you like." + cost + gain],
-      soon: [dd(L) + " left", "Renew before it ends", "Ends in " + dd(L) + "." + cost + gain],
-      today: ["Last day", "Your plan ends today", "Renew now to keep access." + cost + gain],
-      late: ["Expired " + dd(-L) + " ago", "Your plan has ended", cost ? cost.trim() : "Renew to keep your plan going."]
+      calm: [dd(L) + " left", "Renew anytime", [until + " Renewing early is fine: the new time is added after it.", gain]],
+      soon: [dd(L) + " left", "Renew before it ends", ["Your plan ends on <b>" + fmt(s.end_date) + "</b>. " + cost, gain]],
+      today: ["Last day", "Your plan ends today", ["Renew to keep access without a break. " + cost, gain]],
+      late: ["Expired " + dd(-L) + " ago", "Your plan has ended", ["Renew to get access back. " + cost]]
     }[tier];
-    var main = pl ? '<button type="button" class="ac-rp" data-renew="' + s.id + '"><span>Pay online</span>' + ARW + "</button>" : '<a class="ac-rp" href="' + renewLink(s) + '"><span>Pay online</span>' + ARW + "</a>";
-    return '<div class="ac-rn t-' + tier + '"><div class="ac-rni"><span class="ac-rnt">' + T[0] + "</span><b>" + T[1] + "</b><small>" + T[2] + '</small></div><div class="ac-rnb">' + main +
-      '<a class="ac-rwa" target="_blank" rel="noopener" href="' + wa + '"><span>Renew on WhatsApp</span></a></div></div>';
+    var label = pl ? "Renew for " + price : "Renew now";
+    var main = pl ? '<button type="button" class="ac-rp" data-renew="' + s.id + '"><span>' + label + "</span>" + ARW + "</button>" : '<a class="ac-rp" href="' + renewLink(s) + '"><span>' + label + "</span>" + ARW + "</a>";
+    return '<div class="ac-rn t-' + tier + '"><div class="ac-rni"><span class="ac-rnt">' + T[0] + "</span><b>" + T[1] + "</b>" + T[2].filter(Boolean).map(function (x) { return "<small>" + x + "</small>"; }).join("") + '</div><div class="ac-rnb">' + main +
+      '<a class="ac-rwa ac-rwb" target="_blank" rel="noopener" href="' + wa + '">' + WAI + "<span>Renew on WhatsApp</span></a></div></div>";
   }
   function renderCore(d) {
     if (!renderCore.pk) { renderCore.pk = 1; setTimeout(offerPk, 3500); }
