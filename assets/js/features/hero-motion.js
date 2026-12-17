@@ -9,15 +9,14 @@
   /* When the word-by-word intro has finished, drop its per-word animation layers: the heading is then plain static text (same look, nothing left to flicker under a selection). */
   if(!calm){let left=title.querySelectorAll(".w").length;title.addEventListener("animationend",e=>{if(e.animationName==="hx-word"&&--left<=0)title.classList.add("hx-done")})}
 
-  // Services shown in the carousel / ticker (key in LOGOS, label, regex to find the shop product for its price)
-  // The original premium 12, plus six more popular services. Every tile opens its own service page.
-  const PICK=["Netflix","Spotify","YouTube Premium","Amazon Prime Video","ChatGPT","Disney+","Apple Music","Canva","Claude","HBO Max","Udemy","Adobe Express","Gemini Plus","Crunchyroll"];
+  // Services in the spotlight, in rail order. Every card opens its own service page.
+  const PICK=["Netflix","Spotify","YouTube Premium","Amazon Prime Video","ChatGPT","Disney+"];
   const SV=PICK.map(n=>(typeof PRODUCTS!=="undefined"?PRODUCTS:[]).find(p=>p.name===n)).filter(p=>p&&LOGOS[LOGO_OF[p.name]]).map(p=>{
     const k=LOGO_OF[p.name],L=LOGOS[k];
     const from=Math.min(...p.variants.flatMap(v=>v.plans.map(x=>x.p)));
     return{k,n:p.name,L,from,href:"/services/"+slug(p.name)+"/"};
   });
-  const N=SV.length,STEP=360/N;
+  const N=SV.length;
   const lg=s=>s.L.txt?`<i class="hx-ini">${s.L.txt}</i>`:`<svg viewBox="${s.L.vb}"><path d="${s.L.p}"/></svg>`;
   const col=s=>s.L.bg==="#1E2545"||s.L.bg==="#000000"||s.L.bg==="#000"?"#fff":s.L.bg;
   const price=s=>s.from?taka(s.from):"";
@@ -25,25 +24,6 @@
   // ---------- Pause the hero's looping animations while it is off screen ----------
   const heroEl=$("#home");let heroOff=false;
   if(heroEl&&"IntersectionObserver" in window)new IntersectionObserver(e=>{heroOff=!e[e.length-1].isIntersecting;heroEl.classList.toggle("hx-off",heroOff)},{rootMargin:"120px 0px"}).observe(heroEl);
-
-  // ---------- Rolling ticker ----------
-  const list=$("#rlList"),pr=$("#rlPrice"),win=list&&list.parentElement;
-  if(list){
-    let i=0;const h=()=>win.clientHeight-4||30;
-    // Only short names fit the ticker cleanly: every streaming, music, AI, learning, productivity and VPN service up to 9 letters
-    const OKC=["Streaming","Music & Audio","AI Tools","Productivity","Learning","VPN"];
-    const TK=(typeof PRODUCTS!=="undefined"?PRODUCTS:[]).filter(p=>OKC.includes(p.cat)&&p.name.length<=9&&!["HBO Max","Grammarly","Gamma AI","Apple TV+","Zoom Pro"].includes(p.name)&&LOGO_OF[p.name]&&LOGOS[LOGO_OF[p.name]]).map(p=>{
-      const L=LOGOS[LOGO_OF[p.name]];return{n:p.name,L,from:Math.min(...p.variants.flatMap(v=>v.plans.map(x=>x.p)))};
-    }),TN=TK.length;
-    list.innerHTML=TK.concat(TK[0]).map(s=>`<b style="--c:${col(s)}">${lg(s)}${s.n}</b>`).join("");
-    const setP=()=>{pr.textContent=price(TK[i%TN])||"৳"};setP();
-    const tick=()=>{
-      if(document.hidden||heroOff)return;
-      i++;list.style.transition="transform .7s cubic-bezier(.77,0,.18,1)";list.style.transform=`translateY(${-i*(list.firstElementChild.offsetHeight)}px)`;setP();
-      if(i===TN)setTimeout(()=>{list.style.transition="none";list.style.transform="translateY(0)";i=0},750);
-    };
-    if(!calm)setInterval(tick,2400);
-  }
 
   // ---------- Spotlight: one service in a big card, a logo switcher next to it ----------
   const spot=$("#hxSpot"),stage=$("#hxStage");

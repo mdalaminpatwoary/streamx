@@ -1,6 +1,5 @@
 /* Front page: real logos in hero cards and moving strip. */
 // ===== Front page: real logos (hero cards + moving strip) =====
-document.querySelectorAll(".hx-stage i[data-logo]").forEach(i=>{const L=LOGOS[i.dataset.logo];if(L){i.style.background=L.bg;i.innerHTML=`<svg viewBox="${L.vb}" fill="${L.fg}"><path d="${L.p}"/></svg>`}});
 const MQ=PRODUCTS.filter(p=>p.cat!=="Bundle"&&p.cat!=="18+");
 const mqItem=p=>{const L=LOGOS[LOGO_OF[p.name]];
   if(!L)return `<span class="mi" style="--c:${p.color}"><b class="mi-i" style="background:${p.color}">${p.name[0].toUpperCase()}</b>${p.name}</span>`;

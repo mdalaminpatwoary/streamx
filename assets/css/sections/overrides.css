@@ -3,7 +3,7 @@
 @media(max-width:960px){
   .hero-text>.hx-lead{order:3}
   .hero-text>.cta{order:4}
-  .hx-stage{order:5}
+  .sp-stage{order:5}
 }
 .hx-tt small{font-size:11px}
 .pr-cat{font-size:12px}
