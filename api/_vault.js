@@ -62,7 +62,7 @@ async function claim({ service, plan, subId, email, mtid }) {
    so a customer you add by hand with this login counts automatically and deleting one frees the slot. */
 const isShare = (service, plan) => /netflix/i.test(String(service || "")) && /share/i.test(String(plan || ""));
 const today = () => new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);   // Dhaka date
-const SHARE_PLANS = "or=(plan.ilike.*share*,and(service.eq.Entertainment%20Combo,plan.ilike.*pack%201*netflix*))";
+const SHARE_PLANS = "or=(and(service.ilike.netflix,plan.ilike.*share*),and(service.eq.Entertainment%20Combo,plan.ilike.*pack%201*netflix*))";   // Netflix only: other services also have "Share" plans
 
 const pinOf = (v) => { const t = String(v || ""); return t.startsWith("enc1:") ? cred.dec(t) : t; };
 
