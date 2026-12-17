@@ -48,6 +48,7 @@
     if (L && L.p) return '<span class="ac-tile ac-logo" style="--c:' + esc(L.bg) + ';--f:' + esc(L.fg || "#fff") + '" aria-hidden="true"><svg viewBox="' + esc(L.vb) + '"><path d="' + L.p + '"/></svg></span>';
     return '<span class="ac-tile" style="--c:' + esc((p && p.color) || "#444") + '" aria-hidden="true">' + esc(((p && p.icon) || s.service[0] || "?").toString().slice(0, 2)) + "</span>";
   }
+  var BULB = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.7.6 1 1.3 1 2.1h5c0-.8.3-1.5 1-2.1A6 6 0 0 0 12 3z"/></svg>';
   var LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
   var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
   var EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -109,6 +110,15 @@
       return '<div class="ac-rpr"><b>' + esc(t) + "</b><span>" + esc(r.reason || "Account replaced") + "</span><small>" + (r.from ? esc(r.from) + " \u2192 " : "") + esc(r.to) + "</small></div>";
     }).join("") + "</details>";
   }
+  /* Small numbered how-to card shown inside the login box (same look for every tip). */
+  var HH_DEMO = '<div class="ac-hd" aria-hidden="true"><div class="hd-ph"><span class="hd-nt"></span>'
+    + '<div class="hd-sc hd-a"><i class="hd-ln"></i><i class="hd-ln hd-s"></i><b class="hd-bt hd-tp">Watch Temporarily</b><span class="hd-so">Sign Out</span></div>'
+    + '<div class="hd-sc hd-b"><i class="hd-ln"></i><i class="hd-ln hd-s"></i><b class="hd-bt hd-rd hd-tp">Send Mail</b><span class="hd-so">Cancel</span></div>'
+    + '<div class="hd-sc hd-c"><span class="hd-ib">Inbox</span><div class="hd-ml"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span><i class="hd-ln"></i><i class="hd-ln hd-s"></i></span><em>New</em></div><span class="hd-sp">Not there? Check Spam</span></div>'
+    + "</div></div>";
+  function howTo(title, steps, demo) {
+    return '<div class="ac-how' + (demo ? " ac-how-sync" : "") + '"><div class="ac-how-h"><span class="ac-how-i" aria-hidden="true">' + BULB + "</span><b>" + title + "</b></div>" + (demo || "") + "<ol>" + steps.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ol></div>";
+  }
   function loginBox(s) {
     if (isGift(s)) return giftBox(s);
     var lg = s.login || {}, vp = lg.vpn || {}, sup = '<a href="' + waLink(s, lg) + '" target="_blank" rel="noopener">talk to support</a>', h, any = false, mode = lg.mode || "none";
@@ -116,7 +126,9 @@
     var ph = lg.phone ? phoneFlag(lg.phone) + " " + esc(lg.phone) : "<em>Not added yet</em>", em = lg.email ? esc(lg.email) : "<em>Not added yet</em>";
     var otp = '<span class="ac-ot">OTP based. Please ' + sup + " for your login code.</span>";
     if (mode === "email_pass" || mode === "email_otp") { any = true; h += lrow("Email", em, lg.email ? cp("e", s) : ""); h += mode === "email_pass" ? (lg.password ? secret("pass", s, "••••••••••") : lrow("Password", "<em>Not added yet</em>")) : lrow("Password", otp); }
-    if ((mode === "email_pass" || mode === "email_otp") && /netflix/i.test(s.service || "")) h += '<p class="ac-lbn ac-hint"><b>Netflix asks for a sign-in code?</b> On the sign-in screen tap <b>Get Help</b>, then <b>Use password instead</b>, and enter the account password.</p>';
+    var nfx = (mode === "email_pass" || mode === "email_otp") && /netflix/i.test((s.service || "") + " " + (s.plan || "")), pwNfx = /single|pack\s*3\b/i.test(s.plan || "");
+    if (nfx && pwNfx) h += howTo("Netflix asks for a sign-in code?", ["On the sign-in screen tap <b>Get Help</b>.", "Tap <b>Use password instead</b>.", "Enter the account password shown above."]);
+    else if (nfx) h += howTo("Netflix says \u201cYour device isn\u2019t part of the household\u201d?", ["Tap <b>Watch Temporarily</b>.", "Tap <b>Send Mail</b>.", "Open the inbox of <b>" + esc((DATA && DATA.email) || "your StreamX email") + "</b> and use the code or link. Also check the <b>Spam</b> or <b>Promotions</b> folder."], HH_DEMO);
     else if (mode === "phone_otp" || mode === "phone_pass" || mode === "number") { any = true; h += lrow("Number", ph, lg.phone ? cp("t", s) : ""); h += mode === "phone_otp" ? lrow("Password", otp) : mode === "phone_pass" ? (lg.password ? secret("pass", s, "••••••••••") : lrow("Password", "<em>Not added yet</em>")) : '<p class="ac-lbn ac-hint">Activated on this number. No password needed.</p>'; }
     else if (mode === "own") { any = true; var onNum = !lg.email && lg.phone, v = lg.email || lg.phone || (DATA && DATA.email) || ""; h += lrow("Activated on", (onNum ? phoneFlag(lg.phone) + " " : "") + esc(v), cp("e0", s)); h += '<p class="ac-lbn ac-hint">Activated on your own ' + (onNum ? "number" : "mail") + ". No password needed.</p>"; }
     if (mode === "none" && !lg.email && !lg.phone && (lg.profile || lg.pin)) {   /* chosen while ordering; the login is not ready yet */
