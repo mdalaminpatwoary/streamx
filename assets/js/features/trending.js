@@ -178,7 +178,7 @@
     if(prod){
       const from=Math.min(...prod.variants.flatMap(v=>v.plans.map(x=>x.p)));
       el.innerHTML=`<p>Want to watch on <b>${esc(P.name)}</b>? Plans start from <b>${taka(from)}</b>, paid online or on WhatsApp.</p><button class="btn grad-bg" type="button" id="trGo">See ${esc(P.name)} plans</button>`;
-      $("#trGo").onclick=()=>{const s=$("#search");s.value=prod.name;s.dispatchEvent(new Event("input"));$("#products").scrollIntoView({behavior:"smooth"})};
+      $("#trGo").onclick=()=>showPlans(PRODUCTS.indexOf(prod),true);
     }else{
       el.innerHTML=`<p>Want to watch on <b>${esc(P.name)}</b>? Ask us for today's price.</p><a class="btn grad-bg" target="_blank" rel="noopener" href="${wa("Hi StreamX! I want a "+P.name+" subscription.")}">Ask on WhatsApp ↗</a>`;
     }

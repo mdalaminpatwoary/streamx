@@ -138,13 +138,6 @@ h2::after {
     transform: none !important;
   }
 }
-.tools {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  margin-bottom: 28px;
-}
 .pick {
   display: flex;
   gap: 12px;

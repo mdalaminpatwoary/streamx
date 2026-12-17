@@ -7,24 +7,31 @@ let prSeen=false;const prQ=[];
 (function(){const el=$("#pricing");if(!el||!("IntersectionObserver" in window)){prSeen=true;return}
   const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){prSeen=true;io.disconnect();prQ.splice(0).forEach(f=>f())}},{rootMargin:"300px 0px"});io.observe(el)})();
 const whenSeen=f=>prSeen?f():prQ.push(f);
-// Horizontal product rail: drag, arrows, keyboard, auto-centres the chosen product
+// Service picker: category tabs + one row of services. The chosen service's plans show below.
 (function(){
-  const sc=$("#prSc"),L=$("#prL"),R=$("#prR"),box=$("#prail");
+  const grid=$("#prSc"),tabs=$("#pkTabs"),row=$("#pkRow"),box=$("#prail");
   const logo=p=>p.packs?`<span class="stk">${PARTS[p.name].map(s=>tile(s,"")).join("")}</span>`:ptile(p);
-  sc.innerHTML=[...CATS,"Bundle"].map(c=>{const list=PRODUCTS.map((p,i)=>[p,i]).filter(x=>x[0].cat===c);
-    return list.length?`<span class="pr-cat">${c==="Bundle"?"Bundles":c==="18+"?"18+":c}</span>`+list.map(([p,i])=>`<button type="button" role="tab" class="pkchip" data-i="${i}" aria-selected="false"><i>${logo(p)}</i><span>${p.name}</span></button>`).join(""):""}).join("");
-  const edge=()=>{const m=sc.scrollWidth-sc.clientWidth;box.classList.toggle("fl",sc.scrollLeft>8);box.classList.toggle("fr",sc.scrollLeft<m-8)};
-  sc.addEventListener("scroll",edge,{passive:true});addEventListener("resize",edge);
-  const by=d=>sc.scrollBy({left:d*Math.max(220,sc.clientWidth*.7),behavior:"smooth"});
-  L.onclick=()=>by(-1);R.onclick=()=>by(1);
-  let down=false,sx=0,sl=0,moved=false;
-  sc.addEventListener("pointerdown",e=>{if(e.pointerType!=="mouse")return;down=true;moved=false;sx=e.clientX;sl=sc.scrollLeft});
-  addEventListener("pointermove",e=>{if(!down)return;const d=e.clientX-sx;if(Math.abs(d)>5){moved=true;sc.classList.add("drag")}sc.scrollLeft=sl-d});
-  addEventListener("pointerup",()=>{down=false;sc.classList.remove("drag")});
-  sc.addEventListener("click",e=>{if(moved){e.stopPropagation();e.preventDefault();moved=false;return}const b=e.target.closest(".pkchip");if(b)showPlans(+b.dataset.i)},true);
-  sc.addEventListener("keydown",e=>{if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft")return;const c=[...sc.querySelectorAll(".pkchip")],k=c.indexOf(document.activeElement);if(k<0)return;e.preventDefault();const n=c[Math.max(0,Math.min(c.length-1,k+(e.key==="ArrowRight"?1:-1)))];n.focus();n.scrollIntoView({inline:"center",block:"nearest",behavior:"smooth"})});
-  window.markRail=i=>{sc.querySelectorAll(".pkchip").forEach(b=>{const on=+b.dataset.i===i;b.classList.toggle("on",on);b.setAttribute("aria-selected",on);if(on)whenSeen(()=>{const x=b.offsetLeft-sc.clientWidth/2+b.offsetWidth/2;sc.scrollTo({left:x,behavior:"smooth"})})});whenSeen(()=>setTimeout(edge,350))};
-  whenSeen(()=>requestAnimationFrame(edge)); /* after the first paint, and only once the section is near */
+  const MORE=["Gift Cards","Virtual Cards","Facebook","Dating","Bundle"];
+  const groups=[...CATS.filter(c=>!MORE.includes(c)).map(c=>({id:c,label:c,cats:[c]})),{id:"More",label:"More",cats:MORE}].filter(g=>PRODUCTS.some(p=>g.cats.includes(p.cat)));
+  const gOf=p=>(groups.find(g=>g.cats.includes(p.cat))||groups[0]).id;
+  let act=groups[0].id,sel=-1;
+  tabs.innerHTML=groups.map(g=>`<button type="button" role="tab" class="pk-tab" data-c="${g.id}">${g.label}<em>${PRODUCTS.filter(p=>g.cats.includes(p.cat)).length}</em></button>`).join("");
+  const edge=(el,host)=>{const m=el.scrollWidth-el.clientWidth;host.classList.toggle("fl",el.scrollLeft>6);host.classList.toggle("fr",el.scrollLeft<m-6)};
+  const edges=()=>{edge(grid,row);edge(tabs,tabs.parentNode)};
+  grid.addEventListener("scroll",()=>edge(grid,row),{passive:true});tabs.addEventListener("scroll",()=>edge(tabs,tabs.parentNode),{passive:true});addEventListener("resize",edges);
+  const paint=anim=>{
+    tabs.querySelectorAll(".pk-tab").forEach(t=>{const on=t.dataset.c===act;t.classList.toggle("on",on);t.setAttribute("aria-selected",on)});
+    grid.classList.remove("in");const g=groups.find(x=>x.id===act);
+    grid.innerHTML=PRODUCTS.map((p,i)=>[p,i]).filter(x=>g.cats.includes(x[0].cat)).map(([p,i])=>`<button type="button" role="tab" class="pkchip${i===sel?" on":""}" data-i="${i}" aria-selected="${i===sel}"><i>${logo(p)}</i><span>${p.name}</span></button>`).join("");
+    grid.scrollLeft=0;if(anim){void grid.offsetWidth;grid.classList.add("in")}
+    requestAnimationFrame(edges);
+  };
+  tabs.addEventListener("click",e=>{const t=e.target.closest(".pk-tab");if(!t||t.dataset.c===act)return;act=t.dataset.c;paint(true);t.scrollIntoView({inline:"center",block:"nearest",behavior:"smooth"})});
+  grid.addEventListener("click",e=>{const b=e.target.closest(".pkchip");if(b)showPlans(+b.dataset.i)});
+  const by=d=>grid.scrollBy({left:d*Math.max(240,grid.clientWidth*.7),behavior:"smooth"});
+  $("#pkL").onclick=()=>by(-1);$("#pkR").onclick=()=>by(1);
+  window.markRail=i=>{sel=i;const c=gOf(PRODUCTS[i]),sw=c!==act;act=c;paint(sw);if(!sw){const b=grid.querySelector(".pkchip.on");b&&whenSeen(()=>grid.scrollTo({left:b.offsetLeft-grid.clientWidth/2+b.offsetWidth/2,behavior:"smooth"}))}};
+  paint(false);whenSeen(()=>requestAnimationFrame(edges));
 })();
 let cur={i:0,v:0};
 function showPlans(i,scroll,v=0){

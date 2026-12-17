@@ -36,7 +36,7 @@
     if (!S || !S.length) return;
     var s = S[0], mine = svc && s.names.some(function (n) { return sl(n) === slug; });
     if (svc && !mine) return;
-    var anchor = home ? document.getElementById("flash") || document.getElementById("products") : hub ? document.getElementById("flash") || document.getElementById("streaming") : document.getElementById("plans");
+    var anchor = home ? document.getElementById("flash") || document.getElementById("pricing") : hub ? document.getElementById("flash") || document.getElementById("streaming") : document.getElementById("plans");
     if (!anchor || document.getElementById("saleBar")) return;
     css();
     var o = window.__OVR || {}, fmt = function (n) { return "\u09F3" + Number(n).toLocaleString("en-US"); };

@@ -421,24 +421,6 @@
   width: 20px;
   height: 20px;
 }
-.sbox {
-  position: relative;
-  display: block;
-  width: min(440px, 100%);
-}
-.sbox #search {
-  width: 100%;
-  padding: 13px 18px 13px 46px;
-  border-radius: 12px;
-  font-size: 15px;
-}
-.sbox:focus-within .typed,
-.sbox.has .typed {
-  opacity: 0;
-}
-.sbox.still .caret {
-  display: none;
-}
 .df {
   max-height: 64vh;
   overflow: auto;
