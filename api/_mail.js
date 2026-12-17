@@ -119,6 +119,26 @@ const activated = (req, d) => {
   };
 };
 
+/* Sent when the owner extends a subscription by hand. d = {email, name, service, plan, months, was, end, amount, method, txn, cashback, both}. Never contains a password or code. */
+const extended = (req, d) => {
+  const S = site(req), first = (d.name || "").trim().split(/\s+/)[0];
+  const day = (iso) => { if (!iso) return ""; const m = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], x = new Date(iso + "T00:00:00Z"); return isNaN(x) ? iso : x.getUTCDate() + " " + m[x.getUTCMonth()] + " " + x.getUTCFullYear(); };
+  const mo = Number(d.months) || 0, by = mo > 0 ? (mo % 1 ? String(mo) : String(mo)) + (mo === 1 ? " month" : " months") : "";
+  const amt = Number(d.amount) > 0 ? "৳" + Number(d.amount).toLocaleString("en-US") : "";
+  const svc = d.service || "subscription", plan = d.both ? String(d.plan || "").replace(/\s·\s(Netflix|Prime Video)$/, "") + " (Netflix + Prime Video)" : d.plan;
+  const list = rows([["Service", svc], ["Plan", plan], ["Extended by", by], ["Previous expiry", day(d.was)], ["New expiry", day(d.end)], ["Amount received", amt], ["Paid with", d.method || ""], ["Transaction ID", d.txn || ""]]);
+  return {
+    subject: `Your ${svc} subscription was extended until ${day(d.end)}`,
+    html: layout({ req, preheader: `Your ${svc} now runs until ${day(d.end)}.`, eyebrow: "Subscription extended", title: first ? `${esc(first)}, your subscription is extended` : "Your subscription is extended",
+      intro: "Thank you for staying with StreamX. We have extended your subscription, and the new details are below. Your login stays the same, so you do not need to do anything." + (d.cashback > 0 ? "<br><br>Renewed on time: <b style=\"color:#c5cce2\">৳" + esc(d.cashback) + "</b> cashback was added to your StreamX balance." : ""),
+      body: list,
+      cta: [S + "/account/", "Open my account"],
+      cta2: ["https://wa.me/" + WA + "?text=" + encodeURIComponent("Hi StreamX! About my extended " + svc + " subscription."), "Message us on WhatsApp"],
+      note: "Sign in with this email address (<b style=\"color:#c5cce2\">" + esc(d.email || "") + "</b>) to see your expiry date and renew any time. Something not right? Reply to this email or message us and we will check it right away." }),
+    text: `Your ${svc} subscription was extended.\n${by ? "Extended by: " + by + "\n" : ""}Previous expiry: ${day(d.was)}\nNew expiry: ${day(d.end)}\n${amt ? "Amount received: " + amt + "\n" : ""}${d.cashback > 0 ? "Cashback added: ৳" + d.cashback + "\n" : ""}\nYour account: ${S}/account/\nHelp: https://wa.me/${WA}`,
+  };
+};
+
 /* Support changed the customer's name or mobile number. d = {email, name, changes:[[label, text]]}. Never contains secrets. */
 const profileChanged = (req, d) => {
   const S = site(req), first = (d.name || "").trim().split(/\s+/)[0], list = (d.changes || []).filter(Boolean);
@@ -182,4 +202,4 @@ const refunded = (req, ord, r = {}) => {
   };
 };
 
-module.exports = { send, layout, signIn, delivered, activated, refunded, profileChanged, emailChanged, orderCopy, esc, site };
+module.exports = { send, layout, signIn, delivered, activated, extended, refunded, profileChanged, emailChanged, orderCopy, esc, site };

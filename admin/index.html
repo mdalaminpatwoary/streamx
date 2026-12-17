@@ -275,6 +275,14 @@
   <p class="ac-note" id="xprev" style="margin:12px 0 0"></p>
   <p class="ac-note" id="xerr" style="margin:8px 0 0;color:#f87171" hidden></p></div></div>
   <div class="adm-df"><button class="ac-btn ac-ghost" id="xno" type="button">Cancel</button><button class="ac-btn" id="xgo" type="button">Extend</button></div></dialog>
+<dialog id="pdlg" class="adm-dlg" style="width:min(460px,calc(100% - 24px))"><div class="adm-dh"><div><b>Mark as paid</b><span id="psub"></span></div><button class="adm-x" id="pdx" type="button" aria-label="Close">✕</button></div>
+  <div class="adm-cb"><div class="adm-sec"><div class="adm-grid adm-grid2">
+    <div><label for="pamt">Amount received (৳)</label><input class="ac-in" id="pamt" inputmode="decimal" placeholder="e.g. 450"></div>
+    <div><label for="ppm">Paid with</label><select class="ac-in" id="ppm"></select></div>
+    <div style="grid-column:1/-1"><label for="ptx">Transaction ID <small>(optional)</small></label><input class="ac-in" id="ptx" maxlength="60" placeholder="e.g. bKash TrxID" autocomplete="off"></div>
+  </div>
+  <p class="ac-note" id="perr" style="margin:12px 0 0;color:#f87171" hidden></p></div></div>
+  <div class="adm-df"><button class="ac-btn ac-ghost" id="pdno" type="button">Cancel</button><button class="ac-btn" id="pdgo" type="button">Mark paid</button></div></dialog>
 <dialog id="cdlg" class="adm-dlg" style="width:min(460px,calc(100% - 24px))"><div class="adm-dh"><div><b>Change plan</b><span id="csub"></span></div><button class="adm-x" id="cx" type="button" aria-label="Close">✕</button></div>
   <div class="adm-cb"><div class="adm-sec"><div class="adm-grid adm-grid2">
     <div style="grid-column:1/-1"><label for="cpl">New plan</label><select class="ac-in" id="cpl"></select></div>
@@ -357,6 +365,6 @@
 <div class="adm-toast" id="toast" role="status"></div>
 <script src="/assets/js/data/catalog.js?v=20261216a" defer></script>
 <script src="/assets/js/data/countries.js?v=3" defer></script>
-<script src="/assets/js/admin.js?v=20261217c" defer></script>
+<script src="/assets/js/admin.js?v=20261217i" defer></script>
 </body>
 </html>

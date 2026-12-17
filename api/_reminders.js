@@ -6,9 +6,9 @@ const subs = require("./_subs");
 
 const STAGES = { d3: { days: 3, label: "3 days before" }, d0: { days: 0, label: "Due today" }, dm1: { days: -1, label: "1 day after" } };   // three reminders only
 const DEFAULTS = {
-  d3: "Hi {name},\n\nYour {services} subscription expires on {date} (in 3 days). Renewal price: {price}.\n\nTo renew and keep your access without any break, simply reply to this message, pay here: {paylink} or pay from your StreamX account.\n\nThank you for choosing StreamX!",
-  d0: "Hi {name},\n\nYour {services} subscription expired today ({date}), and we haven't heard back from you. We'll have to remove your account from our active list soon.\n\nWant to continue? Just reply to this message or pay {price} here: {paylink} (or from your StreamX account).\n\nThank you for choosing StreamX!",
-  dm1: "Hi {name},\n\nYour {services} subscription expired on {date}. Renewal price: {price}.\n\nWe will be closing your account soon. To keep it active, simply reply to this message to renew, pay here: {paylink} or pay from your StreamX account.\n\nThank you for choosing StreamX!",
+  d3: "Hi {name},\n\nYour {services} subscription expires on {date} (in 3 days). Renewal price: {price}.\n\nTo renew and keep your access without any break, simply reply to this message, pay here: {paylink} or pay from your StreamX account: www.streamx.bd/account\n\nThank you for choosing StreamX!",
+  d0: "Hi {name},\n\nYour {services} subscription expired today ({date}), and we haven't heard back from you. We'll have to remove your account from our active list soon.\n\nWant to continue? Just reply to this message or pay {price} here: {paylink} (or from your StreamX account: www.streamx.bd/account).\n\nThank you for choosing StreamX!",
+  dm1: "Hi {name},\n\nYour {services} subscription expired on {date}. Renewal price: {price}.\n\nWe will be closing your account soon. To keep it active, simply reply to this message to renew, pay here: {paylink} or pay from your StreamX account: www.streamx.bd/account\n\nThank you for choosing StreamX!",
 };
 /* Expired plans stay on the list this many days (not renewed yet), so nobody is forgotten. Only yesterday's expiries get the automatic bell. */
 const OVERDUE_DAYS = 30;
@@ -26,13 +26,17 @@ async function templates() {
 }
 
 /* The on-time renewal bonus: 2% cashback goes back to the customer's balance when they renew before the plan ends or on its last day. */
+/* Every reminder points to the account page. Texts saved in the admin before this was added get the link after "from your StreamX account". */
+const ACCT = "www.streamx.bd/account";
+const withAcct = (t) => (/streamx\.bd\/account/i.test(t) ? t : String(t).replace(/(from your StreamX account)(?!:)/i, "$1: " + ACCT));
 function fill(tpl, r) {
-  const bonus = (r.stage === "d3" || r.stage === "d0") && r.price > 0 ? "Renew from your StreamX account " + (r.stage === "d0" ? "today" : "before it ends") + " and get 2% cashback." : "";
+  const bonus = (r.stage === "d3" || r.stage === "d0") && r.price > 0 ? "Renew on time and get 2% cashback rewards." : "";
   const low = r.auto && !r.covered && r.price > 0 ? "\n\nAuto-renew is on for your account, but your balance (৳" + Number(Math.round(r.balance || 0)).toLocaleString("en-US") + ") is lower than the renewal price. Add balance in My account → Balance and we will renew it for you automatically." : "";
   const pay = "www.streamx.bd/pay?" + (r.price > 0 ? "amt=" + Math.round(r.price) + "&" : "") + "for=" + encodeURIComponent(r.services) + (r.name ? "&name=" + encodeURIComponent(r.name) : "");
   let out = (String(tpl)
     .split("{name}").join(r.name || "there").split("{services}").join(r.services).split("{date}").join(fmt(r.end))
     .split("{price}").join(r.price > 0 ? "৳" + Number(Math.round(r.price)).toLocaleString("en-US") : "the same as your current plan").split("{paylink}").join(pay));
+  out = withAcct(out).split("\n").filter((ln) => !/\d+(\.\d+)?\s*%\s*cash\s?back/i.test(ln)).join("\n").replace(/\n{3,}/g, "\n\n").trim();   // old saved texts mention an outdated cashback %: the one current line is added below
   // the bonus line goes before the sign-off ("Thank you for choosing StreamX!") when the text has one
   if (bonus) { const ps = out.split(/\n{2,}/), last = ps.length > 1 && /^Thank you/i.test(ps[ps.length - 1]) ? ps.pop() : ""; ps.push(bonus); if (last) ps.push(last); out = ps.join("\n\n"); }
   return out + low;
@@ -212,7 +216,7 @@ async function bellFor(email, rows, today) {
     out.push({
       id: "rm" + l.key, kind: "important", at: l.sent_at, link: hit ? hit.id : null,
       title: "Your " + l.services + " " + when,
-      message: (l.stage === "dm1" ? "Renew now to keep your account active." : "Renew to keep your access without a break.") + (l.price > 0 ? " Renewal price: ৳" + Number(Math.round(l.price)).toLocaleString("en-US") + "." : "") + (l.stage !== "dm1" && l.price > 0 ? " Renew on time and get 2% cashback." : ""),
+      message: (l.stage === "dm1" ? "Renew now to keep your account active." : "Renew to keep your access without a break.") + (l.price > 0 ? " Renewal price: ৳" + Number(Math.round(l.price)).toLocaleString("en-US") + "." : "") + (l.stage !== "dm1" && l.price > 0 ? " Renew on time and get 2% cashback rewards." : ""),
     });
   });
   return out;

@@ -855,7 +855,18 @@ module.exports = async (req, res) => {
           try { await require("./_rewards").streakBonus(em, before.service, paid, "ext-" + id + "-" + upd.end_date); } catch (e) { /* rewards not set up yet */ }
         }
       } catch (e) { console.error("extend cashback not added", e && e.message); }
-      return res.status(200).json(Object.assign(both ? { row: out[0], both: true } : { row: out[0] }, cashback ? { cashback } : {}));
+      // Extend (the admin button): tell the customer by email what changed. Never blocks the extension; turn off with notify:false.
+      let mailed = false;
+      try {
+        const em = before && before.email, was = before && before.end_date, nu = out && out[0] && out[0].end_date;
+        if (has("ext_months") && body.notify !== false && process.env.RESEND_API_KEY && em && was && nu && nu > was) {
+          const mail = require("./_mail"), r0 = out[0], m = mail.extended(req, { email: em, name: r0.name || before.name, service: r0.service, plan: r0.plan, months: Number(body.ext_months) || 0, was, end: nu,
+            amount: Number(String(body.ext_paid || "").replace(/[^0-9.]/g, "")) || 0, method: r0.pay_method || "", txn: r0.txn_id || "", cashback, both });
+          await mail.send({ to: em, subject: m.subject, html: m.html, text: m.text, idem: "ext-" + id + "-" + nu });
+          mailed = true;
+        }
+      } catch (e) { console.error("extension email failed", e && e.message); }
+      return res.status(200).json(Object.assign(both ? { row: out[0], both: true } : { row: out[0] }, cashback ? { cashback } : {}, mailed ? { mailed: true } : {}));
     }
     if (req.method === "DELETE") {
       // Deleting a user is permanent, so the admin password is checked again on the server (not just at sign-in).

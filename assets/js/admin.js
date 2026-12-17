@@ -772,8 +772,8 @@
 
   /* Paid with Binance means the amount is in USDT: switch the amount label to match, in every form that has a payment method. */
   function curSync() {
-    document.querySelectorAll('select[name="pay_method"],#xpm,#cpm,select[data-d="pay_method"]').forEach(function (sel) {
-      var box = sel.closest("form,.adm-sec,dialog,.adm-cb") || document, am = box.querySelector('input[name="price"],#xamt,#camt,input[data-d="price"]');
+    document.querySelectorAll('select[name="pay_method"],#xpm,#cpm,#ppm,select[data-d="pay_method"]').forEach(function (sel) {
+      var box = sel.closest("form,.adm-sec,dialog,.adm-cb") || document, am = box.querySelector('input[name="price"],#xamt,#camt,#pamt,input[data-d="price"]');
       if (!am) return;
       var lb = am.id ? box.querySelector('label[for="' + am.id + '"]') : (am.parentElement && am.parentElement.querySelector("label"));
       if (!lb) return;
@@ -890,18 +890,30 @@
     var mine = e.target.closest && e.target.closest(".adm-more"), pick = e.target.closest && e.target.closest(".adm-mm button");
     document.querySelectorAll(".adm-more[open]").forEach(function (m) { if (m !== mine || pick) m.open = false; });
   });
+  /* Mark as paid: one dialog (amount, paid with, transaction ID) instead of three prompts */
+  var pdlg = $("#pdlg"), pps = null, closeP = function () { pps = null; if (pdlg.close) pdlg.close(); else pdlg.removeAttribute("open"); };
+  $("#ppm").innerHTML = opts(PAYM, "");
+  $("#pdx").addEventListener("click", closeP); $("#pdno").addEventListener("click", closeP);
+  function savePaid() {
+    if (!pps) return; var b = $("#pdgo"), s = pps, amt = $("#pamt").value.trim().replace(/,/g, ""), pm = $("#ppm").value, tx = $("#ptx").value.trim();
+    if (amt && !(Number(amt) >= 0)) { $("#perr").textContent = "Enter the amount as a number, for example 450."; $("#perr").hidden = false; return; }
+    var pb = { unpaid: false }; if (pm) pb.pay_method = pm; if (tx) pb.txn_id = tx; if (amt) pb.price = amt;
+    b.disabled = true; $("#perr").hidden = true;
+    api("?id=" + s.id, { method: "PATCH", body: JSON.stringify(pb) }).then(function () { closeP(); toast("Marked paid."); list(); })
+      .catch(function (er) { $("#perr").textContent = er.message || "Could not save."; $("#perr").hidden = false; }).then(function () { b.disabled = false; });
+  }
+  $("#pdgo").addEventListener("click", savePaid);
+  pdlg.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); savePaid(); } });
   /* Edit access dialog */
   var dlg = $("#dlg"), cur = null;
   $("#rows").addEventListener("click", function (e) {
     var b = e.target.closest("[data-edit]"), d = e.target.closest("[data-del]"), x = e.target.closest("[data-ext]"), g = e.target.closest("[data-chg]"), rp = e.target.closest("[data-rep]");
     var pd = e.target.closest("[data-paid]");
     if (pd) {
-      var ps = SUBS[+pd.dataset.paid], pm = prompt("Paid with? (bKash, Nagad, Rocket, Cash, ... leave empty if not needed)", ""); if (pm === null) return;
-      var tx = prompt("Transaction ID (optional)", ""); if (tx === null) return;
-      var amt = prompt("Amount received (\u09f3)", ps.price > 0 ? ps.price : ""); if (amt === null) return;
-      var pb = { unpaid: false }; if (pm.trim()) pb.pay_method = pm.trim(); if (tx.trim()) pb.txn_id = tx.trim(); if (String(amt).trim()) pb.price = String(amt).trim();
-      pd.disabled = true;
-      api("?id=" + ps.id, { method: "PATCH", body: JSON.stringify(pb) }).then(function () { toast("Marked paid."); list(); }).catch(function (er) { pd.disabled = false; toast(er.message || "Could not save.", true); });
+      pps = SUBS[+pd.dataset.paid]; if (!pps) return;
+      $("#psub").textContent = (pps.name ? pps.name + " \u00b7 " : "") + pps.email + " \u00b7 " + pps.service + " " + (pps.plan || "");
+      $("#pamt").value = pps.price > 0 ? pps.price : ""; $("#ppm").value = pps.pay_method || ""; $("#ptx").value = ""; $("#perr").hidden = true;
+      if (pdlg.showModal) pdlg.showModal(); else pdlg.setAttribute("open", ""); setTimeout(function () { $("#pamt").focus(); }, 50);
       return;
     }
     if (rp) { openReplace(SUBS[+rp.dataset.rep]); return; }
@@ -1003,11 +1015,11 @@
   $("#xgo").addEventListener("click", function () {
     if (!xs) return; var n = +$("#xmo").value, amt = $("#xamt").value.trim(), pm = $("#xpm").value, tx = $("#xtx").value.trim(), ch = $("#xch").value, b = $("#xgo");
     if (amt && !(Number(amt.replace(/[^0-9.]/g, "")) >= 0)) { $("#xerr").textContent = "Enter a valid amount, or leave it empty."; $("#xerr").hidden = false; return; }
-    var add = amt ? Number(amt.replace(/[^0-9.]/g, "")) : 0, body = { end_date: addFor(xs.service, xBase(), n), months: Math.min(60, (parseFloat(xs.months) || 0) + n), notes: ((xs.notes ? xs.notes + " | " : "") + "Extended +" + n + " month" + (n > 1 ? "s" : "") + " on " + today + (pm ? " \u00b7 " + pm : "") + (tx ? " \u00b7 " + tx : "") + (ch ? " \u00b7 " + ch : "")).slice(-200) };
+    var add = amt ? Number(amt.replace(/[^0-9.]/g, "")) : 0, body = { end_date: addFor(xs.service, xBase(), n), months: Math.min(60, (parseFloat(xs.months) || 0) + n), ext_months: n, notes: ((xs.notes ? xs.notes + " | " : "") + "Extended +" + n + " month" + (n > 1 ? "s" : "") + " on " + today + (pm ? " \u00b7 " + pm : "") + (tx ? " \u00b7 " + tx : "") + (ch ? " \u00b7 " + ch : "")).slice(-200) };
     if (pm) body.pay_method = pm; if (tx) body.txn_id = tx; if (ch) body.channel = ch;
     if (add > 0) { body.price = String(Math.round(((Number(xs.price) || 0) + add) * 100) / 100); body.ext_paid = String(add); }
     b.disabled = true;
-    api("?id=" + xs.id, { method: "PATCH", body: JSON.stringify(body) }).then(function (j) { closeX(); toast("Extended until " + body.end_date + (j && j.both ? " (Netflix and Prime Video both updated)." : ".") + (j && j.cashback ? " 2% cashback (\u09f3" + j.cashback + ") added to the customer's balance." : "")); list(); })
+    api("?id=" + xs.id, { method: "PATCH", body: JSON.stringify(body) }).then(function (j) { closeX(); toast("Extended until " + body.end_date + (j && j.both ? " (Netflix and Prime Video both updated)." : ".") + (j && j.cashback ? " 2% cashback (\u09f3" + j.cashback + ") added to the customer's balance." : "") + (j && j.mailed ? " Email sent to the customer." : "")); list(); })
       .catch(function (er) { $("#xerr").textContent = er.message; $("#xerr").hidden = false; }).then(function () { b.disabled = false; });
   });
   /* Change plan (upgrade / downgrade): picks one of the service's real plans, keeps the expiry date, adds any amount received, and the server re-sends the row to the Google Sheets. */
@@ -1256,8 +1268,10 @@
   function rmFill(tpl, r) {
     var mo = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"], d = new Date(r.end + "T00:00:00Z");
     var pay = "www.streamx.bd/pay?" + (r.price > 0 ? "amt=" + Math.round(r.price) + "&" : "") + "for=" + encodeURIComponent(r.services) + (r.name ? "&name=" + encodeURIComponent(r.name) : "");
-    return tpl.split("{name}").join(r.name || "there").split("{services}").join(r.services).split("{date}").join(d.getUTCDate() + " " + mo[d.getUTCMonth()] + " " + d.getUTCFullYear())
+    var out = tpl.split("{name}").join(r.name || "there").split("{services}").join(r.services).split("{date}").join(d.getUTCDate() + " " + mo[d.getUTCMonth()] + " " + d.getUTCFullYear())
       .split("{price}").join(r.price > 0 ? "\u09f3" + Math.round(r.price).toLocaleString("en-US") : "the same as your current plan").split("{paylink}").join(pay);
+    out = /streamx\.bd\/account/i.test(out) ? out : out.replace(/(from your StreamX account)(?!:)/i, "$1: www.streamx.bd/account");
+    return out.split("\n").filter(function (ln) { return !/\d+(\.\d+)?\s*%\s*cash\s?back/i.test(ln); }).join("\n").replace(/\n{3,}/g, "\n\n").trim();
   }
   function rmPaint() {
     var L = $("#rml"); if (!RM) return;
