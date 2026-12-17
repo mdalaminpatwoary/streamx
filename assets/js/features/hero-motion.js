@@ -74,6 +74,10 @@
     /* A visitor's own pick ends the automatic rotation for good: the progress bar then stays full and the hint goes away. */
     const stop=()=>{touched=true;spot.classList.remove("auto")};
     btns.forEach((b,k)=>b.addEventListener("click",()=>{stop();go(k)}));
+    /* Swipe left or right on the card (phones and tablets) to move to the next or previous service. */
+    let sx=0,sy=0,tr=false;
+    spot.addEventListener("touchstart",e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY;tr=e.touches.length===1},{passive:true});
+    spot.addEventListener("touchend",e=>{if(!tr)return;tr=false;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.4){stop();go((cur+(dx<0?1:-1)+SP.length)%SP.length)}},{passive:true});
     show(0);
     /* Automatic rotation is driven by the active tile's progress bar (6 s, CSS only): when it finishes, the next service shows.
        The bar pauses while the pointer is over the card, while text is selected and while the hero is off screen. */
