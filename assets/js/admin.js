@@ -607,15 +607,19 @@
         var sel = open.length ? '<select class="ac-in" data-wacct="' + w.id + '" style="flex:1;min-width:200px">' + open.map(function (v) { return '<option value="' + v.id + '">' + esc(v.email) + " · " + v.used + "/" + v.slots + "</option>"; }).join("") + '</select><button type="button" class="ac-btn" data-wgo="' + w.id + '">Deliver</button>' : '<small>No account with a free slot. Add one below.</small>';
         return '<div class="adm-rr" style="align-items:flex-start"><div style="flex:1;min-width:0"><b>' + esc(w.name || w.email) + "</b> <small>" + esc(w.email) + " · " + esc(w.plan) + " · until " + esc(String(w.end_date)) + '</small><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">' + sel + "</div></div></div>";
       }).join("") : "";
-      $("#slist").innerHTML = R.length ? R.map(function (v) {
+      var isFull = function (v) { return v.active && v.used >= v.slots; }, rowH = function (v) {
         var cp = function (val, l) { return val ? ' <button type="button" class="adm-cp" data-copy="' + esc(val) + '" aria-label="Copy ' + l + '" title="Copy ' + l + '">' + CPI + "</button>" : ""; };
         var full = v.used >= v.slots;
-        var cu = v.customers && v.customers.length ? '<details style="margin-top:8px"><summary style="cursor:pointer"><small>Customers (' + v.customers.length + ")</small></summary>" + v.customers.map(function (c) { return "<p><small>" + esc(c.name || c.email) + " · " + esc(c.email) + " · " + esc(c.plan) + " · until " + esc(String(c.end_date)) + "</small></p>"; }).join("") + "</details>" : "";
-        return '<div class="adm-rr" style="align-items:flex-start"><div style="flex:1;min-width:0"><b>' + esc(v.service) + '</b> <span class="adm-pill ' + (!v.active ? "" : full ? "warn" : "ok") + '">' + (!v.active ? "Off · " + v.used + "/" + v.slots : v.used + " / " + v.slots + " used") + "</span>" +
+        var cu = v.customers && v.customers.length ? '<details style="margin-top:8px"><summary style="cursor:pointer;display:list-item"><small>Customers (' + v.customers.length + ")</small></summary>" + v.customers.map(function (c) { return "<p><small>" + esc(c.name || c.email) + " · " + esc(c.email) + " · " + esc(c.plan) + " · until " + esc(String(c.end_date)) + "</small></p>"; }).join("") + "</details>" : "";
+        return '<div class="adm-rr" style="align-items:flex-start"><div style="flex:1;min-width:0"><b>' + esc(v.service) + '</b> <span class="adm-pill ' + (!v.active ? "" : full ? "warn" : "ok") + '">' + (!v.active ? "Off" : full ? "Full" : (v.slots - v.used) + " free") + "</span>" +
           "<p>" + esc(v.email) + cp(v.email, "email") + " · code login (OTP)" + (v.profile ? " · profile " + esc(v.profile) : "") + (v.pin ? " · PIN " + esc(v.pin) : "") + "</p>" + cu +
-          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="ac-btn" data-stog="' + v.id + '" data-on="' + (v.active ? 1 : 0) + '" style="background:transparent;border:1px solid rgba(255,255,255,.18)">' + (v.active ? "Turn off" : "Turn on") + "</button></div></div>" +
-          '<button type="button" class="ac-btn" data-sdel="' + v.id + '" style="background:transparent;border:1px solid rgba(255,255,255,.18)">Delete</button></div>';
-      }).join("") : '<p class="ac-note">No Share Profile accounts yet. Add one above to start automatic delivery.</p>';
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="ac-btn" data-stog="' + v.id + '" data-on="' + (v.active ? 1 : 0) + '" style="width:auto;min-width:0;background:transparent;border:1px solid rgba(255,255,255,.18)">' + (v.active ? "Turn off" : "Turn on") + "</button></div></div>" +
+          '<button type="button" class="ac-btn" data-sdel="' + v.id + '" style="flex:none;width:auto;min-width:0;padding-left:22px;padding-right:22px;background:transparent;border:1px solid rgba(255,255,255,.18)">Delete</button></div>';
+      };
+      var shown = R.filter(function (v) { return !isFull(v); }), fulls = R.filter(isFull);
+      $("#ssum").textContent = R.length ? shown.filter(function (v) { return v.active; }).length + " account(s) with free slots · " + free + " free slot(s)" : "";
+      $("#slist").innerHTML = R.length ? (shown.length ? shown.map(rowH).join("") : '<p class="ac-note">Every account is full. Add a new one above.</p>') +
+        (fulls.length ? '<details style="margin-top:14px"><summary style="cursor:pointer;display:list-item"><small>Full accounts (' + fulls.length + ")</small></summary>" + fulls.map(rowH).join("") + "</details>" : "") : '<p class="ac-note">No Share Profile accounts yet. Add one above to start automatic delivery.</p>';
     }).catch(function (e) { $("#slist").innerHTML = '<p class="ac-msg err" style="display:block">' + esc(/share_accounts|relation|DB/i.test(e.message) ? "Not set up yet. Run the new SQL (share_accounts) in Supabase first." : e.message) + "</p>"; });
   }
   document.querySelectorAll('.adm-tab[data-t="vault"]').forEach(function (b) { b.addEventListener("click", shareList); });

@@ -58,8 +58,8 @@ async function claim({ service, plan, subId, email, mtid }) {
 }
 
 /* ---- Share Profile accounts: one Netflix account holds several customers (slots), all with the same profile name and PIN. ----
-   Slots used are counted live from running subscriptions (Netflix Share Profile, and Entertainment Combo Pack 1, which also uses a shared slot),
-   so a customer you add by hand with this login counts automatically, and nothing needs releasing when a customer expires or is deleted. */
+   A slot stays booked until the customer is deleted from Admin (an expired customer still holds it, so you can renew them), and is counted live from subscriptions (Netflix Share Profile, and Entertainment Combo Pack 1, which also uses a shared slot),
+   so a customer you add by hand with this login counts automatically and deleting one frees the slot. */
 const isShare = (service, plan) => /netflix/i.test(String(service || "")) && /share/i.test(String(plan || ""));
 const today = () => new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);   // Dhaka date
 const SHARE_PLANS = "or=(plan.ilike.*share*,and(service.eq.Entertainment%20Combo,plan.ilike.*pack%201*netflix*))";
@@ -86,7 +86,7 @@ async function syncShare() {
 }
 
 async function shareSubs() {
-  return (await rest("GET", `subscriptions?${SHARE_PLANS}&end_date=gte.${today()}&acct_email=not.is.null&select=id,email,name,plan,service,end_date,acct_email,acct_pin,acct_profile&order=end_date.asc&limit=3000`)) || [];
+  return (await rest("GET", `subscriptions?${SHARE_PLANS}&acct_email=not.is.null&select=id,email,name,plan,service,end_date,acct_email,acct_pin,acct_profile&order=end_date.asc&limit=3000`)) || [];
 }
 async function shareUsage(service, exceptId) {
   const m = {};
