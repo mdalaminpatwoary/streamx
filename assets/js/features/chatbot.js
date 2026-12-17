@@ -330,18 +330,6 @@
   const log=panel.querySelector("#btLog"),inp=panel.querySelector("#btI"),stat=panel.querySelector("#btS");
   new MutationObserver(()=>fillTrend(log)).observe(log,{childList:true,subtree:true});
   const IDLE="<span>Instant answers · Live on WhatsApp</span>";
-  /* voice input where the browser supports it */
-  (function(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return;
-    const form=panel.querySelector("#btF"),PH=inp.placeholder;let rec=null;
-    const mic=document.createElement("button");mic.type="button";mic.className="bt-mic";mic.setAttribute("aria-label","Speak your question");
-    mic.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
-    form.insertBefore(mic,form.lastElementChild);
-    mic.onclick=()=>{if(rec){rec.stop();return}
-      try{rec=new SR();rec.lang=/^bn/i.test(navigator.language)?"bn-BD":"en-US";rec.interimResults=true;let fin="";mic.classList.add("on");inp.placeholder="Listening...";
-        rec.onresult=e=>{let t="";for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;inp.value=t;fin=t};
-        rec.onend=()=>{rec=null;mic.classList.remove("on");inp.placeholder=PH;if(fin.trim())ask(fin)};rec.onerror=()=>{};rec.start()}
-      catch(e){rec=null;mic.classList.remove("on");inp.placeholder=PH}};
-  })();
   /* arrow up / down brings back earlier questions */
   let hist=-1;
   inp.addEventListener("keydown",e=>{if(e.key!=="ArrowUp"&&e.key!=="ArrowDown")return;

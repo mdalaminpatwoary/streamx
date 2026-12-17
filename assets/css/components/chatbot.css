@@ -224,11 +224,7 @@ button.bt-btn{appearance:none}
 .bt-br .bt-rc svg{color:#ff8a78}
 .bt-br .bt-rc:hover{color:#fff;background:linear-gradient(135deg,rgba(237,49,36,.34),rgba(237,49,36,.12));border-color:rgba(237,49,36,.6)}
 .bt-br .bt-rc.ok{background:linear-gradient(135deg,rgba(53,208,127,.26),rgba(53,208,127,.08));border-color:rgba(53,208,127,.55);color:#b9f5d6}.bt-br .bt-rc.ok svg{color:#6fe3a9}
-/* voice input, send-chat-to-support */
-.bt-f .bt-mic{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);color:#cfd6ee}
-.bt-f .bt-mic.on{background:rgba(237,49,36,.25);border-color:rgba(237,49,36,.6);color:#fff;animation:btMic 1.2s ease-in-out infinite}
-@keyframes btMic{50%{box-shadow:0 0 0 7px rgba(237,49,36,.16)}}
-@media(prefers-reduced-motion:reduce){.bt-f .bt-mic.on{animation:none}}
+/* send-chat-to-support */
 .bt-ag-chat{display:block;width:100%;margin-top:9px;padding:9px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#e6eaf7;font:700 12.5px Manrope,system-ui,sans-serif;cursor:pointer;transition:background .2s,border-color .2s}
 .bt-ag-chat:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.28)}
 /* in-chat renew form */
