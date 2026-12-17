@@ -1,4 +1,4 @@
-/* Home hero: word reveal, rolling brand ticker, a draggable 3D service carousel. */
+/* Home hero: word reveal, rolling brand ticker, a spotlight card with a logo switcher. */
 // ===== Home hero motion =====
 (function(){
   const hero=$("#home"),title=$(".hx-title"),SEL=document.documentElement.classList; /* 'selecting' is set while text is selected: the hero then stands still so the selection does not blink */
@@ -45,57 +45,38 @@
     if(!calm)setInterval(tick,2400);
   }
 
-  // ---------- 3D carousel ----------
-  const orbit=$("#hxOrbit"),stage=$("#hxStage");
-  /* Phones and tablets: a flat, two-row sliding marquee (one CSS transform animation per row, nothing 3D, no per-frame JS).
-     Chrome on Android flickers with a preserve-3d carousel, so touch devices get this version; mouse devices keep the 3D orbit. */
-  if(orbit&&N&&matchMedia("(max-width:860px),(pointer:coarse)").matches){
-    const tile=s=>`<div class="hx-t" style="--bg:${s.L.bg};--fg:${s.L.fg}">${lg(s)}</div>`;
-    const half=Math.ceil(N/2),A=SV.slice(0,half),B=SV.slice(half).concat(SV.slice(0,Math.max(0,6-(N-half))));
-    const row=(arr,cls)=>{const one=arr.concat(arr).map(tile).join("");return `<div class="hx-row ${cls}"><div class="hx-track">${one}${one}</div></div>`};
-    orbit.classList.add("flat");stage.classList.add("flat-on");orbit.innerHTML=row(A,"l")+row(B,"r");
-    if(matchMedia("(prefers-reduced-motion: reduce)").matches)orbit.classList.add("still");
-    new IntersectionObserver(e=>orbit.classList.toggle("off",!e[0].isIntersecting)).observe(stage);
-  }else if(orbit&&N){
-    const mobile=()=>innerWidth<=520;
-    const TW=()=>mobile()?100:134;const R=()=>Math.max(mobile()?235:300,Math.round(N*(TW()+(mobile()?10:12))/6.283));const fit=()=>{stage.style.perspective=Math.round(R()/(1-1/(mobile()?1.2:1.27)))+"px"};
-    orbit.innerHTML=SV.map((s,i)=>`<div class="hx-slot" data-href="${s.href}" style="--ang:${i*STEP};--r:${R()}px"><div class="hx-t" style="--bg:${s.L.bg};--fg:${s.L.fg}">${lg(s)}</div></div>`).join("");
-    orbit.style.setProperty("--d",R()*2+"px");orbit.style.setProperty("--w",TW()+"px");orbit.style.setProperty("--h",Math.round(TW()*1.2)+"px");fit();
-    const slots=[...orbit.children];
-    addEventListener("resize",()=>{slots.forEach(e=>e.style.setProperty("--r",R()+"px"));orbit.style.setProperty("--d",R()*2+"px");orbit.style.setProperty("--w",TW()+"px");orbit.style.setProperty("--h",Math.round(TW()*1.2)+"px");fit()});
-    let ry=0,vel=eco?0:-.18,dragging=false,lx=0,front=-1,seen=true,tgtTy=0,ty=0;
-    new IntersectionObserver(e=>seen=e[0].isIntersecting).observe(stage);
-    function paintFront(){
-      const f=((Math.round(-ry/STEP)%N)+N)%N;
-      if(f===front)return;front=f;const s=SV[f];
-    }
-    /* Time-based motion: same speed at 60 Hz, 90 Hz or 120 Hz, and no slow-down or jerk when a frame is late.
-       The orbit is turned with one direct transform (no custom-property cascade) and each tile is dimmed with an overlay instead of a filter. */
-    let last=0;const o0=new Float32Array(N).fill(-1),d0=new Float32Array(N).fill(-1),z0=new Int8Array(N).fill(-1);
-    function frame(t){
-      requestAnimationFrame(frame);
-      if(!seen||document.hidden||SEL.contains("selecting")){last=0;return}
-      const dt=last?Math.min(3,(t-last)/16.667):1;last=t;
-      if(!dragging){
-        const auto=eco?0:(stage.matches(":hover")?-.05:-.18);
-        vel+=(auto-vel)*(1-Math.pow(1-.04,dt));
-      }
-      ry+=vel*dt;ty+=(tgtTy-ty)*(1-Math.pow(1-.06,dt));
-      orbit.style.transform="rotateX("+(-8+ty).toFixed(2)+"deg) rotateY("+ry.toFixed(2)+"deg)";
-      slots.forEach((e,i)=>{
-        const a=((i*STEP+ry)%360+540)%360-180;        // -180..180, 0 = front
-        const f=1-Math.min(1,Math.abs(a)/180),o=+(.35+.65*f).toFixed(2),d=+(.45*(1-f)).toFixed(2),z=Math.round(f*10),tile=e.firstChild;
-        if(o!==o0[i]){o0[i]=o;tile.style.opacity=o}
-        if(d!==d0[i]){d0[i]=d;tile.style.setProperty("--dim",d)}
-        if(z!==z0[i]){z0[i]=z;e.style.zIndex=z}
-      });
-      paintFront();
-    }
-    requestAnimationFrame(frame);
-    stage.addEventListener("pointermove",e=>{
-      const r=stage.getBoundingClientRect();tgtTy=((e.clientY-r.top)/r.height-.5)*-14;
+  // ---------- Spotlight: one service in a big card, a logo switcher next to it ----------
+  const spot=$("#hxSpot"),stage=$("#hxStage");
+  if(spot&&N){
+    const SP=SV.slice(0,6).map(s=>{
+      const p=PRODUCTS.find(x=>x.name===s.n),vs=p.variants.map(v=>(v.n||"").split(" · ")[0].replace(/ Edition$/,"")).filter(Boolean);
+      const chips=[...new Set(vs.length>1?vs:p.variants.flatMap(v=>v.plans.map(x=>x.v)))].slice(0,4);
+      return Object.assign({},s,{cat:p.cat,desc:p.desc||"",chips,types:p.variants.length});
     });
-    stage.addEventListener("pointerleave",()=>{tgtTy=0});
+    const tileHtml=(s,cls)=>`<span class="${cls}" style="--bg:${s.L.bg};--fg:${s.L.fg}">${lg(s)}</span>`;
+    spot.innerHTML=`<div class="sp-card" aria-live="polite"><div class="sp-top"><span class="sp-logo" id="spLogo"></span><div><b class="sp-name" id="spName"></b><small class="sp-meta" id="spMeta"></small></div></div><p class="sp-desc" id="spDesc"></p><div class="sp-chips" id="spChips"></div><div class="sp-bot"><div><small data-bn="শুরু">From</small><b class="sp-price"><span id="spPrice"></span> <em data-bn="/ মাস">/ month</em></b></div><a class="btn grad-bg sp-go" id="spGo" href="#"><span data-bn="প্ল্যান দেখুন">View plans</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div></div><div class="sp-rail" role="group" aria-label="Choose a service">${SP.map((s,i)=>`<button type="button" data-i="${i}" aria-label="${s.n}" aria-pressed="false">${tileHtml(s,"sp-t")}</button>`).join("")}</div>`;
+    const el=id=>spot.querySelector("#"+id),btns=[...spot.querySelectorAll(".sp-rail button")];
+    let cur=-1,timer=0,touched=false;
+    const show=i=>{
+      cur=i;const s=SP[i];
+      el("spLogo").style.setProperty("--bg",s.L.bg);el("spLogo").style.setProperty("--fg",s.L.fg);el("spLogo").innerHTML=lg(s);
+      el("spName").textContent=s.n;el("spMeta").textContent=s.cat+(s.types>1?" \u00b7 "+s.types+" plan types":"");
+      el("spDesc").textContent=s.desc;el("spChips").innerHTML=s.chips.map(c=>`<span>${c.replace(/</g,"&lt;")}</span>`).join("");
+      el("spPrice").textContent=price(s);el("spGo").href=s.href;el("spGo").setAttribute("aria-label","View "+s.n+" plans");
+      stage.style.setProperty("--sc",col(s));btns.forEach((b,k)=>b.setAttribute("aria-pressed",k===i?"true":"false"));
+    };
+    const go=(i,instant)=>{
+      if(i===cur)return;
+      if(instant||calm){show(i);return}
+      spot.classList.add("swap");setTimeout(()=>{show(i);spot.classList.remove("swap")},200);
+    };
+    btns.forEach((b,k)=>{
+      b.addEventListener("click",()=>{touched=true;clearInterval(timer);go(k)});
+      b.addEventListener("pointerenter",()=>{if(fine&&!touched){touched=true;clearInterval(timer)}});
+    });
+    show(0);
+    /* Cycles every 5 s while the hero is on screen; stops for good as soon as the visitor picks one. */
+    if(!calm&&!eco)timer=setInterval(()=>{if(document.hidden||heroOff||touched||SEL.contains("selecting"))return;go((cur+1)%SP.length)},5000);
   }
 
   // ---------- Parallax fade of copy on scroll ----------

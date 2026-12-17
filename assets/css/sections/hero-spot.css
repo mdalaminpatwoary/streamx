@@ -1,0 +1,41 @@
+/* Home hero: one service in the spotlight (big card) with a logo switcher. Replaces the 3D carousel: no per-frame JS, no preserve-3d. */
+@property --sc{syntax:"<color>";inherits:true;initial-value:#e50914}
+.sp-stage{position:relative;height:auto;min-height:440px;display:flex;align-items:center;justify-content:flex-end;perspective:none;cursor:default;touch-action:auto;pointer-events:auto;--sc:#e50914;transition:--sc .6s ease}
+.sp-stage::before{content:"";position:absolute;inset:-30px -40px;border-radius:50%;background:radial-gradient(60% 60% at 62% 45%,color-mix(in srgb,var(--sc) 55%,transparent),transparent 70%);filter:none;opacity:.5;animation:none;transform:none;width:auto;height:auto;pointer-events:none}
+.sp{position:relative;z-index:2;display:flex;align-items:center;gap:16px;width:100%;max-width:560px;justify-content:flex-end}
+.sp-card{flex:1 1 auto;min-width:0;max-width:470px;padding:28px;border-radius:28px;border:1px solid rgba(255,255,255,.14);background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.035));box-shadow:0 40px 90px -34px rgba(0,0,0,.85);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:opacity .22s ease,transform .22s ease}
+.sp.swap .sp-card{opacity:0;transform:translateY(6px)}
+.sp-top{display:flex;align-items:center;gap:16px;margin-bottom:16px}
+.sp-logo{flex:none;width:72px;height:72px;border-radius:21px;display:grid;place-items:center;background:var(--bg);color:var(--fg);box-shadow:0 12px 30px -12px var(--bg)}
+.sp-logo svg{width:42px;height:42px;fill:currentColor}.sp-logo .hx-ini{font-style:normal;font-weight:800;font-size:22px}
+.sp-name{display:block;font-size:26px;font-weight:800;letter-spacing:-.01em;color:#fff;line-height:1.15}
+.sp-meta{display:block;margin-top:3px;font-size:13px;color:var(--mut,#98a1bc)}
+.sp-desc{margin:0 0 16px;font-size:15px;line-height:1.6;color:#b5bdd6;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.sp-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px;min-height:34px}
+.sp-chips span{padding:7px 13px;border-radius:99px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);font-size:13px;font-weight:700;color:#d7dcf0;white-space:nowrap}
+.sp-bot{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.sp-bot small{display:block;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut,#98a1bc)}
+.sp-price{display:block;font-size:36px;font-weight:800;line-height:1.1;color:#fff;font-variant-numeric:tabular-nums}.sp-price em{font-style:normal;font-size:14px;font-weight:600;color:var(--mut,#98a1bc)}
+.sp-go{white-space:nowrap;flex:none;align-self:center;width:auto;height:auto;min-height:0;opacity:1}
+.sp-rail{display:flex;flex-direction:column;gap:6px;flex:none}
+.sp-rail button{appearance:none;border:1.5px solid transparent;background:none;padding:6px;border-radius:20px;cursor:pointer;line-height:0;transition:border-color .2s,background .2s,transform .2s}
+.sp-rail button:hover{transform:scale(1.05)}
+.sp-rail button[aria-pressed=true]{border-color:#ff5a45;background:rgba(255,90,69,.1)}
+.sp-rail button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.sp-rail .sp-t{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;background:var(--bg);color:var(--fg);transform:none;opacity:1;position:static;box-shadow:0 8px 20px -10px var(--bg)}
+.sp-rail .sp-t svg{width:30px;height:30px;fill:currentColor}.sp-rail .sp-t .hx-ini{font-style:normal;font-weight:800;font-size:15px}
+@media(max-width:960px){
+  .sp-stage{margin-top:0;min-height:0;justify-content:center;order:5;width:100%}
+  .sp{flex-direction:column-reverse;align-items:stretch;max-width:520px;margin:0 auto;gap:12px}
+  .sp-card{max-width:none;padding:20px;border-radius:24px}
+  .sp-logo{width:58px;height:58px;border-radius:17px}.sp-logo svg{width:34px;height:34px}.sp-name{font-size:22px}
+  .sp-chips{margin-bottom:16px}.sp-price{font-size:30px}
+  .sp-rail{flex-direction:row;overflow-x:auto;scrollbar-width:none;gap:4px;padding:2px 0;-webkit-overflow-scrolling:touch}.sp-rail::-webkit-scrollbar{display:none}
+  .sp-rail .sp-t{width:46px;height:46px;border-radius:14px}.sp-rail .sp-t svg{width:26px;height:26px}
+}
+@media(prefers-reduced-motion:reduce){.sp-stage,.sp-card,.sp-rail button{transition:none!important}}
+.sp-go{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 20px;height:auto;width:auto;line-height:1.2}
+.sp-go svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.sp-stage{align-self:center}
+.sp-card{min-height:330px;display:flex;flex-direction:column}.sp-bot{margin-top:auto}@media(max-width:960px){.sp-card{min-height:0}}
+@media(min-width:961px){.sp-stage{margin-bottom:220px}}

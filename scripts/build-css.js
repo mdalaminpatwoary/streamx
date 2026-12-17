@@ -4,7 +4,7 @@
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
 const root = path.join(__dirname, "..");
 const css = (f) => path.join("assets/css", f);
-const CORE = ["base/tokens", "base/base", "base/motion", "layout/section", "layout/header", "components/buttons", "components/logo-tile", "components/modal", "components/toast", "components/chat-widget", "components/panel-pause", "components/cart", "components/checkout", "sections/hero", "sections/hero-modern", "sections/marquee", "sections/products", "sections/notices"];
+const CORE = ["base/tokens", "base/base", "base/motion", "layout/section", "layout/header", "components/buttons", "components/logo-tile", "components/modal", "components/toast", "components/chat-widget", "components/panel-pause", "components/cart", "components/checkout", "sections/hero", "sections/hero-modern", "sections/hero-spot", "sections/marquee", "sections/products", "sections/notices"];
 const REST = ["sections/flash", "sections/bundles", "sections/pricing", "sections/payments", "sections/lazy-render"];
 // Below-the-fold sections: loaded without blocking the first paint (see the bundle-late link in index.html).
 const LATE = ["sections/why", "sections/stats", "sections/world", "sections/how-it-works", "sections/reviews", "sections/reviews-spotlight", "sections/faq", "sections/cta", "layout/footer", "sections/overrides"];
