@@ -657,7 +657,7 @@
   function mailWhen(iso) { var t = new Date(Date.parse(iso) + 6 * 3600000), M = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], hh = t.getUTCHours(); return t.getUTCDate() + " " + M[t.getUTCMonth()] + ", " + (hh % 12 || 12) + ":" + ("0" + t.getUTCMinutes()).slice(-2) + (hh < 12 ? " am" : " pm"); }
   function mailRows(rows) {
     return rows.map(function (m) {
-      return '<div class="adm-rr" data-mid="' + esc(m.id) + '" style="cursor:pointer;align-items:flex-start;flex-wrap:wrap"><div style="flex:1;min-width:0"><b' + (m.unread ? "" : ' style="font-weight:600;opacity:.85"') + ">" + (m.unread ? "\u25cf " : "") + esc(m.subject) + (m.count > 1 ? " (" + m.count + ")" : "") + "</b><p><small>" + esc(m.from) + " \u00b7 " + esc(mailWhen(m.date)) + "</small></p><small style=\"opacity:.7\">" + esc(m.snippet) + '</small></div><div class="mbody" style="flex-basis:100%;display:none"></div></div>';
+      return '<div class="adm-rr" data-mid="' + esc(m.id) + '" style="display:block;cursor:pointer"><div class="mhead" style="min-width:0"><b' + (m.unread ? "" : ' style="font-weight:600;opacity:.85"') + ">" + (m.unread ? "\u25cf " : "") + esc(m.subject) + (m.count > 1 ? " (" + m.count + ")" : "") + "</b><p><small>" + esc(m.from) + " \u00b7 " + esc(mailWhen(m.date)) + "</small></p><small style=\"opacity:.7;display:block\">" + esc(m.snippet) + '</small></div><div class="mbody" style="display:none;width:100%;margin-top:12px;cursor:auto"></div></div>';
     }).join("");
   }
   /* The first page shows at once from the last visit (kept only in this browser tab), then refreshes in the background */
@@ -685,7 +685,7 @@
     box.style.display = "block"; box.innerHTML = '<p class="ac-note">Loading…</p>';
     api("?view=mail&id=" + encodeURIComponent(row.dataset.mid)).then(function (d) {
       box.innerHTML = (d.messages || []).map(function (m) {
-        return '<div style="margin-top:10px;padding:12px;border-radius:12px;background:rgba(255,255,255,.04)"><small><b>' + esc(m.from) + "</b> → " + esc(m.to) + " · " + esc(mailWhen(m.date)) + '</small><pre style="white-space:pre-wrap;word-break:break-word;margin:8px 0 0;font:inherit;font-size:13px;line-height:1.5;user-select:text">' + esc(m.body) + "</pre>" + ((m.files || []).length ? "<small>Attachments: " + esc(m.files.join(", ")) + " (open in Gmail)</small>" : "") + "</div>";
+        return '<div style="margin-top:10px;padding:14px 16px;border-radius:12px;background:rgba(255,255,255,.04);width:100%;box-sizing:border-box"><small><b>' + esc(m.from) + "</b> → " + esc(m.to) + " · " + esc(mailWhen(m.date)) + '</small><pre style="white-space:pre-wrap;word-break:break-word;margin:8px 0 0;font:inherit;font-size:13px;line-height:1.5;user-select:text">' + esc(m.body) + "</pre>" + ((m.files || []).length ? "<small>Attachments: " + esc(m.files.join(", ")) + " (open in Gmail)</small>" : "") + "</div>";
       }).join("");
     }).catch(function (er) { box.innerHTML = '<p class="ac-msg err" style="display:block">' + esc(er.message) + "</p>"; });
   });
