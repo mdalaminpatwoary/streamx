@@ -144,6 +144,7 @@ function upsert_(sh, rows) {
       data[block * BLOCK_SIZE][0] = acct;
       created = true;
     }
+    prepBlock_(sh, data, block);   // a block that has no slot numbers / profile types yet gets them from the first block
     var slot = -1;
     for (var k = 0; k < BLOCK_SIZE; k++) {
       var j = block * BLOCK_SIZE + k;
@@ -155,6 +156,21 @@ function upsert_(sh, rows) {
   save_(sh, data);
   if (created && !T.noSort) sortBlocks_(sh);   // a new account goes into its A-Z place (Amazon Prime Video keeps new accounts at the end)
   return errors.length ? { ok: false, error: errors.join("; "), done: done } : { ok: true, done: done, skipped: skipped };
+}
+
+/* A block whose profile-type cells are empty (a template row that was never filled in) is prepared from block 1: slot numbers, profile types and the days-left / status formulas are copied over, so the customer can be placed. */
+function prepBlock_(sh, data, block) {
+  if (T.type === undefined || block === 0) return;
+  var top = block * BLOCK_SIZE, i, empty = true;
+  for (i = 0; i < BLOCK_SIZE; i++) if (String(data[top + i][T.type]).trim()) { empty = false; break; }
+  if (!empty) return;
+  var src = sh.getRange(FIRST_ROW, 2, BLOCK_SIZE, T.type - 0), dst = sh.getRange(FIRST_ROW + top, 2, BLOCK_SIZE, T.type - 0);
+  src.copyTo(dst);   // B..type column: slot number and profile type
+  var fEnd = T.first + T.fields.length, fCols = (T.ch !== undefined ? T.ch : T.cols) - fEnd;
+  if (fCols > 0) sh.getRange(FIRST_ROW, fEnd + 1, BLOCK_SIZE, fCols).copyTo(sh.getRange(FIRST_ROW + top, fEnd + 1, BLOCK_SIZE, fCols));   // days left, status bar
+  SpreadsheetApp.flush();
+  var fresh = sh.getRange(FIRST_ROW + top, 1, BLOCK_SIZE, T.type + 1).getValues();
+  for (i = 0; i < BLOCK_SIZE; i++) for (var c = 1; c <= T.type; c++) data[top + i][c] = fresh[i][c];
 }
 
 function remove_(sh, ids) {

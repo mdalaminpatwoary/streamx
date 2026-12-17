@@ -1,41 +1,65 @@
-/* Home hero: one service in the spotlight (big card) with a logo switcher. Replaces the 3D carousel: no per-frame JS, no preserve-3d. */
+/* Home hero spotlight: one service in a large card, a labelled service picker underneath. Rotation is driven by the active tile's progress bar (CSS only). */
 @property --sc{syntax:"<color>";inherits:true;initial-value:#e50914}
-.sp-stage{position:relative;height:auto;min-height:440px;display:flex;align-items:center;justify-content:flex-end;perspective:none;cursor:default;touch-action:auto;pointer-events:auto;--sc:#e50914;transition:--sc .6s ease}
-.sp-stage::before{content:"";position:absolute;inset:-30px -40px;border-radius:50%;background:radial-gradient(60% 60% at 62% 45%,color-mix(in srgb,var(--sc) 55%,transparent),transparent 70%);filter:none;opacity:.5;animation:none;transform:none;width:auto;height:auto;pointer-events:none}
-.sp{position:relative;z-index:2;display:flex;align-items:center;gap:16px;width:100%;max-width:560px;justify-content:flex-end}
-.sp-card{flex:1 1 auto;min-width:0;max-width:470px;padding:28px;border-radius:28px;border:1px solid rgba(255,255,255,.14);background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.035));box-shadow:0 40px 90px -34px rgba(0,0,0,.85);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:opacity .22s ease,transform .22s ease}
+.sp-stage{position:relative;height:auto;min-height:0;display:flex;align-items:center;justify-content:flex-end;perspective:none;cursor:default;touch-action:auto;pointer-events:auto;--sc:#e50914;transition:--sc .6s ease;align-self:center}
+.sp-stage::before{content:"";position:absolute;inset:-50px -60px;border-radius:50%;background:radial-gradient(55% 55% at 62% 38%,color-mix(in srgb,var(--sc) 50%,transparent),transparent 70%);filter:none;opacity:.42;animation:none;transform:none;width:auto;height:auto;pointer-events:none}
+.sp{position:relative;z-index:2;width:100%;max-width:540px;margin-left:auto;display:flex;flex-direction:column;gap:14px}
+.sp-eye{display:flex;align-items:center;justify-content:space-between;padding:0 8px;font-size:11.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#a9b1cb}
+.sp-eye b{display:inline-flex;align-items:center;gap:9px;font-weight:700}
+.sp-eye b::before{content:"";width:7px;height:7px;border-radius:50%;background:#34d27b;box-shadow:0 0 0 4px rgba(52,210,123,.18)}
+.sp-eye i{font-style:normal;font-variant-numeric:tabular-nums;color:#7b84a3}
+.sp-card{position:relative;display:flex;flex-direction:column;min-height:372px;padding:30px;border-radius:30px;border:1px solid transparent;
+  background:radial-gradient(90% 70% at 100% 0%,color-mix(in srgb,var(--sc) 24%,transparent),transparent 62%) padding-box,linear-gradient(165deg,#171a2c,#0d0e1a) padding-box,linear-gradient(150deg,rgba(255,255,255,.34),rgba(255,255,255,.05) 38%,color-mix(in srgb,var(--sc) 55%,transparent)) border-box;
+  box-shadow:0 50px 100px -40px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.06);transition:opacity .22s ease,transform .22s ease}
 .sp.swap .sp-card{opacity:0;transform:translateY(6px)}
-.sp-top{display:flex;align-items:center;gap:16px;margin-bottom:16px}
-.sp-logo{flex:none;width:72px;height:72px;border-radius:21px;display:grid;place-items:center;background:var(--bg);color:var(--fg);box-shadow:0 12px 30px -12px var(--bg)}
-.sp-logo svg{width:42px;height:42px;fill:currentColor}.sp-logo .hx-ini{font-style:normal;font-weight:800;font-size:22px}
-.sp-name{display:block;font-size:26px;font-weight:800;letter-spacing:-.01em;color:#fff;line-height:1.15}
-.sp-meta{display:block;margin-top:3px;font-size:13px;color:var(--mut,#98a1bc)}
-.sp-desc{margin:0 0 16px;font-size:15px;line-height:1.6;color:#b5bdd6;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.sp-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px;min-height:34px}
-.sp-chips span{padding:7px 13px;border-radius:99px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);font-size:13px;font-weight:700;color:#d7dcf0;white-space:nowrap}
-.sp-bot{display:flex;align-items:center;justify-content:space-between;gap:14px}
-.sp-bot small{display:block;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut,#98a1bc)}
-.sp-price{display:block;font-size:36px;font-weight:800;line-height:1.1;color:#fff;font-variant-numeric:tabular-nums}.sp-price em{font-style:normal;font-size:14px;font-weight:600;color:var(--mut,#98a1bc)}
-.sp-go{white-space:nowrap;flex:none;align-self:center;width:auto;height:auto;min-height:0;opacity:1}
-.sp-rail{display:flex;flex-direction:column;gap:6px;flex:none}
-.sp-rail button{appearance:none;border:1.5px solid transparent;background:none;padding:6px;border-radius:20px;cursor:pointer;line-height:0;transition:border-color .2s,background .2s,transform .2s}
-.sp-rail button:hover{transform:scale(1.05)}
-.sp-rail button[aria-pressed=true]{border-color:#ff5a45;background:rgba(255,90,69,.1)}
+.sp-top{display:flex;align-items:center;gap:18px;margin-bottom:18px}
+.sp-logo{flex:none;width:80px;height:80px;border-radius:24px;display:grid;place-items:center;background:var(--bg);color:var(--fg);box-shadow:0 18px 40px -14px var(--bg),inset 0 1px 0 rgba(255,255,255,.35)}
+.sp-logo svg{width:46px;height:46px;fill:currentColor}.sp-logo .hx-ini{font-style:normal;font-weight:800;font-size:24px}
+.sp-name{display:block;font-size:30px;font-weight:800;letter-spacing:-.02em;color:#fff;line-height:1.1}
+.sp-meta{display:block;margin-top:5px;font-size:13px;color:var(--mut,#98a1bc)}
+.sp-desc{margin:0 0 18px;font-size:15px;line-height:1.6;color:#b5bdd6;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.sp-lbl{margin-bottom:10px;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#7b84a3}
+.sp-feat{display:flex;flex-wrap:wrap;gap:9px 20px;margin-bottom:22px;min-height:22px}
+.sp-feat span{display:inline-flex;align-items:center;gap:9px;font-size:14px;font-weight:600;color:#e3e7f6;white-space:nowrap}
+.sp-feat span::before{content:"";flex:none;width:18px;height:18px;border-radius:50%;background:color-mix(in srgb,var(--sc) 34%,transparent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/11px no-repeat}
+.sp-bot{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:auto;padding-top:22px;border-top:1px solid rgba(255,255,255,.09)}
+.sp-bot small{display:block;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#7b84a3}
+.sp-price{display:block;margin-top:2px;font-size:40px;font-weight:800;line-height:1.1;color:#fff;font-variant-numeric:tabular-nums}.sp-price em{font-style:normal;font-size:14px;font-weight:600;color:var(--mut,#98a1bc)}
+.sp-go{display:inline-flex;align-items:center;justify-content:center;gap:9px;white-space:nowrap;flex:none;align-self:center;width:auto;height:auto;min-height:0;padding:15px 24px;border-radius:16px;font-size:16px;line-height:1.2;opacity:1}
+.sp-go svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.sp-go:hover svg{transform:translateX(3px)}
+/* service picker: logo + name for every service, the active one has a progress bar */
+.sp-rail{display:grid;grid-template-columns:repeat(6,1fr);gap:2px;padding:8px;border-radius:24px;border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.035)}
+.sp-rail button{appearance:none;position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;padding:11px 2px 17px;border:0;border-radius:17px;background:none;color:#8f98b5;font-family:inherit;font-weight:600;font-size:11.5px;line-height:1.1;cursor:pointer;transition:background .2s,color .2s}
+.sp-rail button:hover{background:rgba(255,255,255,.055);color:#dfe3f4}
+.sp-rail button[aria-pressed=true]{background:rgba(255,255,255,.09);color:#fff}
 .sp-rail button:focus-visible{outline:2px solid #fff;outline-offset:2px}
-.sp-rail .sp-t{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;background:var(--bg);color:var(--fg);transform:none;opacity:1;position:static;box-shadow:0 8px 20px -10px var(--bg)}
-.sp-rail .sp-t svg{width:30px;height:30px;fill:currentColor}.sp-rail .sp-t .hx-ini{font-style:normal;font-weight:800;font-size:15px}
+.sp-rail .sp-t{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:var(--bg);color:var(--fg);transform:none;opacity:1;position:static;box-shadow:0 8px 20px -10px var(--bg);transition:transform .2s}
+.sp-rail button:hover .sp-t{transform:translateY(-2px)}
+.sp-rail .sp-t svg{width:26px;height:26px;fill:currentColor}.sp-rail .sp-t .hx-ini{font-style:normal;font-weight:800;font-size:14px}
+.sp-nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp-bar{position:absolute;left:16px;right:16px;bottom:7px;height:3px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden;opacity:0}
+.sp-rail button[aria-pressed=true] .sp-bar{opacity:1}
+.sp-bar::after{content:"";display:block;height:100%;background:linear-gradient(90deg,#ff5a45,#e11d2e);transform-origin:left;transform:scaleX(1)}
+.sp.auto button[aria-pressed=true] .sp-bar::after{transform:scaleX(0);animation:sp-fill 6s linear forwards}
+@keyframes sp-fill{to{transform:scaleX(1)}}
+.sp.auto:hover .sp-bar::after,.sp.auto:focus-within .sp-bar::after,html.selecting .sp-bar::after,.hx-off .sp-bar::after{animation-play-state:paused}
+.sp-hint{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 14px;margin:-2px 0 0;font-size:13px;color:#7b84a3}
+.sp-hint [hidden]{display:none}
+#spHint[hidden]+.sp-all{margin-left:0}
+.sp-all{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:#ff6b5a;text-decoration:none;transition:color .2s}
+.sp-all svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.sp-all:hover{color:#fff}.sp-all:hover svg{transform:translateX(3px)}
+.sp-all:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:6px}
+@media(min-width:961px){.sp-stage{margin-bottom:80px}}
 @media(max-width:960px){
-  .sp-stage{margin-top:0;min-height:0;justify-content:center;order:5;width:100%}
-  .sp{flex-direction:column-reverse;align-items:stretch;max-width:520px;margin:0 auto;gap:12px}
-  .sp-card{max-width:none;padding:20px;border-radius:24px}
-  .sp-logo{width:58px;height:58px;border-radius:17px}.sp-logo svg{width:34px;height:34px}.sp-name{font-size:22px}
-  .sp-chips{margin-bottom:16px}.sp-price{font-size:30px}
-  .sp-rail{flex-direction:row;overflow-x:auto;scrollbar-width:none;gap:4px;padding:2px 0;-webkit-overflow-scrolling:touch}.sp-rail::-webkit-scrollbar{display:none}
-  .sp-rail .sp-t{width:46px;height:46px;border-radius:14px}.sp-rail .sp-t svg{width:26px;height:26px}
+  .sp-stage{margin-top:0;justify-content:center;order:5;width:100%}
+  .sp{max-width:520px;margin:0 auto;gap:12px}
+  .sp-card{min-height:0;padding:22px;border-radius:26px}
+  .sp-logo{width:64px;height:64px;border-radius:19px}.sp-logo svg{width:38px;height:38px}.sp-name{font-size:24px}
+  .sp-feat{margin-bottom:18px}.sp-price{font-size:32px}.sp-go{padding:14px 20px;font-size:15px}
+  .sp-rail{padding:6px;border-radius:20px}.sp-rail button{padding:9px 0 15px;gap:6px;font-size:10.5px}.sp-rail .sp-t{width:38px;height:38px;border-radius:12px}.sp-rail .sp-t svg{width:22px;height:22px}
+  .sp-bar{left:12px;right:12px}
 }
-@media(prefers-reduced-motion:reduce){.sp-stage,.sp-card,.sp-rail button{transition:none!important}}
-.sp-go{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 20px;height:auto;width:auto;line-height:1.2}
-.sp-go svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.sp-stage{align-self:center}
-.sp-card{min-height:330px;display:flex;flex-direction:column}.sp-bot{margin-top:auto}@media(max-width:960px){.sp-card{min-height:0}}
-@media(min-width:961px){.sp-stage{margin-bottom:220px}}
+@media(prefers-reduced-motion:reduce){.sp-stage,.sp-card,.sp-rail button,.sp-t{transition:none!important}}
+/* the card keeps one height for every service, so the hero does not jump when the service changes */
+.sp-desc{min-height:4.8em}.sp-feat{min-height:56px;align-content:flex-start}

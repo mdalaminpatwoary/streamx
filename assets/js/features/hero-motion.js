@@ -33,16 +33,22 @@
       const chips=[...new Set(vs.length>1?vs:p.variants.flatMap(v=>v.plans.map(x=>x.v)))].slice(0,4);
       return Object.assign({},s,{cat:p.cat,desc:p.desc||"",chips,types:p.variants.length});
     });
+    const SHORT={"YouTube Premium":"YouTube","Amazon Prime Video":"Prime","Disney+":"Disney+"};
     const tileHtml=(s,cls)=>`<span class="${cls}" style="--bg:${s.L.bg};--fg:${s.L.fg}">${lg(s)}</span>`;
-    spot.innerHTML=`<div class="sp-card" aria-live="polite"><div class="sp-top"><span class="sp-logo" id="spLogo"></span><div><b class="sp-name" id="spName"></b><small class="sp-meta" id="spMeta"></small></div></div><p class="sp-desc" id="spDesc"></p><div class="sp-chips" id="spChips"></div><div class="sp-bot"><div><small data-bn="শুরু">From</small><b class="sp-price"><span id="spPrice"></span> <em data-bn="/ মাস">/ month</em></b></div><a class="btn grad-bg sp-go" id="spGo" href="#"><span data-bn="প্ল্যান দেখুন">View plans</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div></div><div class="sp-rail" role="group" aria-label="Choose a service">${SP.map((s,i)=>`<button type="button" data-i="${i}" aria-label="${s.n}" aria-pressed="false">${tileHtml(s,"sp-t")}</button>`).join("")}</div>`;
+    const pad=n=>String(n).padStart(2,"0");
+    spot.innerHTML=`<div class="sp-eye"><b data-bn="এখন জনপ্রিয়">Popular right now</b><i id="spNum"></i></div>`
+      +`<div class="sp-card" aria-live="polite"><div class="sp-top"><span class="sp-logo" id="spLogo"></span><div><b class="sp-name" id="spName"></b><small class="sp-meta" id="spMeta"></small></div></div><p class="sp-desc" id="spDesc"></p><div class="sp-lbl" id="spLbl" data-bn="যে ধরনে পাবেন">Available as</div><div class="sp-feat" id="spChips"></div><div class="sp-bot"><div><small data-bn="শুরু">Starting from</small><b class="sp-price"><span id="spPrice"></span> <em data-bn="/ মাস">/ month</em></b></div><a class="btn grad-bg sp-go" id="spGo" href="#"><span data-bn="প্ল্যান দেখুন">View plans</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div></div>`
+      +`<div class="sp-rail" role="group" aria-label="Choose a service to preview">${SP.map((s,i)=>`<button type="button" data-i="${i}" aria-label="${s.n}" aria-pressed="false">${tileHtml(s,"sp-t")}<span class="sp-nm">${SHORT[s.n]||s.n}</span><span class="sp-bar"></span></button>`).join("")}</div>`
+      +`<p class="sp-hint"><span id="spHint" data-bn="প্রিভিউ দেখতে একটি সার্ভিস বাছুন">Pick a service to preview</span><a class="sp-all" href="/services/"><span data-bn="সব সার্ভিস দেখুন">View all services</span> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></p>`;
     const el=id=>spot.querySelector("#"+id),btns=[...spot.querySelectorAll(".sp-rail button")];
-    let cur=-1,timer=0,touched=false;
+    let cur=-1,touched=false;
     const show=i=>{
       cur=i;const s=SP[i];
       el("spLogo").style.setProperty("--bg",s.L.bg);el("spLogo").style.setProperty("--fg",s.L.fg);el("spLogo").innerHTML=lg(s);
       el("spName").textContent=s.n;el("spMeta").textContent=s.cat+(s.types>1?" \u00b7 "+s.types+" plan types":"");
-      el("spDesc").textContent=s.desc;el("spChips").innerHTML=s.chips.map(c=>`<span>${c.replace(/</g,"&lt;")}</span>`).join("");
+      el("spDesc").textContent=s.desc;el("spChips").innerHTML=s.chips.map(c=>`<span>${c.replace(/</g,"&lt;")}</span>`).join("");el("spLbl").hidden=!s.chips.length;
       el("spPrice").textContent=price(s);el("spGo").href=s.href;el("spGo").setAttribute("aria-label","View "+s.n+" plans");
+      el("spNum").textContent=pad(i+1)+" / "+pad(SP.length);
       stage.style.setProperty("--sc",col(s));btns.forEach((b,k)=>b.setAttribute("aria-pressed",k===i?"true":"false"));
     };
     const go=(i,instant)=>{
@@ -50,13 +56,16 @@
       if(instant||calm){show(i);return}
       spot.classList.add("swap");setTimeout(()=>{show(i);spot.classList.remove("swap")},200);
     };
-    btns.forEach((b,k)=>{
-      b.addEventListener("click",()=>{touched=true;clearInterval(timer);go(k)});
-      b.addEventListener("pointerenter",()=>{if(fine&&!touched){touched=true;clearInterval(timer)}});
-    });
+    /* A visitor's own pick ends the automatic rotation for good: the progress bar then stays full and the hint goes away. */
+    const stop=()=>{touched=true;spot.classList.remove("auto");el("spHint").hidden=true};
+    btns.forEach((b,k)=>b.addEventListener("click",()=>{stop();go(k)}));
     show(0);
-    /* Cycles every 5 s while the hero is on screen; stops for good as soon as the visitor picks one. */
-    if(!calm&&!eco)timer=setInterval(()=>{if(document.hidden||heroOff||touched||SEL.contains("selecting"))return;go((cur+1)%SP.length)},5000);
+    /* Automatic rotation is driven by the active tile's progress bar (6 s, CSS only): when it finishes, the next service shows.
+       The bar pauses while the pointer is over the card, while text is selected and while the hero is off screen. */
+    if(!calm&&!eco){
+      spot.classList.add("auto");
+      spot.addEventListener("animationend",e=>{if(e.animationName==="sp-fill"&&!touched)go((cur+1)%SP.length)});
+    }
   }
 
   // ---------- Parallax fade of copy on scroll ----------
