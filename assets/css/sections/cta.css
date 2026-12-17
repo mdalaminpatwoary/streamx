@@ -22,7 +22,7 @@
   isolation: isolate;
   overflow: hidden;
   border-radius: 28px;
-  padding: 96px 24px 84px;
+  padding: 86px 24px 86px;
   text-align: center;
   background: #0e1226;
 }
@@ -79,10 +79,6 @@
 }
 .cta2 .btn {
   padding: 15px 30px;
-}
-.cta2 .badges {
-  justify-content: center;
-  margin-top: 34px;
 }
 .cta2::before {
   animation: none;

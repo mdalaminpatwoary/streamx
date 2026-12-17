@@ -77,7 +77,10 @@
     bubble.classList.add("cw-typing","show");
     later(()=>{msgEl.textContent=QUESTIONS[order[mi%order.length]];void msgEl.offsetWidth;msgEl.classList.add("cw-in");bubble.classList.remove("cw-typing")},calm?0:1100);
   }
+  // After a handful of messages the avatar stays quiet, so the bubble does not keep covering the page.
+  const MAX_POPUPS=5;
   function run(first){
+    if(mi>=MAX_POPUPS)return;
     if(closed){later(()=>run(false),9000);return}
     const t0=first?3500:1200;
     later(say,t0);

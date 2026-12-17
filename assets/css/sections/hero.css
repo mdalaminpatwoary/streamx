@@ -1,11 +1,3 @@
-.badges {
-  display: flex;
-  gap: 18px;
-  flex-wrap: wrap;
-  list-style: none;
-  font-size: 12px;
-  font-weight: 600;
-}
 .stars {
   color: #fbbf24;
   letter-spacing: 2px;
@@ -163,9 +155,6 @@
 
 .wn {
   font-size: 12px;
-}
-.badges {
-  font-size: 13px;
 }
 .wp p {
   font-size: 15px;
