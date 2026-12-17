@@ -396,21 +396,29 @@ module.exports = async (req, res) => {
     // Share Profile accounts: one Netflix account, several customers (see _vault.js)
     if (req.query && (req.query.view === "share" || req.query.share)) {
       const vault = require("./_vault"), cred = require("./_cred"), lc = (x) => String(x || "").trim().toLowerCase();
-      if (req.method === "GET") return res.status(200).json({ rows: await vault.shareList() });
+      if (req.method === "GET") return res.status(200).json({ rows: await vault.shareList(), waiting: await vault.shareWaiting() });
       const secret = (v) => { const t = clean(v, 120); if (t && !cred.ready()) throw new Error("AUTH_SECRET is not set, so passwords cannot be stored safely."); return cred.enc(t); };
       const slotsOf = (v) => Math.max(1, Math.min(20, parseInt(v, 10) || 6));
-      if (req.method === "POST") {
-        const email = clean(body.email, 120), svc = clean(body.service, 40) || "Netflix", pw = clean(body.password, 120);
-        if (!/^\S+@\S+\.\S+$/.test(email)) return res.status(400).json({ error: "Enter the account's login email." });
-        if ((await db.rest("GET", `share_accounts?service=eq.${db.q(svc)}&select=acct_email&limit=500`) || []).some((v) => lc(v.acct_email) === lc(email))) return res.status(409).json({ error: "That account is already added." });
-        const row = { service: svc, acct_email: email, acct_pass: secret(pw), acct_pin: secret(body.pin), acct_profile: clean(body.profile, 60), slots: slotsOf(body.slots), note: clean(body.note, 160), active: true };
-        const out = (await db.rest("POST", "share_accounts", [row], "return=representation"))[0];
-        return res.status(200).json({ row: vault.shareView(out, 0) });
+      if (req.method === "POST" && req.query.share === "new") {
+        const svc = clean(body.service, 40) || "Netflix", list = [...new Set(String(body.email || "").split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean))];
+        if (!list.length || list.some((x) => !/^\S+@\S+\.\S+$/.test(x))) return res.status(400).json({ error: "Enter the login email(s), one per line." });
+        const have = ((await db.rest("GET", `share_accounts?service=eq.${db.q(svc)}&select=acct_email&limit=500`)) || []).map((v) => lc(v.acct_email));
+        const fresh = list.filter((x) => !have.includes(lc(x))), pin = secret(body.pin);
+        if (!fresh.length) return res.status(409).json({ error: list.length > 1 ? "Those accounts are already added." : "That account is already added." });
+        const rows = fresh.map((email) => ({ service: svc, acct_email: email, acct_pass: "", acct_pin: pin, acct_profile: clean(body.profile, 60), slots: slotsOf(body.slots), note: clean(body.note, 160), active: true }));
+        await db.rest("POST", "share_accounts", rows, "return=minimal");
+        return res.status(200).json({ added: fresh.length, skipped: list.length - fresh.length });
       }
       const sid = parseInt(req.query.share, 10);
       if (!(sid > 0)) return res.status(400).json({ error: "Missing id." });
       const cur = ((await db.rest("GET", `share_accounts?id=eq.${sid}&select=*&limit=1`)) || [])[0];
       if (!cur) return res.status(404).json({ error: "Not found." });
+      if (req.method === "POST") {   // deliver a waiting customer from the vault: { sub: <subscription id> }
+        const sub = parseInt(body.sub, 10); if (!(sub > 0)) return res.status(400).json({ error: "Missing customer." });
+        const r = await vault.deliverShare(sid, sub); if (r.error) return res.status(r.code || 400).json({ error: r.error });
+        try { await activity.log("Account delivered", { sub_id: sub, service: cur.service, detail: "Share Profile account " + cur.acct_email + " (" + r.used + "/" + r.slots + ")" }); } catch (e) { /* log is optional */ }
+        return res.status(200).json(r);
+      }
       if (req.method === "PATCH") {
         const upd = {}, has = (k) => body[k] !== undefined;
         if (has("slots")) upd.slots = slotsOf(body.slots);

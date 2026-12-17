@@ -600,13 +600,19 @@
   /* ---------- Share Profile accounts (one account, several customers) ---------- */
   function shareList() {
     return api("?view=share").then(function (j) {
-      var R = j.rows || [], free = R.reduce(function (t, v) { return t + (v.active ? Math.max(0, v.slots - v.used) : 0); }, 0);
+      var R = j.rows || [], W = j.waiting || [], free = R.reduce(function (t, v) { return t + (v.active ? Math.max(0, v.slots - v.used) : 0); }, 0);
       $("#ssum").textContent = R.length ? R.length + " account(s) · " + free + " free slot(s)" : "";
+      var open = R.filter(function (v) { return v.active && v.used < v.slots; });
+      $("#swait").innerHTML = W.length ? '<div class="adm-lab" style="margin-top:6px">Waiting for an account (' + W.length + ")</div>" + W.map(function (w) {
+        var sel = open.length ? '<select class="ac-in" data-wacct="' + w.id + '" style="flex:1;min-width:200px">' + open.map(function (v) { return '<option value="' + v.id + '">' + esc(v.email) + " · " + v.used + "/" + v.slots + "</option>"; }).join("") + '</select><button type="button" class="ac-btn" data-wgo="' + w.id + '">Deliver</button>' : '<small>No account with a free slot. Add one below.</small>';
+        return '<div class="adm-rr" style="align-items:flex-start"><div style="flex:1;min-width:0"><b>' + esc(w.name || w.email) + "</b> <small>" + esc(w.email) + " · " + esc(w.plan) + " · until " + esc(String(w.end_date)) + '</small><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">' + sel + "</div></div></div>";
+      }).join("") : "";
       $("#slist").innerHTML = R.length ? R.map(function (v) {
         var cp = function (val, l) { return val ? ' <button type="button" class="adm-cp" data-copy="' + esc(val) + '" aria-label="Copy ' + l + '" title="Copy ' + l + '">' + CPI + "</button>" : ""; };
         var full = v.used >= v.slots;
-        return '<div class="adm-rr" style="align-items:flex-start"><div style="flex:1;min-width:0"><b>' + esc(v.service) + '</b> <span class="adm-pill ' + (!v.active ? "" : full ? "warn" : "ok") + '">' + (!v.active ? "Off" : v.used + " / " + v.slots + " used") + "</span>" +
-          "<p>" + esc(v.email) + cp(v.email, "email") + (v.password ? " · password: <code>" + esc(v.password) + "</code>" + cp(v.password, "password") : " · code login (OTP)") + (v.profile ? " · profile " + esc(v.profile) : "") + (v.pin ? " · PIN " + esc(v.pin) : "") + "</p>" +
+        var cu = v.customers && v.customers.length ? '<details style="margin-top:8px"><summary style="cursor:pointer"><small>Customers (' + v.customers.length + ")</small></summary>" + v.customers.map(function (c) { return "<p><small>" + esc(c.name || c.email) + " · " + esc(c.email) + " · " + esc(c.plan) + " · until " + esc(String(c.end_date)) + "</small></p>"; }).join("") + "</details>" : "";
+        return '<div class="adm-rr" style="align-items:flex-start"><div style="flex:1;min-width:0"><b>' + esc(v.service) + '</b> <span class="adm-pill ' + (!v.active ? "" : full ? "warn" : "ok") + '">' + (!v.active ? "Off · " + v.used + "/" + v.slots : v.used + " / " + v.slots + " used") + "</span>" +
+          "<p>" + esc(v.email) + cp(v.email, "email") + " · code login (OTP)" + (v.profile ? " · profile " + esc(v.profile) : "") + (v.pin ? " · PIN " + esc(v.pin) : "") + "</p>" + cu +
           '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="ac-btn" data-stog="' + v.id + '" data-on="' + (v.active ? 1 : 0) + '" style="background:transparent;border:1px solid rgba(255,255,255,.18)">' + (v.active ? "Turn off" : "Turn on") + "</button></div></div>" +
           '<button type="button" class="ac-btn" data-sdel="' + v.id + '" style="background:transparent;border:1px solid rgba(255,255,255,.18)">Delete</button></div>';
       }).join("") : '<p class="ac-note">No Share Profile accounts yet. Add one above to start automatic delivery.</p>';
@@ -616,14 +622,16 @@
   document.addEventListener("submit", function (e) {
     if (e.target.id !== "sf") return; e.preventDefault();
     var f = e.target, m = $("#sm"), b = f.querySelector("button[type=submit]"); m.className = "ac-msg"; m.textContent = "";
-    if (!/^\S+@\S+\.\S+$/.test(f.email.value.trim())) { m.className = "ac-msg err"; m.textContent = "Enter the login email."; return; }
+    if (!f.email.value.trim()) { m.className = "ac-msg err"; m.textContent = "Enter the login email(s)."; return; }
     b.disabled = true;
     api("?share=new", { method: "POST", body: JSON.stringify({ email: f.email.value.trim(), profile: f.profile.value, pin: f.pin.value, slots: f.slots.value }) })
-      .then(function () { f.email.value = ""; toast("Share Profile account added"); shareList(); })
+      .then(function (r) { f.email.value = ""; toast(r.added + " account(s) added" + (r.skipped ? ", " + r.skipped + " already there" : "")); shareList(); })
       .catch(function (er) { m.className = "ac-msg err"; m.textContent = er.message; }).then(function () { b.disabled = false; });
   });
   document.addEventListener("click", function (e) {
-    var sv = e.target.closest("[data-ssave]"), tg = e.target.closest("[data-stog]"), dl = e.target.closest("[data-sdel]");
+    var sv = e.target.closest("[data-ssave]"), tg = e.target.closest("[data-stog]"), dl = e.target.closest("[data-sdel]"), wg = e.target.closest("[data-wgo]");
+    if (wg) { var sel = document.querySelector('[data-wacct="' + wg.dataset.wgo + '"]'); if (!sel) return; wg.disabled = true;
+      api("?share=" + sel.value, { method: "POST", body: JSON.stringify({ sub: wg.dataset.wgo }) }).then(function (r) { toast("Delivered (" + r.used + "/" + r.slots + ")" + (r.delivered ? " · order marked delivered" : "")); shareList(); }).catch(function (er) { toast(er.message, true); wg.disabled = false; }); return; }
     if (sv) { var id = sv.dataset.ssave, inp = document.querySelector('[data-spw="' + id + '"]'), pw = inp && inp.value.trim(); if (!pw) { toast("Enter the new password first.", true); return; }
       if (!confirm("Change the password? Customers already on this account get the new one too, so change it on Netflix first.")) return;
       sv.disabled = true; api("?share=" + id, { method: "PATCH", body: JSON.stringify({ password: pw }) }).then(function () { toast("Password saved"); shareList(); }).catch(function (er) { toast(er.message, true); sv.disabled = false; }); }

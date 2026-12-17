@@ -227,14 +227,15 @@
         </div><button class="ac-btn" type="submit" style="min-width:180px;margin-top:14px">Add to vault</button></form>
         <p class="ac-msg" id="vm"></p></div>
       <div id="vlist" class="adm-rl"></div>
-      <div class="adm-sec" style="margin-top:30px"><b class="adm-h">Share Profile accounts</b><span class="ac-note" style="display:block;margin:6px 0 14px">One Netflix account holds up to 6 Share Profile customers, all with the same profile name and PIN. When a new customer pays for a <b>Share Profile</b>, they get the first account with a free slot automatically. They sign in with the emailed code (OTP), no password. Renewals keep their account. When every account is full, the order waits in Orders for manual delivery. Slots free up by themselves when a customer expires or is deleted.</span>
+      <div class="adm-sec" style="margin-top:30px"><b class="adm-h">Share Profile accounts</b><span class="ac-note" style="display:block;margin:6px 0 14px">One Netflix account holds up to 6 Share Profile customers, all with the same profile name and PIN. When a new customer pays for a <b>Share Profile</b>, they get the first account with a free slot automatically. They sign in with the emailed code (OTP), no password. Renewals keep their account. When every account is full, the order waits in Orders for manual delivery. Slots free up by themselves when a customer expires or is deleted, and a customer you add by hand with one of these logins is counted automatically. A paid customer who has no account yet shows under <b>Waiting for an account</b>: pick an account and press Deliver.</span>
         <div id="ssum" class="adm-lab"></div>
+        <div id="swait"></div>
         <form id="sf" novalidate><div class="adm-grid2">
-          <div><label>Login email *</label><input class="ac-in" name="email" type="email" autocomplete="off" placeholder="account@example.com"></div>
+          <div style="grid-column:1/-1"><label>Login email(s) * <small>(one per line to add several at once)</small></label><textarea class="ac-in" name="email" rows="3" autocomplete="off" placeholder="account@example.com" style="min-height:74px"></textarea></div>
           <div><label>Profile name</label><input class="ac-in" name="profile" maxlength="60" autocomplete="off"></div>
           <div><label>Profile PIN</label><input class="ac-in" name="pin" maxlength="20" autocomplete="off" inputmode="numeric"></div>
-          <div><label>Slots</label><input class="ac-in" name="slots" value="6" maxlength="2" autocomplete="off" inputmode="numeric"></div>
-        </div><button class="ac-btn" type="submit" style="min-width:180px;margin-top:14px">Add Share Profile account</button></form>
+          <div><label>Slots per account</label><input class="ac-in" name="slots" value="6" maxlength="2" autocomplete="off" inputmode="numeric"></div>
+        </div><button class="ac-btn" type="submit" style="min-width:180px;margin-top:14px">Add Share Profile account(s)</button></form>
         <p class="ac-msg" id="sm"></p>
         <div id="slist" class="adm-rl"></div></div>
     </section>
@@ -385,6 +386,6 @@
 <div class="adm-toast" id="toast" role="status"></div>
 <script src="/assets/js/data/catalog.js?v=20261218c1" defer></script>
 <script src="/assets/js/data/countries.js?v=3" defer></script>
-<script src="/assets/js/admin.js?v=20261218a3" defer></script>
+<script src="/assets/js/admin.js?v=20261218a4" defer></script>
 </body>
 </html>
