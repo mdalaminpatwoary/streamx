@@ -254,3 +254,8 @@ header.ac-id .ac-pi{padding-right:100px}
 @keyframes hdN2{0%,31%{background:#1b2144;border-color:#2d3563}34%,64%{background:#ED3124;border-color:#ED3124}67%,100%{background:#1b2144;border-color:#2d3563}}
 @keyframes hdN3{0%,64%{background:#1b2144;border-color:#2d3563}67%,100%{background:#ED3124;border-color:#ED3124}}
 @media(prefers-reduced-motion:reduce){.hd-sc,.hd-tp::after,.ac-how-sync li::before{animation:none!important}.hd-a{opacity:1}.hd-tp::after{opacity:0}}
+
+.hd-bt.hd-g{margin-top:0}.hd-b .hd-bt.hd-rd{margin-top:0}
+.hd-pw{padding:9px 10px}.hd-dots{flex:1;font-size:13px;letter-spacing:1px;color:#fff;line-height:1}
+.hd-c .hd-bt{margin-top:0}
+.hd-b .hd-rd.hd-tp::after{right:1%;width:18px;height:18px;margin-top:-9px}

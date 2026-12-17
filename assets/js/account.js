@@ -116,6 +116,11 @@
     + '<div class="hd-sc hd-b"><i class="hd-ln"></i><i class="hd-ln hd-s"></i><b class="hd-bt hd-rd hd-tp">Send Mail</b><span class="hd-so">Cancel</span></div>'
     + '<div class="hd-sc hd-c"><span class="hd-ib">Inbox</span><div class="hd-ml"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span><i class="hd-ln"></i><i class="hd-ln hd-s"></i></span><em>New</em></div><span class="hd-sp">Not there? Check Spam</span></div>'
     + "</div></div>";
+  var PW_DEMO = '<div class="ac-hd" aria-hidden="true"><div class="hd-ph"><span class="hd-nt"></span>'
+    + '<div class="hd-sc hd-a"><i class="hd-ln"></i><i class="hd-ln hd-s"></i><b class="hd-bt hd-tp">Get Help</b><span class="hd-so">Sign In</span></div>'
+    + '<div class="hd-sc hd-b"><i class="hd-ln hd-s"></i><b class="hd-bt hd-g">Email me a code</b><b class="hd-bt hd-rd hd-tp">Use password instead</b></div>'
+    + '<div class="hd-sc hd-c"><span class="hd-ib">Password</span><div class="hd-ml hd-pw"><span class="hd-dots">\u2022 \u2022 \u2022 \u2022 \u2022 \u2022 \u2022 \u2022</span><em>OK</em></div><b class="hd-bt hd-rd">Sign In</b></div>'
+    + "</div></div>";
   function howTo(title, steps, demo) {
     return '<div class="ac-how' + (demo ? " ac-how-sync" : "") + '"><div class="ac-how-h"><span class="ac-how-i" aria-hidden="true">' + BULB + "</span><b>" + title + "</b></div>" + (demo || "") + "<ol>" + steps.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ol></div>";
   }
@@ -127,7 +132,7 @@
     var otp = '<span class="ac-ot">OTP based. Please ' + sup + " for your login code.</span>";
     if (mode === "email_pass" || mode === "email_otp") { any = true; h += lrow("Email", em, lg.email ? cp("e", s) : ""); h += mode === "email_pass" ? (lg.password ? secret("pass", s, "••••••••••") : lrow("Password", "<em>Not added yet</em>")) : lrow("Password", otp); }
     var nfx = (mode === "email_pass" || mode === "email_otp") && /netflix/i.test((s.service || "") + " " + (s.plan || "")), pwNfx = /single|pack\s*3\b/i.test(s.plan || "");
-    if (nfx && pwNfx) h += howTo("Netflix asks for a sign-in code?", ["On the sign-in screen tap <b>Get Help</b>.", "Tap <b>Use password instead</b>.", "Enter the account password shown above."]);
+    if (nfx && pwNfx) h += howTo("Netflix asks for a sign-in code?", ["On the sign-in screen tap <b>Get Help</b>.", "Tap <b>Use password instead</b>.", "Enter the account password shown above."], PW_DEMO);
     else if (nfx) h += howTo("Netflix says \u201cYour device isn\u2019t part of the household\u201d?", ["Tap <b>Watch Temporarily</b>.", "Tap <b>Send Mail</b>.", "Open the inbox of <b>" + esc((DATA && DATA.email) || "your StreamX email") + "</b> and use the code or link. Also check the <b>Spam</b> or <b>Promotions</b> folder."], HH_DEMO);
     else if (mode === "phone_otp" || mode === "phone_pass" || mode === "number") { any = true; h += lrow("Number", ph, lg.phone ? cp("t", s) : ""); h += mode === "phone_otp" ? lrow("Password", otp) : mode === "phone_pass" ? (lg.password ? secret("pass", s, "••••••••••") : lrow("Password", "<em>Not added yet</em>")) : '<p class="ac-lbn ac-hint">Activated on this number. No password needed.</p>'; }
     else if (mode === "own") { any = true; var onNum = !lg.email && lg.phone, v = lg.email || lg.phone || (DATA && DATA.email) || ""; h += lrow("Activated on", (onNum ? phoneFlag(lg.phone) + " " : "") + esc(v), cp("e0", s)); h += '<p class="ac-lbn ac-hint">Activated on your own ' + (onNum ? "number" : "mail") + ". No password needed.</p>"; }
