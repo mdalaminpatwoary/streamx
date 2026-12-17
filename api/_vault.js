@@ -64,8 +64,29 @@ const isShare = (service, plan) => /netflix/i.test(String(service || "")) && /sh
 const today = () => new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);   // Dhaka date
 const SHARE_PLANS = "or=(plan.ilike.*share*,and(service.eq.Entertainment%20Combo,plan.ilike.*pack%201*netflix*))";
 
+const pinOf = (v) => { const t = String(v || ""); return t.startsWith("enc1:") ? cred.dec(t) : t; };
+
+/* Accounts add themselves: every login already used by a Netflix Share Profile (or Combo Pack 1) customer becomes a vault account, with the profile name and PIN those customers have.
+   Runs whenever the vault is opened and before every automatic delivery, so a login you start using by hand shows up without any setup. */
+async function syncShare() {
+  try {
+    const all = (await rest("GET", `subscriptions?${SHARE_PLANS}&acct_email=not.is.null&select=acct_email,acct_pin,acct_profile&limit=3000`)) || [];
+    const have = new Set(((await rest("GET", "share_accounts?select=acct_email&limit=1000")) || []).map((a) => lc(a.acct_email)));
+    const top = (arr) => { const c = {}; arr.filter(Boolean).forEach((x) => { c[x] = (c[x] || 0) + 1; }); return Object.keys(c).sort((a, b) => c[b] - c[a])[0] || ""; };
+    const dPin = top(all.map((x) => x.acct_pin)), dProf = top(all.map((x) => x.acct_profile));
+    const by = {};
+    all.forEach((x) => { const k = lc(x.acct_email); if (k && /^\S+@\S+\.\S+$/.test(k)) (by[k] = by[k] || []).push(x); });
+    const fresh = Object.keys(by).filter((k) => !have.has(k));
+    for (const k of fresh) {
+      const mine = by[k];
+      try { await rest("POST", "share_accounts", [{ service: "Netflix", acct_email: mine[0].acct_email.trim(), acct_pass: "", acct_pin: top(mine.map((x) => x.acct_pin)) || dPin, acct_profile: top(mine.map((x) => x.acct_profile)) || dProf, slots: 6, active: true }], "return=minimal"); } catch (e) { /* already added in the meantime */ }
+    }
+    return fresh.length;
+  } catch (e) { console.error("share accounts not synced", e && e.message); return 0; }
+}
+
 async function shareSubs() {
-  return (await rest("GET", `subscriptions?${SHARE_PLANS}&end_date=gte.${today()}&acct_email=not.is.null&select=id,email,name,plan,service,end_date,acct_email&order=end_date.asc&limit=3000`)) || [];
+  return (await rest("GET", `subscriptions?${SHARE_PLANS}&end_date=gte.${today()}&acct_email=not.is.null&select=id,email,name,plan,service,end_date,acct_email,acct_pin,acct_profile&order=end_date.asc&limit=3000`)) || [];
 }
 async function shareUsage(service, exceptId) {
   const m = {};
@@ -73,9 +94,10 @@ async function shareUsage(service, exceptId) {
   return m;
 }
 function shareView(r, used, customers) {
-  return { id: r.id, service: r.service, email: r.acct_email, profile: r.acct_profile || "", pin: cred.dec(r.acct_pin), slots: r.slots || 6, used: used || 0, active: r.active !== false, note: r.note || "", created_at: r.created_at, customers: customers || [] };
+  return { id: r.id, service: r.service, email: r.acct_email, profile: r.acct_profile || "", pin: pinOf(r.acct_pin), slots: r.slots || 6, used: used || 0, active: r.active !== false, note: r.note || "", created_at: r.created_at, customers: customers || [] };
 }
 async function shareList() {
+  await syncShare();
   const rows = (await rest("GET", "share_accounts?select=*&order=id.asc&limit=500")) || [], subs = await shareSubs();
   return rows.map((r) => {
     const mine = subs.filter((x) => lc(x.acct_email) === lc(r.acct_email));
@@ -101,6 +123,7 @@ async function giveShare(a, subId) {
 /* Called after a paid Share Profile purchase from a NEW customer. Gives them the first account with a free slot; null when all are full. */
 async function claimShare({ service, plan, subId }) {
   if (!isShare(service, plan) || !subId) return null;
+  await syncShare();
   const accts = (await rest("GET", `share_accounts?service=ilike.${q(service)}&active=eq.true&order=id.asc&limit=200`)) || [];
   if (!accts.length) return null;
   const usage = await shareUsage(service, subId);
