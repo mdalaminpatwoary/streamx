@@ -1,0 +1,13 @@
+# Source-only files: not needed on the live site (the API only reads scripts/service-content.js)
+supabase
+README.md
+.env.example
+.editorconfig
+.prettierrc.json
+.prettierignore
+scripts/build-*.js
+scripts/bump-versions.js
+scripts/service-story.js
+scripts/data
+scripts/og-list.json
+scripts/*.gs

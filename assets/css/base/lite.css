@@ -11,3 +11,10 @@ html.lite #cwBtn,html.lite #cwBubble{display:none!important}
 
 /* Endless pulses on the hero badge/checkmark (SVG transform and box-shadow cannot run on the GPU) re-styled and re-laid-out the page 60 times a second. They now pulse three times and rest. */
 html .hx-flag,html .hx-flag .hx-sun,html .hx-chk,html .eb{animation-iteration-count:3}
+
+/* Phones: cheaper glass. The top header and small badges drop their live blur (a near-solid dark fill looks the same on a dark page), and the big drifting glow in the reviews block stops moving and uses a smaller blur. Desktop is unchanged. */
+@media (max-width:760px){
+ .navbar,.navbar nav,.hx-tag,.hero .ghost,.ci,.df,.wd-tag,.rmd,.rs-badge,.pbar{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+ .nav .navbar{background:#0a0d1ce6}
+ .rs-bg i{filter:blur(56px);animation:none}
+}

@@ -24,7 +24,7 @@ if(window.ResizeObserver){const m=$("#menu");if(m){const ro=new ResizeObserver(a
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>setActive(curLink));
 /* Width of the shrunk pill = logo + buttons (measured, so it follows the cart/bell/burger that are showing) */
 const bar=nav.querySelector(".navbar"),lg=bar.querySelector(".logo"),nr=bar.querySelector(".nr");
-function measure(){const c=getComputedStyle(bar),gap=parseFloat(c.columnGap)||14,ks=[...nr.children].filter(e=>(e.id!=="burger"||innerWidth<=860)&&e.id!=="ntBell"&&getComputedStyle(e).display!=="none"),nw=ks.reduce((t,e)=>t+e.offsetWidth,0)+10*Math.max(0,ks.length-1);nav.style.setProperty("--pw",Math.ceil(14+lg.offsetWidth+gap+nw+(parseFloat(c.paddingRight)||10)+(parseFloat(c.borderLeftWidth)||0)*2)+"px")}
+let lastPw="";function measure(){const c=getComputedStyle(bar),gap=parseFloat(c.columnGap)||14,ks=[...nr.children].filter(e=>(e.id!=="burger"||innerWidth<=860)&&e.id!=="ntBell"&&getComputedStyle(e).display!=="none"),nw=ks.reduce((t,e)=>t+e.offsetWidth,0)+10*Math.max(0,ks.length-1);const pw=Math.ceil(14+lg.offsetWidth+gap+nw+(parseFloat(c.paddingRight)||10)+(parseFloat(c.borderLeftWidth)||0)*2)+"px";if(pw!==lastPw){lastPw=pw;nav.style.setProperty("--pw",pw)}}
 const measureSoon=oncePerFrame(measure);
 measureSoon();addEventListener("resize",measureSoon);addEventListener("load",measureSoon);
 if(window.ResizeObserver){const mro=new ResizeObserver(measureSoon);mro.observe(nr);mro.observe(lg)}
