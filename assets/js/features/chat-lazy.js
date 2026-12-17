@@ -15,7 +15,7 @@
   function avatarOnly() { return avP || (avP = Promise.all([loadCss(), put(JS[1])])); }
   function load() {
     if (started) return ready; started = true;
-    ["pointerdown", "keydown", "scroll", "touchstart"].forEach(function (t) { removeEventListener(t, load, true); });
+    ["pointerdown", "keydown", "scroll", "touchstart"].forEach(function (t) { removeEventListener(t, load, true); removeEventListener(t, idleLoad, true); });
     var css = loadCss();
     var js = (lean ? [JS[0]].concat(avP ? [] : [JS[1]]) : JS).reduce(function (p, src) { return p.then(function () { return put(src); }); }, window.spData ? window.spData() : Promise.resolve());
     ready = Promise.all([css, js]).then(function () {
@@ -29,7 +29,9 @@
   btn && btn.addEventListener("click", early, true); bubble && bubble.addEventListener("click", early, true);
   if (lite) return;   // weak phones: nothing loads until the Ask AI button is tapped (early() then loads and opens the chat)
   if (lean) { (window.requestIdleCallback || function (f) { setTimeout(f, 800); })(function () { if (!started) avatarOnly(); }, { timeout: 3000 }); return; }
-  ["pointerdown", "keydown", "scroll", "touchstart"].forEach(function (t) { addEventListener(t, load, { capture: true, once: true, passive: true }); });
+  /* Touch / scroll / key: load when the browser is idle (not in the middle of the first scroll). The chat button itself still opens it at once (early()). */
+  function idleLoad() { ["pointerdown", "keydown", "scroll", "touchstart"].forEach(function (t) { removeEventListener(t, idleLoad, true); }); setTimeout(function () { (window.requestIdleCallback || function (f) { f(); })(load, { timeout: 5000 }); }, 3000); }
+  ["pointerdown", "keydown", "scroll", "touchstart"].forEach(function (t) { addEventListener(t, idleLoad, { capture: true, once: true, passive: true }); });
   function later() { setTimeout(function () { (window.requestIdleCallback || function (f) { f(); })(load, { timeout: 4000 }); }, 10000); }   // not in the first seconds: the page stays free for the visitor; touch/scroll/key or the chat button still start it at once
   /* weak phones (lite mode): wait for the first touch instead of loading the chat on idle */
   if (document.documentElement.classList.contains("lite")) return;

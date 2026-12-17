@@ -353,7 +353,7 @@ module.exports = async (req, res) => {
     if (req.query.a === "ovr") {
       const o = await require("./_overrides").load();
       res.setHeader("Content-Type", "application/javascript; charset=utf-8");
-      res.setHeader("Cache-Control", "public, max-age=0, s-maxage=30, stale-while-revalidate=300");
+      res.setHeader("Cache-Control", "public, max-age=30, s-maxage=30, stale-while-revalidate=300");
       let sale = []; try { sale = require("./_sale").pub(); } catch (e) {}
       return res.status(200).send("window.__OVR=" + JSON.stringify(o).replace(/</g, "\\u003c") + ";" + (sale.length ? "window.__SALE=" + JSON.stringify(sale) + ";" : ""));
     }
