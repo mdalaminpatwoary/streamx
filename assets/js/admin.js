@@ -652,6 +652,36 @@
     if (tg) api("?share=" + tg.dataset.stog, { method: "PATCH", body: JSON.stringify({ active: tg.dataset.on !== "1" }) }).then(function () { toast(tg.dataset.on === "1" ? "Auto-delivery off for this account" : "Auto-delivery on for this account"); shareList(); }).catch(function (er) { toast(er.message, true); });
     if (dl && confirm("Delete this account? Its login details will be gone for good.")) api("?share=" + dl.dataset.sdel, { method: "DELETE" }).then(function () { toast("Removed"); shareList(); }).catch(function (er) { toast(er.message, true); });
   });
+  /* ---------- Mail: the shared inbox, read-only ---------- */
+  var MAIL = { start: 0 };
+  function mailWhen(iso) { var t = new Date(Date.parse(iso) + 6 * 3600000), M = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], hh = t.getUTCHours(); return t.getUTCDate() + " " + M[t.getUTCMonth()] + ", " + (hh % 12 || 12) + ":" + ("0" + t.getUTCMinutes()).slice(-2) + (hh < 12 ? " am" : " pm"); }
+  function mailList(more) {
+    var q = ($("#mq").value || "").trim(); if (!more) MAIL.start = 0;
+    if (!more) $("#mlist").innerHTML = '<p class="ac-note">Loading…</p>';
+    return api("?view=mail&q=" + encodeURIComponent(q) + "&start=" + MAIL.start).then(function (d) {
+      if (d.setup) { $("#mlist").innerHTML = '<p class="ac-note"><b>Mail is not connected yet.</b> Paste <code>scripts/mail-inbox.gs</code> into a new Apps Script project signed in as the inbox, set a SECRET, deploy it as a Web app (Execute as Me, access Anyone), then add the Web app URL and the SECRET in Vercel as <code>INBOX_WEBHOOK_URL</code> and <code>INBOX_WEBHOOK_SECRET</code> and redeploy.</p>'; $("#mmore").innerHTML = ""; return; }
+      var rows = d.rows || [];
+      var h = rows.map(function (m) {
+        return '<div class="adm-rr" data-mid="' + esc(m.id) + '" style="cursor:pointer;align-items:flex-start;flex-wrap:wrap"><div style="flex:1;min-width:0"><b' + (m.unread ? "" : ' style="font-weight:600;opacity:.85"') + ">" + (m.unread ? "● " : "") + esc(m.subject) + (m.count > 1 ? " (" + m.count + ")" : "") + "</b><p><small>" + esc(m.from) + " · " + esc(mailWhen(m.date)) + "</small></p><small style=\"opacity:.7\">" + esc(m.snippet) + '</small></div><div class="mbody" style="flex-basis:100%;display:none"></div></div>';
+      }).join("");
+      if (more) $("#mlist").insertAdjacentHTML("beforeend", h); else $("#mlist").innerHTML = h || '<p class="ac-note">No mail found.</p>';
+      MAIL.start += rows.length; $("#mmore").innerHTML = d.more ? '<button type="button" class="ac-btn" id="mmb" style="background:transparent;border:1px solid rgba(255,255,255,.18)">Load more</button>' : "";
+    }).catch(function (e) { $("#mlist").innerHTML = '<p class="ac-msg err" style="display:block">' + esc(/not set up|setup/i.test(e.message) ? "Mail is not connected yet." : e.message) + "</p>"; });
+  }
+  document.querySelectorAll('.adm-tab[data-t="mail"]').forEach(function (b) { b.addEventListener("click", function () { if (!$("#mlist").children.length) mailList(); }); });
+  document.addEventListener("submit", function (e) { if (e.target.id === "mf") { e.preventDefault(); mailList(); } });
+  document.addEventListener("click", function (e) {
+    if (e.target.closest("#mr")) { mailList(); return; }
+    if (e.target.closest("#mmb")) { mailList(true); return; }
+    var row = e.target.closest("[data-mid]"); if (!row || e.target.closest(".mbody")) return;
+    var box = row.querySelector(".mbody"); if (box.style.display === "block") { box.style.display = "none"; return; }
+    box.style.display = "block"; box.innerHTML = '<p class="ac-note">Loading…</p>';
+    api("?view=mail&id=" + encodeURIComponent(row.dataset.mid)).then(function (d) {
+      box.innerHTML = (d.messages || []).map(function (m) {
+        return '<div style="margin-top:10px;padding:12px;border-radius:12px;background:rgba(255,255,255,.04)"><small><b>' + esc(m.from) + "</b> → " + esc(m.to) + " · " + esc(mailWhen(m.date)) + '</small><pre style="white-space:pre-wrap;word-break:break-word;margin:8px 0 0;font:inherit;font-size:13px;line-height:1.5;user-select:text">' + esc(m.body) + "</pre>" + ((m.files || []).length ? "<small>Attachments: " + esc(m.files.join(", ")) + " (open in Gmail)</small>" : "") + "</div>";
+      }).join("");
+    }).catch(function (er) { box.innerHTML = '<p class="ac-msg err" style="display:block">' + esc(er.message) + "</p>"; });
+  });
   /* ---------- Activity log ---------- */
   function actList() {
     var q = $("#actq").value.trim(), ty = $("#actt").value;
@@ -1518,6 +1548,7 @@
       rmd: '<path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6z"/><path d="M10 19a2 2 0 0 0 4 0"/>',
       prod: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
       sheets: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 9v12"/>',
+      mail: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/>',
       vault: '<rect x="4" y="3" width="16" height="18" rx="2.5"/><circle cx="12" cy="12" r="3"/><path d="M12 9v-1M12 16v1M9 12H8M16 12h1"/>',
       act: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
       fwd: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7 8.5 6.5L20.5 7"/>',
