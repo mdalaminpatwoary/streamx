@@ -4,7 +4,7 @@
 (function () {
   const WA = (typeof WA_NUMBER !== "undefined" && WA_NUMBER) || "8801312850241";
   const RECHARGE_FEE = 0.05;
-  const LOGO = { bkash: "bkash.png", nagad: "nagad.png", rocket: "rocket.png", upay: "upay.png", binance: "binance.svg?v=1", gp: "gp.png?v=2", city: "bank-city.png", brac: "bank-brac.png", ific: "bank-ific.png", prime: "bank-prime.png" };
+  const LOGO = { bkash: "bkash.png", nagad: "nagad.png", rocket: "rocket.png", upay: "upay.png", tap: "tap.png", binance: "binance.svg?v=1", gp: "gp.png?v=2", city: "bank-city.png", brac: "bank-brac.png", ific: "bank-ific.png", prime: "bank-prime.png" };
   const USDT_RATE = 120, usdt = (v) => (Math.ceil(v / USDT_RATE * 100) / 100).toFixed(2);
   const N1 = "01309009329", N2 = "01312850241", N3 = "01956476739";
   const BANKS = [
@@ -17,7 +17,7 @@
   const tk = (n) => "৳" + Number(n).toLocaleString("en-US");
   const COPY = '<svg class="i-cp" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/></svg><svg class="i-ok" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
   const cp = (v, l) => `<button type="button" class="mp-cp" data-cp="${esc(v)}" aria-label="Copy ${esc(l)}" title="Copy">${COPY}</button>`;
-  const lg = (k, ini, c, alt) => `<span class="mp-lg" style="--c:${c}"><img src="/assets/img/pay/${LOGO[k]}" alt="${esc(alt)}" ${k === "bkash" || k === "nagad" || k === "rocket" || k === "upay" ? 'decoding="async"' : 'loading="lazy"'} onerror="this.remove()"><i>${ini}</i></span>`;
+  const lg = (k, ini, c, alt) => `<span class="mp-lg" style="--c:${c}">${LOGO[k] ? `<img src="/assets/img/pay/${LOGO[k]}" alt="${esc(alt)}" ${k === "bkash" || k === "nagad" || k === "rocket" || k === "upay" ? 'decoding="async"' : 'loading="lazy"'} onerror="this.remove()">` : ""}<i>${ini}</i></span>`;
   const row = (l, v) => `<div class="mp-r"><span>${esc(l)}</span><b>${esc(v)}</b>${cp(v, l)}</div>`;
 
   const amtNote = '<div class="mp-amt" data-amt hidden></div>';
@@ -30,6 +30,7 @@ ${opt("bkash", "bK", "#e2136e", "bKash", "Personal or Merchant", "bKash", `<div 
 ${opt("nagad", "NG", "#f6602b", "Nagad", "Personal", "Nagad", `<div class="mp-sub"><p>Personal · Send Money</p>${row("Number", N3)}</div>`)}
 ${opt("rocket", "RK", "#8c3494", "Rocket", "Personal", "Rocket", `<div class="mp-sub"><p>Personal · Send Money</p>${row("Number", N3)}</div>`)}
 ${opt("upay", "UP", "#f5b800", "Upay", "Personal", "Upay", `<div class="mp-sub"><p>Personal · Send Money</p>${row("Number", N3)}</div>`)}
+${opt("tap", "tap", "#2e9b4f", "Tap", "Personal", "Tap", `<div class="mp-sub"><p>Personal · Send Money or Cash In</p>${row("Number", N3)}</div>`)}
 ${opt("binance", "BN", "#f0b90b", "Binance", "Binance Pay", "Binance", row("Binance ID", "766046236") + row("Name", "mdalaminpatwoary"), null, true)}
 ${opt("gp", "GP", "#00a1e0", "Mobile Recharge", "Grameenphone · +5% extra", "Grameenphone recharge", row("Number", N1), "", false)}
 ${opt("", "", "#4F6BFF", "Bank Transfer", BANKS.length + " banks", "Bank transfer", `<div class="mp-bl">${bankBody}</div>`, `<span class="mp-lgs">${BANKS.map((b) => lg(b.k, b.ini, b.c, b.name)).join("")}</span>`)}

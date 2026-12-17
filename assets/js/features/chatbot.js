@@ -89,7 +89,7 @@
   const payHtml=()=>`<p>Pay online (fastest) or manually.</p>
     <div class="bt-pay"><div class="bt-pt">Pay online<em>Recommended</em></div><div class="bt-logos">${logo("bkash.png","bKash")}${logo("nagad.png","Nagad")}${logo("rocket.png","Rocket")}${logo("upay.png","Upay")}${logo("visa.svg","Visa")}${logo("mastercard.svg","Mastercard")}</div>
     <ol class="bt-steps"><li><span>Choose a plan, tap <b>Pay online</b></span></li><li>Pick bKash, Nagad, Rocket, Upay or card on EPS</li><li>Confirmed automatically, details sent to you</li></ol><div class="bt-row">${btn("Browse &amp; pay online","/#pricing"," bt-go")}</div></div>
-    <div class="bt-pay"><div class="bt-pt">Pay manually</div><p class="bt-cd">Send money by bKash, Nagad, Rocket, Upay or bank transfer, then share the Transaction ID on WhatsApp.</p><div class="bt-row">${waBtn("Hi StreamX! I want to pay manually.")}</div></div>`;
+    <div class="bt-pay"><div class="bt-pt">Pay manually</div><p class="bt-cd">Send money by bKash, Nagad, Rocket, Upay, Tap or bank transfer, then share the Transaction ID on WhatsApp.</p><div class="bt-row">${waBtn("Hi StreamX! I want to pay manually.")}</div></div>`;
 
   /* ---------- plan picker: type, duration, then pay online / cart / WhatsApp ---------- */
   function typeHtml(p){

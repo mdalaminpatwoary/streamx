@@ -783,7 +783,7 @@
     });
   }
   document.addEventListener("change", curSync); document.addEventListener("click", function () { setTimeout(curSync, 0); });
-  var PAYM = ["Cash", "bKash", "Nagad", "Rocket", "Upay", "Bank transfer", "Binance (USDT)", "Online (EPS)", "Other"], CHAN = ["WhatsApp", "Reseller WhatsApp", "Facebook", "Instagram", "Phone call", "Website", "Other"];
+  var PAYM = ["Cash", "bKash", "Nagad", "Rocket", "Upay", "Tap", "Bank transfer", "Binance (USDT)", "Online (EPS)", "Other"], CHAN = ["WhatsApp", "Reseller WhatsApp", "Facebook", "Instagram", "Phone call", "Website", "Other"];
   function opts(list, val) { var l = list.slice(); if (val && l.indexOf(val) < 0) l.unshift(val); return '<option value="">Not recorded</option>' + l.map(function (o) { return "<option" + (o === val ? " selected" : "") + ">" + esc(o) + "</option>"; }).join(""); }
   function fld(label, inner, wide) { return "<div" + (wide ? ' style="grid-column:1/-1"' : "") + "><label>" + label + "</label>" + inner + "</div>"; }
   function inp(k, v, extra) { return '<input class="ac-in" data-d="' + k + '" value="' + esc(v == null ? "" : v) + '" ' + (extra || "") + ">"; }

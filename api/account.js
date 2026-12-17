@@ -248,7 +248,7 @@ module.exports = async (req, res) => {
         if (a === "topup" && req.method === "POST") {
           const amount = Math.floor(Number(body.amount)), method = String(body.method || "").toLowerCase(), trx = String(body.trx || "").trim().toUpperCase();
           if (!(amount >= 50 && amount <= 50000)) return res.status(400).json({ error: "Enter an amount between ৳50 and ৳50,000." });
-          if (!["bkash", "nagad", "rocket", "upay"].includes(method)) return res.status(400).json({ error: "Choose how you paid." });
+          if (!["bkash", "nagad", "rocket", "upay", "tap"].includes(method)) return res.status(400).json({ error: "Choose how you paid." });
           if (!/^[A-Z0-9]{6,20}$/.test(trx)) return res.status(400).json({ error: "Enter the Transaction ID from your payment message (letters and numbers only)." });
           const from = cleanPhone(body.from);
           if (!from) return res.status(400).json({ error: "Enter the mobile number you paid from." });
