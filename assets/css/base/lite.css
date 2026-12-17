@@ -9,9 +9,5 @@ html.lite .hero .btn:hover,html.lite .hx-trust li:hover{transform:none}
 html.lite .hx-title.hx-done .grad .w{background-position:30% 0}
 html.lite #cwBtn,html.lite #cwBubble{display:none!important}
 
-/* Below-the-fold home sections are laid out and painted only when they come near the screen (faster first load; size is remembered once seen). */
-#reviews,#world,#stats,#how,#why,#whystreamx,#faq,#cta,#bundles{content-visibility:auto;contain-intrinsic-size:auto 800px}
-#reviews{contain-intrinsic-size:auto 1850px}#why{contain-intrinsic-size:auto 2900px}#whystreamx{contain-intrinsic-size:auto 1700px}#stats{contain-intrinsic-size:auto 1550px}#faq{contain-intrinsic-size:auto 1450px}#world{contain-intrinsic-size:auto 530px}#how{contain-intrinsic-size:auto 700px}
-@media(min-width:900px){#reviews{contain-intrinsic-size:auto 1450px}#why{contain-intrinsic-size:auto 2000px}#whystreamx{contain-intrinsic-size:auto 850px}#stats{contain-intrinsic-size:auto 660px}#faq{contain-intrinsic-size:auto 1000px}#world{contain-intrinsic-size:auto 390px}#how{contain-intrinsic-size:auto 850px}#cta{contain-intrinsic-size:auto 610px}#bundles{contain-intrinsic-size:auto 680px}}
 /* Endless pulses on the hero badge/checkmark (SVG transform and box-shadow cannot run on the GPU) re-styled and re-laid-out the page 60 times a second. They now pulse three times and rest. */
 html .hx-flag,html .hx-flag .hx-sun,html .hx-chk,html .eb{animation-iteration-count:3}

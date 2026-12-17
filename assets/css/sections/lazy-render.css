@@ -1,9 +1,13 @@
-/* Below-the-fold sections are not styled, laid out or painted until the visitor scrolls near them (big win on phones). The sizes are the real heights per screen width, so nothing jumps when a section appears; "auto" then remembers the exact height once it has been seen. */
-#pricing,#reviews,#why,#faq,#contact{content-visibility:auto}
+/* Below-the-fold sections are not styled, laid out or painted until the visitor scrolls near them (big win on phones).
+   content-visibility clips painting to the element's own box, which cut each section's soft glow into hard vertical edges.
+   So each section's box is made as wide as the page (padding keeps the content exactly where it was) and nothing is clipped. */
+#pricing,#reviews,#why,#faq,#world,#stats,#how,#whystreamx,#cta,#bundles{max-width:none;margin-inline:0;padding-inline:max(20px,calc(50% - 570px))}
+@media(max-width:1180px){#pricing,#reviews,#why,#faq,#world,#stats,#how,#whystreamx,#cta,#bundles{padding-inline:20px}}
+#reviews,#world,#stats,#how,#why,#whystreamx,#faq,#cta,#bundles{content-visibility:auto;contain-intrinsic-size:auto 800px}
+#reviews{contain-intrinsic-size:auto 1850px}#why{contain-intrinsic-size:auto 2900px}#whystreamx{contain-intrinsic-size:auto 1700px}#stats{contain-intrinsic-size:auto 1550px}#faq{contain-intrinsic-size:auto 1450px}#world{contain-intrinsic-size:auto 530px}#how{contain-intrinsic-size:auto 700px}
+@media(min-width:900px){#reviews{contain-intrinsic-size:auto 1450px}#why{contain-intrinsic-size:auto 2000px}#whystreamx{contain-intrinsic-size:auto 850px}#stats{contain-intrinsic-size:auto 660px}#faq{contain-intrinsic-size:auto 1000px}#world{contain-intrinsic-size:auto 390px}#how{contain-intrinsic-size:auto 850px}#cta{contain-intrinsic-size:auto 610px}#bundles{contain-intrinsic-size:auto 680px}}
+#pricing,#contact{content-visibility:auto}
 #pricing{contain-intrinsic-size:auto 1600px}
-#reviews{contain-intrinsic-size:auto 1840px}
-#why{contain-intrinsic-size:auto 2890px}
-#faq{contain-intrinsic-size:auto 1430px}
 #contact{contain-intrinsic-size:auto 1710px}
 @media(min-width:760px) and (max-width:1099px){#pricing{contain-intrinsic-size:auto 1410px}#reviews{contain-intrinsic-size:auto 1710px}#why{contain-intrinsic-size:auto 2800px}#faq{contain-intrinsic-size:auto 1260px}#contact{contain-intrinsic-size:auto 1540px}}
 @media(min-width:1100px){#pricing{contain-intrinsic-size:auto 1120px}#reviews{contain-intrinsic-size:auto 1450px}#why{contain-intrinsic-size:auto 1990px}#faq{contain-intrinsic-size:auto 1000px}#contact{contain-intrinsic-size:auto 620px}}
