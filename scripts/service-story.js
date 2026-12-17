@@ -71,7 +71,7 @@ module.exports.card = function card({ p, esc, taka, logo, ic }) {
    <div class="nfc-price"><small>${p.ask ? "Price" : "Starting from"}</small><div><b data-nfp>${pr(first.p)}</b><span>${esc(first.f)}</span></div></div>
    ${tiles.length > 1 ? `<div class="nfc-seg" role="group" aria-label="Plan types">${tiles.map((t, i) => `<button type="button" class="${i ? "" : "on"}" data-tv="${t.tv}" data-p="${pr(t.p)}" data-f="${esc(t.f)}" aria-pressed="${i ? "false" : "true"}">${esc(String(t.n).replace(/\s+Edition$/i, ""))}${/\s+Edition$/i.test(String(t.n)) ? '<span class="ed"> Edition</span>' : ""}</button>`).join("")}</div>` : ""}
    ${p.name === "Netflix" || p.packs ? `<div class="nfc-dev" data-tv="${first.tv}" aria-label="Where you can watch"><span class="dv"><i><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></i>Phone</span><span class="dv"><i><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M3 9h18M6.6 6.8h.01M9.2 6.8h.01"/></svg></i>Web</span><span class="dv dv-tv"><i><svg viewBox="0 0 24 24"><rect x="2.5" y="7.5" width="19" height="12" rx="2.5"/><path d="m8.5 3 3.5 4.5L15.5 3M7.5 19.5v1.5M16.5 19.5v1.5"/></svg></i>TV</span></div>` : ""}
-   <a class="sp-btn nfc-go" href="#plans">${p.ask ? "See what we offer" : "Choose this plan"} <span aria-hidden="true">→</span></a></aside>`;
+   <a class="sp-btn nfc-go" href="#plans">${p.ask ? "See what we offer" : "See plans &amp; prices"} <span aria-hidden="true">→</span></a></aside>`;
 };
 
 
