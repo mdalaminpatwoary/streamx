@@ -3,9 +3,6 @@
 .sp-stage{position:relative;height:auto;min-height:0;display:flex;align-items:center;justify-content:flex-end;perspective:none;cursor:default;touch-action:auto;pointer-events:auto;--sc:#e50914;transition:--sc .6s ease;align-self:center}
 .sp-stage::before{content:"";position:absolute;inset:-50px -60px;border-radius:50%;background:radial-gradient(55% 55% at 62% 38%,color-mix(in srgb,var(--sc) 50%,transparent),transparent 70%);filter:none;opacity:.42;animation:none;transform:none;width:auto;height:auto;pointer-events:none}
 .sp{position:relative;z-index:2;width:100%;max-width:540px;margin-left:auto;display:flex;flex-direction:column;gap:14px}
-.sp-eye{display:flex;align-items:center;justify-content:space-between;padding:0 8px;font-size:11.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#a9b1cb}
-.sp-eye b{display:inline-flex;align-items:center;gap:9px;font-weight:700}
-.sp-eye b::before{content:"";width:7px;height:7px;border-radius:50%;background:#34d27b;box-shadow:0 0 0 4px rgba(52,210,123,.18)}
 .sp-card{position:relative;overflow:hidden;border-radius:30px;border:1px solid transparent;
   background:radial-gradient(90% 60% at 100% 0%,color-mix(in srgb,var(--sc) 24%,transparent),transparent 62%) padding-box,linear-gradient(165deg,#171a2c,#0d0e1a) padding-box,linear-gradient(150deg,rgba(255,255,255,.34),rgba(255,255,255,.05) 38%,color-mix(in srgb,var(--sc) 55%,transparent)) border-box;
   box-shadow:0 50px 100px -40px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.06)}
@@ -65,13 +62,13 @@
   .sp-logo{width:66px;height:66px;border-radius:20px}.sp-logo svg{width:38px;height:38px}.sp-name{font-size:24px}
   .sp-feat{min-height:56px;margin-bottom:18px}.sp-price{font-size:32px}.sp-go{padding:14px 20px;font-size:15px}
 }
-@media(prefers-reduced-motion:reduce){.sp-stage,.sp-body,.sp-pill,.sp-t,.sp-go svg{transition:none!important}.sp-logo,.sp-logo::after,.sp-body.in>*,.sp-body.in .sp-logo,.sp-card.shine .sp-sheen::before{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.sp-stage,.sp-body,.sp-go svg{transition:none!important}.sp-logo,.sp-logo::after,.sp-body.in>*,.sp-body.in .sp-logo,.sp-card.shine .sp-sheen::before{animation:none!important}}
 /* ---- desktop showcase: tilted "My account" phone behind the card, floating chips ---- */
 .sp-phone{display:none}
 @media(min-width:1180px){
   .sp-stage{margin-bottom:0}
   .sp{max-width:none;width:calc(100% + 56px);margin-left:-56px;min-height:500px}
-  .sp-eye,.sp-card,.sp-rail{width:372px;align-self:flex-start}
+  .sp-card,.sp-rail{width:372px;align-self:flex-start}
   .sp-body{padding:24px 22px 24px}.sp-top{gap:14px}.sp-feat{gap:8px 12px}.sp-feat span{font-size:13px;gap:7px}.sp-feat span::before{width:16px;height:16px;background-size:10px}
   .sp-logo{width:66px;height:66px;border-radius:20px}.sp-logo svg{width:38px;height:38px}
   .sp-name{font-size:25px}.sp-price{font-size:34px}.sp-go{padding:13px 18px;font-size:15px}
@@ -83,20 +80,17 @@
   .sp-ph-in>small{display:block;font-size:9.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#7b84a3}
   .sp-ph-in>b{display:block;margin:4px 0 14px;font-size:20px;line-height:1.15;color:#fff}
   .sp-ph-card{padding:14px;border-radius:20px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09)}
-  .sp-ph-card+.sp-ph-card{margin-top:12px}
-  .sp-ph-top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+    .sp-ph-top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
   .sp-ph-logo{flex:none;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:var(--bg);color:var(--fg)}.sp-ph-logo svg{width:24px;height:24px;fill:currentColor}.sp-ph-logo .hx-ini{font-style:normal;font-weight:800;font-size:13px}
   .sp-ph-top b{display:block;font-size:15px;color:#fff;line-height:1.15}.sp-ph-top small{display:block;margin-top:2px;font-size:11px;color:#8f98b5}
   .sp-ph-days{display:inline-flex;align-items:center;gap:5px;margin-bottom:12px;padding:4px 10px;border-radius:99px;background:rgba(52,210,123,.14);border:1px solid rgba(52,210,123,.3);font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#5ee39a}
   .sp-ph-days b{font-weight:800}
   .sp-ph-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid rgba(255,255,255,.07);font-size:11px;color:#8f98b5}.sp-ph-row b{color:#e3e7f6;font-size:11.5px;white-space:nowrap}
   .sp-ph-pay{display:block;margin-top:10px;padding:10px 0;border-radius:12px;text-align:center;font-size:12px;font-weight:700;color:#fff;background:linear-gradient(135deg,#f0283a,#c4101f)}
-  .sp-ph-card.ghost{display:none}.sp-ph-card.ghost{opacity:.5}.sp-ph-card.ghost i{display:block;height:9px;border-radius:5px;background:rgba(255,255,255,.1)}.sp-ph-card.ghost i+i{width:55%;margin-top:9px}
-  .sp-phone.in .sp-ph-card:not(.ghost){animation:sp-rise .6s .1s cubic-bezier(.2,.8,.2,1) both}
+  .sp-phone.in .sp-ph-card{animation:sp-rise .6s .1s cubic-bezier(.2,.8,.2,1) both}
 }
 @keyframes sp-sway{0%,100%{transform:rotate(8deg) translateY(0)}50%{transform:rotate(6.5deg) translateY(-9px)}}
 
-.sp-all b{font-weight:800}
 .hx-off .sp-phone,html.selecting .sp-phone{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){.sp-phone,.sp-phone.in .sp-ph-card{animation:none!important}}
 
