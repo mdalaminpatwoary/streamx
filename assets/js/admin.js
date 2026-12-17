@@ -655,9 +655,30 @@
   /* ---------- Mail: the shared inbox, read-only ---------- */
   var MAIL = { start: 0 };
   function mailWhen(iso) { var t = new Date(Date.parse(iso) + 6 * 3600000), M = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], hh = t.getUTCHours(); return t.getUTCDate() + " " + M[t.getUTCMonth()] + ", " + (hh % 12 || 12) + ":" + ("0" + t.getUTCMinutes()).slice(-2) + (hh < 12 ? " am" : " pm"); }
+  function mailWho(from) { var m = /^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/.exec(String(from || "")); return m ? { n: (m[1] || m[2]).trim(), e: m[2].trim() } : { n: String(from || "").trim(), e: "" }; }
+  function mailHue(t) { var h = 0; for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 360; return h; }
   function mailRows(rows) {
     return rows.map(function (m) {
-      return '<div class="adm-rr" data-mid="' + esc(m.id) + '" style="display:block;cursor:pointer"><div class="mhead" style="min-width:0"><b' + (m.unread ? "" : ' style="font-weight:600;opacity:.85"') + ">" + (m.unread ? "\u25cf " : "") + esc(m.subject) + (m.count > 1 ? " (" + m.count + ")" : "") + "</b><p><small>" + esc(m.from) + " \u00b7 " + esc(mailWhen(m.date)) + "</small></p><small style=\"opacity:.7;display:block\">" + esc(m.snippet) + '</small></div><div class="mbody" style="display:none;width:100%;margin-top:12px;cursor:auto"></div></div>';
+      var w = mailWho(m.from), ini = (w.n.match(/[A-Za-z0-9]/) || ["?"])[0].toUpperCase();
+      return '<div class="mr' + (m.unread ? " un" : "") + '" data-mid="' + esc(m.id) + '"><div class="mr-h"><div class="mr-av" style="background:hsl(' + mailHue(w.n) + ',38%,34%)">' + esc(ini) + '</div><div class="mr-t"><span class="mr-s">' + esc(m.subject) + (m.count > 1 ? ' <em>' + m.count + "</em>" : "") + '</span><span class="mr-p"><b>' + esc(w.n) + "</b> \u00b7 " + esc(m.snippet) + '</span></div><div class="mr-w">' + (m.unread ? '<i></i>' : "") + esc(mailWhen(m.date)) + '</div></div><div class="mb"></div></div>';
+    }).join("");
+  }
+  /* Tidy an email body for reading: drop link clutter and the footer, keep the words */
+  function mailClean(t) {
+    t = String(t || "").replace(/\r/g, "").replace(/\[https?:[^\]]*\]/g, "").replace(/<https?:[^>]*>/g, "").replace(/https?:\/\/\S+/g, "");
+    var cut = t.search(/\n\s*(Questions\?|This message was mailed to|Netflix Pte|Terms of Use|Unsubscribe|You received this|If you no longer wish)/i); if (cut > 40) t = t.slice(0, cut);
+    var out = [], prev = ""; t.split("\n").forEach(function (l) { l = l.replace(/[ \t]+$/, ""); if (l && l === prev) return; out.push(l); if (l) prev = l; });
+    return out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  }
+  function mailThread(msgs) {
+    var list = (msgs || []).slice().reverse(); /* newest first */
+    return list.map(function (m, i) {
+      var w = mailWho(m.from), clean = mailClean(m.body), cm = /^\s*(\d{4,8})\s*$/m.exec(clean);
+      return '<div class="mm' + (i ? " old" : "") + '"><div class="mm-h"><span><b>' + esc(w.n) + "</b>" + (w.e ? ' <small>' + esc(w.e) + "</small>" : "") + '</span><small>' + esc(mailWhen(m.date)) + '</small></div><div class="mm-x">' +
+        (cm ? '<div class="mm-c"><b>' + esc(cm[1]) + '</b><button type="button" class="ac-btn" data-mcopy="' + esc(cm[1]) + '">Copy</button></div>' : "") +
+        '<div class="mm-b" data-clean="1">' + esc(clean || "(no text)") + '</div>' +
+        '<button type="button" class="mm-raw" data-mraw>Show full message</button><div class="mm-raw-t" hidden>' + esc(String(m.body || "")) + '</div>' +
+        ((m.files || []).length ? '<small class="mm-a">Attachments: ' + esc(m.files.join(", ")) + " (open in Gmail)</small>" : "") + "</div></div>";
     }).join("");
   }
   /* The first page shows at once from the last visit (kept only in this browser tab), then refreshes in the background */
@@ -680,14 +701,14 @@
   document.addEventListener("click", function (e) {
     if (e.target.closest("#mr")) { mailList(); return; }
     if (e.target.closest("#mmb")) { mailList(true); return; }
-    var row = e.target.closest("[data-mid]"); if (!row || e.target.closest(".mbody")) return;
-    var box = row.querySelector(".mbody"); if (box.style.display === "block") { box.style.display = "none"; return; }
-    box.style.display = "block"; box.innerHTML = '<p class="ac-note">Loading…</p>';
-    api("?view=mail&id=" + encodeURIComponent(row.dataset.mid)).then(function (d) {
-      box.innerHTML = (d.messages || []).map(function (m) {
-        return '<div style="margin-top:10px;padding:14px 16px;border-radius:12px;background:rgba(255,255,255,.04);width:100%;box-sizing:border-box"><small><b>' + esc(m.from) + "</b> → " + esc(m.to) + " · " + esc(mailWhen(m.date)) + '</small><pre style="white-space:pre-wrap;word-break:break-word;margin:8px 0 0;font:inherit;font-size:13px;line-height:1.5;user-select:text">' + esc(m.body) + "</pre>" + ((m.files || []).length ? "<small>Attachments: " + esc(m.files.join(", ")) + " (open in Gmail)</small>" : "") + "</div>";
-      }).join("");
-    }).catch(function (er) { box.innerHTML = '<p class="ac-msg err" style="display:block">' + esc(er.message) + "</p>"; });
+    var cp = e.target.closest("[data-mcopy]"); if (cp) { var v = cp.dataset.mcopy; try { navigator.clipboard.writeText(v).then(function () { cp.textContent = "Copied"; setTimeout(function () { cp.textContent = "Copy"; }, 1500); }, function () { cp.textContent = v; }); } catch (x) { cp.textContent = v; } return; }
+    var rw = e.target.closest("[data-mraw]"); if (rw) { var mm = rw.closest(".mm"), full = mm.querySelector(".mm-raw-t"), cl = mm.querySelector(".mm-b"); var showFull = full.hidden; full.hidden = !showFull; cl.hidden = showFull; rw.textContent = showFull ? "Show tidy view" : "Show full message"; return; }
+    var mh = e.target.closest(".mm-h"); if (mh) { mh.parentNode.classList.toggle("old"); return; }
+    var row = e.target.closest("[data-mid]"); if (!row || e.target.closest(".mb")) return;
+    var box = row.querySelector(".mb"); if (box.style.display === "block") { box.style.display = "none"; row.classList.remove("open"); return; }
+    box.style.display = "block"; row.classList.add("open"); if (box.dataset.done) return; box.innerHTML = '<p class="ac-note">Loading\u2026</p>';
+    api("?view=mail&id=" + encodeURIComponent(row.dataset.mid)).then(function (d) { box.innerHTML = mailThread(d.messages); box.dataset.done = "1"; })
+      .catch(function (er) { box.innerHTML = '<p class="ac-msg err" style="display:block">' + esc(er.message) + "</p>"; });
   });
   /* ---------- Activity log ---------- */
   function actList() {
