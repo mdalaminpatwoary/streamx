@@ -213,8 +213,16 @@ header.ac-id .ac-pi{padding-right:100px}
 #psave{position:sticky;bottom:10px;z-index:4;box-shadow:0 0 0 10px rgba(16,20,42,.92),0 10px 26px rgba(237,49,36,.28)}
 
 /* How-to tip inside the login box: numbered steps, same dark card look as the rest of My account. */
-.ac-how{margin:12px 0 2px;padding:14px 16px 14px;border:1px solid var(--line,#232a4d);border-left:3px solid var(--ac,#ED3124);border-radius:14px;background:rgba(237,49,36,.06)}
-.ac-how-h{display:flex;align-items:flex-start;gap:10px;margin:0 0 10px;font-size:14px;line-height:1.35;color:var(--tx,#f4f6fb)}
+.ac-how{margin:12px 0 2px;padding:0;border:1px solid var(--line,#232a4d);border-left:3px solid var(--ac,#ED3124);border-radius:14px;background:rgba(237,49,36,.06)}
+.ac-how-h{display:flex;align-items:center;gap:10px;margin:0;padding:10px 12px;font-size:13.5px;line-height:1.35;color:var(--tx,#f4f6fb);cursor:pointer;list-style:none;-webkit-tap-highlight-color:transparent}
+.ac-how-h::-webkit-details-marker{display:none}
+.ac-how-t{flex:1;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:600}
+.ac-how-t em{display:inline-block;margin-right:8px;padding:1px 7px;border-radius:99px;background:rgba(237,49,36,.18);color:#ffb3aa;font-style:normal;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;vertical-align:1px}
+.ac-how-c{flex:none;width:18px;height:18px;color:#9aa3c2;transition:transform .25s}
+.ac-how[open] .ac-how-c{transform:rotate(180deg)}
+.ac-how[open] .ac-how-t{-webkit-line-clamp:unset;display:block}
+.ac-how-h:focus-visible{outline:2px solid #fff;outline-offset:-2px;border-radius:12px}
+.ac-how-b{padding:2px 16px 14px}
 .ac-how-i{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:rgba(237,49,36,.16);color:#ffb3aa}
 .ac-how-i svg{width:15px;height:15px}
 .ac-how ol{list-style:none;counter-reset:t;margin:0;padding:0;display:grid;gap:8px}

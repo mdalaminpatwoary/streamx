@@ -122,7 +122,7 @@
     + '<div class="hd-sc hd-c"><span class="hd-ib">Password</span><div class="hd-ml hd-pw"><span class="hd-dots">\u2022 \u2022 \u2022 \u2022 \u2022 \u2022 \u2022 \u2022</span><em>OK</em></div><b class="hd-bt hd-rd">Sign In</b></div>'
     + "</div></div>";
   function howTo(title, steps, demo) {
-    return '<div class="ac-how' + (demo ? " ac-how-sync" : "") + '"><div class="ac-how-h"><span class="ac-how-i" aria-hidden="true">' + BULB + "</span><b>" + title + "</b></div>" + (demo || "") + "<ol>" + steps.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ol></div>";
+    return '<details class="ac-how' + (demo ? " ac-how-sync" : "") + '"><summary class="ac-how-h"><span class="ac-how-i" aria-hidden="true">' + BULB + '</span><span class="ac-how-t"><em>Tip</em>' + title + '</span><svg class="ac-how-c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="ac-how-b">' + (demo || "") + "<ol>" + steps.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ol></div></details>";
   }
   function loginBox(s) {
     if (isGift(s)) return giftBox(s);
