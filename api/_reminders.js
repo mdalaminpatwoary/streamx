@@ -30,7 +30,7 @@ async function templates() {
 const ACCT = "www.streamx.bd/account";
 const withAcct = (t) => (/streamx\.bd\/account/i.test(t) ? t : String(t).replace(/(from your StreamX account)(?!:)/i, "$1: " + ACCT));
 function fill(tpl, r) {
-  const bonus = (r.stage === "d3" || r.stage === "d0") && r.price > 0 ? "Renew on time and get 2% cashback rewards." : "";
+  const bonus = (r.stage === "d3" || r.stage === "d0") && r.price > 0 ? "Renew on time and get cashback rewards." : "";
   const low = r.auto && !r.covered && r.price > 0 ? "\n\nAuto-renew is on for your account, but your balance (৳" + Number(Math.round(r.balance || 0)).toLocaleString("en-US") + ") is lower than the renewal price. Add balance in My account → Balance and we will renew it for you automatically." : "";
   const pay = "www.streamx.bd/pay?" + (r.price > 0 ? "amt=" + Math.round(r.price) + "&" : "") + "for=" + encodeURIComponent(r.services) + (r.name ? "&name=" + encodeURIComponent(r.name) : "");
   let out = (String(tpl)
@@ -216,7 +216,7 @@ async function bellFor(email, rows, today) {
     out.push({
       id: "rm" + l.key, kind: "important", at: l.sent_at, link: hit ? hit.id : null,
       title: "Your " + l.services + " " + when,
-      message: (l.stage === "dm1" ? "Renew now to keep your account active." : "Renew to keep your access without a break.") + (l.price > 0 ? " Renewal price: ৳" + Number(Math.round(l.price)).toLocaleString("en-US") + "." : "") + (l.stage !== "dm1" && l.price > 0 ? " Renew on time and get 2% cashback rewards." : ""),
+      message: (l.stage === "dm1" ? "Renew now to keep your account active." : "Renew to keep your access without a break.") + (l.price > 0 ? " Renewal price: ৳" + Number(Math.round(l.price)).toLocaleString("en-US") + "." : "") + (l.stage !== "dm1" && l.price > 0 ? " Renew on time and get cashback rewards." : ""),
     });
   });
   return out;

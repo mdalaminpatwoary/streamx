@@ -316,6 +316,7 @@ module.exports = async (req, res) => {
       return chat;
       })();
       const pRepl = require("./_replace").forCustomer(o.e).catch(() => []);
+      const pLevel = require("./_level").of(o.e).catch(() => null);   // Starter / Pro / Elite and the on-time cashback rate
       const pBell = pRows.then((r0) => require("./_reminders").bellFor(o.e, r0 || [], dhakaToday())).catch(() => []); // reminder tables may not exist yet
       const pOv = (async () => {
       const ov = {};
@@ -325,7 +326,7 @@ module.exports = async (req, res) => {
       return { ov, isRsl };
       })();
       // All the lookups above run at the same time; the page only waits for the slowest one.
-      const [rows, orders, offline, notices, cu, chat, ovr, replacements, bell] = await Promise.all([pRows, pOrders, pOffline, pNotices, pCustom, pChat, pOv, pRepl, pBell]);
+      const [rows, orders, offline, notices, cu, chat, ovr, replacements, bell, level] = await Promise.all([pRows, pOrders, pOffline, pNotices, pCustom, pChat, pOv, pRepl, pBell, pLevel]);
       const { custom, editable } = cu, { ov, isRsl } = ovr;
       const c = (rows || []).find((r) => r.phone) || (rows || [])[0] || {};
       // StreamX support changed the customer's details: show it in the bell for 30 days
@@ -333,7 +334,7 @@ module.exports = async (req, res) => {
         notices.unshift({ id: "pf" + Date.parse(custom.admin_changed_at), title: "StreamX updated your profile", message: String(custom.admin_change || "").split("\n").filter(Boolean).join(" · "), kind: "important", at: custom.admin_changed_at });
       bell.forEach((n) => notices.unshift(n));
       return res.status(200).json({
-        reseller: isRsl, ov, notices, replacements, email: o.e, today: dhakaToday(), geo: String(req.headers["x-vercel-ip-country"] || "").toLowerCase().slice(0, 2), contact: { name: c.name || "", phone: c.phone || "" },
+        reseller: isRsl, level, ov, notices, replacements, email: o.e, today: dhakaToday(), geo: String(req.headers["x-vercel-ip-country"] || "").toLowerCase().slice(0, 2), contact: { name: c.name || "", phone: c.phone || "" },
         chat, profile: { name: (custom && custom.name) || o.n || c.name || "", phone: (custom && custom.phone) || c.phone || "", wa_name: (custom && custom.wa_name) || "", gender: (custom && custom.gender) || "", birth_date: (custom && custom.birth_date) || "", picture: custom && custom.picture !== null && custom.picture !== undefined ? custom.picture : (o.pic || ""), provider: o.pv || "", editable, custom: !!(custom && custom.picture) },
         subscriptions: (rows || []).map((r) => ({ id: r.id, service: r.service, plan: r.plan, months: r.months, start_date: r.start_date, end_date: r.end_date, order_ref: r.order_ref || null, login: access.fromRow(r) })),
         orders: orders.map((r) => ({ id: r.mtid, date: r.paid_at || r.created_at, kind: "online", delivery: r.delivery || "pending", delivered_at: r.delivered_at || null, lines: Array.isArray(r.lines) ? r.lines : [] })).concat(offline).sort((a, b) => Date.parse(b.date) - Date.parse(a.date)),

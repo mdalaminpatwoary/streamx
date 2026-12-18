@@ -62,6 +62,7 @@ async function codeFor(email) {
 
 async function info(email) {
   const e = norm(email), out = { code: "", claims: [], referred_by: "", friends: 0, friends_paid: 0, earned: 0, amounts: AMOUNT, refer: { pct: REFER_PCT, max: REFER_MAX }, total: 0, birthday: BDAY, streak: { pct: STREAK_PCT, months: STREAK_EVERY }, ontime: { pct: ONTIME_PCT }, can_refer: false };
+  try { const lv = await require("./_level").of(email); out.level = lv; out.ontime.pct = lv.pct; } catch (er) { /* the level is optional: the page shows 2% */ }
   out.code = await codeFor(e);
   try { out.total = money(((await db.rest("GET", `wallet_ledger?email=eq.${db.q(e)}&kind=eq.reward&select=amount&limit=1000`)) || []).reduce((t, x) => t + (Number(x.amount) || 0), 0)); } catch (er) { out.total = 0; }   // everything earned so far
   out.claims = ((await db.rest("GET", `reward_claims?email=eq.${db.q(e)}&select=id,kind,link,status,amount,created_at&order=id.desc&limit=20`).catch(() => [])) || []);

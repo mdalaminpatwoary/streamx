@@ -301,15 +301,16 @@
     }).join("");
   }
   /* Renew bar: what renewing costs and how long the offer lasts, one main action and a quiet WhatsApp option. */
-  /* On-time renewal: 2% cashback goes back to the balance. */
-  function bonusOf(price) { return Number(price) > 0 ? "2%" : ""; }
+  /* On-time renewal: cashback goes back to the balance. The rate is the customer's level (Starter 2%, Pro 3%, Elite 5%); 2% when the level is not known. */
+  function lvPct() { return (DATA && DATA.level && DATA.level.pct) || 2; }
+  function bonusOf(price) { return Number(price) > 0 ? lvPct() + "%" : ""; }
   function renewBar(s, msg) {
     var L = s._left, wa = "https://wa.me/" + WA + "?text=" + encodeURIComponent(msg);
     if (isGift(s)) return '<div class="ac-rn"><div class="ac-rni"><span>Need another?</span><b>Gift cards are one-time</b></div><div class="ac-rnb"><a class="ac-rp" href="/#pricing"><span>Buy another</span>' + ARW + "</a></div></div>";
     var pl = planOf(s), mo = monthsText(s.months), dd = function (n) { return n + (n === 1 ? " day" : " days"); };
-    var tier = L < 0 ? "late" : L === 0 ? "today" : L <= 7 ? "soon" : "calm", price = pl ? taka(pl.price) : "", cb = pl && bonusOf(pl.price) ? Math.round(pl.price * 2) / 100 : 0;
+    var tier = L < 0 ? "late" : L === 0 ? "today" : L <= 7 ? "soon" : "calm", price = pl ? taka(pl.price) : "", cb = pl && bonusOf(pl.price) ? Math.round(pl.price * lvPct()) / 100 : 0;
     var until = "Valid until <b>" + fmt(s.end_date) + "</b>.", cost = pl ? price + " for " + mo + "." : "";
-    var gain = cb && L >= 0 ? (L === 0 ? "Renew today" : "Renew before it ends") + " and get <b>2% cashback</b>." : "";
+    var gain = cb && L >= 0 ? (L === 0 ? "Renew today" : "Renew before it ends") + " and get <b>" + lvPct() + "% cashback</b>." : "";
     var T = {
       calm: [dd(L) + " left", "Renew anytime", [until + " Renewing early is fine: the new time is added after it.", gain]],
       soon: [dd(L) + " left", "Renew before it ends", ["Your plan ends on <b>" + fmt(s.end_date) + "</b>. " + cost, gain]],
@@ -562,7 +563,7 @@
     }).join("");
     var lab = pl.vr ? pl.vr + " · " : "";
     $("#rn").textContent = lab + pl.v; $("#rp").textContent = taka(pl.price);
-    $("#rnn").textContent = "Your plan will run until about " + fmt(end.toISOString().slice(0, 10)) + ". It is added after your current expiry, so no days are lost." + (cur._left >= 0 && bonusOf(pl.price) ? " Renewing on time gives you 2% cashback." : "");
+    $("#rnn").textContent = "Your plan will run until about " + fmt(end.toISOString().slice(0, 10)) + ". It is added after your current expiry, so no days are lost." + (cur._left >= 0 && bonusOf(pl.price) ? " Renewing on time gives you " + lvPct() + "% cashback." : "");
     $("#rgo").textContent = "Pay " + taka(pl.price) + " securely"; rpmRefresh();
   }
   $("#rdur").addEventListener("click", function (e) { var b = e.target.closest("[data-dm]"); if (!b || !cur) return; selM = +b.dataset.dm; paintDur(); });

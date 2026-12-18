@@ -930,8 +930,8 @@ module.exports = async (req, res) => {
       try {
         const paid = Number(String(body.ext_paid || "").replace(/[^0-9.]/g, "")) || 0, was = before && before.end_date, today = require("./_subs").dhakaToday();
         if (paid > 0 && was && was >= today && upd.end_date && upd.end_date > was && before.email) {
-          const bonus = Math.round(paid * 2) / 100, em = normEmail(before.email);
-          if (bonus > 0) { await require("./_wallet").post(em, bonus, "cashback", "ontime-ext-" + id + "-" + upd.end_date, "2% cashback for renewing " + before.service + " on time"); cashback = bonus; }
+          const pct = await require("./_level").pctFor(before.email), bonus = Math.round(paid * pct) / 100, em = normEmail(before.email);
+          if (bonus > 0) { await require("./_wallet").post(em, bonus, "cashback", "ontime-ext-" + id + "-" + upd.end_date, pct + "% cashback for renewing " + before.service + " on time"); cashback = bonus; }
           try { await require("./_rewards").streakBonus(em, before.service, paid, "ext-" + id + "-" + upd.end_date); } catch (e) { /* rewards not set up yet */ }
         }
       } catch (e) { console.error("extend cashback not added", e && e.message); }

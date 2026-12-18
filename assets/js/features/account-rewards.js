@@ -29,12 +29,30 @@
     for (var k = 0; k < of; k++) dots += '<i' + (k < n ? ' class="on"' : "") + "></i>";
     return '<div class="rw-bar" aria-label="' + n + " of " + of + ' months"><div class="rw-dots">' + dots + "</div><small>" + esc(g.service) + ": " + n + " of " + of + " months" + (left === 1 ? ", 1 more to go" : ", " + left + " more to go") + "</small></div>";
   }
+  /* Level card: Starter / Pro / Elite from what the customer paid in the last 6 months (the server works it out). */
+  function dmy(d) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || ""); return m ? (+m[3]) + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][+m[2] - 1] + " " + m[1] : d; }
+  function levelCard() {
+    var L = D.level; if (!L) return "";
+    var money = function (n) { return "৳" + Math.round(n).toLocaleString("en-US"); }, nx = L.next, pct = 100, from = 0;
+    (L.levels || []).forEach(function (x) { if (x.key === L.key) from = x.min; });
+    if (nx) pct = Math.max(5, Math.min(100, Math.round(((L.spend - from) / (nx.min - from)) * 100)));
+    var line = nx ? "Renew <b>" + money(nx.need) + "</b> more on time to reach <b>" + esc(nx.name) + "</b> and earn " + nx.pct + "% back." : "You are at our highest level. Keep renewing on time to stay here.";
+    var keep = "";
+    if (L.keep && L.keep.until) { var days = Math.round((Date.parse(L.keep.until + "T00:00:00Z") - Date.parse(new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10) + "T00:00:00Z")) / 86400000); if (days <= 45) keep = '<div class="lv-keep"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5M12 16.5v.01"/><circle cx="12" cy="12" r="9"/></svg><span>To stay <b>' + esc(L.name) + "</b> after " + esc(dmy(L.keep.until)) + ", renew " + money(L.keep.need) + " more on time by then.</span></div>"; }
+    var steps = (L.levels || []).map(function (x, i) { var on = x.key === L.key, past = (L.levels || []).findIndex(function (y) { return y.key === L.key; }) > i; return '<div class="lv-s' + (on ? " on" : past ? " past" : "") + '"><i></i><b>' + esc(x.name) + "</b><span>" + x.pct + "% back</span><em>" + (x.min ? money(x.min) + "+" : "Start") + "</em></div>"; }).join("");
+    return '<div class="lv-card lv-' + esc(L.key) + '"><div class="lv-sheen" aria-hidden="true"></div>' +
+      '<div class="lv-hd"><span class="lv-brand"><img src="/assets/img/brand/logo-80.webp" alt="" width="28" height="28" decoding="async"><b>STREAM<i>X</i></b></span><span class="lv-tag">Rewards level</span></div>' +
+      '<div class="lv-main"><div><small>Current level</small><h3>' + esc(L.name) + '</h3></div><div class="lv-rate"><b>' + L.pct + '<sup>%</sup></b><small>cashback</small></div></div>' +
+      '<div class="lv-prog"><div class="lv-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><i style="width:' + pct + '%"></i></div><p>' + line + '</p></div>' + keep +
+      '<div class="lv-steps">' + steps + '</div>' +
+      '<div class="lv-ft">Counts on-time renewals in the last 6 months. First purchases and late renewals do not count. Plans longer than 6 months count 6 months of their price.</div></div>';
+  }
   function paint() {
     var box = $("#rwCard"); if (!box || !D) return;
     var link = location.origin + "/account/?ref=" + D.code, ap = "";
     if (D.can_refer) ap = '<div class="rw-have"><label for="rwcode">Have a friend’s code?</label><div class="rw-f"><input class="ac-in" id="rwcode" maxlength="12" placeholder="Enter code" autocomplete="off" style="text-transform:uppercase"><button type="button" class="ac-btn ac-sm ac-ghost" id="rwapply">Apply</button></div><small>Works on your first order only, for new customers (one person, one email, one mobile number).</small></div>';
     else if (D.referred_by) ap = '<small class="rw-ok">✓ A friend’s referral code is saved on your account.</small>';
-    box.innerHTML =
+    box.innerHTML = levelCard() +
       '<div class="rw-hero"><div><small>Rewards earned</small><b>৳' + (Number(D.total) || 0).toLocaleString("en-US") + '</b></div><p>Earn balance you can spend on any StreamX plan. Review us, refer friends and keep your plans on time.</p></div>' +
       '<div class="rw-grid">' +
       '<h4 class="rw-sec">Earn every time you renew</h4>' +
