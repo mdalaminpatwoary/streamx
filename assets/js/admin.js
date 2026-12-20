@@ -1546,7 +1546,7 @@
     var sh = r.slice(0, FWHL);
     $("#fwhist").innerHTML = '<div class="fw-grp">' + sh.map(function (x) {
       var t = new Date(Date.parse(x.at) + 6 * 3600000), hh = t.getUTCHours(), tm = t.getUTCDate() + " " + MON[t.getUTCMonth()] + ", " + (hh % 12 || 12) + ":" + ("0" + t.getUTCMinutes()).slice(-2) + (hh < 12 ? " am" : " pm"), ok = x.action === "Code forwarded";
-      return '<div class="fw-r fw-hr"><div class="fw-t"><span class="adm-pill ' + (ok ? "ok" : "warn") + '">' + (ok ? "Sent" : "Skipped") + "</span><small>" + esc(tm) + '</small></div><div class="fw-n"><b>' + esc(x.name || "No customer") + "</b><small>" + esc(x.email || "") + '</small></div><div class="fw-d" title="' + esc(x.detail || "") + '">' + esc(x.detail || "") + "</div></div>";
+      return '<div class="fw-r fw-hr"><div class="fw-t"><span class="adm-pill ' + (ok ? "ok" : "warn") + '">' + (ok ? "Sent" : "Skipped") + "</span><small>" + esc(tm) + '</small></div><div class="fw-n"><b>' + esc(x.name || x.email || "Unknown recipient") + "</b><small>" + esc(x.name ? x.email || "" : "No name on file") + '</small></div><div class="fw-d" title="' + esc(x.detail || "") + '">' + esc(x.detail || "") + "</div></div>";
     }).join("") + "</div>" + (r.length > sh.length ? '<button type="button" class="ac-btn ac-ghost ac-sm fw-more" data-more="h">Show ' + Math.min(15, r.length - sh.length) + " more (" + (r.length - sh.length) + " left)</button>" : "");
   }
   function fwHist() {
