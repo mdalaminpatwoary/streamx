@@ -30,7 +30,7 @@ const trackOn = () => !!process.env.TRACK_SHEET_WEBHOOK_URL;
 /* Netflix profile slots in the Track Accounts sheet: each account has 1 Signature, 3 Private and 6 Shared profiles.
    Entertainment Combo packs 1, 2 and 4 use a Shared, Private and Signature Netflix profile. Other plans (for example Single Slot) are not tracked there. */
 /* Services with their own one-customer-per-row tab in Track Accounts (tab name = service name). */
-const GEN_TABS = ["YouTube Premium","Disney+","Apple Music","Paramount+","Hulu","JioHotstar","ZEE5","SonyLIV","Apple TV+","Chorki","IPTV","Audible","Claude","Gemini Plus","Canva","Zoom Pro","Adobe Express","Adobe Lightroom","Microsoft 365","Google One","CapCut","Grammarly","Gamma AI","Quetext","Truecaller","Udemy","Coursera","LinkedIn Premium","Scribd","Skillshare","Duolingo","NordVPN","Surfshark","ExpressVPN","Tinder Platinum","Brazzers","Ullu","ALTT","Atrangii","FapHouse"];
+const GEN_TABS = ["YouTube Premium","Apple Music","Paramount+","Hulu","JioHotstar","ZEE5","SonyLIV","Apple TV+","Chorki","IPTV","Audible","Claude","Gemini Plus","Canva","Zoom Pro","Adobe Express","Adobe Lightroom","Microsoft 365","Google One","CapCut","Grammarly","Gamma AI","Quetext","Truecaller","Udemy","Coursera","LinkedIn Premium","Scribd","Skillshare","Duolingo","NordVPN","Surfshark","ExpressVPN","Tinder Platinum","Brazzers","Ullu","ALTT","Atrangii","FapHouse"];
 const GEN = {}; GEN_TABS.forEach((n) => { GEN[n.toLowerCase()] = n; });
 const COMBO_TYPE = { 1: "Shared", 2: "Private", 4: "Signature" };
 /* The device names only (up to 3), e.g. "Redmi - Android phone · Samsung - Smart TV". */
@@ -69,6 +69,8 @@ function trackRow(r) {
     tab = "ChatGPT"; type = "Private"; label = /non-?renew/.test(plan) ? "ChatGPT Non-renewable" : "ChatGPT Renewable";   // a ChatGPT account has 12 users; labels match the PLAN SOLD dropdown
   } else if (svc === "hbo max") {
     tab = "HBO Max"; type = /private/.test(plan) ? "Private" : "Shared"; label = "HBO Max " + type;   // like Netflix: profile name, PIN and device; an HBO Max account has 10 slots (1-4 Private, 5-10 Shared in the sheet)
+  } else if (svc === "disney+") {
+    tab = "Disney+"; type = /private/.test(plan) ? "Private" : "Shared"; label = "Disney+ " + type;   // a Disney+ account has 10 profiles (slots 1-6 Private, 7-10 Shared in the sheet)
   } else if (svc === "entertainment combo") {
     const m = /pack\s*(\d)/.exec(plan);
     if (m && /prime/.test(plan)) { tab = "Amazon Prime Video"; type = "Private"; label = "Entertainment Combo " + m[1]; }   // the combo's Prime Video account
@@ -145,7 +147,7 @@ async function removeSub(id) {
 /* Sends every subscription (used by the "Send all to Google Sheet" button). */
 /* Sends one page of subscriptions to the sheet(s) and says where the next page starts (null when finished).
    The admin button repeats the call, so no single request can run past the time limit however many purchases there are. */
-const TRACK_TABS = ["Netflix", "Netflix Single Slot", "Amazon Prime Video", "Crunchyroll", "Spotify", "HBO Max", "Hoichoi", "ChatGPT"].concat(GEN_TABS);
+const TRACK_TABS = ["Netflix", "Netflix Single Slot", "Amazon Prime Video", "Crunchyroll", "Spotify", "HBO Max", "Hoichoi", "ChatGPT", "Disney+"].concat(GEN_TABS);
 /* The services whose customers can land on a Track Accounts tab (a combo pack fills Netflix and Prime Video tabs). */
 function svcFor(tab) { return ["Netflix", "Netflix Single Slot", "Amazon Prime Video"].includes(tab) ? [tab === "Netflix Single Slot" ? "Netflix" : tab, "Entertainment Combo"] : [tab]; }
 async function syncAll(offset, size, only) {
