@@ -1155,8 +1155,13 @@
     if (amt && !(Number(amt) >= 0)) { $("#perr").textContent = "Enter the amount as a number, for example 450."; $("#perr").hidden = false; return; }
     var pb = { unpaid: false }; if (pm) pb.pay_method = pm; if (tx) pb.txn_id = tx; if (amt) pb.price = amt;
     b.disabled = true; $("#perr").hidden = true;
-    api("?id=" + s.id, { method: "PATCH", body: JSON.stringify(pb) }).then(function () { closeP(); toast("Marked paid."); list(); })
+    api("?id=" + s.id, { method: "PATCH", body: JSON.stringify(pb) }).then(function () { closeP(); toast("Marked paid."); list(); if (RM) rmLoad(); })
       .catch(function (er) { $("#perr").textContent = er.message || "Could not save."; $("#perr").hidden = false; }).then(function () { b.disabled = false; });
+  }
+  function openPaid(x) {
+    pps = x; $("#psub").textContent = (x.name ? x.name + " \u00b7 " : "") + x.email + " \u00b7 " + x.service + " " + (x.plan || "");
+    $("#pamt").value = x.price > 0 ? x.price : ""; $("#ppm").value = ""; $("#ptx").value = ""; $("#perr").hidden = true;
+    if (pdlg.showModal) pdlg.showModal(); else pdlg.setAttribute("open", ""); setTimeout(function () { $("#pamt").focus(); }, 50);
   }
   $("#pdgo").addEventListener("click", savePaid);
   pdlg.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); savePaid(); } });
@@ -1553,11 +1558,22 @@
     /* Pay later from Add user: access is running, payment is due by a date */
     var PD = RM.payDue || [];
     var pdRow = function (p) {
-      var late = p.days < 0, tone = late ? "exp" : p.days === 0 ? "today" : "soon", init = String(p.name || p.email || "?").trim().charAt(0).toUpperCase();
-      var pill = late ? "Overdue " + (-p.days) + (p.days === -1 ? " day" : " days") : p.days === 0 ? "Due today" : "Due in " + p.days + (p.days === 1 ? " day" : " days");
-      return '<div class="rmx-row rmx-' + tone + '"><div class="rmx-who"><span class="rmx-av" aria-hidden="true">' + esc(init) + '</span><div class="rmx-info"><b>' + esc(p.name || p.email) + '</b><span class="rmx-sub">' + esc(p.service) + (p.plan ? " \u00b7 " + esc(p.plan) : "") + (p.price > 0 ? " \u00b7 \u09f3" + Math.round(p.price) : "") + " \u00b7 pay by " + esc(p.due) + '</span><span class="rmx-sub">' + esc(p.email) + (p.phone ? " \u00b7 " + phoneCp(p.phone) : " \u00b7 no phone") + '</span>' + chatBtns(p, true) + '</div></div><div class="rmx-side"><span class="rmx-pill' + (late ? " rmx-warn" : "") + '">' + esc(pill) + '</span><span class="rmx-sub">Access until ' + esc(p.end) + '</span></div><div class="rmx-act">' + (p.wa ? '<a class="rmx-b" target="_blank" rel="noopener" href="' + esc(p.wa) + '">WhatsApp</a>' : '<button class="rmx-b" disabled>No phone</button>') + "</div></div>";
+      var nod = p.days == null, late = !nod && p.days < 0, tone = nod ? "soon" : late ? "exp" : p.days === 0 ? "today" : "soon", init = String(p.name || p.email || "?").trim().charAt(0).toUpperCase();
+      var pill = nod ? "No due date" : late ? "Overdue " + (-p.days) + (p.days === -1 ? " day" : " days") : p.days === 0 ? "Due today" : "Due in " + p.days + (p.days === 1 ? " day" : " days");
+      return '<div class="rmx-row rmx-' + tone + '"><div class="rmx-who"><span class="rmx-av" aria-hidden="true">' + esc(init) + '</span><div class="rmx-info"><b>' + esc(p.name || p.email) + '</b><span class="rmx-sub">' + esc(p.service) + (p.plan ? " \u00b7 " + esc(p.plan) : "") + (p.price > 0 ? " \u00b7 \u09f3" + Math.round(p.price) : " \u00b7 amount not set") + (p.due ? " \u00b7 pay by " + esc(p.due) : "") + (p.reseller ? " \u00b7 reseller sale" : "") + '</span><span class="rmx-sub">' + esc(p.email) + (p.phone ? " \u00b7 " + phoneCp(p.phone) : " \u00b7 no phone") + '</span>' + chatBtns(p, true) + '</div></div><div class="rmx-side"><span class="rmx-pill' + (late ? " rmx-warn" : "") + '">' + esc(pill) + '</span><span class="rmx-sub">Access until ' + esc(p.end) + '</span></div><div class="rmx-act">' + (p.wa ? '<a class="rmx-b" target="_blank" rel="noopener" href="' + esc(p.wa) + '">WhatsApp</a>' : '<button class="rmx-b" disabled>No phone</button>') + '<button class="rmx-b" type="button" data-dpaid="' + esc(p.id) + '">Mark paid</button><button class="rmx-b rmx-g" type="button" data-ddate="' + esc(p.id) + '">' + (p.due ? "Change date" : "Set date") + '</button></div><div class="rmx-pick" data-dpick="' + esc(p.id) + '" hidden><span>New pay-by date</span><input class="ac-in" type="date" value="' + esc(p.due || "") + '"><button class="rmx-b" type="button" data-dsave="' + esc(p.id) + '">Save date</button></div></div>';
     };
-    var pdh = PD.length ? '<div class="rmx-h">Payment due (pay later) <b>' + PD.length + "</b></div>" + PD.map(pdRow).join("") : "";
+    var mny = function (n) { return "\u09f3" + Math.round(n).toLocaleString("en-US"); };
+    var pdh = "";
+    if (PD.length) {
+      var tot = 0, ovr = 0, ovn = 0, wk = 0, noamt = 0, grp2 = {}, order = [];
+      PD.forEach(function (p) { var a = Number(p.price) || 0; if (!a) noamt++; tot += a; if (p.days != null && p.days < 0) { ovr += a; ovn++; } else if (p.days != null && p.days <= 7) wk += a; var k = p.email; if (!grp2[k]) { grp2[k] = []; order.push(k); } grp2[k].push(p); });
+      var sum = '<div class="dm-sum"><div><span>Total owed</span><b>' + mny(tot) + '</b><small>' + PD.length + " unpaid" + (PD.length === 1 ? " subscription" : " subscriptions") + " \u00b7 " + order.length + (order.length === 1 ? " customer" : " customers") + '</small></div><div class="' + (ovn ? "bad" : "") + '"><span>Overdue</span><b>' + mny(ovr) + '</b><small>' + ovn + (ovn === 1 ? " subscription" : " subscriptions") + '</small></div><div><span>Due in 7 days</span><b>' + mny(wk) + '</b><small>not yet late</small></div></div>' + (noamt ? '<p class="ac-note" style="margin:8px 0 0">' + noamt + " unpaid " + (noamt === 1 ? "subscription has" : "subscriptions have") + " no amount saved, so " + (noamt === 1 ? "it is" : "they are") + " not in these totals.</p>" : "");
+      var cust = order.map(function (k) {
+        var rs = grp2[k], t = rs.reduce(function (a, p) { return a + (Number(p.price) || 0); }, 0), nm = rs[0].name || k;
+        return (rs.length > 1 ? '<div class="dm-ch"><b>' + esc(nm) + '</b><span>' + rs.length + " subscriptions \u00b7 " + mny(t) + " owed</span></div>" : "") + rs.map(pdRow).join("");
+      }).join("");
+      pdh = '<div class="rmx-h">Money owed (pay later) <b>' + PD.length + "</b></div>" + sum + cust;
+    }
     L.innerHTML = warn + pdh + h || '<p class="ac-note">Nobody is due for a reminder today.</p>';
     if (!(pdh + h)) L.innerHTML = warn + '<p class="ac-note">Nobody is due for a reminder today.</p>';
   }
@@ -1580,6 +1596,11 @@
     api("?remind=tpl", { method: "POST", body: JSON.stringify({ stage: k, body: r ? "" : ta.value }) }).then(function (d) { if (d.error) return rmMsg(d.error, true); RM.templates[k] = d.text; ta.value = d.text; ta.dispatchEvent(new Event("input")); rmMsg(r ? "Reset to the default." : "Message saved."); });
   });
   $("#rml").addEventListener("click", function (e) {
+    var dp = e.target.closest("[data-dpaid]"), dd = e.target.closest("[data-ddate]"), ds = e.target.closest("[data-dsave]"), pdf = function (id) { return ((RM && RM.payDue) || []).filter(function (x) { return String(x.id) === String(id); })[0]; };
+    if (dp) { var x = pdf(dp.dataset.dpaid); if (x) openPaid({ id: x.id, name: x.name, email: x.email, service: x.service, plan: x.plan, price: x.price }); return; }
+    if (dd) { var pk = document.querySelector('[data-dpick="' + dd.dataset.ddate + '"]'); if (pk) pk.hidden = !pk.hidden; return; }
+    if (ds) { var bx = document.querySelector('[data-dpick="' + ds.dataset.dsave + '"]'), v = bx && bx.querySelector("input").value; if (!v) { rmMsg("Pick the new pay-by date first.", true); return; }
+      ds.disabled = true; return api("?id=" + encodeURIComponent(ds.dataset.dsave), { method: "PATCH", body: JSON.stringify({ pay_due: v }) }).then(function () { rmMsg("Pay-by date saved: " + v + "."); rmLoad(); }).catch(function (er) { ds.disabled = false; rmMsg(er.message || "Could not save the date.", true); }); }
     var lq = e.target.closest("[data-lq]");
     if (lq) { var li = +lq.dataset.i, dt = lq.dataset.lq || ($('[data-ld="' + li + '"]') || {}).value; if (!dt) { rmMsg("Pick the pay-by date first.", true); return; }
       return api("?remind=mark", { method: "POST", body: JSON.stringify({ key: RM.rows[li].key, channel: "later", on: true, date: dt }) }).then(function (d) { if (d.error) rmMsg(d.error, true); else rmMsg("Saved: they will reappear after " + dt + " if they have not renewed."); rmLoad(); }); }

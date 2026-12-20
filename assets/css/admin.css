@@ -517,3 +517,12 @@ body:has(#panel:not([hidden])) .adm-gtop,.adm-wrap:has(#panel:not([hidden])) .ad
 .mr-sk i{display:block;height:64px;border-radius:14px;background:linear-gradient(90deg,rgba(255,255,255,.04) 25%,rgba(255,255,255,.09) 50%,rgba(255,255,255,.04) 75%);background-size:200% 100%;animation:mrsk 1.2s linear infinite}
 @keyframes mrsk{to{background-position:-200% 0}}
 @media(prefers-reduced-motion:reduce){.mr-sk i{animation:none}}
+.dm-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:2px 0 12px}
+.dm-sum>div{padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.03)}
+.dm-sum span{display:block;color:var(--mut);font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.dm-sum b{display:block;margin-top:4px;font:800 24px Manrope,system-ui,sans-serif;color:#fff}
+.dm-sum small{color:var(--mut);font-size:12px}
+.dm-sum .bad{border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.07)}.dm-sum .bad b{color:#fca5a5}
+.dm-ch{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin:14px 2px 6px;padding:0 2px;font-size:13px;color:#dfe4f5}
+.dm-ch span{color:var(--mut)}
+@media(max-width:640px){.dm-sum{grid-template-columns:1fr}}

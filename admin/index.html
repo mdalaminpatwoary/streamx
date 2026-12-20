@@ -8,7 +8,7 @@
 <link rel="icon" href="/favicon.ico">
 <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/manrope-latin.woff2" crossorigin><style>@font-face{font-family:Manrope;font-style:normal;font-weight:200 800;font-display:swap;src:url(/assets/fonts/manrope-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}</style>
 <link rel="stylesheet" href="/assets/css/account.css?v=48">
-<link rel="stylesheet" href="/assets/css/admin.css?v=20261220a7">
+<link rel="stylesheet" href="/assets/css/admin.css?v=20261220a8">
 </head>
 <body>
 <div class="ac-top adm-gtop"><a href="/"><img src="/assets/img/brand/logo.png" alt="StreamX" width="40" height="40"></a><a class="back" href="/">Open site</a></div>
@@ -77,6 +77,7 @@
           <div><label>Service *</label><select class="ac-in" name="service" id="svc"></select></div>
           <div id="pwrap"><label>Plan *</label><select class="ac-in" name="plan" id="pln"></select></div>
           <div id="mwrap"><label>Months</label><input class="ac-in" name="months" id="mon" type="number" min="0.25" max="12" step="any" inputmode="decimal"><div class="adm-mchips" id="mchips"><button type="button" data-mc="1">1</button><button type="button" data-mc="3">3</button><button type="button" data-mc="6">6</button><button type="button" data-mc="12">12</button></div></div>
+          <div><label>Start date <small>(empty = today, or when the current plan ends)</small></label><input class="ac-in" name="start" type="date"></div>
         </div></div>
         <div class="adm-sec"><div class="adm-lab">3 · Payment <small>(optional, shown to the customer in My account → Orders)</small></div><div class="adm-grid2">
           <div class="adm-wide"><label class="adm-sw"><input type="checkbox" name="notify" checked><b></b><span>Email the customer <small>(a "your subscription is active" message with a link to My account; no password is sent)</small></span></label></div>
@@ -86,9 +87,8 @@
           
           <div id="supw" hidden><label>Supplier <small>(only you see this)</small></label><input class="ac-in" name="supplier" maxlength="60" autocomplete="off" placeholder="Who the account came from"></div>
         </div>
-        <details class="adm-opt" id="amore"><summary><b>More options</b><small>start date, discount, pay later, transaction ID, sold through, note</small></summary><div class="adm-grid2">
+        <details class="adm-opt" id="amore"><summary><b>More options</b><small>discount, pay later, transaction ID, sold through, note</small></summary><div class="adm-grid2">
           <div><label>Note</label><input class="ac-in" name="notes"></div>
-          <div><label>Start date <small>(optional)</small></label><input class="ac-in" name="start" type="date"></div>
           <div class="adm-wide"><label class="adm-sw"><input type="checkbox" name="pay_later" id="plater"><b></b><span>Pay later <small>(access now, the customer pays by a due date)</small></span></label></div>
           <div id="pdwrap" hidden><label>Pay by *</label><input class="ac-in" name="pay_due" type="date"></div>
           <div><label>Discount <small>(optional, ৳ or %)</small></label><input class="ac-in" name="discount" inputmode="decimal" placeholder="e.g. 200 or 10%" autocomplete="off"></div>
@@ -407,6 +407,6 @@
 <div class="adm-toast" id="toast" role="status"></div>
 <script src="/assets/js/data/catalog.js?v=20261220a2" defer></script>
 <script src="/assets/js/data/countries.js?v=3" defer></script>
-<script src="/assets/js/admin.js?v=20261220a7" defer></script>
+<script src="/assets/js/admin.js?v=20261220a9" defer></script>
 </body>
 </html>
