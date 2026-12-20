@@ -83,12 +83,22 @@ function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "
   m.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("#co-pm button[data-m]"); if (b) { pmSet(b.dataset.m); try { localStorage.setItem("sx_pm", b.dataset.m); } catch (x) {} return; }
   });
-  var cp = null;
+  var cp = null, SLOTMAX = 5;
+  (function () { var st = document.createElement("style"); st.textContent = ".co-sum .co-slots{align-items:center}.co-slots small{opacity:.65}.co-qs{display:inline-flex;align-items:center;gap:10px}.co-qs b{min-width:18px;text-align:center}.co-qs button{width:30px;height:30px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:#fff;font-size:17px;line-height:1;cursor:pointer}.co-qs button:disabled{opacity:.35;cursor:default}"; document.head.appendChild(st); })();
+  function setSlots(n) {
+    if (!cur || !cur.unit) return; n = Math.max(1, Math.min(SLOTMAX, n)); if (n === cur.items[0].q) return;
+    cur.items[0].q = n; cur.rows = [Object.assign({}, cur.rows[0], { q: n, priceTxt: cur.pre + fmt(cur.unit * n) + cur.suf })];
+    cur.base = cur.unit * n; cur.baseTxt = cur.pre + fmt(cur.base) + cur.suf;
+    cp = null; $("#co-cpi").value = ""; $(".co-cpm", m).textContent = ""; $(".co-cpm", m).className = "co-cpm";
+    paintSum();
+  }
+  m.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-sl]"); if (b && !b.disabled) setSlots(cur.items[0].q + Number(b.dataset.sl)); });
   function paintSum() {
     var d = cp ? cp.discount : 0, tot = cur.baseTxt;
     if (d) { tot = cur.pre + fmt(Math.max(1, cur.base - d)) + cur.suf; }
     cur.price = tot;
     $("#co-s").innerHTML = cur.rows.map(function (x) { return '<div><span>' + esc(x.label) + ' <em>×' + (x.q || 1) + '</em></span><b>' + esc(x.priceTxt) + '</b></div>'; }).join("") +
+      (cur.unit ? '<div class="co-slots"><span>Devices <small>(1 device each)</small></span><span class="co-qs"><button type="button" data-sl="-1" aria-label="Fewer devices"' + (cur.items[0].q <= 1 ? " disabled" : "") + '>\u2212</button><b>' + cur.items[0].q + '</b><button type="button" data-sl="1" aria-label="More devices"' + (cur.items[0].q >= SLOTMAX ? " disabled" : "") + '>+</button></span></div>' : "") +
       (d ? '<div class="co-disc"><span>Coupon ' + esc(cp.code) + '</span><b>−' + esc(cur.pre + fmt(d)) + '</b></div>' : "") +
       '<div class="co-tot"><span>Total</span><b>' + esc(tot) + "</b></div>";
     go.textContent = "Pay " + tot + " securely";
@@ -127,6 +137,7 @@ function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "
   function show(items, totalTxt, label) {
     var mt = String(totalTxt).match(/^(\D*)([\d,]+(?:\.\d+)?)(.*)$/);
     cur = { items: items.map(function (x) { return { name: x.name, vr: x.vr || undefined, v: x.v, q: x.q || 1 }; }), price: totalTxt, label: label, rows: items, baseTxt: totalTxt, pre: mt ? mt[1] : "৳", base: mt ? Number(mt[2].replace(/,/g, "")) : 0, suf: mt ? mt[3] : "" };
+    cur.unit = items.length === 1 && items[0].name === "ChatGPT" && /^Share/i.test(items[0].vr || "") && (items[0].q || 1) === 1 && cur.base > 0 && !cur.topup ? cur.base : 0;
     m.classList.remove("is-top"); $("#co-amt").hidden = true; $("#co-t").textContent = "Pay online";
     cp = null; $("#co-cpi").value = ""; $(".co-cpm", m).textContent = ""; $(".co-cpm", m).className = "co-cpm"; cpToggle(false);
     paintSum(); paintProf();
