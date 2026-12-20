@@ -575,6 +575,14 @@
           '<label style="font-size:13px">Amount you received (৳)</label><input class="ac-in" data-wamt="' + r.id + '" type="number" inputmode="numeric" value="' + r.amount + '" style="max-width:160px"></div>' +
           '<div class="adm-ra"><button type="button" class="ac-btn ac-sm" data-wok="' + r.id + '">Approve</button><button type="button" class="ac-btn ac-ghost ac-sm" data-wno="' + r.id + '">Reject</button></div></div>';
       }).join("") : '<p class="ac-note">No requests waiting.</p>';
+      var tk = function (n) { return "\u09f3" + (Number(n) || 0).toLocaleString("en-US", { maximumFractionDigits: 2 }); }, G = j.given;
+      $("#wstat").innerHTML = '<div><small>Store credit owed</small><b>' + tk(j.total) + "</b><span>" + (j.holders || []).length + " customers</span></div>" +
+        (G ? '<div><small>Added this month</small><b>' + tk(G.topup) + "</b><span>top-ups</span></div><div><small>Cashback given</small><b>" + tk(G.cashback) + "</b><span>this month</span></div><div><small>Rewards given</small><b>" + tk(G.reward) + "</b><span>this month</span></div>" : "");
+      $("#wtop").innerHTML = (j.top || []).map(function (m) {
+        return '<p class="ac-note" style="margin:10px 0 6px"><b>' + esc(m.month) + "</b>" + (m.current ? " (so far)" : " (prizes added in the first days of the month)") + "</p>" + (m.rows.length ? m.rows.map(function (r) {
+          return '<div class="adm-rr"><span class="adm-av adm-cd">' + r.rank + "</span><div><b>" + esc(r.name || r.email) + "</b> " + (r.prize ? '<span class="adm-pill ok">Prize \u09f3' + r.prize + (r.paid ? " · paid" : m.current ? " · if it stays" : " · not paid yet") + "</span>" : r.amount < m.min ? '<span class="adm-pill warn">Under \u09f3' + m.min + "</span>" : "") + "<p>" + (r.name ? esc(r.email) + " \u00b7 " : "") + "Topped up \u09f3" + r.amount.toLocaleString("en-US", { maximumFractionDigits: 2 }) + "</p></div></div>";
+        }).join("") : '<p class="ac-note">No top-ups yet.</p>');
+      }).join("");
       WH = j.holders || []; $("#whsum").textContent = WH.length ? "· " + WH.length + " customer" + (WH.length > 1 ? "s" : "") + " · total \u09f3" + (j.total || 0).toLocaleString("en-US", { maximumFractionDigits: 2 }) : ""; whDraw();
       $("#wled").innerHTML = (j.ledger || []).length ? j.ledger.map(function (r) { return led(r, true); }).join("") : '<p class="ac-note">Nothing yet.</p>';
       if (j.look) $("#wlook-out").innerHTML = '<div class="adm-rr" style="margin-top:12px"><span class="adm-av adm-cd">৳</span><div><b>' + esc(j.look.email) + "</b><p>Balance: <b>৳" + j.look.balance.toLocaleString("en-US", { maximumFractionDigits: 2 }) + "</b></p></div></div>" + (j.look.ledger || []).map(function (r) { return led(r, false); }).join("");

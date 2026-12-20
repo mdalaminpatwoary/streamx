@@ -210,9 +210,29 @@ async function payTop(ym) {
   let paid = 0;
   for (let i = 0; i < ok.length; i++) {
     const r = await wallet.post(ok[i].email, TOP_PRIZES[i], "reward", "topup-" + ym + "-" + (i + 1), "Top top-up user, " + label + ": " + (i + 1) + (i === 0 ? "st" : i === 1 ? "nd" : "rd") + " place");
-    if (r && r.ok !== false && !r.dup) paid++;
+    if (r && r.ok !== false && !r.dup) {
+      paid++;
+      try {   // tell the winner (once: only when the prize was just added; a failure here never undoes the prize)
+        const mail = require("./_mail"), ps = (await db.rest("GET", `profiles?email=eq.${db.q(ok[i].email)}&select=name&limit=1`).catch(() => [])) || [];
+        const m = mail.topPrize(null, { email: ok[i].email, name: ps[0] && ps[0].name, month: label, place: i + 1, prize: TOP_PRIZES[i], amount: ok[i].amount });
+        await mail.send({ to: ok[i].email, subject: m.subject, html: m.html, text: m.text, idem: "topprize-" + ym + "-" + (i + 1) });
+      } catch (er) { console.error("top prize email skipped", er && er.message); }
+    }
   }
   return paid;
+}
+
+/* Admin view: the full ranking for a month (this and last), with names, and whether each prize has been paid. */
+async function topAdmin() {
+  const out = [];
+  for (const off of [0, -1]) {
+    const ym = dhakaMonth(off), all = await topBoard(ym), rows = all.slice(0, 15), names = {};
+    if (rows.length) { const ps = (await db.rest("GET", `profiles?email=in.(${rows.map((x) => db.q(x.email)).join(",")})&select=email,name`).catch(() => [])) || []; ps.forEach((p) => { names[norm(p.email)] = p.name; }); }
+    const paid = ((await db.rest("GET", `wallet_ledger?kind=eq.reward&ref=like.${db.q("topup-" + ym + "-%")}&select=ref`).catch(() => [])) || []).map((r) => r.ref);
+    out.push({ month: MON[+ym.slice(5) - 1] + " " + ym.slice(0, 4), current: off === 0, min: TOP_MIN, rows: rows.map((x, i) => ({ email: x.email, name: names[x.email] || "", amount: x.amount, rank: i + 1,
+      prize: x.amount >= TOP_MIN && i < TOP_PRIZES.length ? TOP_PRIZES[i] : 0, paid: paid.indexOf("topup-" + ym + "-" + (i + 1)) > -1 })) });
+  }
+  return out;
 }
 
 /* Daily job: birthday gift for customers who have stayed 11+ months and still have a running plan. */
@@ -237,4 +257,4 @@ async function runDaily() {
   return out;
 }
 
-module.exports = { handle, info, codeFor, adminList, decide, referralPaid, streakRenewal, runDaily, topInfo, AMOUNT, LABEL, CONST: { ONTIME_PCT, REFER_PCT, REFER_MAX, BDAY, STREAK_PCT, STREAK_MONTHS } };
+module.exports = { handle, info, codeFor, adminList, decide, referralPaid, streakRenewal, runDaily, topInfo, topAdmin, AMOUNT, LABEL, CONST: { ONTIME_PCT, REFER_PCT, REFER_MAX, BDAY, STREAK_PCT, STREAK_MONTHS } };

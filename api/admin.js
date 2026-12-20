@@ -544,7 +544,15 @@ module.exports = async (req, res) => {
             holders = em.map((e) => ({ email: e, name: names[e] || "", balance: sum[e] })).sort((a, b) => b.balance - a.balance);
             total = Math.round(holders.reduce((t, h) => t + (h.balance > 0 ? h.balance : 0), 0) * 100) / 100;
           } catch (e) { console.error("balance list failed", e && e.message); }
-          return res.status(200).json({ pending: pend || [], ledger: led || [], look, holders, total });
+          let given = null;   // what the reward programs paid out this Dhaka month (kinds cashback and reward), and what customers added
+          try {
+            const ym = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 7), [yy, mm] = ym.split("-").map(Number), nx = mm === 12 ? (yy + 1) + "-01" : yy + "-" + String(mm + 1).padStart(2, "0");
+            const gr = (await db.rest("GET", `wallet_ledger?kind=in.(cashback,reward,topup)&amount=gt.0&created_at=gte.${encodeURIComponent(ym + "-01T00:00:00+06:00")}&created_at=lt.${encodeURIComponent(nx + "-01T00:00:00+06:00")}&select=kind,amount&limit=20000`)) || [];
+            given = { cashback: 0, reward: 0, topup: 0 };
+            gr.forEach((r) => { given[r.kind] = Math.round((given[r.kind] + Number(r.amount || 0)) * 100) / 100; });
+          } catch (e) { console.error("balance totals failed", e && e.message); }
+          let top = []; try { top = await require("./_rewards").topAdmin(); } catch (e) { console.error("top board failed", e && e.message); }
+          return res.status(200).json({ pending: pend || [], ledger: led || [], look, holders, total, top, given });
         }
         if (req.method === "PATCH" && req.query.wallet_req) {
           const rid = parseInt(req.query.wallet_req, 10);

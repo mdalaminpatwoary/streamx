@@ -196,6 +196,20 @@ const profileChanged = (req, d) => {
   };
 };
 
+/* Monthly top top-up prize. d = {email, name, month, place, prize, amount} */
+const topPrize = (req, d) => {
+  const S = site(req), first = (d.name || "").trim().split(/\s+/)[0], ord = d.place === 1 ? "1st" : d.place === 2 ? "2nd" : "3rd";
+  return {
+    subject: `You are a top top-up user for ${d.month}: ৳${d.prize} added`,
+    html: layout({ req, preheader: `৳${d.prize} was added to your StreamX balance.`, eyebrow: "Monthly reward", title: first ? `${esc(first)}, you came ${ord} in ${esc(d.month)}` : `You came ${ord} in ${esc(d.month)}`,
+      intro: "Thank you for topping up with StreamX. You were one of the top 3 customers by balance added last month, so we added your prize to your balance. You can spend it on any plan.",
+      body: rows([["Month", d.month], ["Your place", ord], ["Balance added by you", "৳" + Number(d.amount || 0).toLocaleString("en-US")], ["Prize added", "৳" + d.prize]]),
+      cta: [S + "/account/", "Open my account"],
+      note: "Sign in with <b style=\"color:#c5cce2\">" + esc(d.email || "") + "</b> to see it in Rewards. The next month's top 3 are rewarded in the first days of next month." }),
+    text: `You came ${ord} in ${d.month} as a top top-up user. ৳${d.prize} was added to your StreamX balance.\nOpen your account: ${S}/account/`,
+  };
+};
+
 const emailChanged = (req, d) => {
   const S = site(req);
   return {
@@ -244,4 +258,4 @@ const refunded = (req, ord, r = {}) => {
   };
 };
 
-module.exports = { accessEnded, payDueReminder, send, layout, signIn, delivered, activated, extended, refunded, profileChanged, emailChanged, orderCopy, esc, site };
+module.exports = { accessEnded, payDueReminder, send, layout, signIn, delivered, activated, extended, refunded, profileChanged, topPrize, emailChanged, orderCopy, esc, site };
