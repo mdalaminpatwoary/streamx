@@ -552,3 +552,9 @@ body:has(#panel:not([hidden])) .adm-gtop,.adm-wrap:has(#panel:not([hidden])) .ad
 .rm-hint{margin:6px 2px 14px}
 .rm-more{display:block;margin:14px auto 6px}
 @media(max-width:640px){.rm-tools .ac-in{max-width:none}}
+
+/* Save buttons: a small spinner in front of "Saving…" */
+.ac-btn.adm-busy{display:inline-flex;align-items:center;justify-content:center;gap:10px;opacity:1;cursor:progress}
+.ac-btn.adm-busy::before{content:"";width:16px;height:16px;flex:none;border-radius:50%;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;animation:adm-spin .7s linear infinite}
+@keyframes adm-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.ac-btn.adm-busy::before{animation-duration:1.6s}}

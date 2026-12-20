@@ -122,7 +122,7 @@
     + '<div class="hd-sc hd-c"><span class="hd-ib">Password</span><div class="hd-ml hd-pw"><span class="hd-dots">\u2022 \u2022 \u2022 \u2022 \u2022 \u2022 \u2022 \u2022</span><em>OK</em></div><b class="hd-bt hd-rd">Sign In</b></div>'
     + "</div></div>";
   function howTo(title, steps, demo) {
-    return '<details class="ac-how' + (demo ? " ac-how-sync" : "") + '"><summary class="ac-how-h"><span class="ac-how-i" aria-hidden="true">' + BULB + '</span><span class="ac-how-t"><em>Tip</em>' + title + '</span><svg class="ac-how-c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="ac-how-b">' + (demo || "") + "<ol>" + steps.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ol></div></details>";
+    return '<details class="ac-how' + (demo ? " ac-how-sync" : "") + '"><summary class="ac-how-h"><span class="ac-how-t"><em>Tip</em>' + title + '</span><svg class="ac-how-c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="ac-how-b">' + (demo || "") + "<ol>" + steps.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ol></div></details>";
   }
   function loginBox(s) {
     if (isGift(s)) return giftBox(s);
@@ -132,8 +132,8 @@
     var otp = '<span class="ac-ot">OTP based. Please ' + sup + " for your login code.</span>";
     if (mode === "email_pass" || mode === "email_otp") { any = true; h += lrow("Email", em, lg.email ? cp("e", s) : ""); h += mode === "email_pass" ? (lg.password ? secret("pass", s, "••••••••••") : lrow("Password", "<em>Not added yet</em>")) : lrow("Password", otp); }
     var nfx = (mode === "email_pass" || mode === "email_otp") && /netflix/i.test((s.service || "") + " " + (s.plan || "")), pwNfx = /single|pack\s*3\b/i.test(s.plan || "");
-    if (nfx && pwNfx) h += howTo("Netflix asks for a sign-in code?", ["On the sign-in screen tap <b>Get Help</b>.", "Tap <b>Use password instead</b>.", "Enter the account password shown above."], PW_DEMO);
-    else if (nfx) h += howTo("Netflix says \u201cYour device isn\u2019t part of the household\u201d?", ["Tap <b>Watch Temporarily</b>.", "Tap <b>Send Mail</b>.", "Open the inbox of <b>" + esc((DATA && DATA.email) || "your StreamX email") + "</b> and use the code or link. Also check the <b>Spam</b> or <b>Promotions</b> folder."], HH_DEMO);
+    var tipH = ""; if (nfx && pwNfx) tipH = howTo("Netflix asks for a sign-in code?", ["On the sign-in screen tap <b>Get Help</b>.", "Tap <b>Use password instead</b>.", "Enter the account password shown above."], PW_DEMO);
+    else if (nfx) tipH = howTo("Netflix says \u201cYour device isn\u2019t part of the household\u201d?", ["Tap <b>Watch Temporarily</b>.", "Tap <b>Send Mail</b>.", "Open the inbox of <b>" + esc((DATA && DATA.email) || "your StreamX email") + "</b> and use the code or link. Also check the <b>Spam</b> or <b>Promotions</b> folder."], HH_DEMO);
     else if (mode === "phone_otp" || mode === "phone_pass" || mode === "number") { any = true; h += lrow("Number", ph, lg.phone ? cp("t", s) : ""); h += mode === "phone_otp" ? lrow("Password", otp) : mode === "phone_pass" ? (lg.password ? secret("pass", s, "••••••••••") : lrow("Password", "<em>Not added yet</em>")) : '<p class="ac-lbn ac-hint">Activated on this number. No password needed.</p>'; }
     else if (mode === "own") { any = true; var onNum = !lg.email && lg.phone, v = lg.email || lg.phone || (DATA && DATA.email) || ""; h += lrow("Activated on", (onNum ? phoneFlag(lg.phone) + " " : "") + esc(v), cp("e0", s)); h += '<p class="ac-lbn ac-hint">Activated on your own ' + (onNum ? "number" : "mail") + ". No password needed.</p>"; }
     if (mode === "none" && !lg.email && !lg.phone && (lg.profile || lg.pin)) {   /* chosen while ordering; the login is not ready yet */
@@ -145,6 +145,7 @@
     if (lg.family) { any = true; h += lrow(/spotify/i.test(s.service) ? "Account mail" : "Family mail", esc(lg.family), cp("m", s)) + '<p class="ac-lbn ac-hint">Your plan is activated from this mail.</p>'; }
     if (vp.required) { any = true; h += lrow("VPN", '<span class="ac-vpn"><b>Required</b>' + (vp.country ? flagImg(vp.country) + " " + esc(countryName(vp.country)) : "") + "</span>") + '<p class="ac-lbn ac-hint">Connect to a server in ' + (vp.country ? esc(countryName(vp.country)) : "the required country") + " before you sign in.</p>"; }
     var dv = devBlock(lg); if (dv) { any = true; h += '<div class="ac-dsep"></div>' + dv; }
+    h += tipH;   /* the how-to tip sits below the signed-in devices */
     if (!any) return h + '<p class="ac-lbn">Your login details will appear here once your account is ready. Need them now? Please ' + sup + ".</p>" + replHist(s) + "</div>";
     return h + replHist(s) + "</div>";
   }
