@@ -8,7 +8,7 @@
 <link rel="icon" href="/favicon.ico">
 <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/manrope-latin.woff2" crossorigin><style>@font-face{font-family:Manrope;font-style:normal;font-weight:200 800;font-display:swap;src:url(/assets/fonts/manrope-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}</style>
 <link rel="stylesheet" href="/assets/css/account.css?v=48">
-<link rel="stylesheet" href="/assets/css/admin.css?v=20261218a">
+<link rel="stylesheet" href="/assets/css/admin.css?v=20261220a2">
 </head>
 <body>
 <div class="ac-top adm-gtop"><a href="/"><img src="/assets/img/brand/logo.png" alt="StreamX" width="40" height="40"></a><a class="back" href="/">Open site</a></div>
@@ -280,15 +280,18 @@
       <p class="ac-msg" id="pkm" role="status"></p>
     </section>
     <section class="adm-pane adm-card" data-p="fwd" hidden>
-      <b class="adm-h">Netflix mail forwarder</b><span class="ac-note" style="display:block;margin:6px 0 14px">The Google script that forwards Netflix access-code and household emails reads this live list. Add a customer and their rule appears. Delete them or let the plan end and it disappears. Needs a profile name, and a device name when several customers share one profile.</span>
-      <div class="adm-lab">Forwarder key</div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px"><input class="ac-in" id="fwk" readonly placeholder="Press Show key" style="flex:1;min-width:220px"><button class="ac-btn ac-ghost" type="button" id="fwshow">Show key</button><button class="ac-btn ac-ghost" type="button" id="fwcopy">Copy</button></div>
-      <div class="adm-lab">Customers being forwarded <span id="fwn"></span></div>
-      <div id="fwlist" class="adm-rl"></div>
-      <hr class="adm-hr">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div class="adm-lab" style="margin:0">Code emails <span id="fwhn"></span></div><button class="ac-btn ac-ghost ac-sm" type="button" id="fwhr">Refresh</button></div>
-      <span class="ac-note" style="display:block;margin:6px 0 12px">Every Netflix code email the script forwarded, and the ones it skipped with the reason. Times are Bangladesh time.</span>
-      <div id="fwhist" class="adm-rl"></div>
+      <div class="fw-top"><div><b class="adm-h">Netflix mail forwarder</b><span class="ac-note" style="display:block;margin:4px 0 0">Forwards Netflix access-code and household emails to the right customer. Needs a profile name, plus a device name when customers share one profile.</span></div>
+        <details class="fw-key"><summary>Forwarder key</summary><div class="fw-keyb"><input class="ac-in" id="fwk" readonly placeholder="Press Show key"><button class="ac-btn ac-ghost ac-sm" type="button" id="fwshow">Show</button><button class="ac-btn ac-ghost ac-sm" type="button" id="fwcopy">Copy</button></div></details></div>
+      <div class="fw-stats" id="fwst"></div>
+      <div class="fw-tabs" role="tablist"><button type="button" class="on" role="tab" data-w="c">Customers <span id="fwn"></span></button><button type="button" role="tab" data-w="h">Code emails <span id="fwhn"></span></button></div>
+      <div id="fwc">
+        <div class="fw-bar"><input class="ac-in" id="fwq" type="search" placeholder="Search name, email, account, profile or device" autocomplete="off"><div class="fw-chips" id="fwf"><button type="button" class="on" data-f="all">All</button><button type="button" data-f="fix">Needs fix</button></div></div>
+        <div id="fwlist" class="fw-list"></div>
+      </div>
+      <div id="fwh" hidden>
+        <div class="fw-bar"><span class="ac-note" style="margin:0;flex:1;min-width:200px">Every code email the script forwarded or skipped (with the reason). Bangladesh time.</span><div class="fw-chips" id="fwhf"><button type="button" class="on" data-f="all">All</button><button type="button" data-f="ok">Sent</button><button type="button" data-f="skip">Skipped</button></div><button class="ac-btn ac-ghost ac-sm" type="button" id="fwhr">Refresh</button></div>
+        <div id="fwhist" class="fw-list"></div>
+      </div>
     </section>
   </div>
   </div>
@@ -394,6 +397,6 @@
 <div class="adm-toast" id="toast" role="status"></div>
 <script src="/assets/js/data/catalog.js?v=20261220a2" defer></script>
 <script src="/assets/js/data/countries.js?v=3" defer></script>
-<script src="/assets/js/admin.js?v=20261218b7" defer></script>
+<script src="/assets/js/admin.js?v=20261220a1" defer></script>
 </body>
 </html>

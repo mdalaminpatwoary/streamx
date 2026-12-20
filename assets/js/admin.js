@@ -1509,28 +1509,57 @@
   document.querySelectorAll('.adm-tab[data-t="prod"]').forEach(function (b) { b.addEventListener("click", prodLoad); });
 
   /* Netflix mail forwarder: key + who is forwarded (needs a device when several customers share one profile) */
-  var FWK = "";
+  var FWK = "", FWR = [], FWH = [], FWF = "all", FWHF = "all", FWL = 25, FWHL = 15, FWCNT = {};
+  var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  function fwWhy(r) { var shared = FWCNT[r.account + "|" + r.profile.toLowerCase()] > 1; return !r.profile ? "No profile name" : shared && !r.devices.length ? "Needs a device name" : ""; }
+  function fwStats() {
+    var fix = FWR.filter(fwWhy).length, sent = FWH.filter(function (x) { return x.action === "Code forwarded"; }).length, skip = FWH.length - sent;
+    $("#fwst").innerHTML = [["Forwarding", FWR.length, ""], ["Ready", FWR.length - fix, "ok"], ["Needs fix", fix, fix ? "warn" : ""], ["Codes sent", sent, ""], ["Skipped", skip, skip ? "warn" : ""]].map(function (c) { return '<div class="fw-st ' + c[2] + '"><b>' + c[1] + "</b><span>" + c[0] + "</span></div>"; }).join("");
+  }
+  function fwRender() {
+    var q = ($("#fwq").value || "").toLowerCase().trim(), rs = FWR.filter(function (r) {
+      if (FWF === "fix" && !fwWhy(r)) return false;
+      return !q || [r.userName, r.recipient, r.account, r.profile, (r.devices || []).join(" ")].join(" ").toLowerCase().indexOf(q) > -1;
+    });
+    $("#fwn").textContent = "(" + FWR.length + ")";
+    if (!rs.length) { $("#fwlist").innerHTML = '<p class="ac-note">' + (FWR.length ? "No customer matches." : "No active Netflix customers.") + "</p>"; return; }
+    var shown = rs.slice(0, FWL), by = {}, order = [];
+    shown.forEach(function (r) { var k = r.account || "Account not set"; if (!by[k]) { by[k] = []; order.push(k); } by[k].push(r); });
+    $("#fwlist").innerHTML = order.map(function (k) {
+      return '<div class="fw-grp"><div class="fw-gh"><b>' + esc(k) + "</b><span>" + by[k].length + " customer" + (by[k].length > 1 ? "s" : "") + "</span></div>" + by[k].map(function (r) {
+        var why = fwWhy(r);
+        return '<div class="fw-r"><div class="fw-n"><b>' + esc(r.userName || r.recipient) + "</b><small>" + esc(r.recipient) + '</small></div><div class="fw-p"><span>' + esc(r.profile || "No profile") + "</span><small>" + (r.devices.length ? esc(r.devices.join(", ")) : "No device") + '</small></div><div class="fw-s">' + (why ? '<span class="adm-pill warn" title="Will be skipped">' + esc(why) + "</span>" : '<span class="adm-pill ok">Ready</span><small>until ' + esc(r.expires) + "</small>") + "</div></div>";
+      }).join("") + "</div>";
+    }).join("") + (rs.length > shown.length ? '<button type="button" class="ac-btn ac-ghost ac-sm fw-more" data-more="c">Show ' + Math.min(25, rs.length - shown.length) + " more (" + (rs.length - shown.length) + " left)</button>" : "");
+  }
   function fwList() {
     api("?forwarder=1").then(function (d) {
-      FWK = d.key || ""; var rs = d.rules || [], cnt = {};
-      rs.forEach(function (r) { var k = r.account + "|" + r.profile.toLowerCase(); cnt[k] = (cnt[k] || 0) + 1; });
-      $("#fwn").textContent = "(" + rs.length + ")"; $("#tc10").textContent = rs.length;
-      $("#fwlist").innerHTML = rs.length ? rs.map(function (r) {
-        var shared = cnt[r.account + "|" + r.profile.toLowerCase()] > 1, why = !r.profile ? "No profile name" : shared && !r.devices.length ? "Needs a device name" : "";
-        return '<div class="adm-fw"><div><b>' + esc(r.userName || r.recipient) + "</b><small>" + esc(r.recipient) + "</small></div><div>" + esc(r.account || "Account not set") + "<small>Profile: " + esc(r.profile || "none") + "</small></div><div>" + (r.devices.length ? esc(r.devices.join(", ")) : '<small>No device</small>') + "</div><div" + (why ? ' class="warn">' + esc(why) + " \u2014 will be skipped" : ">Ready \u00b7 until " + esc(r.expires)) + "</div></div>";
-      }).join("") : '<p class="ac-note">No active Netflix customers.</p>';
+      FWK = d.key || ""; FWR = d.rules || []; FWCNT = {};
+      FWR.forEach(function (r) { var k = r.account + "|" + r.profile.toLowerCase(); FWCNT[k] = (FWCNT[k] || 0) + 1; });
+      $("#tc10").textContent = FWR.length; fwStats(); fwRender();
     }).catch(function (er) { $("#fwlist").innerHTML = '<p class="ac-note">' + esc(er.message) + "</p>"; });
   }
-  function fwHist() {
-    api("?fwlog=1").then(function (d) {
-      var r = d.rows || [], M = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-      $("#fwhn").textContent = "(" + r.length + ")";
-      $("#fwhist").innerHTML = r.length ? r.map(function (x) {
-        var t = new Date(Date.parse(x.at) + 6 * 3600000), hh = t.getUTCHours(), tm = t.getUTCDate() + " " + M[t.getUTCMonth()] + ", " + (hh % 12 || 12) + ":" + ("0" + t.getUTCMinutes()).slice(-2) + (hh < 12 ? " am" : " pm"), ok = x.action === "Code forwarded";
-        return '<div class="adm-fw"><div><b>' + esc(tm) + '</b><small><span class="adm-pill ' + (ok ? "ok" : "warn") + '">' + (ok ? "Sent" : "Skipped") + '</span></small></div><div><b>' + esc(x.name || "") + "</b><small>" + esc(x.email || "No customer") + "</small></div><div style=\"grid-column:span 2\"><small>" + esc(x.detail || "") + "</small></div></div>";
-      }).join("") : '<p class="ac-note">No code emails yet. They appear here once the updated script is running.</p>';
-    }).catch(function (er) { $("#fwhist").innerHTML = '<p class="ac-note">' + esc(er.message) + "</p>"; });
+  function fwHRender() {
+    var r = FWH.filter(function (x) { var ok = x.action === "Code forwarded"; return FWHF === "all" || (FWHF === "ok" ? ok : !ok); });
+    $("#fwhn").textContent = "(" + FWH.length + ")";
+    if (!r.length) { $("#fwhist").innerHTML = '<p class="ac-note">' + (FWH.length ? "Nothing in this filter." : "No code emails yet. They appear here once the updated script is running.") + "</p>"; return; }
+    var sh = r.slice(0, FWHL);
+    $("#fwhist").innerHTML = '<div class="fw-grp">' + sh.map(function (x) {
+      var t = new Date(Date.parse(x.at) + 6 * 3600000), hh = t.getUTCHours(), tm = t.getUTCDate() + " " + MON[t.getUTCMonth()] + ", " + (hh % 12 || 12) + ":" + ("0" + t.getUTCMinutes()).slice(-2) + (hh < 12 ? " am" : " pm"), ok = x.action === "Code forwarded";
+      return '<div class="fw-r fw-hr"><div class="fw-t"><span class="adm-pill ' + (ok ? "ok" : "warn") + '">' + (ok ? "Sent" : "Skipped") + "</span><small>" + esc(tm) + '</small></div><div class="fw-n"><b>' + esc(x.name || "No customer") + "</b><small>" + esc(x.email || "") + '</small></div><div class="fw-d" title="' + esc(x.detail || "") + '">' + esc(x.detail || "") + "</div></div>";
+    }).join("") + "</div>" + (r.length > sh.length ? '<button type="button" class="ac-btn ac-ghost ac-sm fw-more" data-more="h">Show ' + Math.min(15, r.length - sh.length) + " more (" + (r.length - sh.length) + " left)</button>" : "");
   }
+  function fwHist() {
+    api("?fwlog=1").then(function (d) { FWH = d.rows || []; fwStats(); fwHRender(); }).catch(function (er) { $("#fwhist").innerHTML = '<p class="ac-note">' + esc(er.message) + "</p>"; });
+  }
+  document.querySelector('[data-p="fwd"]').addEventListener("click", function (e) {
+    var t = e.target.closest && e.target.closest("button"); if (!t) return;
+    if (t.dataset.w) { document.querySelectorAll(".fw-tabs button").forEach(function (b) { b.classList.toggle("on", b === t); }); $("#fwc").hidden = t.dataset.w !== "c"; $("#fwh").hidden = t.dataset.w !== "h"; return; }
+    if (t.dataset.more === "c") { FWL += 25; fwRender(); } else if (t.dataset.more === "h") { FWHL += 15; fwHRender(); }
+    else if (t.closest("#fwf")) { FWF = t.dataset.f; FWL = 25; t.parentNode.querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", b === t); }); fwRender(); }
+    else if (t.closest("#fwhf")) { FWHF = t.dataset.f; FWHL = 15; t.parentNode.querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", b === t); }); fwHRender(); }
+  });
+  $("#fwq").addEventListener("input", function () { FWL = 25; fwRender(); });
   $("#fwhr").addEventListener("click", fwHist);
   document.querySelectorAll('.adm-tab[data-t="fwd"]').forEach(function (b) { b.addEventListener("click", fwHist); });
   $("#fwshow").addEventListener("click", function () { $("#fwk").value = FWK || "Loading\u2026"; if (!FWK) fwList(); setTimeout(function () { $("#fwk").value = FWK; }, 700); });
