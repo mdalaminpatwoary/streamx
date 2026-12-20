@@ -11,7 +11,7 @@ const norm = (e) => String(e || "").trim().toLowerCase();
 
 const AMOUNT = { fb_review: 50, video_review: 200 };
 const LABEL = { fb_review: "Facebook review", video_review: "Video review" };
-const ONTIME_PCT = 2, REFER_PCT = 5, REFER_MAX = 50, BDAY = 100, STREAK_PCT = 50, STREAK_MONTHS = 12, TOP_PRIZES = [100, 50, 20], TOP_MIN = 500;
+const ONTIME_PCT = 2, REFER_PCT = 5, REFER_MAX = 50, BDAY = 100, STREAK_PCT = 50, STREAK_MONTHS = 12, TOP_PRIZES = [100, 50, 20], TOP_MIN = 0;   // no minimum: any top-up this month can place
 const AB = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 const dhakaToday = () => new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
@@ -177,7 +177,7 @@ async function streakRenewal(email, service, o) {
 }
 
 /* Top top-up users of the month. Ranked by the balance a customer added in one Dhaka calendar month (ledger kind "topup", money in only; cashback, rewards and refunds do not count).
-   At least TOP_MIN taka is needed to place. The prizes (TOP_PRIZES, as balance) are paid by the daily job in the first days of the next month; the ledger ref makes each prize pay once. */
+   There is no minimum (TOP_MIN = 0); The prizes (TOP_PRIZES, as balance) are paid by the daily job in the first days of the next month; the ledger ref makes each prize pay once. */
 const dhakaMonth = (off) => { const d = new Date(Date.now() + 6 * 3600000); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + (off || 0)); return d.toISOString().slice(0, 7); };
 const MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 async function topBoard(ym) {
@@ -196,12 +196,12 @@ function maskName(name, email) {
 async function topInfo(e) {
   const ym = dhakaMonth(0), all = await topBoard(ym), ok = all.filter((x) => x.amount >= TOP_MIN);
   const top = ok.slice(0, TOP_PRIZES.length);
-  let names = {};
-  if (top.length) { const ps = (await db.rest("GET", `profiles?email=in.(${top.map((x) => db.q(x.email)).join(",")})&select=email,name`).catch(() => [])) || []; ps.forEach((p) => { names[norm(p.email)] = p.name; }); }
+  let names = {}, pics = {};
+  if (top.length) { const ps = (await db.rest("GET", `profiles?email=in.(${top.map((x) => db.q(x.email)).join(",")})&select=email,name,picture`).catch(() => [])) || []; ps.forEach((p) => { names[norm(p.email)] = p.name; pics[norm(p.email)] = /^(data:image\/[a-z+.-]+;base64,[A-Za-z0-9+/=]+|https:\/\/\S+)$/.test(String(p.picture || "")) && String(p.picture).length < 120000 ? p.picture : ""; }); }
   const idx = ok.findIndex((x) => x.email === e), mine = all.find((x) => x.email === e);
   const last = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5), 0)).getUTCDate();
   return { month: MON[+ym.slice(5) - 1] + " " + ym.slice(0, 4), ends: ym + "-" + String(last).padStart(2, "0"), prizes: TOP_PRIZES, min: TOP_MIN,
-    board: top.map((x, i) => ({ rank: i + 1, name: maskName(names[x.email], x.email), prize: TOP_PRIZES[i], me: x.email === e })),
+    board: top.map((x, i) => ({ rank: i + 1, name: maskName(names[x.email], x.email), pic: pics[x.email] || "", prize: TOP_PRIZES[i], me: x.email === e })),
     me: { amount: mine ? mine.amount : 0, rank: idx >= 0 ? idx + 1 : 0, in: idx >= 0 && idx < TOP_PRIZES.length },
     need: ok.length >= TOP_PRIZES.length ? ok[TOP_PRIZES.length - 1].amount : TOP_MIN };   // the amount that holds 3rd place now
 }

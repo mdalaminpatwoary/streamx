@@ -23,21 +23,25 @@
     else body = '<div class="rw-f"><input class="ac-in" data-rwl="' + kind + '" placeholder="Paste the link (https://…)" inputmode="url" autocomplete="off" aria-label="' + esc(title) + ' link"><button type="button" class="ac-btn ac-sm" data-rwc="' + kind + '">Send</button></div>';
     return '<div class="rw-t' + (c && c.status === "approved" ? " done" : "") + '"><div class="rw-th"><span class="rw-i">' + icon + '</span><span class="rw-a">৳' + amt + "</span></div><b>" + title + "</b><p>" + hint + "</p>" + body + "</div>";
   }
-  /* Top top-up users of the month: names are hidden except the first letters; the server ranks by balance added this month. */
+  /* Top top-up users of the month, as a podium. Names are hidden except the first letters; the server ranks by balance added this month. */
   function topCard() {
     var T = D.topup; if (!T) return "";
-    var m = T.me || {}, medal = ["🥇", "🥈", "🥉"], rows = "";
-    for (var i = 0; i < T.prizes.length; i++) {
+    var m = T.me || {}, cls = ["gold", "silver", "bronze"], ord = ["1st", "2nd", "3rd"];
+    var cup = '<svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0V4z"/><path d="M8 6H5a1 1 0 0 0-1 1c0 2.2 1.6 3.8 4 4M16 6h3a1 1 0 0 1 1 1c0 2.2-1.6 3.8-4 4M12 13v4M8.5 20h7M10 17h4v3h-4z"/></svg>';
+    function slot(i) {
       var r = T.board[i];
-      rows += '<li' + (r && r.me ? ' class="me"' : "") + '><span class="rw-md">' + medal[i] + '</span><span class="rw-nm">' + (r ? esc(r.name) + (r.me ? " (you)" : "") : "Open spot") + '</span><b>৳' + T.prizes[i] + "</b></li>";
+      return '<li class="tb-s tb-' + cls[i] + (r && r.me ? " me" : "") + (r ? "" : " open") + '"><span class="tb-av">' + (r && r.pic ? '<img src="' + esc(r.pic) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : "") + '<b>' + (r ? esc(String(r.name).charAt(0).toUpperCase()) : "?") + '</b><i class="tb-rk">' + (i + 1) + '</i></span>' +
+        '<span class="tb-nm">' + (r ? esc(r.name) : "Open spot") + '</span>' + (r && r.me ? '<em class="tb-you">You</em>' : "") + '<b class="tb-pz">৳' + T.prizes[i] + '</b><span class="tb-ped"><small>' + ord[i] + '</small></span></li>';
     }
-    var line = m.in ? "You are in place " + m.rank + " right now. Keep it up until the month ends."
-      : m.amount >= T.min ? "You are in place " + m.rank + ". Add about ৳" + Math.max(1, Math.ceil(T.need - m.amount + 1)).toLocaleString("en-US") + " more to reach the top 3."
-      : m.amount > 0 ? "You added ৳" + m.amount.toLocaleString("en-US") + " so far. Add ৳" + (T.min - m.amount).toLocaleString("en-US") + " more to join the board."
-      : "Add at least ৳" + T.min.toLocaleString("en-US") + " to your balance this month to join the board.";
-    return '<div class="rw-t rw-wide"><div class="rw-th"><span class="rw-i">' + IC.st + '</span><span class="rw-a">Up to ৳' + T.prizes[0] + '</span></div><b>Top top-up users, ' + esc(T.month) + '</b>' +
-      '<p>The 3 customers who add the most balance in a month win ৳' + T.prizes.join(", ৳") + ' as balance (at least ৳' + T.min + ' to place). Prizes are added in the first days of next month. Balance top-ups are not refundable.</p>' +
-      '<ol class="rw-top">' + rows + '</ol><small class="rw-ok">' + esc(line) + "</small></div>";
+    var left = 0; try { var now = new Date(Date.now() + 6 * 3600000), e = T.ends.split("-"); left = Math.round((Date.UTC(+e[0], +e[1] - 1, +e[2]) - Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())) / 86400000) + 1; } catch (x) { left = 0; }
+    var when = left <= 1 ? "Ends today" : left + " days left";
+    var pct = m.in ? 100 : T.need > 0 ? Math.max(4, Math.min(99, Math.round(m.amount * 100 / T.need))) : 0, gap = Math.max(1, Math.ceil(T.need - m.amount + 1));
+    var you = m.in ? '<div class="tb-me"><b>You are in place ' + m.rank + '</b><span>Keep it up until the month ends.</span><div class="tb-bar"><i style="width:100%"></i></div></div>'
+      : m.amount > 0 ? '<div class="tb-me"><b>You are in place ' + m.rank + '</b><span>Add about ৳' + gap.toLocaleString("en-US") + ' more to reach the top 3.</span><div class="tb-bar"><i style="width:' + pct + '%"></i></div></div>'
+      : '<div class="tb-me"><b>Claim a spot</b><span>Add balance this month to join the board. Every top-up counts.</span></div>';
+    return '<div class="rw-t rw-wide tb"><div class="tb-hd"><span class="tb-ic">' + cup + '</span><div class="tb-tt"><b>Top top-up users</b><small>' + esc(T.month) + ' · ' + when + '</small></div><span class="tb-chip">Up to ৳' + T.prizes[0] + '</span></div>' +
+      '<ol class="tb-pod">' + slot(1) + slot(0) + slot(2) + '</ol>' + you +
+      '<p class="tb-ft">The 3 customers who add the most balance each month win ৳' + T.prizes.join(", ৳") + ' as balance. Prizes are added in the first days of next month. Balance top-ups are not refundable.</p></div>';
   }
   function streakBar() {
     var g = D.streak && D.streak.progress; if (!g) return "";
