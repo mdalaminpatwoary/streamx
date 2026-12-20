@@ -1575,13 +1575,13 @@
     else if (bk) prodSave(bk, "", false, e.target.value.trim(), null);
   });
   /* ---------- Reminders ---------- */
-  var RM = null, RMT = { d7: "4 to 7 days before expiry (the automatic mail goes at 7 days)", d3: "2 to 3 days before expiry", d1: "1 day before expiry", d0: "Expires today", dm1: "After expiry (WhatsApp only, not sent automatically)" };
+  var RM = null, RMT = { bal: "Has enough balance but auto-renew is off (replaces the message above for them)", d7: "4 to 7 days before expiry (the automatic mail goes at 7 days)", d3: "2 to 3 days before expiry", d1: "1 day before expiry", d0: "Expires today", dm1: "After expiry (WhatsApp only, not sent automatically)" };
   function rmMsg(t, bad) { var m = $("#rmm"); m.textContent = t || ""; m.className = "ac-msg" + (bad ? "" : " ok"); }
   function rmFill(tpl, r) {
     var mo = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"], d = new Date(r.end + "T00:00:00Z");
     var pay = "www.streamx.bd/pay?" + (r.price > 0 ? "amt=" + Math.round(r.price) + "&" : "") + "for=" + encodeURIComponent(r.services) + (r.name ? "&name=" + encodeURIComponent(r.name) : "");
     var out = tpl.split("{name}").join(r.name || "there").split("{services}").join(r.services).split("{date}").join(d.getUTCDate() + " " + mo[d.getUTCMonth()] + " " + d.getUTCFullYear()).split("{left}").join(r.days === 0 ? "today" : r.days === 1 ? "tomorrow" : r.days > 1 ? "in " + r.days + " days" : r.days === -1 ? "yesterday" : r.days < -1 ? (-r.days) + " days ago" : "")
-      .split("{price}").join(r.price > 0 ? "\u09f3" + Math.round(r.price).toLocaleString("en-US") : "the same as your current plan").split("{paylink}").join(pay);
+      .split("{balance}").join(Math.round(r.balance || 0).toLocaleString("en-US")).split("{price}").join(r.price > 0 ? "\u09f3" + Math.round(r.price).toLocaleString("en-US") : "the same as your current plan").split("{paylink}").join(pay);
     out = /streamx\.bd\/account/i.test(out) ? out : out.replace(/(from your StreamX account)(?!:)/i, "$1: www.streamx.bd/account");
     return out.split("\n").filter(function (ln) { return !/\d+(\.\d+)?\s*%\s*cash\s?back/i.test(ln); }).join("\n").replace(/\n{3,}/g, "\n\n").trim();
   }
@@ -1597,7 +1597,7 @@
     function ch(i, c, lab) { var t = RM.rows[i].sent[c]; return '<button class="rmx-b' + (t ? " rm-ok" : "") + '" type="button" data-i="' + i + '" data-c="' + c + '" title="' + (t ? "Sent " + esc(new Date(t).toLocaleString()) + " (tap to undo)" : "") + '">' + (t ? "\u2713 " : "") + lab + "</button>"; }
     function row(i, tone) {
       var r = RM.rows[i], missed = r.later && r.later < RM.today, init = String(r.name || r.email || "?").trim().charAt(0).toUpperCase();
-      var apill = r.auto ? (r.covered ? '<span class="rmx-pill" title="The daily job renews it from the balance. No automatic bell or email goes out 7 or 1 days before.">Auto-renew \u00b7 balance \u09f3' + Math.round(r.balance || 0) + " covers it</span>" : '<span class="rmx-pill rmx-warn">Auto-renew on \u00b7 balance \u09f3' + Math.round(r.balance || 0) + " is too low</span>") : "";
+      var apill = r.auto ? (r.covered ? '<span class="rmx-pill" title="The daily job renews it from the balance. No automatic bell or email is sent to this customer.">Auto-renew \u00b7 balance \u09f3' + Math.round(r.balance || 0) + " covers it</span>" : '<span class="rmx-pill rmx-warn">Auto-renew on \u00b7 balance \u09f3' + Math.round(r.balance || 0) + " is too low</span>") : r.canAuto ? '<span class="rmx-pill rmx-warn" title="Balance covers the renewal but auto-renew is off, so the reminder asks them to turn it on.">Balance \u09f3' + Math.round(r.balance || 0) + " covers it \u00b7 auto-renew is off</span>" : "";
       var pills = (r.reseller ? '<span class="rmx-pill">Reseller</span>' : "") + apill + '<span class="rmx-pill">' + esc(tone === "wait" ? "Renews by " + r.later : ago(r)) + "</span>" + (missed ? '<span class="rmx-pill rmx-warn">Promised to renew by ' + esc(r.later) + ", not renewed</span>" : tone === "wait" ? '<span class="rmx-sub">' + esc(ago(r)) + "</span>" : "");
       var acts = tone === "wait" ? '<button class="rmx-b rmx-g" type="button" data-i="' + i + '" data-c="later" data-undo="1">Cancel, remind again</button>'
         : (r.wa ? ch(i, "wa", "WhatsApp") : '<button class="rmx-b" disabled>No phone</button>') + ch(i, "email", "Email") + ch(i, "bell", "Bell") + '<button class="rmx-b rmx-g" type="button" data-i="' + i + '" data-c="later">Will renew later</button>';
@@ -1625,15 +1625,46 @@
       }).join("");
       pdh = '<div class="rmx-h">Pay later: money to collect <b>' + PD.length + "</b></div>" + sum + cust;
 } else pdh = '<div class="rmx-h">Pay later: money to collect <b>0</b></div><p class="ac-note" style="margin:4px 0 14px">Nobody owes you anything right now. To track a due: in <b>Add user</b> switch on <b>Pay later</b> and pick a pay-by date, or on <b>Active Users</b> open <b>More \u22ef \u2192 Pay later</b> for a customer.</p>';
-    L.innerHTML = warn + pdh + (h || '<p class="ac-note">Nobody is due for a renewal reminder today.</p>');
+    /* Ready to delete: expired 7+ days ago, not renewed, nothing owed. Tick, confirm once with the admin password. */
+    var RD = RM.ready || [], rdh = "";
+    if (RD.length) {
+      rdh = '<details class="rd-box" id="rdbox"' + (window.__rdOpen ? " open" : "") + '><summary class="rmx-h">Ready to delete: expired 7+ days ago <b>' + RD.length + '</b></summary><p class="ac-note" style="margin:4px 0 10px">Not renewed, nothing owed. Tick the ones to remove.</p>' +
+        '<div class="rd-bar"><label class="rd-all"><input type="checkbox" id="rdall"> Select all</label><button class="ac-btn ac-sm" id="rddel" type="button" disabled>Delete selected</button></div>' +
+        RD.map(function (x) { return '<label class="rd-row"><input type="checkbox" class="rd-c" value="' + esc(x.id) + '"><span class="rd-w"><b>' + esc(x.name || x.email) + "</b><small>" + esc(x.email) + '</small></span><span class="rd-s">' + esc(x.service) + (x.plan ? " \u00b7 " + esc(x.plan) : "") + '</span><span class="rd-d">Ended ' + esc(x.end) + " \u00b7 " + (-x.days) + " days ago</span></label>"; }).join("") + "</details>";
+    }
+    L.innerHTML = warn + pdh + (h || '<p class="ac-note">Nobody is due for a renewal reminder today.</p>') + rdh;
   }
+  /* Ready to delete (Reminders): bulk delete with one password check; each user goes through the normal delete on the server (vault, sheet, activity). */
+  var rdlg = $("#rdlg"), rdIds = [], closeRd = function () { if (rdlg.close) rdlg.close(); else rdlg.removeAttribute("open"); };
+  var rdSync = function () { var all = [].slice.call(document.querySelectorAll(".rd-c")), on = all.filter(function (c) { return c.checked; }), b = $("#rddel"), a = $("#rdall"); if (!b) return; b.disabled = !on.length; b.textContent = on.length ? "Delete selected (" + on.length + ")" : "Delete selected"; if (a) { a.checked = !!all.length && on.length === all.length; } };
+  $("#rml").addEventListener("change", function (e) { var t = e.target; if (t.id === "rdall") { document.querySelectorAll(".rd-c").forEach(function (c) { c.checked = t.checked; }); rdSync(); } else if (t.classList && t.classList.contains("rd-c")) rdSync(); });
+  $("#rml").addEventListener("toggle", function (e) { if (e.target && e.target.id === "rdbox") window.__rdOpen = e.target.open; }, true);
+  $("#rml").addEventListener("click", function (e) {
+    if (!e.target.closest("#rddel")) return;
+    rdIds = [].slice.call(document.querySelectorAll(".rd-c:checked")).map(function (c) { return c.value; }); if (!rdIds.length) return;
+    $("#rdsub").textContent = rdIds.length + (rdIds.length === 1 ? " user" : " users"); $("#rdpw").value = ""; $("#rderr").hidden = true; $("#rdmail").checked = true; $("#rdgo").textContent = "Delete permanently";
+    if (rdlg.showModal) rdlg.showModal(); else rdlg.setAttribute("open", ""); setTimeout(function () { $("#rdpw").focus(); }, 50);
+  });
+  $("#rdx").addEventListener("click", closeRd); $("#rdno").addEventListener("click", closeRd);
+  var rdRun = function () {
+    var pw = $("#rdpw").value, b = $("#rdgo"), er = $("#rderr"); if (!pw) { er.textContent = "Enter your admin password."; er.hidden = false; return; }
+    b.disabled = true; er.hidden = true; var done = 0, mailed = 0, fail = 0, i = 0, hd = { "x-admin-confirm": pw }; if (!$("#rdmail").checked) hd["x-notify"] = "0";
+    var next = function () {
+      if (i >= rdIds.length) { b.disabled = false; closeRd(); toast("Deleted " + done + (done === 1 ? " user" : " users") + (mailed ? ", " + mailed + " emailed" : "") + (fail ? ". " + fail + " could not be deleted (see Active Users)." : ".")); list(); rmLoad(); return; }
+      b.textContent = "Deleting " + (i + 1) + " of " + rdIds.length + "\u2026";
+      api("?id=" + encodeURIComponent(rdIds[i]), { method: "DELETE", headers: hd }).then(function (j) { done++; if (j && j.mailed) mailed++; i++; next(); })
+        .catch(function (x) { if (/password/i.test(String(x && x.message))) { b.disabled = false; b.textContent = "Delete permanently"; er.textContent = (done ? done + " deleted, then stopped: " : "") + x.message; er.hidden = false; $("#rdpw").select(); if (done) { list(); rmLoad(); } return; } fail++; i++; next(); });
+    };
+    next();
+  };
+  $("#rdgo").addEventListener("click", rdRun); $("#rdpw").addEventListener("keydown", function (e) { if (e.key === "Enter") rdRun(); });
   function rmLoad() { api("?remind=1").then(function (d) { if (d.error) return rmMsg(d.error, true); RM = d; rmPaint(); }); }
   function rmEdit() {
     var box = $("#rmed"); if (!RM) return; box.hidden = !box.hidden; if (box.hidden) return;
-    box.innerHTML = ["d7", "d3", "d1", "d0", "dm1"].map(function (k) {
+    box.innerHTML = ["d7", "d3", "d1", "d0", "dm1", "bal"].map(function (k) {
       return '<label>' + RMT[k] + '</label><textarea class="ac-in" data-k="' + k + '" rows="7" style="width:100%">' + esc(RM.templates[k]) + '</textarea><div class="ac-note rm-pv" data-pv="' + k + '" style="white-space:pre-wrap"></div><div class="adm-btns" style="margin:8px 0 16px"><button class="ac-btn ac-sm" type="button" data-save="' + k + '">Save</button><button class="ac-btn ac-sm" type="button" data-reset="' + k + '">Reset to default</button></div>';
-    }).join("") + '<p class="ac-note">Placeholders: {name} {services} {date} {left} ({left} = "in 7 days" / "tomorrow") {price} {paylink}. Leave a blank line between paragraphs.</p>';
-    box.querySelectorAll("textarea").forEach(function (t) { var up = function () { var s = RM.rows.find(function (r) { return r.stage === t.dataset.k; }) || { name: "Sara", services: "Netflix Single Slot", end: RM.today, price: 350 }; box.querySelector('[data-pv="' + t.dataset.k + '"]').textContent = rmFill(t.value, s); }; t.addEventListener("input", up); up(); });
+    }).join("") + '<p class="ac-note">Placeholders: {name} {services} {date} {left} ({left} = "in 7 days" / "tomorrow") {price} {balance} {paylink}. Leave a blank line between paragraphs.</p>';
+    box.querySelectorAll("textarea").forEach(function (t) { var up = function () { var s = RM.rows.find(function (r) { return t.dataset.k === "bal" ? r.canAuto : r.stage === t.dataset.k; }) || { name: "Sara", services: "Netflix Single Slot", end: RM.today, price: 350, balance: 500, days: 5 }; box.querySelector('[data-pv="' + t.dataset.k + '"]').textContent = rmFill(t.value, s); }; t.addEventListener("input", up); up(); });
   }
   document.querySelectorAll('.adm-tab[data-t="rmd"]').forEach(function (b) { b.addEventListener("click", rmLoad); });
   $("#rmr").addEventListener("click", rmLoad);

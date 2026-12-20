@@ -8,7 +8,7 @@
 <link rel="icon" href="/favicon.ico">
 <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/manrope-latin.woff2" crossorigin><style>@font-face{font-family:Manrope;font-style:normal;font-weight:200 800;font-display:swap;src:url(/assets/fonts/manrope-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}</style>
 <link rel="stylesheet" href="/assets/css/account.css?v=48">
-<link rel="stylesheet" href="/assets/css/admin.css?v=20261220b1">
+<link rel="stylesheet" href="/assets/css/admin.css?v=20261220d2">
 </head>
 <body>
 <div class="ac-top adm-gtop"><a href="/"><img src="/assets/img/brand/logo.png" alt="StreamX" width="40" height="40"></a><a class="back" href="/">Open site</a></div>
@@ -345,6 +345,15 @@
   </div>
   <p class="ac-note" id="cerr" style="margin:12px 0 0;color:#f87171" hidden></p></div></div>
   <div class="adm-df"><button class="ac-btn ac-ghost" id="cno" type="button">Cancel</button><button class="ac-btn" id="cgo" type="button">Change plan</button></div></dialog>
+<dialog id="rdlg" class="adm-dlg" style="width:min(460px,calc(100% - 24px))"><div class="adm-dh"><div><b>Delete selected users?</b><span id="rdsub"></span></div><button class="adm-x" id="rdx" type="button" aria-label="Close">✕</button></div>
+  <div class="adm-cb"><div class="adm-sec">
+    <p class="ac-note" style="margin:0 0 12px;color:#fca5a5">Each one is removed from the website and marked Removed in the Google Sheet. Single Slot accounts go to the Vault first, same as a normal delete. It cannot be undone.</p>
+    <label class="adm-sw" style="margin:0 0 14px"><input type="checkbox" id="rdmail" checked><b></b><span>Email the customers <small>(tells them their access has ended)</small></span></label>
+    <label for="rdpw">Enter your admin password to confirm</label>
+    <input class="ac-in" id="rdpw" type="password" autocomplete="current-password" placeholder="Admin password">
+    <p class="ac-note" id="rderr" style="margin:8px 0 0;color:#f87171" hidden></p>
+  </div></div>
+  <div class="adm-df"><button class="ac-btn ac-ghost" id="rdno" type="button">Keep them</button><button class="ac-btn" id="rdgo" type="button" style="background:#dc2626">Delete permanently</button></div></dialog>
 <dialog id="deldlg" class="adm-dlg" style="width:min(460px,calc(100% - 24px))"><div class="adm-dh"><div><b>Delete this user?</b><span id="delsub"></span></div><button class="adm-x" id="delx" type="button" aria-label="Close">✕</button></div>
   <div class="adm-cb"><div class="adm-sec">
     <p class="ac-note" style="margin:0 0 12px;color:#fca5a5">This permanently removes the user from the website, and marks them Removed in the Google Sheet. It cannot be undone.</p>
@@ -417,6 +426,6 @@
 <div class="adm-toast" id="toast" role="status"></div>
 <script src="/assets/js/data/catalog.js?v=20261220a2" defer></script>
 <script src="/assets/js/data/countries.js?v=3" defer></script>
-<script src="/assets/js/admin.js?v=20261220d1" defer></script>
+<script src="/assets/js/admin.js?v=20261220d3" defer></script>
 </body>
 </html>
