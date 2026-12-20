@@ -267,3 +267,7 @@ header.ac-id .ac-pi{padding-right:100px}
 .hd-pw{padding:9px 10px}.hd-dots{flex:1;font-size:13px;letter-spacing:1px;color:#fff;line-height:1}
 .hd-c .hd-bt{margin-top:0}
 .hd-b .hd-rd.hd-tp::after{right:1%;width:18px;height:18px;margin-top:-9px}
+
+/* contact prompt: show the name box when the name is missing; no passkey card in the setup prompt */
+#pm.phone.needname label[for=pname]{display:block!important}#pm.phone.needname #pname{display:block!important}
+#pm.setup #pfpk{display:none!important}

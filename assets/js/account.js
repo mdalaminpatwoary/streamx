@@ -276,7 +276,7 @@
   document.addEventListener("click", function (e) { if (e.target.closest("#bell")) { if (PENDING.length || ANN.length) openNotice(); else flash("You are all caught up. No new updates."); } });
 
   /* /account/#renew=<id> (from the chat assistant) opens that subscription's renew popup */
-  function render(d) { renderCore(d); var pq = d.profile || {}; if (pq.editable !== false && !pq.phone && !snoozed()) setTimeout(function () { openProfile(true); }, 350); setTimeout(function () { var m = /renew=(\d+)/.exec(location.hash), b = m && document.querySelector('[data-renew="' + m[1] + '"]'); if (b) { try { history.replaceState(null, "", location.pathname); } catch (e) {} b.click(); } }, 0); }
+  function render(d) { renderCore(d); var pq = d.profile || {}; if (pq.editable !== false && (!pq.phone || !pq.name || (!pq.wa_name && !waAsked())) && !snoozed()) setTimeout(function () { openProfile(true); }, 350); setTimeout(function () { var m = /renew=(\d+)/.exec(location.hash), b = m && document.querySelector('[data-renew="' + m[1] + '"]'); if (b) { try { history.replaceState(null, "", location.pathname); } catch (e) {} b.click(); } }, 0); }
   function greet() { var h = new Date().getHours(); return h >= 5 && h < 12 ? "Good morning" : h >= 12 && h < 17 ? "Good afternoon" : "Good evening"; }
   var ARW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
   /* Renew several at once: renewable plans that share the same expiry date. The two accounts of a combo count as one plan. */
@@ -477,7 +477,7 @@
 
 
   /* Edit profile: display name and a small profile photo, saved to the customer's account. */
-  var pm = $("#pm"), pPic = null, setup = false, phoneMode = false; // pPic: undefined = keep, "" = remove, data URL = new photo
+  var pm = $("#pm"), pPic = null, setup = false, phoneMode = false, needName = false; // pPic: undefined = keep, "" = remove, data URL = new photo
   function paint(el, pic, nm) { el.innerHTML = ""; if (pic) { var im = new Image(); im.alt = ""; im.referrerPolicy = "no-referrer"; im.src = pic; el.appendChild(im); } else el.textContent = ((nm || (DATA && DATA.email) || "?")[0] || "?").toUpperCase(); }
   /* Country-code picker for the mobile number */
   var CCS = [["bd","Bangladesh","880"],["ca","Canada","1"],["cn","China","86"],["cy","Cyprus","357"],["dk","Denmark","45"],["fi","Finland","358"],["fr","France","33"],["de","Germany","49"],["hu","Hungary","36"],["in","India","91"],["it","Italy","39"],["kw","Kuwait","965"],["my","Malaysia","60"],["mv","Maldives","960"],["np","Nepal","977"],["om","Oman","968"],["pk","Pakistan","92"],["qa","Qatar","974"],["sa","Saudi Arabia","966"],["sg","Singapore","65"],["kr","South Korea","82"],["es","Spain","34"],["se","Sweden","46"],["ch","Switzerland","41"],["th","Thailand","66"],["ae","United Arab Emirates","971"],["gb","United Kingdom","44"],["us","United States","1"]];
@@ -496,13 +496,14 @@
   document.addEventListener("click", function (e) { if (!$("#ppm").hidden && !e.target.closest(".pp-w")) ppOpen(false); });
   $("#pm").addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("#ppm").hidden) { e.stopPropagation(); ppOpen(false); } }, true);
   var SNZ = "sx_pf_snooze";
+  function waAsked() { try { return localStorage.getItem("sx_wa_asked") === "1"; } catch (e) { return false; } }
   function snooze() { try { localStorage.setItem(SNZ, String(Date.now() + 86400000)); } catch (e) {} }
   function snoozed() { try { return Number(localStorage.getItem(SNZ) || 0) > Date.now(); } catch (e) { return false; } }
   /* Preferred chat channel: one of three pills; tapping the selected one again clears it */
   var chSel = "";
   function chPick(v) { chSel = v || ""; document.querySelectorAll("#pch [data-c]").forEach(function (b) { var on = b.dataset.c === chSel; b.classList.toggle("on", on); b.setAttribute("aria-checked", on ? "true" : "false"); }); }
   document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("#pch [data-c]"); if (b) chPick(chSel === b.dataset.c ? "" : b.dataset.c); });
-  function openProfile(force) { if (!DATA) return; var pf = DATA.profile || {}; setup = force === true; pPic = undefined; $("#pname").value = pf.name || ""; $("#pwa").value = pf.wa_name || ""; var cc = DATA.chat || {}; $("#pfb").value = cc.fb || ""; $("#pig").value = cc.ig || ""; chPick(cc.pref || ""); $("#pgender").value = pf.gender || ""; $("#pbirth").value = pf.birth_date || ""; $("#pbirth").max = new Date().toISOString().slice(0, 10); ppFill(pf.phone); ppOpen(false); pkPaint(); $("#ppm").hidden = true; $("#pemail").textContent = DATA.email; $("#pe").textContent = ""; paint($("#pav"), pf.picture, pf.name); $("#prm").hidden = !pf.picture; phoneMode = setup && !pf.phone; pm.classList.toggle("setup", setup); pm.classList.toggle("phone", phoneMode); $("#plead").hidden = !setup || phoneMode; $("#ptr").hidden = !phoneMode; $("#phero").hidden = !setup; $("#pskip").hidden = !setup; $("#pskip").textContent = phoneMode ? "Remind me later" : "Skip for now"; $("#peb").textContent = phoneMode ? "One quick step" : setup ? "Welcome to StreamX" : "Your profile"; $("#pmt").textContent = phoneMode ? "Add your WhatsApp number" : setup ? "Let\u2019s get you set up" : "Edit profile"; $("#psave").textContent = phoneMode ? "Save number" : setup ? "Save" : "Save changes"; pm.hidden = false; document.documentElement.style.overflow = "hidden"; setTimeout(function () { $((phoneMode || (DATA.profile && DATA.profile.name) ? "#pphone" : "#pname")).focus(); }, 380); }
+  function openProfile(force) { if (!DATA) return; var pf = DATA.profile || {}; setup = force === true; pPic = undefined; $("#pname").value = pf.name || ""; $("#pwa").value = pf.wa_name || ""; var cc = DATA.chat || {}; $("#pfb").value = cc.fb || ""; $("#pig").value = cc.ig || ""; chPick(cc.pref || ""); $("#pgender").value = pf.gender || ""; $("#pbirth").value = pf.birth_date || ""; $("#pbirth").max = new Date().toISOString().slice(0, 10); ppFill(pf.phone); ppOpen(false); pkPaint(); $("#ppm").hidden = true; $("#pemail").textContent = DATA.email; $("#pe").textContent = ""; paint($("#pav"), pf.picture, pf.name); $("#prm").hidden = !pf.picture; phoneMode = setup && (!pf.phone || !pf.name || (!pf.wa_name && !waAsked())); needName = phoneMode && !pf.name; pm.classList.toggle("needname", needName); pm.classList.toggle("setup", setup); pm.classList.toggle("phone", phoneMode); $("#plead").hidden = !setup || phoneMode; $("#ptr").hidden = !phoneMode; $("#phero").hidden = !setup; $("#pskip").hidden = !setup; $("#pskip").textContent = phoneMode ? "Remind me later" : "Skip for now"; $("#peb").textContent = phoneMode ? "One quick step" : setup ? "Welcome to StreamX" : "Your profile"; $("#pmt").textContent = phoneMode ? "Complete your contact details" : setup ? "Let\u2019s get you set up" : "Edit profile"; $("#psave").textContent = phoneMode ? "Save details" : setup ? "Save" : "Save changes"; pm.hidden = false; document.documentElement.style.overflow = "hidden"; setTimeout(function () { $((phoneMode || (DATA.profile && DATA.profile.name) ? "#pphone" : "#pname")).focus(); }, 380); }
   function closeProfile() { if (setup) snooze(); pm.hidden = true; document.documentElement.style.overflow = ""; }
   document.addEventListener("click", function (e) { var g = e.target.closest("[data-gobal]"); if (!g) return; var t = $("#tabBal"); if (t && !t.hidden) { t.click(); window.scrollTo({ top: 0, behavior: "smooth" }); } });
   if ($("#pedit")) $("#pedit").addEventListener("click", function () { openProfile(); }); $("#pedit2").addEventListener("click", function () { openProfile(); }); $("#pskip").addEventListener("click", closeProfile);
@@ -525,20 +526,21 @@
     e.preventDefault(); var nm = $("#pname").value.trim(), er = $("#pe"), b = $("#psave");
     var pv = ppValue(), ph = pv.v || "";
     if (nm && nm.length < 2) { er.textContent = "Your name needs at least 2 letters."; $("#pname").focus(); return; }
+    if (needName && !nm) { er.textContent = "Please enter your full name."; $("#pname").focus(); return; }
     if (phoneMode && !ph) { er.textContent = "Please enter your WhatsApp number so we can reach you about your orders."; $("#pphone").focus(); return; }
     if (pv.err) { er.textContent = pv.err; $("#pphone").focus(); return; }
     er.textContent = ""; b.disabled = true; b.textContent = "Saving…";
-    var bd = $("#pbirth").value; if (bd && (bd < "1920-01-01" || bd > new Date().toISOString().slice(0, 10))) { er.textContent = "Please check your birth date."; b.disabled = false; b.textContent = phoneMode ? "Save number" : setup ? "Save" : "Save changes"; $("#pbirth").focus(); return; }
+    var bd = $("#pbirth").value; if (bd && (bd < "1920-01-01" || bd > new Date().toISOString().slice(0, 10))) { er.textContent = "Please check your birth date."; b.disabled = false; b.textContent = phoneMode ? "Save details" : setup ? "Save" : "Save changes"; $("#pbirth").focus(); return; }
     var body = { name: nm, phone: ph, wa_name: $("#pwa").value, gender: $("#pgender").value, birth_date: bd, fb_name: $("#pfb").value, ig_name: $("#pig").value, chat_pref: chSel }; if (pPic !== undefined) body.picture = pPic;
     fetch("/api/account?a=profile", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + get() }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (r.status === 401) { set(null); closeProfile(); showLogin("Your session ended. Please sign in again."); throw new Error("signed out"); } if (!r.ok) throw new Error(j.error || "Could not save. Please try again."); return j; }); })
       .then(function (j) {
         if (j && j.chat) DATA.chat = j.chat; try { sessionStorage.removeItem("sx_acc_pre"); } catch (x) {}
-        DATA.profile = Object.assign({}, DATA.profile, { name: nm, phone: ph, wa_name: $("#pwa").value.replace(/\s+/g, " ").trim().slice(0, 60), gender: $("#pgender").value, birth_date: bd }); var wasSetup = setup, wasPhone = phoneMode && ph; setup = false; phoneMode = false; try { localStorage.removeItem(SNZ); } catch (x) {} if (pPic !== undefined) DATA.profile.picture = pPic;
-        paint($("#av"), DATA.profile.picture, nm); $("#gr").textContent = greet(); $("#hi").textContent = nm || DATA.email.split("@")[0]; closeProfile(); flash(wasPhone ? "WhatsApp number saved" : wasSetup && nm ? "Welcome aboard, " + nm.split(" ")[0] + "!" : "Profile updated");
+        DATA.profile = Object.assign({}, DATA.profile, { name: nm, phone: ph, wa_name: $("#pwa").value.replace(/\s+/g, " ").trim().slice(0, 60), gender: $("#pgender").value, birth_date: bd }); var wasSetup = setup, wasPhone = phoneMode && ph; if (wasSetup) { try { localStorage.setItem("sx_wa_asked", "1"); } catch (x) {} } setup = false; phoneMode = false; try { localStorage.removeItem(SNZ); } catch (x) {} if (pPic !== undefined) DATA.profile.picture = pPic;
+        paint($("#av"), DATA.profile.picture, nm); $("#gr").textContent = greet(); $("#hi").textContent = nm || DATA.email.split("@")[0]; closeProfile(); flash(wasPhone ? "Contact details saved" : wasSetup && nm ? "Welcome aboard, " + nm.split(" ")[0] + "!" : "Profile updated");
       })
       .catch(function (x) { if (x.message !== "signed out") er.textContent = x.message; })
-      .then(function () { b.disabled = false; b.textContent = phoneMode ? "Save number" : setup ? "Save" : "Save changes"; });
+      .then(function () { b.disabled = false; b.textContent = phoneMode ? "Save details" : setup ? "Save" : "Save changes"; });
   });
   /* Zoom Pro: 1 month = 28 days. Others: calendar months (a part month counts 28 days a month). */
   function endAfter(service, base, m) {
