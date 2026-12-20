@@ -35,7 +35,7 @@ function layout(o) {
      ${o.cta ? `<tr><td align="center" style="padding:22px 32px 6px">${button(o.cta[0], o.cta[1])}</td></tr>` : ""}
      ${o.cta2 ? `<tr><td align="center" style="padding:10px 32px 6px">${button(o.cta2[0], o.cta2[1], true)}</td></tr>` : ""}
      ${o.note ? `<tr><td style="padding:18px 32px 0;font:400 13.5px/1.6 ${FONT};color:${C.mut}">${o.note}</td></tr>` : ""}
-     <tr><td style="padding:26px 32px 30px">&nbsp;</td></tr>
+     <tr><td style="padding:10px 32px 14px;font-size:0;line-height:0">&nbsp;</td></tr>
     </table>
   </td></tr>
   <tr><td align="center" style="padding:22px 10px 6px;font:400 12.5px/1.7 ${FONT};color:${C.mut}">
@@ -46,6 +46,10 @@ function layout(o) {
  </table>
 </td></tr></table></body></html>`;
 }
+
+/* Small extras for the "active" and "delivered" emails */
+const nameNudge = (first) => (first ? "" : "<br><br>We do not have your name yet. Add it in <b style=\"color:#c5cce2\">My account \u2192 Edit profile</b> so we can greet you properly.");
+const replyTip = "<br><br>Any problem? Just reply to this email or message us on WhatsApp with a screenshot and we will fix it.";
 
 /* A table of label / value rows, used inside emails. */
 const rows = (list) =>
@@ -95,7 +99,7 @@ const delivered = (req, ord) => {
       body: (lines.length ? items(lines) : "") + `<div style="height:14px"></div>` + rows([["Order", "#" + ref], ["Delivered", new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10) + " (Bangladesh time)"]]),
       cta: [S + "/account/", "View my subscriptions"],
       cta2: ["https://wa.me/" + WA + "?text=" + encodeURIComponent("Hi StreamX! I need help with my order #" + ref), "Get help on WhatsApp"],
-      note: "Sign in to your account with this email address (<b style=\"color:#c5cce2\">" + esc(ord.email || "") + "</b>) to see everything in one place. Renew before your plan ends and 2% cashback is added back to your StreamX balance. Something wrong with your account? Tell us within the warranty period and we will fix or replace it. See our <a href=\"" + S + "/refund-policy/\" style=\"color:#ffb3aa\">refund policy</a>." }),
+      note: "Sign in to your account with this email address (<b style=\"color:#c5cce2\">" + esc(ord.email || "") + "</b>) to see everything in one place. Renew before your plan ends and 2% cashback is added back to your StreamX balance. Something wrong with your account? Tell us within the warranty period and we will fix or replace it. See our <a href=\"" + S + "/refund-policy/\" style=\"color:#ffb3aa\">refund policy</a>." + nameNudge(first) }),
     text: `Your StreamX order #${ref} is delivered.\n` + lines.map((l) => `- ${l.name} ${l.plan || ""} x${l.q || 1}`).join("\n") + `\nManage your subscriptions: ${S}/account/\nHelp: https://wa.me/${WA}`,
   };
 };
@@ -114,7 +118,7 @@ const activated = (req, d) => {
       body: list,
       cta: [S + "/account/", "Open my account"],
       cta2: ["https://wa.me/" + WA + "?text=" + encodeURIComponent("Hi StreamX! I need help with my " + (one || "subscription") + "."), "Get help on WhatsApp"],
-      note: "Sign in with this email address (<b style=\"color:#c5cce2\">" + esc(d.email || "") + "</b>) to see your login details, expiry dates and to renew. Renew on or before your last day and 2% cashback is added to your balance." }),
+      note: "Sign in with this email address (<b style=\"color:#c5cce2\">" + esc(d.email || "") + "</b>) to see your login details, expiry dates and to renew. Renew on or before your last day and 2% cashback is added to your balance." + replyTip + nameNudge(first) }),
     text: `Your StreamX subscription is active.\n` + its.map((i) => `- ${i.service} ${i.plan || ""}: ${day(i.start)} to ${day(i.end)}`).join("\n") + `\nLogin details: ${S}/account/ (sign in with ${d.email})\nHelp: https://wa.me/${WA}`,
   };
 };
