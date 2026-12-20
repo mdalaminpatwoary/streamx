@@ -121,7 +121,7 @@ async function payDue(today) {
 }
 
 /* Expired 7 or more days ago and not renewed (nothing newer for the same service), not owing money: ready to be removed in Admin. */
-const READY_DAYS = 7;
+const READY_DAYS = 3;
 async function readyDelete(today) {
   try {
     const cutoff = addDays(today, -READY_DAYS);
@@ -129,7 +129,10 @@ async function readyDelete(today) {
     if (!old.length) return [];
     const live = (await db.rest("GET", `subscriptions?end_date=gt.${cutoff}&select=email,service&limit=10000`)) || [];
     const keep = new Set(live.map((x) => norm(x.email) + "|" + x.service));
-    return old.filter((x) => x.email && !x.unpaid && !keep.has(norm(x.email) + "|" + x.service))
+    // Customers who promised to renew by a date ("Will renew later") are left alone until that date has passed.
+    const promised = new Set();
+    try { ((await db.rest("GET", "reminder_log?channel=eq.later&select=key,sent_at&limit=5000")) || []).forEach((l) => { if (payBy({ later: l.sent_at }) >= today) promised.add(String(l.key).split("|").slice(0, 2).join("|")); }); } catch (e) { /* log table missing: nothing promised */ }
+    return old.filter((x) => x.email && !x.unpaid && !keep.has(norm(x.email) + "|" + x.service) && !promised.has(norm(x.email) + "|" + x.end_date))
       .map((x) => ({ id: x.id, name: String(x.name || "").trim(), email: norm(x.email), service: x.service, plan: x.plan || "", end: x.end_date, days: diff(today, x.end_date) }));
   } catch (e) { return []; }
 }

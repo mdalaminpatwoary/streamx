@@ -1585,6 +1585,7 @@
     out = /streamx\.bd\/account/i.test(out) ? out : out.replace(/(from your StreamX account)(?!:)/i, "$1: www.streamx.bd/account");
     return out.split("\n").filter(function (ln) { return !/\d+(\.\d+)?\s*%\s*cash\s?back/i.test(ln); }).join("\n").replace(/\n{3,}/g, "\n\n").trim();
   }
+  var RMV = { tab: "", q: "", n: 25, rdIds: [] }, RDSEL = {}, rmBodyFn = null;
   function rmPaint() {
     var L = $("#rml"); if (!RM) return;
     var later = function (r) { return r.later && r.later >= RM.today; };
@@ -1593,7 +1594,7 @@
     $("#tc8").textContent = grp.up.length + grp.soon.length + grp.exp.length;
     var warn = RM.logOk ? "" : '<p class="ac-note" style="color:#ffb86b">Sent ticks, the bell and "Will renew later" need the new SQL (reminder tables) pasted into Supabase first.</p>';
     var addD = function (n) { var d = new Date(RM.today + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
-    var ago = function (r) { return r.days < 0 ? "Expired " + (-r.days) + (r.days === -1 ? " day ago" : " days ago") : r.days === 0 ? "Expires today" : "Expires in " + r.days + " days"; };
+    var ago = function (r) { return r.days < 0 ? "Expired " + (-r.days) + (r.days === -1 ? " day ago" : " days ago") : r.days === 0 ? "Expires today" : "Expires in " + r.days + (r.days === 1 ? " day" : " days"); };
     function ch(i, c, lab) { var t = RM.rows[i].sent[c]; return '<button class="rmx-b' + (t ? " rm-ok" : "") + '" type="button" data-i="' + i + '" data-c="' + c + '" title="' + (t ? "Sent " + esc(new Date(t).toLocaleString()) + " (tap to undo)" : "") + '">' + (t ? "\u2713 " : "") + lab + "</button>"; }
     function row(i, tone) {
       var r = RM.rows[i], missed = r.later && r.later < RM.today, init = String(r.name || r.email || "?").trim().charAt(0).toUpperCase();
@@ -1604,44 +1605,75 @@
       var pick = tone === "wait" ? "" : '<div class="rmx-pick" data-lp="' + i + '" hidden><span>Will renew by</span><button class="rmx-b" type="button" data-lq="' + addD(1) + '" data-i="' + i + '">Tomorrow</button><button class="rmx-b" type="button" data-lq="' + addD(3) + '" data-i="' + i + '">3 days</button><button class="rmx-b" type="button" data-lq="' + addD(7) + '" data-i="' + i + '">1 week</button><input class="ac-in" type="date" data-ld="' + i + '" min="' + RM.today + '" max="' + addD(60) + '" aria-label="Renew-by date"><button class="rmx-b rmx-p" type="button" data-lq="" data-i="' + i + '">Save date</button></div>';
       return '<div class="rmx-row rmx-' + tone + '"><div class="rmx-who"><span class="rmx-av" aria-hidden="true">' + esc(init) + '</span><div class="rmx-info"><b>' + esc(r.name || r.email) + '</b><span class="rmx-sub">' + esc(r.services) + " \u00b7 ends " + esc(r.end) + (r.price > 0 ? " \u00b7 \u09f3" + Math.round(r.price) : "") + '</span><span class="rmx-sub">' + esc(r.email) + (r.phone ? " \u00b7 " + phoneCp(r.phone) : " \u00b7 no phone") + '</span>' + chatBtns(r, true) + '</div></div><div class="rmx-side">' + pills + '</div><div class="rmx-act">' + acts + "</div>" + pick + "</div>";
     }
-    var sec = function (t, k, tone) { return grp[k].length ? '<div class="rmx-h">' + t + " <b>" + grp[k].length + "</b></div>" + grp[k].map(function (i) { return row(i, tone); }).join("") : ""; };
-    var h = sec("Upcoming: 4 to 7 days left", "up", "soon") + sec("Expiring: today to 3 days left", "soon", "today") + sec("Expired, not renewed", "exp", "exp") + sec("Will renew later", "wait", "wait");
-    /* Pay later from Add user: access is running, payment is due by a date */
-    var PD = RM.payDue || [];
+    var PD = RM.payDue || [], RD = RM.ready || [];
+    var TABS = [
+      { k: "soon", t: "Expiring", hint: "Today to 3 days left" },
+      { k: "up", t: "Upcoming", hint: "4 to 7 days left" },
+      { k: "exp", t: "Expired", hint: "Not renewed yet" },
+      { k: "wait", t: "Will renew later", hint: "Promised to renew by a date" },
+      { k: "pay", t: "Pay later", hint: "Money to collect" },
+      { k: "del", t: "Ready to delete", hint: "Expired 3+ days ago, not renewed, nothing owed" }
+    ];
+    var TONE = { soon: "today", up: "soon", exp: "exp", wait: "wait" };
+    var EMPTY = { soon: "Nobody is expiring in the next 3 days.", up: "Nobody has 4 to 7 days left.", exp: "No expired customers are waiting to renew.", wait: "Nobody has promised to renew later.", del: "Nothing to delete right now. Customers show here 3 days after their plan ended, if they have not renewed and owe nothing." };
+    var cnt = { soon: grp.soon.length, up: grp.up.length, exp: grp.exp.length, wait: grp.wait.length, pay: PD.length, del: RD.length };
+    if (!RMV.tab || !cnt.hasOwnProperty(RMV.tab)) RMV.tab = ["soon", "up", "exp", "wait", "pay", "del"].filter(function (k) { return cnt[k]; })[0] || "soon";
+    var rdKeep = {}; RD.forEach(function (x) { rdKeep[x.id] = 1; }); Object.keys(RDSEL).forEach(function (id) { if (!rdKeep[id]) delete RDSEL[id]; });
     var pdRow = function (p) {
       var nod = p.days == null, late = !nod && p.days < 0, tone = nod ? "soon" : late ? "exp" : p.days === 0 ? "today" : "soon", init = String(p.name || p.email || "?").trim().charAt(0).toUpperCase();
       var pill = nod ? "No due date" : late ? "Overdue " + (-p.days) + (p.days === -1 ? " day" : " days") : p.days === 0 ? "Due today" : "Due in " + p.days + (p.days === 1 ? " day" : " days");
       return '<div class="rmx-row rmx-' + tone + '"><div class="rmx-who"><span class="rmx-av" aria-hidden="true">' + esc(init) + '</span><div class="rmx-info"><b>' + esc(p.name || p.email) + '</b><span class="rmx-sub">' + esc(p.service) + (p.plan ? " \u00b7 " + esc(p.plan) : "") + (p.price > 0 ? " \u00b7 \u09f3" + Math.round(p.price) : " \u00b7 amount not set") + (p.due ? " \u00b7 pay by " + esc(p.due) : "") + (p.reseller ? " \u00b7 reseller sale" : "") + '</span><span class="rmx-sub">' + esc(p.email) + (p.phone ? " \u00b7 " + phoneCp(p.phone) : " \u00b7 no phone") + '</span>' + chatBtns(p, true) + '</div></div><div class="rmx-side"><span class="rmx-pill' + (late ? " rmx-warn" : "") + '">' + esc(pill) + '</span><span class="rmx-sub">Access until ' + esc(p.end) + '</span></div><div class="rmx-act">' + (p.wa ? '<a class="rmx-b" target="_blank" rel="noopener" href="' + esc(p.wa) + '">WhatsApp</a>' : '<button class="rmx-b" disabled>No phone</button>') + '<button class="rmx-b" type="button" data-dpaid="' + esc(p.id) + '">Mark paid</button><button class="rmx-b rmx-g" type="button" data-ddate="' + esc(p.id) + '">' + (p.due ? "Change date" : "Set date") + '</button></div><div class="rmx-pick" data-dpick="' + esc(p.id) + '" hidden><span>New pay-by date</span><input class="ac-in" type="date" value="' + esc(p.due || "") + '"><button class="rmx-b" type="button" data-dsave="' + esc(p.id) + '">Save date</button></div></div>';
     };
     var mny = function (n) { return "\u09f3" + Math.round(n).toLocaleString("en-US"); };
-    var pdh = "";
-    if (PD.length) {
-      var tot = 0, ovr = 0, ovn = 0, wk = 0, noamt = 0, grp2 = {}, order = [];
-      PD.forEach(function (p) { var a = Number(p.price) || 0; if (!a) noamt++; tot += a; if (p.days != null && p.days < 0) { ovr += a; ovn++; } else if (p.days != null && p.days <= 7) wk += a; var k = p.email; if (!grp2[k]) { grp2[k] = []; order.push(k); } grp2[k].push(p); });
-      var sum = '<div class="dm-sum"><div><span>Total to collect</span><b>' + mny(tot) + '</b><small>' + PD.length + " unpaid" + (PD.length === 1 ? " subscription" : " subscriptions") + " \u00b7 " + order.length + (order.length === 1 ? " customer" : " customers") + '</small></div><div class="' + (ovn ? "bad" : "") + '"><span>Overdue</span><b>' + mny(ovr) + '</b><small>' + ovn + (ovn === 1 ? " subscription" : " subscriptions") + '</small></div><div><span>Due in 7 days</span><b>' + mny(wk) + '</b><small>not yet late</small></div></div>' + (noamt ? '<p class="ac-note" style="margin:8px 0 0">' + noamt + " unpaid " + (noamt === 1 ? "subscription has" : "subscriptions have") + " no amount saved, so " + (noamt === 1 ? "it is" : "they are") + " not in these totals.</p>" : "");
-      var cust = order.map(function (k) {
-        var rs = grp2[k], t = rs.reduce(function (a, p) { return a + (Number(p.price) || 0); }, 0), nm = rs[0].name || k;
-        return (rs.length > 1 ? '<div class="dm-ch"><b>' + esc(nm) + '</b><span>' + rs.length + " subscriptions \u00b7 " + mny(t) + " to collect</span></div>" : "") + rs.map(pdRow).join("");
-      }).join("");
-      pdh = '<div class="rmx-h">Pay later: money to collect <b>' + PD.length + "</b></div>" + sum + cust;
-} else pdh = '<div class="rmx-h">Pay later: money to collect <b>0</b></div><p class="ac-note" style="margin:4px 0 14px">Nobody owes you anything right now. To track a due: in <b>Add user</b> switch on <b>Pay later</b> and pick a pay-by date, or on <b>Active Users</b> open <b>More \u22ef \u2192 Pay later</b> for a customer.</p>';
-    /* Ready to delete: expired 7+ days ago, not renewed, nothing owed. Tick, confirm once with the admin password. */
-    var RD = RM.ready || [], rdh = "";
-    if (RD.length) {
-      rdh = '<details class="rd-box" id="rdbox"' + (window.__rdOpen ? " open" : "") + '><summary class="rmx-h">Ready to delete: expired 7+ days ago <b>' + RD.length + '</b></summary><p class="ac-note" style="margin:4px 0 10px">Not renewed, nothing owed. Tick the ones to remove.</p>' +
-        '<div class="rd-bar"><label class="rd-all"><input type="checkbox" id="rdall"> Select all</label><button class="ac-btn ac-sm" id="rddel" type="button" disabled>Delete selected</button></div>' +
-        RD.map(function (x) { return '<label class="rd-row"><input type="checkbox" class="rd-c" value="' + esc(x.id) + '"><span class="rd-w"><b>' + esc(x.name || x.email) + "</b><small>" + esc(x.email) + '</small></span><span class="rd-s">' + esc(x.service) + (x.plan ? " \u00b7 " + esc(x.plan) : "") + '</span><span class="rd-d">Ended ' + esc(x.end) + " \u00b7 " + (-x.days) + " days ago</span></label>"; }).join("") + "</details>";
+    var hay = function (o) { return Object.keys(o).map(function (k) { var v = o[k]; return v && typeof v === "object" ? "" : v; }).join(" ").toLowerCase(); };
+    var hit = function (o) { return !RMV.q || hay(o).indexOf(RMV.q.toLowerCase()) > -1; };
+    var more = function (left) { return left > 0 ? '<button class="ac-btn ac-sm rm-more" id="rmmore" type="button">Show ' + Math.min(25, left) + " more (" + left + " left)</button>" : ""; };
+    var none = function (k) { return '<p class="ac-note">' + (RMV.q ? "No match for \u201c" + esc(RMV.q) + "\u201d." : EMPTY[k]) + "</p>"; };
+    function body() {
+      var k = RMV.tab, out = "", total = 0, box = $("#rmbody"); if (!box) return;
+      if (k === "pay") {
+        if (!PD.length) out = '<p class="ac-note" style="margin:4px 0 14px">Nobody owes you anything right now. To track a due: in <b>Add user</b> switch on <b>Pay later</b> and pick a pay-by date, or on <b>Active Users</b> open <b>More \u22ef \u2192 Pay later</b> for a customer.</p>';
+        else {
+          var tot = 0, ovr = 0, ovn = 0, wk = 0, noamt = 0, seen = {}, nc = 0, grp2 = {}, order = [];
+          PD.forEach(function (p) { var a = Number(p.price) || 0; if (!a) noamt++; tot += a; if (p.days != null && p.days < 0) { ovr += a; ovn++; } else if (p.days != null && p.days <= 7) wk += a; if (!seen[p.email]) { seen[p.email] = 1; nc++; } });
+          PD.filter(hit).forEach(function (p) { if (!grp2[p.email]) { grp2[p.email] = []; order.push(p.email); } grp2[p.email].push(p); });
+          total = order.length;
+          var sum = '<div class="dm-sum"><div><span>Total to collect</span><b>' + mny(tot) + '</b><small>' + PD.length + " unpaid" + (PD.length === 1 ? " subscription" : " subscriptions") + " \u00b7 " + nc + (nc === 1 ? " customer" : " customers") + '</small></div><div class="' + (ovn ? "bad" : "") + '"><span>Overdue</span><b>' + mny(ovr) + '</b><small>' + ovn + (ovn === 1 ? " subscription" : " subscriptions") + '</small></div><div><span>Due in 7 days</span><b>' + mny(wk) + '</b><small>not yet late</small></div></div>' + (noamt ? '<p class="ac-note" style="margin:8px 0 12px">' + noamt + " unpaid " + (noamt === 1 ? "subscription has" : "subscriptions have") + " no amount saved, so " + (noamt === 1 ? "it is" : "they are") + " not in these totals.</p>" : "");
+          out = sum + (total ? order.slice(0, RMV.n).map(function (e) {
+            var rs = grp2[e], t = rs.reduce(function (a, p) { return a + (Number(p.price) || 0); }, 0), nm = rs[0].name || e;
+            return (rs.length > 1 ? '<div class="dm-ch"><b>' + esc(nm) + '</b><span>' + rs.length + " subscriptions \u00b7 " + mny(t) + " to collect</span></div>" : "") + rs.map(pdRow).join("");
+          }).join("") + more(total - RMV.n) : none(k));
+        }
+      } else if (k === "del") {
+        var rd = RD.filter(hit); total = rd.length; RMV.rdIds = rd.map(function (x) { return String(x.id); });
+        out = rd.length ? '<div class="rd-bar"><label class="rd-all"><input type="checkbox" id="rdall"> Select all' + (RMV.q ? " matches" : "") + " (" + rd.length + ')</label><button class="ac-btn ac-sm" id="rddel" type="button" disabled>Delete selected</button></div>' +
+          rd.slice(0, RMV.n).map(function (x) { return '<label class="rd-row"><input type="checkbox" class="rd-c" value="' + esc(x.id) + '"' + (RDSEL[x.id] ? " checked" : "") + '><span class="rd-w"><b>' + esc(x.name || x.email) + "</b><small>" + esc(x.email) + '</small></span><span class="rd-s">' + esc(x.service) + (x.plan ? " \u00b7 " + esc(x.plan) : "") + '</span><span class="rd-d">Ended ' + esc(x.end) + " \u00b7 " + (-x.days) + " days ago</span></label>"; }).join("") + more(rd.length - RMV.n) : none(k);
+      } else {
+        var ix = grp[k].filter(function (i) { return hit(RM.rows[i]); }); total = ix.length;
+        out = ix.length ? ix.slice(0, RMV.n).map(function (i) { return row(i, TONE[k]); }).join("") + more(ix.length - RMV.n) : none(k);
+      }
+      box.innerHTML = out;
+      var hn = $("#rmhint"), tb = TABS.filter(function (x) { return x.k === k; })[0];
+      if (hn) hn.textContent = tb.hint + (RMV.q ? " \u00b7 " + total + (k === "pay" ? (total === 1 ? " customer" : " customers") : " of " + cnt[k]) + " found" : "");
+      if (k === "del") rdSync();
     }
-    L.innerHTML = warn + pdh + (h || '<p class="ac-note">Nobody is due for a renewal reminder today.</p>') + rdh;
+    var tabs = '<div class="rm-tabs" role="tablist" aria-label="Reminder lists">' + TABS.map(function (x) { return '<button type="button" role="tab" class="rm-tab rm-t-' + x.k + (x.k === RMV.tab ? " on" : "") + (cnt[x.k] ? "" : " zero") + '" data-rmtab="' + x.k + '" aria-selected="' + (x.k === RMV.tab) + '">' + x.t + "<b>" + cnt[x.k] + "</b></button>"; }).join("") + "</div>";
+    var tools = '<div class="rm-tools"' + (cnt[RMV.tab] > 8 || RMV.q ? "" : " hidden") + '><input class="ac-in" id="rmq" type="search" placeholder="Search name, email, phone or service" autocomplete="off" value="' + esc(RMV.q) + '" aria-label="Search this list"></div><p class="ac-note rm-hint" id="rmhint"></p>';
+    L.innerHTML = warn + tabs + tools + '<div id="rmbody"></div>';
+    rmBodyFn = body; body();
   }
   /* Ready to delete (Reminders): bulk delete with one password check; each user goes through the normal delete on the server (vault, sheet, activity). */
   var rdlg = $("#rdlg"), rdIds = [], closeRd = function () { if (rdlg.close) rdlg.close(); else rdlg.removeAttribute("open"); };
-  var rdSync = function () { var all = [].slice.call(document.querySelectorAll(".rd-c")), on = all.filter(function (c) { return c.checked; }), b = $("#rddel"), a = $("#rdall"); if (!b) return; b.disabled = !on.length; b.textContent = on.length ? "Delete selected (" + on.length + ")" : "Delete selected"; if (a) { a.checked = !!all.length && on.length === all.length; } };
-  $("#rml").addEventListener("change", function (e) { var t = e.target; if (t.id === "rdall") { document.querySelectorAll(".rd-c").forEach(function (c) { c.checked = t.checked; }); rdSync(); } else if (t.classList && t.classList.contains("rd-c")) rdSync(); });
-  $("#rml").addEventListener("toggle", function (e) { if (e.target && e.target.id === "rdbox") window.__rdOpen = e.target.open; }, true);
+  var rdSync = function () { var b = $("#rddel"), a = $("#rdall"); if (!b) return; var n = Object.keys(RDSEL).length, ids = RMV.rdIds || [], inList = ids.filter(function (x) { return RDSEL[x]; }).length; b.disabled = !n; b.textContent = n ? "Delete selected (" + n + ")" : "Delete selected"; if (a) { a.checked = !!ids.length && inList === ids.length; } };
+  $("#rml").addEventListener("change", function (e) { var t = e.target; if (t.id === "rdall") { (RMV.rdIds || []).forEach(function (x) { if (t.checked) RDSEL[x] = 1; else delete RDSEL[x]; }); document.querySelectorAll(".rd-c").forEach(function (c) { c.checked = t.checked; }); rdSync(); } else if (t.classList && t.classList.contains("rd-c")) { if (t.checked) RDSEL[t.value] = 1; else delete RDSEL[t.value]; rdSync(); } });
+  $("#rml").addEventListener("click", function (e) {
+    var tb = e.target.closest("[data-rmtab]"); if (tb) { RMV.tab = tb.dataset.rmtab; RMV.q = ""; RMV.n = 25; rmPaint(); return; }
+    if (e.target.closest("#rmmore")) { RMV.n += 25; if (rmBodyFn) rmBodyFn(); }
+  });
+  $("#rml").addEventListener("input", function (e) { if (e.target.id === "rmq") { RMV.q = e.target.value.trim(); RMV.n = 25; if (rmBodyFn) rmBodyFn(); } });
   $("#rml").addEventListener("click", function (e) {
     if (!e.target.closest("#rddel")) return;
-    rdIds = [].slice.call(document.querySelectorAll(".rd-c:checked")).map(function (c) { return c.value; }); if (!rdIds.length) return;
+    rdIds = Object.keys(RDSEL); if (!rdIds.length) return;
     $("#rdsub").textContent = rdIds.length + (rdIds.length === 1 ? " user" : " users"); $("#rdpw").value = ""; $("#rderr").hidden = true; $("#rdmail").checked = true; $("#rdgo").textContent = "Delete permanently";
     if (rdlg.showModal) rdlg.showModal(); else rdlg.setAttribute("open", ""); setTimeout(function () { $("#rdpw").focus(); }, 50);
   });
