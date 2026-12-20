@@ -506,3 +506,10 @@ body:has(#panel:not([hidden])) .adm-gtop,.adm-wrap:has(#panel:not([hidden])) .ad
 .adm-opt>.adm-grid2{padding:2px 0 16px}
 #pmchips{margin-top:2px}
 @media(max-width:980px){.adm-addwrap{grid-template-columns:1fr}.adm-sum{position:static}}
+.adm-dup{display:flex;flex-wrap:wrap;gap:6px;padding:14px;border-radius:16px;border:1px solid rgba(245,158,11,.4);background:rgba(245,158,11,.09)}
+.adm-dup[hidden]{display:none}
+.adm-dup.hard{border-color:rgba(239,68,68,.5);background:rgba(239,68,68,.1)}
+.adm-dup b{display:block;width:100%;color:#fff}
+.adm-dup small{display:block;width:100%;color:#f1dba6;font-size:12.5px;line-height:1.5}
+.adm-dup.hard small{color:#f5b5b0}
+.adm-dup .adm-db{display:flex;gap:8px;width:100%;margin-top:6px}.adm-dup .adm-db .ac-btn{flex:1}

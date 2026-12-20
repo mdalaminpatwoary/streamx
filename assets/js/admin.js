@@ -239,9 +239,27 @@
     addRefresh();
   });
   $("#asub").addEventListener("click", function () { var sb = addF.querySelector('[type="submit"]'); if (sb && sb.disabled) return; addF.requestSubmit(); });
-  addF.addEventListener("input", function () { var d = $("#adone"); if (d) d.hidden = true; addRefresh(); });
+  addF.addEventListener("input", function () { var d = $("#adone"); if (d) d.hidden = true; var u = $("#adup"); if (u) u.hidden = true; addRefresh(); });
   addF.addEventListener("change", addRefresh);
   addF.addEventListener("reset", function () { PMO = false; setTimeout(addRefresh, 0); });
+  /* Same customer, same service, still running: ask before adding a second entry */
+  var DUPOK = false;
+  addF.addEventListener("submit", function (e) {
+    if (DUPOK) { DUPOK = false; return; }
+    var svc = addF.service.value; if (!RET || !RET.subs || isGift(svc)) return;
+    var t = todayBD(), same = RET.subs.filter(function (r) { return r.service === svc && r.end_date >= t; }); if (!same.length) return;
+    var n = Number(addF.months.value), mo = (n > 0 && n < 1 ? Math.round(n * 100) / 100 : Math.floor(n)) || 1, pl = ""; try { pl = planText(mo); } catch (x) {}
+    var twin = same.filter(function (r) { return pl && r.plan === pl; })[0], r0 = twin || same[0], box = $("#adup");
+    e.preventDefault(); e.stopImmediatePropagation();
+    box.className = "adm-dup" + (twin ? " hard" : "");
+    box.innerHTML = "<b>" + (twin ? "This looks like the same order" : "Already has an active " + esc(svc) + " plan") + "</b><small>" + esc(r0.plan || svc) + " \u00b7 runs until " + esc(fmtD(r0.end_date)) + (same.length > 1 ? " (+" + (same.length - 1) + " more active)" : "") + ". Adding this creates a second entry. Only continue for a renewal or an extra slot; otherwise it is the same order twice.</small>" +
+      '<div class="adm-db"><button type="button" class="ac-btn ac-sm" data-du="go">Add anyway</button><button type="button" class="ac-btn ac-ghost ac-sm" data-du="no">Cancel</button></div>';
+    box.hidden = false; $("#adone").hidden = true; $("#am").textContent = ""; box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  });
+  $("#adup").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-du]"); if (!b) return; this.hidden = true;
+    if (b.dataset.du === "go") { DUPOK = true; addF.requestSubmit(); }
+  });
   setTimeout(addRefresh, 0);
 
   /* ---------- Subscriptions ---------- */
