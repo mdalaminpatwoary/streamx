@@ -513,3 +513,7 @@ body:has(#panel:not([hidden])) .adm-gtop,.adm-wrap:has(#panel:not([hidden])) .ad
 .adm-dup small{display:block;width:100%;color:#f1dba6;font-size:12.5px;line-height:1.5}
 .adm-dup.hard small{color:#f5b5b0}
 .adm-dup .adm-db{display:flex;gap:8px;width:100%;margin-top:6px}.adm-dup .adm-db .ac-btn{flex:1}
+.mr-sk{display:grid;gap:10px}
+.mr-sk i{display:block;height:64px;border-radius:14px;background:linear-gradient(90deg,rgba(255,255,255,.04) 25%,rgba(255,255,255,.09) 50%,rgba(255,255,255,.04) 75%);background-size:200% 100%;animation:mrsk 1.2s linear infinite}
+@keyframes mrsk{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.mr-sk i{animation:none}}

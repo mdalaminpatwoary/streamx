@@ -397,7 +397,7 @@ module.exports = async (req, res) => {
     if (req.query && req.query.view === "mail") {
       if (req.method !== "GET") return res.status(405).json({ error: "Method not allowed" });
       const inbox = require("./_inbox"), qs = (v) => String(v || "").slice(0, 200);
-      const r = req.query.id ? await inbox.call({ action: "get", id: qs(req.query.id) }) : await inbox.call({ action: "list", q: qs(req.query.q), start: parseInt(req.query.start, 10) || 0, limit: 20 });
+      const r = req.query.id ? await inbox.call({ action: "get", id: qs(req.query.id) }) : await inbox.call({ action: "list", q: qs(req.query.q), start: parseInt(req.query.start, 10) || 0, limit: 12 });
       if (r.error) return res.status(500).json({ error: r.error });
       return res.status(200).json(r);
     }

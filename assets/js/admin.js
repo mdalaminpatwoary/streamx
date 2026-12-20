@@ -761,7 +761,7 @@
     if (!more) {
       var c = null; try { c = JSON.parse(sessionStorage.getItem(ck) || "null"); } catch (e) { c = null; }
       if (c && c.rows && c.rows.length) { $("#mlist").innerHTML = mailRows(c.rows); $("#mmore").innerHTML = ""; shown = true; }
-      else $("#mlist").innerHTML = '<p class="ac-note">Loading\u2026</p>';
+      else $("#mlist").innerHTML = '<div class="mr-sk"><i></i><i></i><i></i><i></i><i></i></div>';
     }
     return api("?view=mail&q=" + encodeURIComponent(q) + "&start=" + MAIL.start).then(function (d) {
       if (d.setup) { $("#mlist").innerHTML = '<p class="ac-note"><b>Mail is not connected yet.</b> Paste <code>scripts/mail-inbox.gs</code> into a new Apps Script project signed in as the inbox, set a SECRET, deploy it as a Web app (Execute as Me, access Anyone), then add the Web app URL and the SECRET in Vercel as <code>INBOX_WEBHOOK_URL</code> and <code>INBOX_WEBHOOK_SECRET</code> and redeploy.</p>'; $("#mmore").innerHTML = ""; return; }
@@ -770,6 +770,15 @@
       MAIL.start += rows.length; $("#mmore").innerHTML = d.more ? '<button type="button" class="ac-btn" id="mmb" style="background:transparent;border:1px solid rgba(255,255,255,.18)">Load more</button>' : "";
     }).catch(function (e) { if (shown) return; $("#mlist").innerHTML = '<p class="ac-msg err" style="display:block">' + esc(/not set up|setup/i.test(e.message) ? "Mail is not connected yet." : e.message) + "</p>"; });
   }
+  /* Fetch the first page quietly ahead of time (also wakes the Google script), so opening Mail shows it at once */
+  var mailWarmed = false;
+  function mailWarm() {
+    if (mailWarmed || !(key || tok)) return; mailWarmed = true;
+    try { if (sessionStorage.getItem("mailc:")) return; } catch (e) { return; }
+    api("?view=mail&q=&start=0").then(function (d) { if (d && d.rows && d.rows.length) { try { sessionStorage.setItem("mailc:", JSON.stringify({ rows: d.rows })); } catch (e) { /* optional */ } } }).catch(function () { mailWarmed = false; });
+  }
+  setTimeout(mailWarm, 2500);
+  document.querySelectorAll('.adm-tab[data-t="mail"]').forEach(function (b) { b.addEventListener("mouseenter", mailWarm); b.addEventListener("focus", mailWarm); b.addEventListener("touchstart", mailWarm, { passive: true }); });
   document.querySelectorAll('.adm-tab[data-t="mail"]').forEach(function (b) { b.addEventListener("click", function () { if (!$("#mlist").children.length) mailList(); }); });
   document.addEventListener("submit", function (e) { if (e.target.id === "mf") { e.preventDefault(); mailList(); } });
   document.addEventListener("click", function (e) {
