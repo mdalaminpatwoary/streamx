@@ -102,6 +102,34 @@ async function post(payload, track) {
   finally { clearTimeout(t); }
 }
 
+/* A renewal bought while the plan is still running is a second subscription for the same customer, account and profile.
+   In Track Accounts it must not take a second slot (a Netflix account has only a few Private slots): the first row stays and shows the last end date.
+   Returns { id: { cont: true, root: id } } for the extra rows and { id: { end: "YYYY-MM-DD" } } for the row that carries the whole stretch. */
+async function chainInfo(rows) {
+  const info = {}, keyOf = (x) => [x.email, x.service, String(x.plan || "").split("\u00b7")[0].trim(), x.acct_email, x.acct_profile].map((v) => String(v || "").trim().toLowerCase()).join("|");
+  const mine = (rows || []).filter((r) => r && r.email && r.acct_email && r.acct_profile);
+  const emails = [...new Set(mine.map((r) => String(r.email).trim().toLowerCase()))];
+  if (!emails.length) return info;
+  let all = [];
+  try {
+    for (let i = 0; i < emails.length; i += 40) all = all.concat((await db.rest("GET", `subscriptions?email=in.(${emails.slice(i, i + 40).map((e) => '"' + e.replace(/["\\]/g, "") + '"').join(",")})&select=id,email,service,plan,start_date,end_date,acct_email,acct_profile&limit=2000`)) || []);
+  } catch (e) { return info; }   // cannot look up the other rows: behave as before (one row per subscription)
+  const groups = {};
+  all.filter((x) => x.acct_email && x.acct_profile && x.start_date && x.end_date).forEach((x) => { (groups[keyOf(x)] = groups[keyOf(x)] || []).push(x); });
+  Object.keys(groups).forEach((k) => {
+    const g = groups[k].sort((a, b) => (a.start_date < b.start_date ? -1 : a.start_date > b.start_date ? 1 : a.id - b.id));
+    let root = null, end = "";
+    const close = (r, e, n) => { if (r && n > 1) info[r.id] = { end: e }; };
+    let n = 0;
+    g.forEach((x) => {
+      if (root && x.start_date <= end) { info[x.id] = { cont: true, root: root.id }; if (x.end_date > end) end = x.end_date; n++; }
+      else { close(root, end, n); root = x; end = x.end_date; n = 1; }
+    });
+    close(root, end, n);
+  });
+  return info;
+}
+
 /* Re-reads the saved row (so price and payment details are included) and sends it. */
 /* The customer's WhatsApp name (profiles.wa_name) for a set of subscription rows, keyed by email. Empty when the column is not added yet. */
 async function waNames(rows) {
@@ -132,16 +160,28 @@ async function syncSub(id) {
     const pf = (await profs([r]))[r.email]; r = withProfile(r, pf);
     const jobs = [];
     if (enabled()) jobs.push(post({ event: "upsert", rows: [slim(r)] }));
-    if (trackOn()) { const t = trackRow(r); if (t) t.wa_name = safe((pf && pf.wa_name) || ""); jobs.push(post(t ? { event: "upsert", sheet: t.tab, rows: [t] } : { event: "delete", ids: [id] }, true)); }
-    return (await Promise.all(jobs)).every((x) => x === "");
+    let ci = null;
+    if (trackOn()) {
+      const t = trackRow(r); ci = t ? (await chainInfo([r]))[r.id] : null;
+      if (t && !(ci && ci.cont)) { t.wa_name = safe((pf && pf.wa_name) || ""); if (ci && ci.end) t.end_date = ci.end; }
+      jobs.push(post(t && !(ci && ci.cont) ? { event: "upsert", sheet: t.tab, rows: [t] } : { event: "delete", ids: [id] }, true));
+    }
+    const ok = (await Promise.all(jobs)).every((x) => x === "");
+    if (ci && ci.cont && ci.root) await syncSub(ci.root);   // the first row now shows the new end date
+    return ok;
   } catch (e) { console.error("sheet sync skipped", e && e.message); return false; }
 }
-async function removeSub(id) {
+async function removeSub(id, was) {
   if (!(id > 0)) return false;
   const jobs = [];
   if (enabled()) jobs.push(post({ event: "delete", ids: [id] }));
   if (trackOn()) jobs.push(post({ event: "delete", ids: [id] }, true));
-  return jobs.length ? (await Promise.all(jobs)).every((x) => x === "") : false;
+  const ok = jobs.length ? (await Promise.all(jobs)).every((x) => x === "") : false;
+  // A renewal that was sharing this row now needs its own (pass the deleted row's email and service).
+  if (trackOn() && was && was.email && was.service) {
+    try { for (const x of (await db.rest("GET", `subscriptions?email=eq.${encodeURIComponent(was.email)}&service=eq.${encodeURIComponent(was.service)}&id=neq.${id}&select=id&limit=10`)) || []) await syncSub(x.id); } catch (e) { /* the next sync fixes it */ }
+  }
+  return ok;
 }
 
 /* Sends every subscription (used by the "Send all to Google Sheet" button). */
@@ -163,7 +203,10 @@ async function syncAll(offset, size, only) {
   if (!rows.length) return { ok: true, count: 0, next: null, scanned: off, total: off };
   const total = off ? 0 : ((await db.rest("GET", `subscriptions?select=id${svc}&order=id.asc&limit=5000`).catch(() => [])) || []).length;
   const pfs = await profs(rows); rows = rows.map((r) => withProfile(r, pfs[r.email]));
-  const t = rows.map((r) => { const x = trackRow(r); if (x) x.wa_name = safe((pfs[r.email] && pfs[r.email].wa_name) || ""); return x; }).filter(Boolean);
+  const ci = trackOn() && !activeOnly ? await chainInfo(rows.filter((r) => trackRow(r))) : {};
+  const conts = rows.filter((r) => ci[r.id] && ci[r.id].cont).map((r) => r.id);
+  if (conts.length) await post({ event: "delete", ids: conts }, true);   // renewals that share the first row do not get their own
+  const t = rows.filter((r) => !(ci[r.id] && ci[r.id].cont)).map((r) => { const x = trackRow(r); if (x) { x.wa_name = safe((pfs[r.email] && pfs[r.email].wa_name) || ""); if (ci[r.id] && ci[r.id].end) x.end_date = ci[r.id].end; } return x; }).filter(Boolean);
   const [e1, e2] = await Promise.all([
     enabled() && !tabOnly && !tracksOnly ? post({ event: "upsert", rows: rows.map(slim) }) : "",
     trackOn() && !activeOnly && t.length ? (async () => { for (const tab of tabOnly ? [tabOnly] : TRACK_TABS) { const rs = t.filter((x) => x.tab === tab); if (!rs.length) continue; const e = await post({ event: "upsert", sheet: tab, rows: rs }, true); if (e) return "Track Accounts sheet: " + e; } return ""; })() : "",   // one tab after another: the script handles one call at a time

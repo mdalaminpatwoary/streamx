@@ -975,7 +975,7 @@ module.exports = async (req, res) => {
         }
       }
       let gone = null; try { gone = ((await db.rest("GET", `subscriptions?id=eq.${id}&select=email,name,service,plan,end_date`)) || [])[0] || null; } catch (e) { gone = null; }
-      await db.rest("DELETE", `subscriptions?id=eq.${id}`); await sheet.removeSub(id);
+      await db.rest("DELETE", `subscriptions?id=eq.${id}`); await sheet.removeSub(id, gone);
       await activity.log("Deleted", { email: gone && gone.email, name: gone && gone.name, service: gone && gone.service, sub_id: id, detail: gone ? (gone.plan || "") + " \u00b7 was valid until " + gone.end_date + (vaultState && vaultState !== "none" ? " \u00b7 vault: " + vaultState : "") : "" });
       // Tell the customer their access has ended (untick "Email the customer" to skip). Skipped when they still have another running plan of the same service. Never blocks the delete.
       let mailedEnd = false;
