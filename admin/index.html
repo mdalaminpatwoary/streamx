@@ -8,7 +8,7 @@
 <link rel="icon" href="/favicon.ico">
 <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/manrope-latin.woff2" crossorigin><style>@font-face{font-family:Manrope;font-style:normal;font-weight:200 800;font-display:swap;src:url(/assets/fonts/manrope-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}</style>
 <link rel="stylesheet" href="/assets/css/account.css?v=48">
-<link rel="stylesheet" href="/assets/css/admin.css?v=20261220a2">
+<link rel="stylesheet" href="/assets/css/admin.css?v=20261220a5">
 </head>
 <body>
 <div class="ac-top adm-gtop"><a href="/"><img src="/assets/img/brand/logo.png" alt="StreamX" width="40" height="40"></a><a class="back" href="/">Open site</a></div>
@@ -63,13 +63,13 @@
 
     <section class="adm-pane adm-card" data-p="add" hidden>
       <b class="adm-h">Add a user</b><span class="ac-note" style="display:block;margin:6px 0 0">Expiry is calculated. If the customer already has this service running, the new period starts when the current one ends. Gift cards are valid for 6 months.</span>
+      <div class="adm-addwrap">
       <form id="af" novalidate>
         <div class="adm-sec"><div class="adm-lab">1 · Customer</div><div class="adm-grid2">
           <div class="adm-rel"><label>Email *</label><input class="ac-in" name="email" type="email" required autocomplete="off"><div class="adm-sug" id="sug" role="listbox" hidden></div></div>
-          <div><label>Name</label><input class="ac-in" name="name"></div>
+          <div><label>Name <small>(recommended)</small></label><input class="ac-in" name="name"></div>
           <div><label>Mobile</label><input class="ac-in" name="phone" inputmode="tel"></div>
           <div><label>WhatsApp name <small>(optional)</small></label><input class="ac-in" name="wa" maxlength="60" autocomplete="off" placeholder="The name shown in WhatsApp"></div>
-          <div><label>Note</label><input class="ac-in" name="notes"></div>
         </div><div class="adm-ret" id="ret" hidden></div></div>
         <div class="adm-sec"><div class="adm-lab">2 · Subscription</div><div class="adm-grid2">
           <div class="adm-wide"><label>Client type</label><div class="adm-mchips" id="ctype" role="group" aria-label="Client type"><button type="button" data-ct="customer" class="on" aria-pressed="true">Customer</button><button type="button" data-ct="reseller" aria-pressed="false">Reseller</button></div></div>
@@ -77,25 +77,34 @@
           <div><label>Service *</label><select class="ac-in" name="service" id="svc"></select></div>
           <div id="pwrap"><label>Plan *</label><select class="ac-in" name="plan" id="pln"></select></div>
           <div id="mwrap"><label>Months</label><input class="ac-in" name="months" id="mon" type="number" min="0.25" max="12" step="any" inputmode="decimal"><div class="adm-mchips" id="mchips"><button type="button" data-mc="1">1</button><button type="button" data-mc="3">3</button><button type="button" data-mc="6">6</button><button type="button" data-mc="12">12</button></div></div>
-          <div><label>Start date <small>(optional)</small></label><input class="ac-in" name="start" type="date"></div>
         </div></div>
-        <div class="adm-sec"><div class="adm-lab">Payment <small>(optional, shown to the customer in My account → Orders)</small></div><div class="adm-grid2">
+        <div class="adm-sec"><div class="adm-lab">3 · Payment <small>(optional, shown to the customer in My account → Orders)</small></div><div class="adm-grid2">
           <div class="adm-wide"><label class="adm-sw"><input type="checkbox" name="notify" checked><b></b><span>Email the customer <small>(a "your subscription is active" message with a link to My account; no password is sent)</small></span></label></div>
-          <div class="adm-wide"><label class="adm-sw"><input type="checkbox" name="pay_later" id="plater"><b></b><span>Pay later <small>(access now, the customer pays by a due date)</small></span></label></div>
-          <div id="pdwrap" hidden><label>Pay by *</label><input class="ac-in" name="pay_due" type="date"></div>
           <div><label>Amount paid (৳) <small id="plhint" hidden>(the agreed price)</small></label><input class="ac-in" name="price" inputmode="decimal" placeholder="e.g. 450"><small class="adm-hint" id="phint" hidden></small></div>
           <div class="adm-wide"><label class="adm-sw"><input type="checkbox" name="first_slot"><b></b><span>First slot <small>(this customer gets the OTP for the shared account)</small></span></label></div>
-          <div><label>Discount <small>(optional, ৳ or %)</small></label><input class="ac-in" name="discount" inputmode="decimal" placeholder="e.g. 200 or 10%" autocomplete="off"></div>
-          <div><label>Paid with</label><select class="ac-in" name="pay_method"><option value="">Not recorded</option><option>Cash</option><option>bKash</option><option>Nagad</option><option>Rocket</option><option>Upay</option><option>Tap</option><option>Bank transfer</option><option>Binance (USDT)</option><option>Other</option></select></div>
-          <div><label>Transaction ID</label><input class="ac-in" name="txn_id" placeholder="e.g. bKash TrxID"></div>
+          <div class="adm-wide" id="pmwrap"><label>Paid with</label><div class="adm-mchips" id="pmchips" role="group" aria-label="Paid with"><button type="button" data-pm="bKash" aria-pressed="false">bKash</button><button type="button" data-pm="Nagad" aria-pressed="false">Nagad</button><button type="button" data-pm="Rocket" aria-pressed="false">Rocket</button><button type="button" data-pm="Upay" aria-pressed="false">Upay</button><button type="button" data-pm="Cash" aria-pressed="false">Cash</button><button type="button" data-pm="Bank transfer" aria-pressed="false">Bank transfer</button><button type="button" data-pm="__o" aria-pressed="false">Other…</button></div><select class="ac-in" name="pay_method" id="pmsel" style="display:none;margin-top:8px"><option value="">Not recorded</option><option>Cash</option><option>bKash</option><option>Nagad</option><option>Rocket</option><option>Upay</option><option>Tap</option><option>Bank transfer</option><option>Binance (USDT)</option><option>Other</option></select></div>
           
-          <div><label>Sold through</label><select class="ac-in" name="channel"><option value="">Not recorded</option><option>WhatsApp</option><option>Reseller WhatsApp</option><option>Facebook</option><option>Instagram</option><option>Phone call</option><option>Other</option></select></div>
           <div id="supw" hidden><label>Supplier <small>(only you see this)</small></label><input class="ac-in" name="supplier" maxlength="60" autocomplete="off" placeholder="Who the account came from"></div>
-        </div></div>
-        <div class="adm-sec"><div class="adm-lab">3 · Account access <small>(what the customer sees in My account)</small></div><div id="accbox"></div></div>
-        <button class="ac-btn" type="submit" style="min-width:180px">Add user</button>
+        </div>
+        <details class="adm-opt" id="amore"><summary><b>More options</b><small>start date, discount, pay later, transaction ID, sold through, note</small></summary><div class="adm-grid2">
+          <div><label>Note</label><input class="ac-in" name="notes"></div>
+          <div><label>Start date <small>(optional)</small></label><input class="ac-in" name="start" type="date"></div>
+          <div class="adm-wide"><label class="adm-sw"><input type="checkbox" name="pay_later" id="plater"><b></b><span>Pay later <small>(access now, the customer pays by a due date)</small></span></label></div>
+          <div id="pdwrap" hidden><label>Pay by *</label><input class="ac-in" name="pay_due" type="date"></div>
+          <div><label>Discount <small>(optional, ৳ or %)</small></label><input class="ac-in" name="discount" inputmode="decimal" placeholder="e.g. 200 or 10%" autocomplete="off"></div>
+          <div><label>Transaction ID</label><input class="ac-in" name="txn_id" placeholder="e.g. bKash TrxID"></div>
+          <div><label>Sold through</label><select class="ac-in" name="channel"><option value="">Not recorded</option><option>WhatsApp</option><option>Reseller WhatsApp</option><option>Facebook</option><option>Instagram</option><option>Phone call</option><option>Other</option></select></div>
+        </div></details></div>
+        <div class="adm-sec"><div class="adm-lab">4 · Account access <small>(what the customer sees in My account)</small></div><div id="accbox"></div></div>
+        <button class="ac-btn adm-hsub" type="submit" tabindex="-1" aria-hidden="true">Add user</button>
       </form>
-      <p class="ac-msg" id="am"></p>
+      <aside class="adm-sum" id="asum" aria-live="polite">
+        <div class="adm-done" id="adone" hidden></div>
+        <div class="adm-sumc"><div class="adm-lab">Summary</div><div id="asumb"></div></div>
+        <p class="ac-msg" id="am"></p>
+        <button class="ac-btn" type="button" id="asub">Add user</button>
+      </aside>
+      </div>
     </section>
     <section class="adm-pane adm-card" data-p="rsl" hidden>
       <b class="adm-h">Resellers</b><span class="ac-note" style="display:block;margin:6px 0 14px">A reseller is a normal StreamX account that you switch on here. Add their subscriptions from <b>Add user</b> by picking them in "Reseller": the price comes from the list below and is kept for every renewal. They renew from My account (balance or normal payment) at the price you sold at.</span>
@@ -397,6 +406,6 @@
 <div class="adm-toast" id="toast" role="status"></div>
 <script src="/assets/js/data/catalog.js?v=20261220a2" defer></script>
 <script src="/assets/js/data/countries.js?v=3" defer></script>
-<script src="/assets/js/admin.js?v=20261220a2" defer></script>
+<script src="/assets/js/admin.js?v=20261220a4" defer></script>
 </body>
 </html>

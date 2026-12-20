@@ -149,12 +149,12 @@
   function setIfEmpty(el, v) { if (v && !el.value.trim()) el.value = v; }
   function fillCustomer(c) { emIn.value = c.email; setIfEmpty(addF.name, c.name); setIfEmpty(addF.phone, c.phone); setIfEmpty(addF.wa, c.wa_name); hideSug(); lookup(); }
   function paintRet() {
-    if (!RET) { retBox.hidden = true; return; }
-    if (!RET.c) { retBox.className = "adm-ret new"; retBox.innerHTML = "<span>New customer</span>"; retBox.hidden = false; return; }
+    if (!RET) { retBox.hidden = true; addRefresh(); return; }
+    if (!RET.c) { retBox.className = "adm-ret new"; retBox.innerHTML = "<span>New customer</span>"; retBox.hidden = false; addRefresh(); return; }
     var c = RET.c, svc = addF.service.value, t = todayBD(), dup = RET.subs.filter(function (r) { return r.service === svc && r.end_date >= t; })[0], h = "<span><b>Returning customer</b> " + esc(c.name || "") + (c.phone ? " · " + esc(c.phone) : "") + " · " + c.subs + " order" + (c.subs === 1 ? "" : "s") + (c.active ? " · " + c.active + " active" : "") + "</span>";
     if ((c.name && !addF.name.value.trim()) || (c.phone && !addF.phone.value.trim()) || (c.wa_name && !addF.wa.value.trim())) h += '<button type="button" class="ac-btn ac-ghost ac-sm" data-fillc>Fill details</button>';
     if (dup) h += '<span class="adm-retw">Already has an active ' + esc(svc) + " plan until " + esc(dup.end_date) + "</span>";
-    retBox.className = "adm-ret"; retBox.innerHTML = h; retBox.hidden = false;
+    retBox.className = "adm-ret"; retBox.innerHTML = h; retBox.hidden = false; addRefresh();
   }
   function lookup() {
     var v = emIn.value.trim().toLowerCase();
@@ -187,6 +187,62 @@
   retBox.addEventListener("click", function (e) { if (e.target.closest("[data-fillc]") && RET && RET.c) { setIfEmpty(addF.name, RET.c.name); setIfEmpty(addF.phone, RET.c.phone); setIfEmpty(addF.wa, RET.c.wa_name); paintRet(); } });
   $("#svc").addEventListener("change", paintRet);
   addF.addEventListener("reset", function () { RET = null; hideSug(); paintRet(); });
+
+  /* Add user: live summary, payment chips, "added" card */
+  var PMO = false, MONS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  function addMonthsIso(iso, m) { var p = iso.split("-").map(Number), t = new Date(Date.UTC(p[0], p[1] - 1 + m, 1)), last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate(); t.setUTCDate(Math.min(p[2], last)); return t.toISOString().slice(0, 10); }
+  function endForIso(svc, iso, m) { m = Number(m); var per = svc === "Zoom Pro" ? 28 : 0; if (per || (m > 0 && m < 1)) return new Date(Date.parse(iso + "T00:00:00Z") + Math.round(m * (per || 28)) * 86400000).toISOString().slice(0, 10); return addMonthsIso(iso, m); }
+  function fmtD(iso) { var p = String(iso).split("-"); return p.length === 3 ? +p[2] + " " + MONS[+p[1] - 1] + " " + p[0] : iso; }
+  function paintPm() {
+    var s = addF.pay_method, v = s.value, known = false;
+    [].forEach.call(document.querySelectorAll("#pmchips [data-pm]"), function (b) { var k = b.dataset.pm; if (k === "__o") return; var on = v === k; if (on) known = true; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
+    var other = (!!v && !known) || PMO, ob = document.querySelector('#pmchips [data-pm="__o"]');
+    if (ob) { ob.classList.toggle("on", other); ob.setAttribute("aria-pressed", other ? "true" : "false"); }
+    s.style.display = other ? "" : "none";
+  }
+  function addRefresh() {
+    paintPm();
+    var box = $("#asumb"); if (!box) return;
+    try {
+      var f = addF, svc = f.service.value, gift = isGift(svc), o = f.plan.selectedOptions[0], n = Number(f.months.value),
+        mo = (n > 0 && n < 1 ? Math.round(n * 100) / 100 : Math.floor(n)) || (o ? +o.dataset.m : 1) || 1,
+        t = todayBD(), run = RET && RET.subs.filter(function (r) { return r.service === svc && r.end_date >= t; }).map(function (r) { return r.end_date; }).sort().pop(),
+        st = f.start.value || run || t, end = gift ? "" : endForIso(svc, st, mo),
+        nm = f.name.value.trim(), em = f.email.value.trim(), price = f.price.value.trim(), pm = f.pay_method.value, usdt = /^binance/i.test(pm), later = f.pay_later && f.pay_later.checked, due = f.pay_due && f.pay_due.value;
+      var row = function (k, v) { return '<div class="adm-asr"><span>' + k + "</span><div>" + v + "</div></div>"; }, h = "";
+      h += row("Customer", em || nm ? "<b>" + esc(nm || em) + "</b>" + (nm && em ? "<small>" + esc(em) + "</small>" : "") : '<span class="adm-sx">Enter an email</span>');
+      h += row("Plan", "<b>" + esc(svc) + "</b>" + (gift ? "" : "<small>" + esc(planText(mo)) + "</small>"));
+      if (!gift) h += row("Runs", "<b>" + esc(fmtD(st)) + " \u2192 " + esc(fmtD(end)) + "</b>" + (run && !f.start.value ? "<small>Starts when the current plan ends</small>" : ""));
+      h += row("Amount", price ? "<b>" + (usdt ? esc(price) + " USDT" : "\u09f3" + esc(price)) + "</b>" + (later ? "<small>Pay later" + (due ? " \u00b7 by " + esc(fmtD(due)) : "") + "</small>" : "") : '<span class="adm-sx">' + (later ? "Pay later" + (due ? " \u00b7 by " + esc(fmtD(due)) : "") : "Not entered") + "</span>");
+      h += row("Paid with", pm ? "<b>" + esc(pm) + "</b>" : '<span class="adm-sx">Not recorded</span>');
+      var w = []; if (em) { if (!nm) w.push("No name yet. Adding one helps us know who a code email or a message belongs to."); if (!f.phone.value.trim()) w.push("No mobile number."); }
+      if (w.length) h += '<ul class="adm-sw2">' + w.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>";
+      box.innerHTML = h;
+    } catch (e) { box.innerHTML = ""; }
+  }
+  function addDone(b, d) {
+    var el = $("#adone"); if (!el) return; var r = d.row || {}, end = r.end_date || "", who = b.name || b.email, first = String(b.name || "").trim().split(/\s+/)[0],
+      txt = "Hi" + (first ? " " + first : "") + ", your " + b.service + (b.plan && b.plan !== "Gift card" ? " (" + b.plan + ")" : "") + " is active" + (end ? " until " + fmtD(end) : "") + ". You can see it any time in My account: https://streamx.bd/account/ . Thank you for choosing StreamX!";
+    el.dataset.txt = txt;
+    el.innerHTML = '<div class="adm-dk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg></div><div><b>Added</b><small>' + esc(who) + " \u00b7 " + esc(b.service) + (end ? " \u00b7 expires " + esc(fmtD(end)) : "") + '</small></div><div class="adm-db"><button type="button" class="ac-btn ac-sm" data-ad="copy">Copy message</button><button type="button" class="ac-btn ac-ghost ac-sm" data-ad="new">Add another</button></div>';
+    el.hidden = false; PMO = false;
+  }
+  $("#adone").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-ad]"); if (!b) return;
+    if (b.dataset.ad === "new") { this.hidden = true; $("#am").textContent = ""; addF.scrollIntoView({ behavior: "smooth", block: "start" }); emIn.focus(); return; }
+    var t = this.dataset.txt || "", ok = function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy message"; }, 1600); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, function () { window.prompt("Copy this message:", t); }); else window.prompt("Copy this message:", t);
+  });
+  $("#pmchips").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-pm]"); if (!b) return; var s = addF.pay_method;
+    if (b.dataset.pm === "__o") PMO = !PMO; else { PMO = false; s.value = s.value === b.dataset.pm ? "" : b.dataset.pm; s.dispatchEvent(new Event("change", { bubbles: true })); }
+    addRefresh();
+  });
+  $("#asub").addEventListener("click", function () { var sb = addF.querySelector('[type="submit"]'); if (sb && sb.disabled) return; addF.requestSubmit(); });
+  addF.addEventListener("input", function () { var d = $("#adone"); if (d) d.hidden = true; addRefresh(); });
+  addF.addEventListener("change", addRefresh);
+  addF.addEventListener("reset", function () { PMO = false; setTimeout(addRefresh, 0); });
+  setTimeout(addRefresh, 0);
 
   /* ---------- Subscriptions ---------- */
   function accSummary(s) {
@@ -936,7 +992,7 @@
     var body = Object.assign({ email: f.email.value, name: f.name.value, phone: f.phone.value, wa_name: f.wa.value, reseller: f.reseller ? f.reseller.value : "", service: name, plan: gift ? "Gift card" : planText(mo), months: gift ? 6 : mo, start: f.start.value || null, first_slot: hasFs(name) && !!f.first_slot.checked, notes: (f.notes.value.trim() + (f.discount.value.trim() ? (f.notes.value.trim() ? " \u00b7 " : "") + "Discount " + f.discount.value.trim() + (/%/.test(f.discount.value) ? "" : " \u09f3") + " (admin)" : "")), price: f.price.value, pay_method: f.pay_method.value, txn_id: f.txn_id.value, channel: f.channel.value, supplier: name === "JioHotstar" && f.supplier ? f.supplier.value.trim() : "", notify: !(f.notify && !f.notify.checked), pay_later: !!(f.pay_later && f.pay_later.checked), pay_due: f.pay_later && f.pay_later.checked ? f.pay_due.value : "" }, acc);
     var sb = f.querySelector('[type="submit"]'); if (sb) sb.disabled = true; /* one click, one purchase */
     api("", { method: "POST", body: JSON.stringify(body) })
-      .then(function (d) { if (!d || !(d.row || (d.rows && d.rows[0]))) throw new Error("The server did not confirm the new user. Check Active Users before adding again (adding the same details twice is blocked)."); d.row = d.row || d.rows[0]; var n = (d.rows || [d.row]).length; m.className = "ac-msg ok"; m.textContent = d.warn ? "Added, but account details were not saved: " + d.warn : (gift && n > 1 ? n + " gift cards added. " : "Added. ") + "Expires " + d.row.end_date + "." + (d.cashback ? " 2% cashback (\u09f3" + d.cashback + ") added to the customer's balance." : "") + (d.emailed ? " The customer was emailed." : ""); toast(d.warn ? "Added, but account details were not saved." : gift && n > 1 ? n + " gift cards added." : "Subscription added."); f.email.value = f.name.value = f.phone.value = f.wa.value = f.start.value = f.notes.value = f.price.value = f.txn_id.value = ""; f.pay_method.value = ""; f.channel.value = ""; if (f.pay_later) f.pay_later.checked = false; if (f.notify) f.notify.checked = true; if (f.pay_due) f.pay_due.value = ""; ["#pdwrap", "#plhint"].forEach(function (q) { var x = $(q); if (x) x.hidden = true; }); plans(); $("#mon").value = ""; setMon(); list(); })
+      .then(function (d) { if (!d || !(d.row || (d.rows && d.rows[0]))) throw new Error("The server did not confirm the new user. Check Active Users before adding again (adding the same details twice is blocked)."); d.row = d.row || d.rows[0]; addDone(body, d); var n = (d.rows || [d.row]).length; m.className = "ac-msg ok"; m.textContent = d.warn ? "Added, but account details were not saved: " + d.warn : (gift && n > 1 ? n + " gift cards added. " : "Added. ") + "Expires " + d.row.end_date + "." + (d.cashback ? " 2% cashback (\u09f3" + d.cashback + ") added to the customer's balance." : "") + (d.emailed ? " The customer was emailed." : ""); toast(d.warn ? "Added, but account details were not saved." : gift && n > 1 ? n + " gift cards added." : "Subscription added."); f.email.value = f.name.value = f.phone.value = f.wa.value = f.start.value = f.notes.value = f.price.value = f.txn_id.value = ""; f.pay_method.value = ""; f.channel.value = ""; if (f.pay_later) f.pay_later.checked = false; if (f.notify) f.notify.checked = true; if (f.pay_due) f.pay_due.value = ""; ["#pdwrap", "#plhint"].forEach(function (q) { var x = $(q); if (x) x.hidden = true; }); plans(); $("#mon").value = ""; setMon(); addRefresh(); list(); })
       .catch(function (er) { m.className = "ac-msg"; m.textContent = er.message; })
       .then(function () { if (sb) sb.disabled = false; });
   });
