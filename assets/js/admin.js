@@ -1397,14 +1397,14 @@
   var closeDlg = function () { if (dlg.close) dlg.close(); else dlg.removeAttribute("open"); };
   $("#dx").addEventListener("click", closeDlg);
   $("#dsave").addEventListener("click", function () {
-    if (!cur) return; var acc = $("#ddet").nextSibling, det = readDetails(); if ((det.refund_amount || "") === (Number(cur.refund_amount) > 0 ? String(cur.refund_amount) : "") && (det.refund_method || "") === (cur.refund_method || "") && (det.refund_note || "") === (cur.refund_note || "")) { delete det.refund_amount; delete det.refund_method; delete det.refund_note; } var er = detailsError(det) || accessError(acc); if (er) { toast(er, 1); return; } var b = this; b.disabled = true;
+    if (!cur) return; var acc = $("#ddet").nextSibling, det = readDetails(); if ((det.refund_amount || "") === (Number(cur.refund_amount) > 0 ? String(cur.refund_amount) : "") && (det.refund_method || "") === (cur.refund_method || "") && (det.refund_note || "") === (cur.refund_note || "")) { delete det.refund_amount; delete det.refund_method; delete det.refund_note; } var er = detailsError(det) || accessError(acc); if (er) { toast(er, 1); return; } var b = this, lbl = b.textContent; b.disabled = true; b.textContent = "Saving…";
     var sib = isCombo(cur.service) && cur.order_ref && det.plan !== cur.plan ? SUBS.filter(function (x) { return x.order_ref === cur.order_ref && x.id !== cur.id; })[0] : null, sl = sib && /\s\u00b7\s(Netflix|Prime Video)$/.exec(sib.plan || "");
     api("?id=" + cur.id, { method: "PATCH", body: JSON.stringify(Object.assign(det, readAccess(acc))) })
       .then(function (r) {   /* the other line of the same combo order follows the new pack and dates */
         if (!sl) return r;
         return api("?id=" + sib.id, { method: "PATCH", body: JSON.stringify({ plan: det.plan.replace(/\s\u00b7\s(Netflix|Prime Video)$/, " \u00b7 " + sl[1]), months: det.months, end_date: det.end_date }) }).then(function () { return r; });
       })
-      .then(function (r) { toast(r && r.warn ? r.warn : sl ? "Saved. The other line of this combo was updated too." : "Saved.", r && r.warn ? 1 : 0); closeDlg(); list(); }).catch(function (er) { toast(er.message, 1); }).then(function () { b.disabled = false; });
+      .then(function (r) { toast(r && r.warn ? r.warn : sl ? "Saved. The other line of this combo was updated too." : "Saved.", r && r.warn ? 1 : 0); closeDlg(); list(); }).catch(function (er) { toast(er.message, 1); }).then(function () { b.disabled = false; b.textContent = lbl; });
   });
   $("#rows").addEventListener("change", function (e) { var i = e.target.closest("[data-end]"); if (i && i.value) api("?id=" + i.dataset.end, { method: "PATCH", body: JSON.stringify({ end_date: i.value }) }).then(function () { toast("Date saved."); list(); }).catch(function (er) { toast(er.message, 1); }); });
 
@@ -1493,12 +1493,12 @@
   $("#csave").addEventListener("click", function () {
     if (!ccur) return; var b = this, ne = $("#cem").value.trim().toLowerCase();
     if (ne && ne !== String(ccur.email).toLowerCase()) { openEm(ne); return; }   /* permanent email change: password or fingerprint first */
-    b.disabled = true;
+    b.disabled = true; b.textContent = "Saving…";
     api("?customer=" + encodeURIComponent(ccur.email), { method: "PATCH", body: JSON.stringify({ name: $("#cnm").value, phone: $("#cph").value, wa_name: $("#cwa").value, fb_name: $("#cfb").value, ig_name: $("#cig").value, chat_pref: $("#cpr").value, remove_photo: $("#crp").checked, notify: $("#cnt").checked }) })
       .then(function (d) {
         closeCE(); custs(); list();
         toast(d.warn || (d.mailed ? "Saved. The customer was emailed and notified in My account." : d.inapp ? "Saved. The customer was notified in My account." : "Saved."), !!d.warn);
-      }).catch(function (er) { toast(er.message, 1); }).then(function () { cPaint(); });
+      }).catch(function (er) { toast(er.message, 1); }).then(function () { b.textContent = "Save changes"; cPaint(); });
   });
   
   /* ---------- Fingerprint / passkey sign-in ---------- */

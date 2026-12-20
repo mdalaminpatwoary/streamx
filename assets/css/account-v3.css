@@ -292,3 +292,6 @@ header.ac-id .ac-pi{padding-right:100px}
 .ac-due .du-o b{display:block;font-size:14px}.ac-due .du-o small{display:block;margin-top:3px;font-size:12.5px;line-height:1.45;color:#aab2d0}
 .ac-due .du-o [hidden]{display:none}.ac-due .du-o>button[hidden]{display:none}
 .ac-due .du-o[hidden]{display:none}
+
+/* Phones: the name block is centred under the photo, so it needs no space reserved for the corner icons */
+@media(max-width:600px){header.ac-id .ac-pi{padding:0}}
