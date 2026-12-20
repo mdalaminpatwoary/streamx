@@ -11,7 +11,7 @@ const norm = (e) => String(e || "").trim().toLowerCase();
 
 const AMOUNT = { fb_review: 50, video_review: 200 };
 const LABEL = { fb_review: "Facebook review", video_review: "Video review" };
-const ONTIME_PCT = 2, REFER_PCT = 5, REFER_MAX = 50, BDAY = 100, STREAK_PCT = 50, STREAK_MONTHS = 12;
+const ONTIME_PCT = 2, REFER_PCT = 5, REFER_MAX = 50, BDAY = 100, STREAK_PCT = 50, STREAK_MONTHS = 12, TOP_PRIZES = [100, 50, 20], TOP_MIN = 500;
 const AB = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 const dhakaToday = () => new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
@@ -73,6 +73,7 @@ async function info(email) {
     const best = st.find((x) => !x.last_end || String(x.last_end).slice(0, 10) >= today);
     if (best) out.streak.progress = { service: best.service, total: Number(best.streak), into: Number(best.streak), of: STREAK_MONTHS };
   } catch (er) { /* progress is optional */ }
+  try { out.topup = await topInfo(e); } catch (er) { /* the board is optional */ }
   const me = ((await db.rest("GET", `referrals?friend_email=eq.${db.q(e)}&select=referrer_email,paid&limit=1`).catch(() => [])) || [])[0];
   if (me) out.referred_by = "yes";
   else { const subs = (await db.rest("GET", `subscriptions?email=eq.${db.q(e)}&select=id&limit=1`).catch(() => [])) || []; out.can_refer = !subs.length; }
@@ -175,11 +176,51 @@ async function streakRenewal(email, service, o) {
   } catch (err) { console.error("streak skipped", err && err.message); return null; }
 }
 
+/* Top top-up users of the month. Ranked by the balance a customer added in one Dhaka calendar month (ledger kind "topup", money in only; cashback, rewards and refunds do not count).
+   At least TOP_MIN taka is needed to place. The prizes (TOP_PRIZES, as balance) are paid by the daily job in the first days of the next month; the ledger ref makes each prize pay once. */
+const dhakaMonth = (off) => { const d = new Date(Date.now() + 6 * 3600000); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + (off || 0)); return d.toISOString().slice(0, 7); };
+const MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+async function topBoard(ym) {
+  const [y, m] = ym.split("-").map(Number), nx = m === 12 ? (y + 1) + "-01" : y + "-" + String(m + 1).padStart(2, "0");
+  const rows = (await db.rest("GET", `wallet_ledger?kind=eq.topup&amount=gt.0&created_at=gte.${db.q(ym + "-01T00:00:00+06:00")}&created_at=lt.${db.q(nx + "-01T00:00:00+06:00")}&select=email,amount&limit=20000`)) || [];
+  const sum = {};
+  rows.forEach((r) => { const e = norm(r.email); sum[e] = money((sum[e] || 0) + Number(r.amount || 0)); });
+  const all = Object.keys(sum).map((e) => ({ email: e, amount: sum[e] })).sort((a, b) => b.amount - a.amount || (a.email < b.email ? -1 : 1));
+  return all;   // everyone who topped up, biggest first; the caller applies TOP_MIN
+}
+function maskName(name, email) {
+  const w = String(name || "").trim().split(/\s+/).filter(Boolean);
+  if (w.length) return w.slice(0, 2).map((x) => Array.from(x).slice(0, 2).join("") + "***").join(" ");
+  return Array.from(String(email || "").split("@")[0]).slice(0, 2).join("") + "***";
+}
+async function topInfo(e) {
+  const ym = dhakaMonth(0), all = await topBoard(ym), ok = all.filter((x) => x.amount >= TOP_MIN);
+  const top = ok.slice(0, TOP_PRIZES.length);
+  let names = {};
+  if (top.length) { const ps = (await db.rest("GET", `profiles?email=in.(${top.map((x) => db.q(x.email)).join(",")})&select=email,name`).catch(() => [])) || []; ps.forEach((p) => { names[norm(p.email)] = p.name; }); }
+  const idx = ok.findIndex((x) => x.email === e), mine = all.find((x) => x.email === e);
+  const last = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5), 0)).getUTCDate();
+  return { month: MON[+ym.slice(5) - 1] + " " + ym.slice(0, 4), ends: ym + "-" + String(last).padStart(2, "0"), prizes: TOP_PRIZES, min: TOP_MIN,
+    board: top.map((x, i) => ({ rank: i + 1, name: maskName(names[x.email], x.email), prize: TOP_PRIZES[i], me: x.email === e })),
+    me: { amount: mine ? mine.amount : 0, rank: idx >= 0 ? idx + 1 : 0, in: idx >= 0 && idx < TOP_PRIZES.length },
+    need: ok.length >= TOP_PRIZES.length ? ok[TOP_PRIZES.length - 1].amount : TOP_MIN };   // the amount that holds 3rd place now
+}
+async function payTop(ym) {
+  const ok = (await topBoard(ym)).filter((x) => x.amount >= TOP_MIN).slice(0, TOP_PRIZES.length), label = MON[+ym.slice(5) - 1] + " " + ym.slice(0, 4);
+  let paid = 0;
+  for (let i = 0; i < ok.length; i++) {
+    const r = await wallet.post(ok[i].email, TOP_PRIZES[i], "reward", "topup-" + ym + "-" + (i + 1), "Top top-up user, " + label + ": " + (i + 1) + (i === 0 ? "st" : i === 1 ? "nd" : "rd") + " place");
+    if (r && r.ok !== false && !r.dup) paid++;
+  }
+  return paid;
+}
+
 /* Daily job: birthday gift for customers who have stayed 11+ months and still have a running plan. */
 async function runDaily() {
   const today = dhakaToday(), md = today.slice(5), yr = today.slice(0, 4), leap = (+yr % 4 === 0 && +yr % 100 !== 0) || +yr % 400 === 0;
   const cutoff = new Date(Date.now() - 335 * 86400000).toISOString();
-  const out = { checked: 0, paid: 0 };
+  const out = { checked: 0, paid: 0, top: 0 };
+  try { out.top = await payTop(dhakaMonth(-1)); } catch (er) { console.error("top top-up prizes skipped", er && er.message); }   // last month's top 3 (repeat-safe)
   const ps = (await db.rest("GET", "profiles?birth_date=not.is.null&select=email,birth_date&limit=5000").catch(() => [])) || [];
   for (const p of ps) {
     const b = String(p.birth_date || "").slice(5);
@@ -196,4 +237,4 @@ async function runDaily() {
   return out;
 }
 
-module.exports = { handle, info, codeFor, adminList, decide, referralPaid, streakRenewal, runDaily, AMOUNT, LABEL, CONST: { ONTIME_PCT, REFER_PCT, REFER_MAX, BDAY, STREAK_PCT, STREAK_MONTHS } };
+module.exports = { handle, info, codeFor, adminList, decide, referralPaid, streakRenewal, runDaily, topInfo, AMOUNT, LABEL, CONST: { ONTIME_PCT, REFER_PCT, REFER_MAX, BDAY, STREAK_PCT, STREAK_MONTHS } };

@@ -23,6 +23,22 @@
     else body = '<div class="rw-f"><input class="ac-in" data-rwl="' + kind + '" placeholder="Paste the link (https://…)" inputmode="url" autocomplete="off" aria-label="' + esc(title) + ' link"><button type="button" class="ac-btn ac-sm" data-rwc="' + kind + '">Send</button></div>';
     return '<div class="rw-t' + (c && c.status === "approved" ? " done" : "") + '"><div class="rw-th"><span class="rw-i">' + icon + '</span><span class="rw-a">৳' + amt + "</span></div><b>" + title + "</b><p>" + hint + "</p>" + body + "</div>";
   }
+  /* Top top-up users of the month: names are hidden except the first letters; the server ranks by balance added this month. */
+  function topCard() {
+    var T = D.topup; if (!T) return "";
+    var m = T.me || {}, medal = ["🥇", "🥈", "🥉"], rows = "";
+    for (var i = 0; i < T.prizes.length; i++) {
+      var r = T.board[i];
+      rows += '<li' + (r && r.me ? ' class="me"' : "") + '><span class="rw-md">' + medal[i] + '</span><span class="rw-nm">' + (r ? esc(r.name) + (r.me ? " (you)" : "") : "Open spot") + '</span><b>৳' + T.prizes[i] + "</b></li>";
+    }
+    var line = m.in ? "You are in place " + m.rank + " right now. Keep it up until the month ends."
+      : m.amount >= T.min ? "You are in place " + m.rank + ". Add about ৳" + Math.max(1, Math.ceil(T.need - m.amount + 1)).toLocaleString("en-US") + " more to reach the top 3."
+      : m.amount > 0 ? "You added ৳" + m.amount.toLocaleString("en-US") + " so far. Add ৳" + (T.min - m.amount).toLocaleString("en-US") + " more to join the board."
+      : "Add at least ৳" + T.min.toLocaleString("en-US") + " to your balance this month to join the board.";
+    return '<div class="rw-t rw-wide"><div class="rw-th"><span class="rw-i">' + IC.st + '</span><span class="rw-a">Up to ৳' + T.prizes[0] + '</span></div><b>Top top-up users, ' + esc(T.month) + '</b>' +
+      '<p>The 3 customers who add the most balance in a month win ৳' + T.prizes.join(", ৳") + ' as balance (at least ৳' + T.min + ' to place). Prizes are added in the first days of next month. Balance top-ups are not refundable.</p>' +
+      '<ol class="rw-top">' + rows + '</ol><small class="rw-ok">' + esc(line) + "</small></div>";
+  }
   function streakBar() {
     var g = D.streak && D.streak.progress; if (!g) return "";
     var n = g.into, of = g.of, left = of - n, dots = "";
@@ -59,6 +75,7 @@
       (D.ontime ? '<div class="rw-t rw-wide"><div class="rw-th"><span class="rw-i">' + IC.st + '</span><span class="rw-a">' + D.ontime.pct + '% back</span></div><b>On-time renewal</b><p>Renew before your plan ends and get ' + D.ontime.pct + '% cashback on that renewal, every time.</p></div>' : "") +
       '<div class="rw-t"><div class="rw-th"><span class="rw-i">' + IC.st + '</span><span class="rw-a">' + D.streak.pct + '% back</span></div><b>Renewal streak bonus</b><p>Renew a monthly plan on time ' + D.streak.months + ' months in a row and get ' + D.streak.pct + '% of one month\u2019s price back. Then the streak starts again. Paying 6 or 12 months at once, or renewing late, resets it.</p>' + streakBar() + '</div>' +
       '<div class="rw-t"><div class="rw-th"><span class="rw-i">' + IC.bd + '</span><span class="rw-a">৳' + D.birthday + '</span></div><b>Birthday gift</b><p>With us for 11+ months and a running plan? Add your birth date in Edit profile and we add the gift on your day.</p></div>' +
+      topCard() +
       '<h4 class="rw-sec">Share and earn</h4>' +
       '<div class="rw-t rw-wide"><div class="rw-th"><span class="rw-i">' + IC.ref + '</span><span class="rw-a">' + D.refer.pct + '% back</span></div><b>Refer a friend</b><p>When your friend’s first order uses your code, you get ' + D.refer.pct + '% of it as balance (up to ৳' + D.refer.max + ').</p>' +
       '<div class="rw-code"><code>' + esc(D.code) + '</code><button type="button" class="ac-btn ac-sm" data-rwcp="' + esc(link) + '">Copy invite link</button></div>' +
