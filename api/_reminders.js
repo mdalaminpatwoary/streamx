@@ -4,9 +4,10 @@
 const db = require("./_db");
 const subs = require("./_subs");
 
-const STAGES = { d3: { days: 3, label: "3 days before" }, d0: { days: 0, label: "Due today" }, dm1: { days: -1, label: "1 day after" } };   // three reminders only
+const STAGES = { d7: { days: 7, label: "Up to 7 days before" }, d1: { days: 1, label: "1 day before" }, d0: { days: 0, label: "Due today" }, dm1: { days: -1, label: "1 day after" } };   // the list shows everyone ending within 7 days; the automatic mail goes at about 7 days and at 1 day before
 const DEFAULTS = {
-  d3: "Hi {name},\n\nYour {services} subscription expires on {date} (in 3 days). Renewal price: {price}.\n\nTo renew and keep your access without any break, simply reply to this message, pay here: {paylink} or pay from your StreamX account: www.streamx.bd/account\n\nThank you for choosing StreamX!",
+  d7: "Hi {name},\n\nYour {services} subscription will expire on {date} ({left}), and it will pause after that. Renewal price: {price}.\n\nRenew now to keep your access without a break: {paylink}\nOr add balance in your StreamX account and switch on auto-renew, so it renews by itself: www.streamx.bd/account\n\nThank you for choosing StreamX!",
+  d1: "Hi {name},\n\nYour {services} subscription expires tomorrow ({date}), and it will pause after that. Renewal price: {price}.\n\nRenew now: {paylink}\nOr add balance and turn on auto-renew from your StreamX account: www.streamx.bd/account\n\nThank you for choosing StreamX!",
   d0: "Hi {name},\n\nYour {services} subscription expired today ({date}), and we haven't heard back from you. We'll have to remove your account from our active list soon.\n\nWant to continue? Just reply to this message or pay {price} here: {paylink} (or from your StreamX account: www.streamx.bd/account).\n\nThank you for choosing StreamX!",
   dm1: "Hi {name},\n\nYour {services} subscription expired on {date}. Renewal price: {price}.\n\nWe will be closing your account soon. To keep it active, simply reply to this message to renew, pay here: {paylink} or pay from your StreamX account: www.streamx.bd/account\n\nThank you for choosing StreamX!",
 };
@@ -30,11 +31,11 @@ async function templates() {
 const ACCT = "www.streamx.bd/account";
 const withAcct = (t) => (/streamx\.bd\/account/i.test(t) ? t : String(t).replace(/(from your StreamX account)(?!:)/i, "$1: " + ACCT));
 function fill(tpl, r) {
-  const bonus = (r.stage === "d3" || r.stage === "d0") && r.price > 0 ? "Renew on time and get cashback rewards." : "";
+  const bonus = (r.stage === "d7" || r.stage === "d1" || r.stage === "d0") && r.price > 0 ? "Renew on time and get cashback rewards." : "";
   const low = r.auto && !r.covered && r.price > 0 ? "\n\nAuto-renew is on for your account, but your balance (৳" + Number(Math.round(r.balance || 0)).toLocaleString("en-US") + ") is lower than the renewal price. Add balance in My account → Balance and we will renew it for you automatically." : "";
   const pay = "www.streamx.bd/pay?" + (r.price > 0 ? "amt=" + Math.round(r.price) + "&" : "") + "for=" + encodeURIComponent(r.services) + (r.name ? "&name=" + encodeURIComponent(r.name) : "");
   let out = (String(tpl)
-    .split("{name}").join(r.name || "there").split("{services}").join(r.services).split("{date}").join(fmt(r.end))
+    .split("{name}").join(r.name || "there").split("{services}").join(r.services).split("{date}").join(fmt(r.end)).split("{left}").join(r.days === 0 ? "today" : r.days === 1 ? "tomorrow" : r.days > 1 ? "in " + r.days + " days" : "")
     .split("{price}").join(r.price > 0 ? "৳" + Number(Math.round(r.price)).toLocaleString("en-US") : "the same as your current plan").split("{paylink}").join(pay));
   out = withAcct(out).split("\n").filter((ln) => !/\d+(\.\d+)?\s*%\s*cash\s?back/i.test(ln)).join("\n").replace(/\n{3,}/g, "\n\n").trim();   // old saved texts mention an outdated cashback %: the one current line is added below
   // the bonus line goes before the sign-off ("Thank you for choosing StreamX!") when the text has one
@@ -42,7 +43,7 @@ function fill(tpl, r) {
   return out + low;
 }
 
-/* Customers whose plan ends in 3 days, today, or has already ended (up to 30 days ago), and who have not renewed. One row per customer + expiry date. */
+/* Customers whose plan ends within 7 days, today, or has already ended (up to 30 days ago), and who have not renewed. One row per customer + expiry date. */
 async function due() {
   const today = subs.dhakaToday(), renew = require("./_renew"), eps = require("./_eps");
   await require("./_overrides").load();
@@ -61,7 +62,7 @@ async function due() {
   rows.forEach((r) => { const k = norm(r.email) + "|" + r.service; if (!later[k] || r.end_date > later[k]) later[k] = r.end_date; });
   const groups = {};
   rows.forEach((r) => {
-    const days = diff(today, r.end_date), stage = days === 3 ? "d3" : days === 0 ? "d0" : days <= -1 && days >= -OVERDUE_DAYS ? "dm1" : null;   // everything already expired (up to 30 days) uses the "after expiry" message
+    const days = diff(today, r.end_date), stage = days >= 2 && days <= 7 ? "d7" : days === 1 ? "d1" : days === 0 ? "d0" : days <= -1 && days >= -OVERDUE_DAYS ? "dm1" : null;   // everything already expired (up to 30 days) uses the "after expiry" message
     if (!stage || !r.email || gift(r.service)) return;
     if (later[norm(r.email) + "|" + r.service] > r.end_date) return; // already renewed
     const key = norm(r.email) + "|" + r.end_date + "|" + stage, g = groups[key] || (groups[key] = { key, stage, label: STAGES[stage].label, days, email: norm(r.email), end: r.end_date, services: [], price: 0, name: "", phone: "", ids: [] });
@@ -83,7 +84,9 @@ async function due() {
 
 /* Auto-renew on and the balance covers the price: the daily renew job will handle it, so the "3 days before" bell/email is not sent automatically.
    Anything still due on the day or after (renewal failed) is reminded as usual. */
-const autoHandled = (r) => r.stage === "d3" && r.auto && r.covered;
+const autoHandled = (r) => (r.stage === "d7" || r.stage === "d1") && r.auto && r.covered;
+/* What the daily job sends by itself: the 7-day mail goes out from 7 days before (a missed morning is caught up to 5 days before), then 1 day before and the day itself (nothing automatic after expiry). Anyone else in the list gets a manual WhatsApp. */
+const autoDue = (r) => r.days >= 0 && (r.stage !== "d7" || r.days >= 5);
 
 const waLink = (phone, msg) => {
   const dig = String(phone || "").replace(/[^0-9]/g, ""), num = dig.startsWith("0") ? "88" + dig : dig;
@@ -176,7 +179,7 @@ async function emailOne(req, key) {
 async function sendEmailRow(req, r, t) {
   const mail = require("./_mail"), key = r.key, msg = fill(t.text[r.stage], r), S = mail.site(req), first = (r.name || "").split(/\s+/)[0];
   const paras = msg.split(/\n{2,}/).map((p) => mail.esc(p).replace(/\n/g, "<br>"));
-  const title = r.stage === "dm1" ? "Your plan has ended" : r.stage === "d0" ? "Your plan ends today" : "Your plan ends soon";
+  const title = r.stage === "dm1" ? "Your plan has ended" : r.stage === "d0" ? "Your plan ends today" : r.stage === "d1" ? "Your plan ends tomorrow" : r.days > 1 ? "Your plan ends in " + r.days + " days" : "Your plan ends soon";
   const html = mail.layout({ req, preheader: "Renew " + r.services + " to keep your access.", eyebrow: "Renewal", title: first ? mail.esc(first) + ", " + title.charAt(0).toLowerCase() + title.slice(1) : title, intro: paras.join("<br><br>"), body: "", cta: [S + "/account/", "Open my account"] });
   await mail.send({ to: r.email, subject: title + ": " + r.services, html, text: msg, idem: "remind-" + key.replace(/[^a-z0-9]/gi, "-") });
 }
@@ -217,7 +220,7 @@ async function dueAuto(req, today) {
 async function runAuto(req) {
   const today = subs.dhakaToday(), [d, s, t] = await Promise.all([due(), sentMap(subs.dhakaToday()), templates()]);
   if (!s.ok) throw new Error("Run the latest SQL in Supabase first (reminder tables).");
-  const live = d.filter((r) => r.days >= -1 && !autoHandled(r) && !(payBy(s.m[r.key]) >= today)), out = { bell: 0, email: 0, failed: 0 };
+  const live = d.filter((r) => autoDue(r) && !autoHandled(r) && !(payBy(s.m[r.key]) >= today)), out = { bell: 0, email: 0, failed: 0 };
   const bell = live.filter((r) => !(s.m[r.key] && s.m[r.key].bell)), now = new Date().toISOString();
   if (bell.length) {
     try { await db.rest("POST", "reminder_log?on_conflict=key,channel", bell.map((r) => ({ key: r.key, channel: "bell", email: r.email, end_date: r.end, stage: r.stage, services: r.services, price: r.price > 0 ? r.price : null, sent_at: now })), "resolution=merge-duplicates"); out.bell = bell.length; }
@@ -249,7 +252,7 @@ async function bellFor(email, rows, today) {
     const renewed = names.length && names.every((n) => rows.some((r) => r.service === n && r.end_date > l.end_date));
     if (renewed || !STAGES[l.stage]) return;
     const hit = rows.find((r) => names.indexOf(r.service) > -1 && r.end_date === l.end_date);
-    const when = l.stage === "d3" ? "ends in 3 days" : l.stage === "d0" ? "ends today" : "has ended";
+    const when = l.stage === "d7" ? "ends within a week" : l.stage === "d1" ? "ends tomorrow" : l.stage === "d0" ? "ends today" : "has ended";
     out.push({
       id: "rm" + l.key, kind: "important", at: l.sent_at, link: hit ? hit.id : null,
       title: "Your " + l.services + " " + when,

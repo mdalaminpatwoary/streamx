@@ -977,7 +977,20 @@ module.exports = async (req, res) => {
       let gone = null; try { gone = ((await db.rest("GET", `subscriptions?id=eq.${id}&select=email,name,service,plan,end_date`)) || [])[0] || null; } catch (e) { gone = null; }
       await db.rest("DELETE", `subscriptions?id=eq.${id}`); await sheet.removeSub(id);
       await activity.log("Deleted", { email: gone && gone.email, name: gone && gone.name, service: gone && gone.service, sub_id: id, detail: gone ? (gone.plan || "") + " \u00b7 was valid until " + gone.end_date + (vaultState && vaultState !== "none" ? " \u00b7 vault: " + vaultState : "") : "" });
-      return res.status(200).json({ ok: true, vault: vaultState });
+      // Tell the customer their access has ended (untick "Email the customer" to skip). Skipped when they still have another running plan of the same service. Never blocks the delete.
+      let mailedEnd = false;
+      try {
+        if (gone && gone.email && req.headers["x-notify"] !== "0" && process.env.RESEND_API_KEY) {
+          const today0 = require("./_subs").dhakaToday();
+          const still = (await db.rest("GET", `subscriptions?email=eq.${db.q(normEmail(gone.email))}&service=eq.${db.q(gone.service)}&end_date=gte.${today0}&select=id&limit=1`)) || [];
+          if (!still.length) {
+            const mail = require("./_mail"), m = mail.accessEnded(req, { email: gone.email, name: gone.name, service: gone.service, plan: gone.plan, end: gone.end_date, early: !!(gone.end_date && gone.end_date >= today0) });
+            await mail.send({ to: gone.email, subject: m.subject, html: m.html, text: m.text, idem: "removed-" + id });
+            mailedEnd = true;
+          }
+        }
+      } catch (e) { console.error("access-ended email failed", e && e.message); }
+      return res.status(200).json({ ok: true, vault: vaultState, mailed: mailedEnd });
     }
     return res.status(405).json({ error: "Method not allowed" });
   } catch (e) {

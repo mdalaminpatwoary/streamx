@@ -144,6 +144,23 @@ const extended = (req, d) => {
   };
 };
 
+/* A subscription was deleted in Admin: tell the customer their access has ended. Never contains a login. d = {email, name, service, plan, end}; early = removed before its end date */
+const accessEnded = (req, d) => {
+  const S = site(req), first = (d.name || "").trim().split(/\s+/)[0], svc = d.service || "subscription";
+  const day = (iso) => { if (!iso) return ""; const mm = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], x = new Date(iso + "T00:00:00Z"); return isNaN(x) ? iso : x.getUTCDate() + " " + mm[x.getUTCMonth()] + " " + x.getUTCFullYear(); };
+  const early = !!d.early, list = rows([["Service", svc], ["Plan", d.plan || ""], [early ? "Was valid until" : "Ended on", day(d.end)]]);
+  return {
+    subject: `Your ${svc} access has ended`,
+    html: layout({ req, preheader: `Your ${svc} subscription has been closed.`, eyebrow: "Access ended", title: first ? `${esc(first)}, your ${esc(svc)} access has ended` : `Your ${esc(svc)} access has ended`,
+      intro: early ? "Your " + esc(svc) + " subscription has been closed on our side before its end date, so the login no longer works for you. If you did not expect this, please message us and we will look into it right away." : "Your " + esc(svc) + " subscription has ended and has now been closed, so the login no longer works for you. Thank you for being with StreamX.",
+      body: list,
+      cta: [S + "/#pricing", "Get it again"],
+      cta2: ["https://wa.me/" + WA + "?text=" + encodeURIComponent("Hi StreamX! About my " + svc + " access."), "Message us on WhatsApp"],
+      note: "Want to continue? You can order again any time, and your account details are saved in <b style=\"color:#c5cce2\">My account</b> (sign in with <b style=\"color:#c5cce2\">" + esc(d.email || "") + "</b>)." }),
+    text: `Your ${svc} access has ended.\n${d.plan ? "Plan: " + d.plan + "\n" : ""}${early ? "Was valid until" : "Ended on"}: ${day(d.end)}\n\nOrder again: ${S}/#pricing\nHelp: https://wa.me/${WA}`,
+  };
+};
+
 /* Automatic payment-due reminder (pay later). d = {email, name, stage: p2|p0|pm1, items:[{service, plan, amount, by}]} */
 const payDueReminder = (req, d) => {
   const S = site(req), first = (d.name || "").trim().split(/\s+/)[0], its = (d.items || []).filter(Boolean);
@@ -227,4 +244,4 @@ const refunded = (req, ord, r = {}) => {
   };
 };
 
-module.exports = { payDueReminder, send, layout, signIn, delivered, activated, extended, refunded, profileChanged, emailChanged, orderCopy, esc, site };
+module.exports = { accessEnded, payDueReminder, send, layout, signIn, delivered, activated, extended, refunded, profileChanged, emailChanged, orderCopy, esc, site };

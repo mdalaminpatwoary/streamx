@@ -135,7 +135,7 @@
       <p class="ac-note" id="actn"></p>
     </section>
     <section class="adm-pane adm-card" data-p="rmd" hidden>
-      <b class="adm-h">Renewal reminders</b><span class="ac-note" style="display:block;margin:6px 0 0">Customers whose plan ends in 3 days, today, or has already expired (up to 30 days ago) and who have not renewed. Everyone who expired uses the same "after expiry" message. Bell and email go out automatically every morning (about 10 AM Dhaka) for 3 days before, today and 1 day after, and are skipped for customers marked "Will renew later". WhatsApp stays manual. Each channel shows a green tick once sent.</span>
+      <b class="adm-h">Renewal reminders</b><span class="ac-note" style="display:block;margin:6px 0 0">Customers whose plan ends within the next 7 days, today, or has already expired (up to 30 days ago) and who have not renewed. Everyone who expired uses the same "after expiry" message. Bell and email go out automatically every morning (about 10 AM Dhaka): at 7 days before, 1 day before, and on the day (nothing is sent automatically after it expires), and are skipped for customers marked "Will renew later". WhatsApp stays manual. Each channel shows a green tick once sent.</span>
       <div class="adm-btns" style="margin:14px 0"><button class="ac-btn ac-sm" id="rmr" type="button">Refresh</button><button class="ac-btn ac-sm" id="rmb" type="button">Send bell to all due</button><button class="ac-btn ac-sm" id="rma" type="button">Send bell + email now</button><button class="ac-btn ac-sm" id="rmt" type="button">Edit messages</button></div>
       <p class="ac-msg" id="rmm"></p>
       <div id="rmed" hidden class="adm-sec"></div>
@@ -348,6 +348,7 @@
 <dialog id="deldlg" class="adm-dlg" style="width:min(460px,calc(100% - 24px))"><div class="adm-dh"><div><b>Delete this user?</b><span id="delsub"></span></div><button class="adm-x" id="delx" type="button" aria-label="Close">✕</button></div>
   <div class="adm-cb"><div class="adm-sec">
     <p class="ac-note" style="margin:0 0 12px;color:#fca5a5">This permanently removes the user from the website, and marks them Removed in the Google Sheet. It cannot be undone.</p>
+    <label class="adm-sw" style="margin:0 0 14px"><input type="checkbox" id="delmail" checked><b></b><span>Email the customer <small>(tells them their access has ended; skipped if they still have another running plan of the same service)</small></span></label>
     <label for="delpw">Enter your admin password to confirm</label>
     <input class="ac-in" id="delpw" type="password" autocomplete="current-password" placeholder="Admin password">
     <p class="ac-note" id="delerr" style="margin:8px 0 0;color:#f87171" hidden></p>
@@ -416,6 +417,6 @@
 <div class="adm-toast" id="toast" role="status"></div>
 <script src="/assets/js/data/catalog.js?v=20261220a2" defer></script>
 <script src="/assets/js/data/countries.js?v=3" defer></script>
-<script src="/assets/js/admin.js?v=20261220c5" defer></script>
+<script src="/assets/js/admin.js?v=20261220c8" defer></script>
 </body>
 </html>

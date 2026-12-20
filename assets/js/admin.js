@@ -1217,7 +1217,7 @@
     if (g) { cs = SUBS[+g.dataset.chg]; CP = cPlans(cs); $("#csub").textContent = (cs.name ? cs.name + " \u00b7 " : "") + cs.email + " \u00b7 " + cs.service + " \u00b7 now " + (cs.plan || ""); $("#cpl").innerHTML = CP.map(function (x, i) { return '<option value="' + i + '"' + (x.t === cs.plan ? " selected" : "") + ">" + esc(x.t) + (x.t === cs.plan ? " (current)" : "") + (x.p ? " \u00b7 \u09f3" + x.p : "") + "</option>"; }).join(""); $("#camt").value = ""; $("#ctx").value = ""; $("#cpm").value = ""; $("#cch").value = ""; $("#cerr").hidden = true; cInfo(); if (cdlg.showModal) cdlg.showModal(); else cdlg.setAttribute("open", ""); }
     if (x) { xs = SUBS[+x.dataset.ext]; $("#xsub").textContent = (xs.name ? xs.name + " \u00b7 " : "") + xs.email + " \u00b7 " + xs.service + " " + (xs.plan || ""); $("#xmo").value = "1"; $("#xamt").value = ""; $("#xtx").value = ""; $("#xpm").value = ""; $("#xch").value = ""; $("#xlater").checked = false; $("#xdue").value = ""; xLater(); $("#xerr").hidden = true; xPrev(); if (xdlg.showModal) xdlg.showModal(); else xdlg.setAttribute("open", ""); }
     if (b) { cur = SUBS[+b.dataset.edit]; $("#dt").textContent = (cur.manual_id ? "Manual ID " + cur.manual_id + " · " : "") + cur.service + " · " + cur.plan; $("#ds").textContent = cur.email; $("#dbody").innerHTML = detailsHTML(cur) + accessHTML(cur.access, cur.service); syncAccess($("#ddet").nextSibling); if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); }
-    if (d) { var s = SUBS.filter(function (x) { return String(x.id) === d.dataset.del; })[0] || {}; delId = d.dataset.del; $("#delsub").textContent = (s.name ? s.name + " · " : "") + (s.email || "") + (s.service ? " · " + s.service + " " + (s.plan || "") : ""); $("#delpw").value = ""; $("#delerr").hidden = true; $("#delfp").hidden = !pkOk; if (deldlg.showModal) deldlg.showModal(); else deldlg.setAttribute("open", ""); setTimeout(function () { $("#delpw").focus(); }, 50); }
+    if (d) { var s = SUBS.filter(function (x) { return String(x.id) === d.dataset.del; })[0] || {}; delId = d.dataset.del; $("#delmail").checked = true; $("#delsub").textContent = (s.name ? s.name + " · " : "") + (s.email || "") + (s.service ? " · " + s.service + " " + (s.plan || "") : ""); $("#delpw").value = ""; $("#delerr").hidden = true; $("#delfp").hidden = !pkOk; if (deldlg.showModal) deldlg.showModal(); else deldlg.setAttribute("open", ""); setTimeout(function () { $("#delpw").focus(); }, 50); }
   });
 
   /* Replace account: the customer keeps the plan and dates, the old login is removed everywhere, and the history is kept (only the two account names with the middle hidden). */
@@ -1370,10 +1370,11 @@
   /* Delete confirmation: warning + admin password, checked again by the server */
   var deldlg = $("#deldlg"), delId = null, closeDel = function () { delId = null; if (deldlg.close) deldlg.close(); else deldlg.removeAttribute("open"); };
   $("#delx").addEventListener("click", closeDel); $("#delno").addEventListener("click", closeDel);
+  var delHdr = function (h) { if (!$("#delmail").checked) h["x-notify"] = "0"; return h; };
   var doDelete = function () {
     var pw = $("#delpw").value, b = $("#delgo"); if (!pw) { $("#delerr").textContent = "Enter your admin password."; $("#delerr").hidden = false; return; }
     b.disabled = true;
-    api("?id=" + delId, { method: "DELETE", headers: { "x-admin-confirm": pw } }).then(function (j) { closeDel(); toast(j && j.vault === "archived" ? "User deleted. The account is in the Vault, set a new password there." : j && j.vault === "kept" ? "User deleted. This login is still in use by another active plan, so it was not added to the Vault." : "User deleted. Not added to the Vault: it needs a Single Slot plan with a saved login email."); list(); vaultList(); })
+    api("?id=" + delId, { method: "DELETE", headers: delHdr({ "x-admin-confirm": pw }) }).then(function (j) { closeDel(); toast((j && j.mailed ? "Email sent: access ended. " : "") + (j && j.vault === "archived" ? "User deleted. The account is in the Vault, set a new password there." : j && j.vault === "kept" ? "User deleted. This login is still in use by another active plan, so it was not added to the Vault." : "User deleted. Not added to the Vault: it needs a Single Slot plan with a saved login email.")); list(); vaultList(); })
       .catch(function (er) { $("#delerr").textContent = er.message; $("#delerr").hidden = false; $("#delpw").select(); })
       .then(function () { b.disabled = false; });
   };
@@ -1387,8 +1388,8 @@
         var r = c.response;
         return api("?pk=login", { method: "POST", body: JSON.stringify({ id: c.id, challenge: o.challenge, clientDataJSON: toB64u(r.clientDataJSON), authenticatorData: toB64u(r.authenticatorData), signature: toB64u(r.signature) }) });
       });
-    }).then(function (j) { return api("?id=" + delId, { method: "DELETE", headers: { "x-admin-confirm-token": j.confirm } }); })
-      .then(function (j) { closeDel(); toast(j && j.vault === "archived" ? "User deleted. The account is in the Vault, set a new password there." : j && j.vault === "kept" ? "User deleted. This login is still in use by another active plan, so it was not added to the Vault." : "User deleted. Not added to the Vault: it needs a Single Slot plan with a saved login email."); list(); vaultList(); })
+    }).then(function (j) { return api("?id=" + delId, { method: "DELETE", headers: delHdr({ "x-admin-confirm-token": j.confirm }) }); })
+      .then(function (j) { closeDel(); toast((j && j.mailed ? "Email sent: access ended. " : "") + (j && j.vault === "archived" ? "User deleted. The account is in the Vault, set a new password there." : j && j.vault === "kept" ? "User deleted. This login is still in use by another active plan, so it was not added to the Vault." : "User deleted. Not added to the Vault: it needs a Single Slot plan with a saved login email.")); list(); vaultList(); })
       .catch(function (e) { er.textContent = e && e.name === "NotAllowedError" ? "Fingerprint was cancelled or timed out." : (e.message || "Fingerprint failed."); er.hidden = false; })
       .then(function () { b.disabled = false; });
   });
@@ -1574,12 +1575,12 @@
     else if (bk) prodSave(bk, "", false, e.target.value.trim(), null);
   });
   /* ---------- Reminders ---------- */
-  var RM = null, RMT = { d3: "3 days before expiry", d0: "Expires today", dm1: "1 day after expiry" };
+  var RM = null, RMT = { d7: "Up to 7 days before expiry (sent automatically at 7 days)", d1: "1 day before expiry", d0: "Expires today", dm1: "After expiry (WhatsApp only, not sent automatically)" };
   function rmMsg(t, bad) { var m = $("#rmm"); m.textContent = t || ""; m.className = "ac-msg" + (bad ? "" : " ok"); }
   function rmFill(tpl, r) {
     var mo = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"], d = new Date(r.end + "T00:00:00Z");
     var pay = "www.streamx.bd/pay?" + (r.price > 0 ? "amt=" + Math.round(r.price) + "&" : "") + "for=" + encodeURIComponent(r.services) + (r.name ? "&name=" + encodeURIComponent(r.name) : "");
-    var out = tpl.split("{name}").join(r.name || "there").split("{services}").join(r.services).split("{date}").join(d.getUTCDate() + " " + mo[d.getUTCMonth()] + " " + d.getUTCFullYear())
+    var out = tpl.split("{name}").join(r.name || "there").split("{services}").join(r.services).split("{date}").join(d.getUTCDate() + " " + mo[d.getUTCMonth()] + " " + d.getUTCFullYear()).split("{left}").join(r.days === 0 ? "today" : r.days === 1 ? "tomorrow" : r.days > 1 ? "in " + r.days + " days" : "")
       .split("{price}").join(r.price > 0 ? "\u09f3" + Math.round(r.price).toLocaleString("en-US") : "the same as your current plan").split("{paylink}").join(pay);
     out = /streamx\.bd\/account/i.test(out) ? out : out.replace(/(from your StreamX account)(?!:)/i, "$1: www.streamx.bd/account");
     return out.split("\n").filter(function (ln) { return !/\d+(\.\d+)?\s*%\s*cash\s?back/i.test(ln); }).join("\n").replace(/\n{3,}/g, "\n\n").trim();
@@ -1629,9 +1630,9 @@
   function rmLoad() { api("?remind=1").then(function (d) { if (d.error) return rmMsg(d.error, true); RM = d; rmPaint(); }); }
   function rmEdit() {
     var box = $("#rmed"); if (!RM) return; box.hidden = !box.hidden; if (box.hidden) return;
-    box.innerHTML = ["d3", "d0", "dm1"].map(function (k) {
+    box.innerHTML = ["d7", "d1", "d0", "dm1"].map(function (k) {
       return '<label>' + RMT[k] + '</label><textarea class="ac-in" data-k="' + k + '" rows="7" style="width:100%">' + esc(RM.templates[k]) + '</textarea><div class="ac-note rm-pv" data-pv="' + k + '" style="white-space:pre-wrap"></div><div class="adm-btns" style="margin:8px 0 16px"><button class="ac-btn ac-sm" type="button" data-save="' + k + '">Save</button><button class="ac-btn ac-sm" type="button" data-reset="' + k + '">Reset to default</button></div>';
-    }).join("") + '<p class="ac-note">Placeholders: {name} {services} {date} {price} {paylink}. Leave a blank line between paragraphs.</p>';
+    }).join("") + '<p class="ac-note">Placeholders: {name} {services} {date} {left} ({left} = "in 7 days" / "tomorrow") {price} {paylink}. Leave a blank line between paragraphs.</p>';
     box.querySelectorAll("textarea").forEach(function (t) { var up = function () { var s = RM.rows.find(function (r) { return r.stage === t.dataset.k; }) || { name: "Sara", services: "Netflix Single Slot", end: RM.today, price: 350 }; box.querySelector('[data-pv="' + t.dataset.k + '"]').textContent = rmFill(t.value, s); }; t.addEventListener("input", up); up(); });
   }
   document.querySelectorAll('.adm-tab[data-t="rmd"]').forEach(function (b) { b.addEventListener("click", rmLoad); });
