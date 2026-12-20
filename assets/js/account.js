@@ -492,15 +492,26 @@
 
   var curEmail = "", lockT = null;
   var post = function (a, o) { return api(a, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(o) }); };
-  function resendLock(sec) { var r = $("#cr"); r.disabled = true; var n = sec; clearInterval(lockT); r.textContent = "Resend code (" + n + ")"; lockT = setInterval(function () { n--; if (n <= 0) { clearInterval(lockT); r.disabled = false; r.textContent = "Resend code"; } else r.textContent = "Resend code (" + n + ")"; }, 1000); }
+  var resends = 0;
+  function resendLock(sec) {
+    var r = $("#cr"); r.disabled = true; r.classList.remove("ac-busy"); var n = sec; clearInterval(lockT); r.textContent = "Resend in " + n + "s";
+    lockT = setInterval(function () { n--; if (n <= 0) { clearInterval(lockT); r.disabled = false; r.textContent = "Resend code"; } else r.textContent = "Resend in " + n + "s"; }, 1000);
+  }
   function sendCode(em, quiet) {
-    var m = $("#lm"), b = $("#lb"); b.disabled = true; m.className = "ac-msg"; m.textContent = "";
-    return post("login", { email: em }).then(function () {
-      curEmail = em; $("#lf").hidden = true; $("#cf").hidden = false; $("#cd").value = ""; $("#cm").textContent = "";
-      $("#cs").textContent = "A 6-digit code is on its way to " + em + ". Check spam too.";
+    var m = $("#lm"), b = $("#lb"), r = $("#cr"); b.disabled = true; m.className = "ac-msg"; m.textContent = "";
+    if (quiet) { clearInterval(lockT); r.disabled = true; r.classList.add("ac-busy"); r.textContent = "Sending\u2026"; $("#cm").textContent = ""; }
+    else { resends = 0; $("#crh").hidden = true; }
+    return post("login", { email: em }).then(function (j) {
+      var wait = j && j.wait > 0 ? Math.ceil(j.wait) : 0;
+      curEmail = em; $("#lf").hidden = true; $("#cf").hidden = false; $("#cd").value = ""; if (!quiet) $("#cm").textContent = "";
+      $("#cs").textContent = wait ? "We sent a code to " + em + " a moment ago. Please use that one, or request a new one in " + wait + " seconds. Check spam too." : "A 6-digit code is on its way to " + em + ". Check spam too.";
+      if (wait) { $("#cm").className = "ac-msg"; $("#cm").textContent = quiet ? "A code was sent just now. Please wait " + wait + " seconds before asking for another." : ""; resendLock(wait); setTimeout(function () { $("#cd").focus(); }, 50); return; }
+      if (quiet) { resends++; $("#crh").hidden = false; $("#crw").href = "https://wa.me/" + WA + "?text=" + encodeURIComponent("Hi StreamX, I can't get my sign-in code for " + em + "."); }
       resendLock(60); setTimeout(function () { $("#cd").focus(); }, 50);
-    }).catch(function (er) { (quiet ? $("#cm") : m).className = "ac-msg"; (quiet ? $("#cm") : m).textContent = er.message; })
-      .then(function () { b.disabled = false; });
+    }).catch(function (er) {
+      (quiet ? $("#cm") : m).className = "ac-msg"; (quiet ? $("#cm") : m).textContent = er.message;
+      if (quiet) { r.classList.remove("ac-busy"); r.disabled = false; r.textContent = "Resend code"; }
+    }).then(function () { b.disabled = false; });
   }
   $("#lf").addEventListener("submit", function (e) {
     e.preventDefault();
@@ -519,7 +530,7 @@
       .catch(function (er) { m.textContent = er.message; $("#cd").select(); })
       .then(function () { b.disabled = false; });
   });
-  $("#cr").addEventListener("click", function () { sendCode(curEmail, true).then(function () { var m = $("#cm"); if (!m.textContent) { m.className = "ac-msg ok"; m.textContent = "A new code was sent."; } }); });
+  $("#cr").addEventListener("click", function () { sendCode(curEmail, true).then(function () { var m = $("#cm"); if (!m.textContent) { m.className = "ac-msg ok"; m.textContent = "A new code was sent to " + curEmail + ". The old one no longer works."; } }); });
   $("#cx").addEventListener("click", function () { $("#cf").hidden = true; $("#lf").hidden = false; $("#em").focus(); });
   $("#out").addEventListener("click", function () { set(null); showLogin(); });
 

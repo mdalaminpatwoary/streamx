@@ -532,3 +532,17 @@ alter table public.referrals enable row level security;
 revoke all on public.reward_claims, public.reward_codes, public.referrals from anon, authenticated;
 grant select, insert, update, delete on public.reward_claims, public.reward_codes, public.referrals to service_role;
 grant usage, select on sequence public.reward_claims_id_seq to service_role;
+
+
+-- Renewal streak (Rewards): one-month renewals paid on time, in a row, per customer and service. 12 in a row pays 50% of one month's price and restarts the count.
+create table if not exists public.renewal_streaks (
+  email       text not null,
+  service     text not null,
+  streak      int  not null default 0,
+  last_ref    text,
+  last_end    date,
+  updated_at  timestamptz not null default now(),
+  primary key (email, service)
+);
+alter table public.renewal_streaks enable row level security;
+grant select, insert, update, delete on public.renewal_streaks to service_role;

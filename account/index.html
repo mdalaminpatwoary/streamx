@@ -21,7 +21,7 @@ if(!sessionStorage.getItem("sx_acc_pre"))window.__acc={t:_t,p:fetch("/api/accoun
 <link rel="stylesheet" href="/assets/css/title-sheet.css?v=11">
 <link rel="stylesheet" href="/assets/css/account-v2.css?v=42">
 <link rel="stylesheet" href="/assets/css/checkout-modal.css?v=1">
-<link rel="stylesheet" href="/assets/css/account-v3.css?v=20261221a2">
+<link rel="stylesheet" href="/assets/css/account-v3.css?v=20261221e1">
 </head>
 <body>
 <div class="ac-top"><a href="/"><img src="/assets/img/brand/logo.png" alt="StreamX" width="40" height="40"></a><a class="back" href="/">← Back to StreamX</a></div>
@@ -55,7 +55,10 @@ if(!sessionStorage.getItem("sx_acc_pre"))window.__acc={t:_t,p:fetch("/api/accoun
         <input class="ac-in ac-code" id="cd" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="6" placeholder="••••••" required>
         <p class="ac-msg" id="cm" role="alert"></p>
         <button class="ac-btn ac-full" id="cb" type="submit">Verify and sign in</button>
-        <p class="ac-note ac-cl"><button type="button" class="ac-lnk" id="cr" disabled>Resend code</button> · <button type="button" class="ac-lnk" id="cx">Use a different email</button></p>
+        <p class="ac-note ac-cl ac-rq">Didn't get the email?</p>
+        <button type="button" class="ac-rbtn" id="cr" disabled>Resend code</button>
+        <p class="ac-note ac-rhint" id="crh" hidden>Still nothing? Check your spam or promotions folder, or <a id="crw" href="#" target="_blank" rel="noopener">message us on WhatsApp</a>.</p>
+        <p class="ac-note ac-cl"><button type="button" class="ac-lnk" id="cx">Use a different email</button></p>
         <p class="ac-note">The code works for 10 minutes. You can also open the link in the same email.</p>
       </form>
       <p class="ac-fine"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Secure sign-in. By continuing you agree to our <a href="/terms/">Terms</a> and <a href="/privacy/">Privacy Policy</a>.</span></p>
@@ -217,11 +220,11 @@ if(!sessionStorage.getItem("sx_acc_pre"))window.__acc={t:_t,p:fetch("/api/accoun
 <script src="/assets/js/data/logos.js?v=20261220m2" defer></script>
 <script src="/assets/js/data/countries.js?v=3" defer></script>
 <script src="/assets/js/features/receipt.js?v=1" defer></script>
-<script src="/assets/js/account.js?v=20261221c1" defer></script>
+<script src="/assets/js/account.js?v=20261221e3" defer></script>
 <script src="/assets/js/features/mylist.js?v=1" defer></script>
 <script src="/assets/js/features/title-sheet.js?v=20" defer></script>
 <script src="/assets/js/features/account-list.js?v=6" defer></script>
 <script src="/assets/js/service-checkout.js?v=20261220a2" defer></script>
-<script src="/assets/js/features/account-balance.js?v=20261217a" defer></script><script src="/assets/js/features/account-rewards.js?v=10" defer></script>
+<script src="/assets/js/features/account-balance.js?v=20261217a" defer></script><script src="/assets/js/features/account-rewards.js?v=20261221r1" defer></script>
 </body>
 </html>

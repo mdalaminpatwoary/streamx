@@ -2,7 +2,7 @@
    - Facebook review 50 and video review 200: the customer sends a link, the admin approves it (Admin -> Reviews).
    - Refer a friend: 5% of the friend's first paid order, up to 50, to the person who referred.
    - Birthday gift 100: customers who have been with us 11+ months and have a running plan (daily job).
-   - Renewal streak: on-time renewals that add up to 6 months in a row pay 5% of that renewal, again at 12 months (twice a year).
+   - Renewal streak: 12 one-month renewals in a row, each paid on time, pay 50% of one month's price; then the streak starts again from zero.
    Needs the SQL block "Rewards" in supabase/schema.sql; until it is run every call here fails quietly and the site works as before. */
 const crypto = require("crypto");
 const db = require("./_db");
@@ -11,7 +11,7 @@ const norm = (e) => String(e || "").trim().toLowerCase();
 
 const AMOUNT = { fb_review: 50, video_review: 200 };
 const LABEL = { fb_review: "Facebook review", video_review: "Video review" };
-const ONTIME_PCT = 2, REFER_PCT = 5, REFER_MAX = 50, BDAY = 100, STREAK_PCT = 5, STREAK_EVERY = 6;
+const ONTIME_PCT = 2, REFER_PCT = 5, REFER_MAX = 50, BDAY = 100, STREAK_PCT = 50, STREAK_MONTHS = 12;
 const AB = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 const dhakaToday = () => new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
@@ -61,20 +61,17 @@ async function codeFor(email) {
 }
 
 async function info(email) {
-  const e = norm(email), out = { code: "", claims: [], referred_by: "", friends: 0, friends_paid: 0, earned: 0, amounts: AMOUNT, refer: { pct: REFER_PCT, max: REFER_MAX }, total: 0, birthday: BDAY, streak: { pct: STREAK_PCT, months: STREAK_EVERY }, ontime: { pct: ONTIME_PCT }, can_refer: false };
+  const e = norm(email), out = { code: "", claims: [], referred_by: "", friends: 0, friends_paid: 0, earned: 0, amounts: AMOUNT, refer: { pct: REFER_PCT, max: REFER_MAX }, total: 0, birthday: BDAY, streak: { pct: STREAK_PCT, months: STREAK_MONTHS }, ontime: { pct: ONTIME_PCT }, can_refer: false };
   try { const lv = await require("./_level").of(email); out.level = lv; out.ontime.pct = lv.pct; } catch (er) { /* the level is optional: the page shows 2% */ }
   out.code = await codeFor(e);
   try { out.total = money(((await db.rest("GET", `wallet_ledger?email=eq.${db.q(e)}&kind=eq.reward&select=amount&limit=1000`)) || []).reduce((t, x) => t + (Number(x.amount) || 0), 0)); } catch (er) { out.total = 0; }   // everything earned so far
   out.claims = ((await db.rest("GET", `reward_claims?email=eq.${db.q(e)}&select=id,kind,link,status,amount,created_at&order=id.desc&limit=20`).catch(() => [])) || []);
   const fr = (await db.rest("GET", `referrals?referrer_email=eq.${db.q(e)}&select=paid,reward&limit=500`).catch(() => [])) || [];
   out.friends = fr.length; out.friends_paid = fr.filter((x) => x.paid).length; out.earned = money(fr.reduce((s, x) => s + (Number(x.reward) || 0), 0));
-  try {   // renewal streak progress: the longest on-time run among this customer's services (months counted after the first purchase)
-    const rows = (await db.rest("GET", `subscriptions?email=eq.${db.q(e)}&select=service,start_date,end_date,months&order=start_date.asc&limit=500`).catch(() => [])) || [], by = {}, today = dhakaToday();
-    rows.forEach((r) => { (by[r.service] = by[r.service] || []).push(r); });
-    const day = (x) => Date.parse(String(x).slice(0, 10) + "T00:00:00Z");
-    let best = null;
-    Object.keys(by).forEach((sv) => { const L = by[sv]; let i = L.length - 1; while (i > 0 && day(L[i].start_date) <= day(L[i - 1].end_date) + 86400000) i--; const ch = L.slice(i); if (ch.length < 2 || String(L[L.length - 1].end_date).slice(0, 10) < today) return; const M = ch.slice(1).reduce((t, r) => t + (Number(r.months) || 0), 0); if (!best || M > best.total) best = { service: sv, total: M }; });
-    if (best) { out.streak.progress = { service: best.service, total: best.total, into: best.total % STREAK_EVERY, of: STREAK_EVERY }; }
+  try {   // renewal streak progress: the longest running streak among this customer's services (a streak whose plan has already ended is not shown)
+    const st = (await db.rest("GET", `renewal_streaks?email=eq.${db.q(e)}&streak=gt.0&select=service,streak,last_end&order=streak.desc&limit=20`).catch(() => [])) || [], today = dhakaToday();
+    const best = st.find((x) => !x.last_end || String(x.last_end).slice(0, 10) >= today);
+    if (best) out.streak.progress = { service: best.service, total: Number(best.streak), into: Number(best.streak), of: STREAK_MONTHS };
   } catch (er) { /* progress is optional */ }
   const me = ((await db.rest("GET", `referrals?friend_email=eq.${db.q(e)}&select=referrer_email,paid&limit=1`).catch(() => [])) || [])[0];
   if (me) out.referred_by = "yes";
@@ -152,26 +149,30 @@ async function referralPaid(friendEmail, total) {
   } catch (err) { console.error("referral reward skipped", err && err.message); return null; }
 }
 
-/* On-time renewals in an unbroken run: each time they add up to another 6 months, pay 5% of this renewal (so at 6 and 12 months, twice a year). */
-async function streakBonus(email, service, price, mtid) {
+/* Renewal streak. Only one-month renewals paid on time (before the plan ended, or on its last day) count. A late renewal, or a payment for more than one month at once
+   (6 or 12 months), breaks the streak. The 12th renewal in a row pays 50% of that month's price as balance and the count starts again from zero.
+   The count is kept in renewal_streaks (one row per customer and service); last_ref makes a repeated call for the same renewal count once, and the ledger ignores a repeated ref.
+   o = { months, onTime, price, ref, end }: months paid in this renewal, on time or not, the amount paid, a reference unique to this renewal, and the plan's new end date. */
+async function streakRenewal(email, service, o) {
   try {
-    const e = norm(email), p = Number(price) || 0;
-    if (!(p > 0)) return null;
-    const rows = (await db.rest("GET", `subscriptions?email=eq.${db.q(e)}&service=eq.${db.q(service)}&select=start_date,end_date,months&order=start_date.asc&limit=200`)) || [];
-    if (rows.length < 2) return null;
-    const day = (s) => Date.parse(String(s).slice(0, 10) + "T00:00:00Z");
-    let i = rows.length - 1;
-    while (i > 0 && day(rows[i].start_date) <= day(rows[i - 1].end_date) + 86400000) i--;
-    const chain = rows.slice(i), cur = chain[chain.length - 1];
-    if (chain.length < 2) return null;
-    const M = chain.slice(1).reduce((s, r) => s + (Number(r.months) || 0), 0), prev = M - (Number(cur.months) || 0);
-    const k = Math.floor(M / STREAK_EVERY);
-    if (!(k > Math.floor(prev / STREAK_EVERY))) return null;
-    const amt = money(p * STREAK_PCT / 100);
-    if (!(amt > 0)) return null;
-    await wallet.post(e, amt, "reward", "streak-" + e + "-" + service + "-" + String(chain[0].start_date).slice(0, 10) + "-" + k, STREAK_PCT + "% extra: " + (k * STREAK_EVERY) + " months of on-time renewals");
-    return amt;
-  } catch (err) { console.error("streak reward skipped", err && err.message); return null; }
+    const e = norm(email), sv = String(service || ""), ref = String((o && o.ref) || "");
+    if (!e || !sv || !ref) return null;
+    const cur = ((await db.rest("GET", `renewal_streaks?email=eq.${db.q(e)}&service=eq.${db.q(sv)}&select=streak,last_ref&limit=1`)) || [])[0];
+    if (cur && cur.last_ref === ref) return null;   // this renewal was already counted
+    const price = Number(o.price) || 0, counts = !!o.onTime && Number(o.months) === 1 && price > 0;
+    let n = counts ? (cur ? Number(cur.streak) || 0 : 0) + 1 : 0, reward = null;
+    if (n >= STREAK_MONTHS) {
+      const amt = money(price * STREAK_PCT / 100);
+      if (amt > 0) {
+        const p = await wallet.post(e, amt, "reward", "streak-" + e + "-" + sv + "-" + ref, STREAK_PCT + "% back: " + STREAK_MONTHS + " monthly renewals in a row on time");
+        if (p && p.ok === false) return null;   // not paid: leave the count as it was so the next call can try again
+        reward = amt;
+      }
+      n = 0;   // the streak starts again
+    }
+    await db.rest("POST", "renewal_streaks?on_conflict=email,service", [{ email: e, service: sv, streak: n, last_ref: ref, last_end: o.end ? String(o.end).slice(0, 10) : null, updated_at: new Date().toISOString() }], "resolution=merge-duplicates");
+    return reward;
+  } catch (err) { console.error("streak skipped", err && err.message); return null; }
 }
 
 /* Daily job: birthday gift for customers who have stayed 11+ months and still have a running plan. */
@@ -195,4 +196,4 @@ async function runDaily() {
   return out;
 }
 
-module.exports = { handle, info, codeFor, adminList, decide, referralPaid, streakBonus, runDaily, AMOUNT, LABEL, CONST: { ONTIME_PCT, REFER_PCT, REFER_MAX, BDAY, STREAK_PCT, STREAK_EVERY } };
+module.exports = { handle, info, codeFor, adminList, decide, referralPaid, streakRenewal, runDaily, AMOUNT, LABEL, CONST: { ONTIME_PCT, REFER_PCT, REFER_MAX, BDAY, STREAK_PCT, STREAK_MONTHS } };

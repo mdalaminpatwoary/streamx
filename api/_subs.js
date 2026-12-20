@@ -136,8 +136,9 @@ async function activateOrder(mtid) {
         const pct = await require("./_level").pctFor(ord.email, { exclude: mtid });   // 2% Starter, 3% Pro, 5% Elite: the level from the last 6 months of earlier orders (this order does not lift its own rate)
         const bonus = Math.round(Number(l.price) * pct) / 100;   // to the paisa (250 at 2% -> 5)
         if (bonus > 0) { try { await require("./_wallet").post(ord.email, bonus, "cashback", "ontime-" + mtid + "-" + i + "-" + k, pct + "% cashback for renewing " + l.name + " on time"); } catch (e) { console.error("cashback not added", e && e.message); } }
-        try { await require("./_rewards").streakBonus(ord.email, l.name, l.price, mtid); } catch (e) { /* rewards not set up yet */ }   // 5% extra after 6 (and 12) straight on-time months
       }
+      // Renewal streak: counts one-month renewals paid on time, a late renewal or a multi-month payment resets it (api/_rewards.js). First purchases start it from zero.
+      if (row && row.id && !gift && !isRsl && l.price > 0) { try { await require("./_rewards").streakRenewal(ord.email, l.name, { months: l.months, onTime, price: l.price, ref: mtid + "-" + i + "-" + k, end: row.end_date }); } catch (e) { /* rewards not set up yet */ } }
       // Single-slot plans: hand over a ready account from the vault (skipped for renewals, which keep their account, and when the vault is empty: you deliver by hand as before)
       if (row && row.id && !gift && !combo && require("./_vault").isSingle(l.plan)) {
         try {

@@ -295,3 +295,16 @@ header.ac-id .ac-pi{padding-right:100px}
 
 /* Phones: the name block is centred under the photo, so it needs no space reserved for the corner icons */
 @media(max-width:600px){header.ac-id .ac-pi{padding:0}}
+
+/* Sign-in code step: "Resend code" as a proper button (countdown, sending spinner) plus a spam / WhatsApp hint */
+.ac-rq{margin:16px 0 8px}
+.ac-rbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:46px;padding:11px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font:700 14px Manrope,system-ui,sans-serif;cursor:pointer;transition:background .2s,border-color .2s;-webkit-tap-highlight-color:transparent}
+.ac-rbtn:hover:not([disabled]){background:rgba(255,255,255,.11);border-color:rgba(255,255,255,.34)}
+.ac-rbtn[disabled]{color:var(--mut,#9aa3c2);cursor:default}
+.ac-rbtn.ac-busy{cursor:progress;color:#fff}
+.ac-rbtn.ac-busy::before{content:"";width:15px;height:15px;flex:none;border-radius:50%;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;animation:ac-spin .7s linear infinite}
+@keyframes ac-spin{to{transform:rotate(360deg)}}
+.ac-rhint{margin:12px 0 0;text-align:center;line-height:1.5}
+.ac-rhint a{color:#ffb3aa;font-weight:700}
+.ac-rhint[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){.ac-rbtn.ac-busy::before{animation-duration:1.6s}}

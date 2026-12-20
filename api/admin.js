@@ -934,7 +934,11 @@ module.exports = async (req, res) => {
         if (paid > 0 && was && was >= today && upd.end_date && upd.end_date > was && before.email) {
           const pct = await require("./_level").pctFor(before.email), bonus = Math.round(paid * pct) / 100, em = normEmail(before.email);
           if (bonus > 0) { await require("./_wallet").post(em, bonus, "cashback", "ontime-ext-" + id + "-" + upd.end_date, pct + "% cashback for renewing " + before.service + " on time"); cashback = bonus; }
-          try { await require("./_rewards").streakBonus(em, before.service, paid, "ext-" + id + "-" + upd.end_date); } catch (e) { /* rewards not set up yet */ }
+        }
+        // Renewal streak: an extension by one month paid on time counts; a late one, or one that covers more than one month, resets it. Free extensions (no amount) do neither.
+        if (paid > 0 && was && upd.end_date && upd.end_date > was && before.email) {
+          const added = Math.round((Date.parse(upd.end_date) - Date.parse(was)) / (30.4375 * 86400000));
+          try { await require("./_rewards").streakRenewal(normEmail(before.email), before.service, { months: added, onTime: was >= today, price: paid, ref: "ext-" + id + "-" + upd.end_date, end: upd.end_date }); } catch (e) { /* rewards not set up yet */ }
         }
       } catch (e) { console.error("extend cashback not added", e && e.message); }
       // Extend (the admin button): tell the customer by email what changed. Never blocks the extension; turn off with notify:false.

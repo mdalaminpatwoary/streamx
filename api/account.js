@@ -61,7 +61,9 @@ module.exports = async (req, res) => {
       if (!EMAIL.test(email)) return res.status(400).json({ error: "Please enter a valid email address." });
       {
         const last = await db.rest("GET", `login_links?email=eq.${db.q(email)}&select=sent_at`);
-        if (!(last && last[0] && Date.now() - Date.parse(last[0].sent_at) < 60000)) {
+        const ago = last && last[0] ? Date.now() - Date.parse(last[0].sent_at) : Infinity;
+        if (ago < 60000) return res.status(200).json({ ok: true, wait: Math.max(1, Math.ceil((60000 - ago) / 1000)) });   // a code went out a moment ago: tell the page how long to wait
+        {
           await db.rest("POST", "login_links?on_conflict=email", [{ email, sent_at: new Date().toISOString() }], "resolution=merge-duplicates");
           const site = (process.env.SITE_URL || "https://" + (req.headers["x-forwarded-host"] || req.headers.host)).replace(/\/$/, "");
           // 6-digit one-time code, stored only as a keyed hash. If the login_codes table is not set up yet, the email still carries the link.
