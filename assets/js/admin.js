@@ -238,6 +238,14 @@
     if (b.dataset.pm === "__o") PMO = !PMO; else { PMO = false; s.value = s.value === b.dataset.pm ? "" : b.dataset.pm; s.dispatchEvent(new Event("change", { bubbles: true })); }
     addRefresh();
   });
+  /* Loading state on the Add user button: follows the hidden form button, which the save handler disables while the request runs */
+  (function () {
+    var hb = addF.querySelector('[type="submit"]'), ab = $("#asub"); if (!hb || !ab || !window.MutationObserver) return;
+    new MutationObserver(function () {
+      var on = hb.disabled; ab.classList.toggle("is-load", on); ab.disabled = on; ab.textContent = on ? "Adding\u2026" : "Add user"; ab.setAttribute("aria-busy", on ? "true" : "false"); addF.setAttribute("aria-busy", on ? "true" : "false");
+      if (on) { var d = $("#adone"), u = $("#adup"); if (d) d.hidden = true; if (u) u.hidden = true; $("#am").textContent = ""; }
+    }).observe(hb, { attributes: true, attributeFilter: ["disabled"] });
+  })();
   $("#asub").addEventListener("click", function () { var sb = addF.querySelector('[type="submit"]'); if (sb && sb.disabled) return; addF.requestSubmit(); });
   addF.addEventListener("input", function () { var d = $("#adone"); if (d) d.hidden = true; var u = $("#adup"); if (u) u.hidden = true; addRefresh(); });
   addF.addEventListener("change", addRefresh);
@@ -298,7 +306,7 @@
       SUBS = d.rows;
       $("#rows").innerHTML = d.rows.map(function (s, i) {
         var left = days(today, s.end_date), c = left < 0 ? "#ef4444" : left <= 7 ? "#f59e0b" : "#22c55e";
-        return '<tr><td data-l="Customer"><div><b>' + esc(s.name || s.email) + "</b>" + (s.reseller_email ? ' <span class="adm-pill">Reseller</span>' : "") + (s.first_slot && hasFs(s.service) ? ' <span class="adm-fs">1st slot</span>' : "") + (s.name ? '<br><span class="adm-em">' + esc(s.email) + "</span>" : "") + "<br>" + phoneCp(s.phone) + (s.manual_id ? ' <span class="adm-mid" title="Manual ID">ID ' + esc(s.manual_id) + "</span>" : "") + chatBtns(s) + (s._prev && s._prev.length ? '<br><span class="adm-pill ok" title="Renewal stacked after the earlier period">Renewed</span> <small class="adm-who">earlier: ' + s._prev.map(function (r) { return esc(r.start_date) + " \u2192 " + esc(r.end_date) + (r.manual_id ? " (ID " + esc(r.manual_id) + ")" : ""); }).join(", ") + "</small>" : "") + (s.unpaid ? '<br><span class="adm-pill ' + (s.pay_due && s.pay_due < today ? "bad" : "warn") + '">Unpaid \u00b7 ' + (s.pay_due && s.pay_due < today ? "overdue since " : "due ") + esc(s.pay_due || "") + (s.price > 0 ? " \u00b7 \u09f3" + esc(s.price) : "") + "</span>" : "") + '' + (hasFs(s.service) ? '<label class="adm-sw adm-fsw"><input type="checkbox" data-fs="' + s.id + '"' + (s.first_slot ? " checked" : "") + '><b></b><span>First slot</span></label>' : "") + '</div></td><td data-l="Service"><div><b>' + esc(s.service) + "</b><br>" + esc(s.plan) + "<br><small>" + esc(s.source) + '</small>' + (Number(s.refund_amount) > 0 ? '<br><small class="adm-who" style="color:#f59e0b">Refunded ৳' + esc(s.refund_amount) + "</small>" : "") + '</div></td><td data-l="Access"><div class="adm-accs">' + accSummary(s) + '</div></td><td data-l="Expires"><input class="ac-in" type="date" value="' + esc(s.end_date) + '" data-end="' + s.id + '" style="padding:6px 8px;width:150px"></td><td data-l="Left"><span class="adm-chip" style="color:' + c + '">' + (left < 0 ? "Expired" : left + " days") + '</span></td><td data-l=""><div class="adm-btns">' + (s.unpaid ? '<button class="ac-btn ac-sm" data-paid="' + i + '">Mark paid</button>' : "") + '<button class="ac-btn ac-sm" data-edit="' + i + '">Edit</button><button class="ac-btn ac-sm ac-ghost" data-ext="' + i + '">Extend</button><details class="adm-more"><summary class="ac-btn ac-sm ac-ghost" aria-label="More actions">More \u22ef</summary><div class="adm-mm">' + (isGift(s.service) ? "" : '<button class="ac-btn ac-sm ac-ghost" data-rep="' + i + '">Replace</button>') + (isCombo(s.service) || isGift(s.service) ? "" : '<button class="ac-btn ac-sm ac-ghost" data-chg="' + i + '">Change plan</button>') + '<button class="adm-x" data-del="' + s.id + '">Delete</button></div></details></div></td></tr>';
+        return '<tr><td data-l="Customer"><div><b>' + esc(s.name || s.email) + "</b>" + (s.reseller_email ? ' <span class="adm-pill">Reseller</span>' : "") + (s.first_slot && hasFs(s.service) ? ' <span class="adm-fs">1st slot</span>' : "") + (s.name ? '<br><span class="adm-em">' + esc(s.email) + "</span>" : "") + "<br>" + phoneCp(s.phone) + (s.manual_id ? ' <span class="adm-mid" title="Manual ID">ID ' + esc(s.manual_id) + "</span>" : "") + chatBtns(s) + (s._prev && s._prev.length ? '<br><span class="adm-pill ok" title="Renewal stacked after the earlier period">Renewed</span> <small class="adm-who">earlier: ' + s._prev.map(function (r) { return esc(r.start_date) + " \u2192 " + esc(r.end_date) + (r.manual_id ? " (ID " + esc(r.manual_id) + ")" : ""); }).join(", ") + "</small>" : "") + (s.unpaid ? '<br><span class="adm-pill ' + (s.pay_due && s.pay_due < today ? "bad" : "warn") + '">Unpaid \u00b7 ' + (s.pay_due && s.pay_due < today ? "overdue since " : "due ") + esc(s.pay_due || "") + (s.price > 0 ? " \u00b7 \u09f3" + esc(s.price) : "") + "</span>" : "") + '' + (hasFs(s.service) ? '<label class="adm-sw adm-fsw"><input type="checkbox" data-fs="' + s.id + '"' + (s.first_slot ? " checked" : "") + '><b></b><span>First slot</span></label>' : "") + '</div></td><td data-l="Service"><div><b>' + esc(s.service) + "</b><br>" + esc(s.plan) + "<br><small>" + esc(s.source) + '</small>' + (Number(s.refund_amount) > 0 ? '<br><small class="adm-who" style="color:#f59e0b">Refunded ৳' + esc(s.refund_amount) + "</small>" : "") + '</div></td><td data-l="Access"><div class="adm-accs">' + accSummary(s) + '</div></td><td data-l="Expires"><input class="ac-in" type="date" value="' + esc(s.end_date) + '" data-end="' + s.id + '" style="padding:6px 8px;width:150px"></td><td data-l="Left"><span class="adm-chip" style="color:' + c + '">' + (left < 0 ? "Expired" : left + " days") + '</span></td><td data-l=""><div class="adm-btns">' + (s.unpaid ? '<button class="ac-btn ac-sm" data-paid="' + i + '">Mark paid</button>' : "") + '<button class="ac-btn ac-sm" data-edit="' + i + '">Edit</button><button class="ac-btn ac-sm ac-ghost" data-ext="' + i + '">Extend</button><details class="adm-more"><summary class="ac-btn ac-sm ac-ghost" aria-label="More actions">More \u22ef</summary><div class="adm-mm">' + (isGift(s.service) ? "" : '<button class="ac-btn ac-sm ac-ghost" data-rep="' + i + '">Replace</button>') + (isCombo(s.service) || isGift(s.service) ? "" : '<button class="ac-btn ac-sm ac-ghost" data-chg="' + i + '">Change plan</button>') + (s.unpaid ? "" : '<button class="ac-btn ac-sm ac-ghost" data-owe="' + i + '">Pay later</button>') + '<button class="adm-x" data-del="' + s.id + '">Delete</button></div></details></div></td></tr>';
       }).join("");
       stats(); todayPaint(); var qv = $("#q").value.trim(); $("#cnt").textContent = qv ? d.rows.length + (d.rows.length === 1 ? " match" : " matches") + " for \u201c" + qv + "\u201d. Change a date and click away to save." : d.rows.length + " shown (latest 300). Change a date and click away to save.";
     }).catch(function (e) { if (e.status === 401) { key = ""; tok = ""; try { sessionStorage.removeItem("sx_admin"); sessionStorage.removeItem("sx_tok"); } catch (x) {} $("#panel").hidden = true; $("#gate").hidden = false; $("#gm").textContent = e.message; } else { $("#cnt").textContent = e.message; $("#gm").textContent = e.message; } });
@@ -1153,7 +1161,16 @@
   function savePaid() {
     if (!pps) return; var b = $("#pdgo"), s = pps, amt = $("#pamt").value.trim().replace(/,/g, ""), pm = $("#ppm").value, tx = $("#ptx").value.trim();
     if (amt && !(Number(amt) >= 0)) { $("#perr").textContent = "Enter the amount as a number, for example 450."; $("#perr").hidden = false; return; }
-    var pb = { unpaid: false }; if (pm) pb.pay_method = pm; if (tx) pb.txn_id = tx; if (amt) pb.price = amt;
+    var dvP = s.nm != null ? Number(s.price) || 0 : dueOf(s);
+    if (amt && Number(amt) > 0 && dvP > 0 && Number(amt) < dvP - 0.009) {   // part payment: record it, the rest stays due
+      var left = Math.round((dvP - Number(amt)) * 100) / 100, pp = { due_amount: String(left) }; if (pm) pp.pay_method = pm; if (tx) pp.txn_id = tx;
+      b.disabled = true; $("#perr").hidden = true;
+      api("?id=" + s.id, { method: "PATCH", body: JSON.stringify(pp) }).then(function () { closeP(); toast("Part payment saved. \u09f3" + left + " is still due."); list(); if (RM) rmLoad(); })
+        .catch(function (er) { $("#perr").textContent = er.message || "Could not save."; $("#perr").hidden = false; }).then(function () { b.disabled = false; });
+      return;
+    }
+    var pb = { unpaid: false }; if (pm) pb.pay_method = pm; if (tx) pb.txn_id = tx;
+    if (amt) { var nm = s.nm != null ? s.nm : Number(s.due_amount) > 0, agr = s.agreed != null ? Number(s.agreed) : Number(s.price) || 0, dv = s.nm != null ? Number(s.price) || 0 : dueOf(s); pb.price = nm ? String(Math.max(0, Math.round((agr - dv + Number(amt)) * 100) / 100)) : amt; }
     b.disabled = true; $("#perr").hidden = true;
     api("?id=" + s.id, { method: "PATCH", body: JSON.stringify(pb) }).then(function () { closeP(); toast("Marked paid."); list(); if (RM) rmLoad(); })
       .catch(function (er) { $("#perr").textContent = er.message || "Could not save."; $("#perr").hidden = false; }).then(function () { b.disabled = false; });
@@ -1163,6 +1180,25 @@
     $("#pamt").value = x.price > 0 ? x.price : ""; $("#ppm").value = ""; $("#ptx").value = ""; $("#perr").hidden = true;
     if (pdlg.showModal) pdlg.showModal(); else pdlg.setAttribute("open", ""); setTimeout(function () { $("#pamt").focus(); }, 50);
   }
+  /* Mark an existing subscription as owed (access stays on, the money comes later) */
+  function dueOf(s) { return Number(s.due_amount) > 0 ? Number(s.due_amount) : Number(s.price) || 0; }   // what is still to pay: due_amount, or the whole price on older pay-later rows
+  var odlg = $("#odlg"), ops = null, closeO = function () { ops = null; if (odlg.close) odlg.close(); else odlg.removeAttribute("open"); };
+  $("#odx").addEventListener("click", closeO); $("#ono").addEventListener("click", closeO);
+  $("#rows").addEventListener("click", function (e) {
+    var o = e.target.closest("[data-owe]"); if (!o) return; ops = SUBS[+o.dataset.owe]; if (!ops) return;
+    $("#osub").textContent = (ops.name ? ops.name + " \u00b7 " : "") + ops.email + " \u00b7 " + ops.service + " " + (ops.plan || "");
+    $("#oamt").value = dueOf(ops) > 0 ? dueOf(ops) : ""; var d = new Date(Date.now() + 6 * 3600000 + 7 * 86400000); $("#odue").value = d.toISOString().slice(0, 10); $("#oerr").hidden = true;
+    var det = o.closest("details"); if (det) det.open = false;
+    if (odlg.showModal) odlg.showModal(); else odlg.setAttribute("open", ""); setTimeout(function () { $("#oamt").focus(); }, 50);
+  });
+  $("#ogo").addEventListener("click", function () {
+    if (!ops) return; var b = this, amt = $("#oamt").value.trim().replace(/,/g, ""), due = $("#odue").value, er = $("#oerr");
+    if (!(Number(amt) > 0)) { er.textContent = "Enter the amount still to pay, for example 450."; er.hidden = false; return; }
+    if (!due) { er.textContent = "Pick the pay-by date."; er.hidden = false; return; }
+    b.disabled = true; er.hidden = true;
+    api("?id=" + encodeURIComponent(ops.id), { method: "PATCH", body: JSON.stringify({ unpaid: true, pay_due: due, due_amount: amt }) }).then(function () { closeO(); toast("Saved. It now shows under Pay later in Reminders, and the customer sees it as a payment due."); list(); if (RM) rmLoad(); })
+      .catch(function (x) { er.textContent = x.message || "Could not save."; er.hidden = false; }).then(function () { b.disabled = false; });
+  });
   $("#pdgo").addEventListener("click", savePaid);
   pdlg.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); savePaid(); } });
   /* Edit access dialog */
@@ -1173,13 +1209,13 @@
     if (pd) {
       pps = SUBS[+pd.dataset.paid]; if (!pps) return;
       $("#psub").textContent = (pps.name ? pps.name + " \u00b7 " : "") + pps.email + " \u00b7 " + pps.service + " " + (pps.plan || "");
-      $("#pamt").value = pps.price > 0 ? pps.price : ""; $("#ppm").value = pps.pay_method || ""; $("#ptx").value = ""; $("#perr").hidden = true;
+      $("#pamt").value = dueOf(pps) > 0 ? dueOf(pps) : ""; $("#ppm").value = pps.pay_method || ""; $("#ptx").value = ""; $("#perr").hidden = true;
       if (pdlg.showModal) pdlg.showModal(); else pdlg.setAttribute("open", ""); setTimeout(function () { $("#pamt").focus(); }, 50);
       return;
     }
     if (rp) { openReplace(SUBS[+rp.dataset.rep]); return; }
     if (g) { cs = SUBS[+g.dataset.chg]; CP = cPlans(cs); $("#csub").textContent = (cs.name ? cs.name + " \u00b7 " : "") + cs.email + " \u00b7 " + cs.service + " \u00b7 now " + (cs.plan || ""); $("#cpl").innerHTML = CP.map(function (x, i) { return '<option value="' + i + '"' + (x.t === cs.plan ? " selected" : "") + ">" + esc(x.t) + (x.t === cs.plan ? " (current)" : "") + (x.p ? " \u00b7 \u09f3" + x.p : "") + "</option>"; }).join(""); $("#camt").value = ""; $("#ctx").value = ""; $("#cpm").value = ""; $("#cch").value = ""; $("#cerr").hidden = true; cInfo(); if (cdlg.showModal) cdlg.showModal(); else cdlg.setAttribute("open", ""); }
-    if (x) { xs = SUBS[+x.dataset.ext]; $("#xsub").textContent = (xs.name ? xs.name + " \u00b7 " : "") + xs.email + " \u00b7 " + xs.service + " " + (xs.plan || ""); $("#xmo").value = "1"; $("#xamt").value = ""; $("#xtx").value = ""; $("#xpm").value = ""; $("#xch").value = ""; $("#xerr").hidden = true; xPrev(); if (xdlg.showModal) xdlg.showModal(); else xdlg.setAttribute("open", ""); }
+    if (x) { xs = SUBS[+x.dataset.ext]; $("#xsub").textContent = (xs.name ? xs.name + " \u00b7 " : "") + xs.email + " \u00b7 " + xs.service + " " + (xs.plan || ""); $("#xmo").value = "1"; $("#xamt").value = ""; $("#xtx").value = ""; $("#xpm").value = ""; $("#xch").value = ""; $("#xlater").checked = false; $("#xdue").value = ""; xLater(); $("#xerr").hidden = true; xPrev(); if (xdlg.showModal) xdlg.showModal(); else xdlg.setAttribute("open", ""); }
     if (b) { cur = SUBS[+b.dataset.edit]; $("#dt").textContent = (cur.manual_id ? "Manual ID " + cur.manual_id + " · " : "") + cur.service + " · " + cur.plan; $("#ds").textContent = cur.email; $("#dbody").innerHTML = detailsHTML(cur) + accessHTML(cur.access, cur.service); syncAccess($("#ddet").nextSibling); if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); }
     if (d) { var s = SUBS.filter(function (x) { return String(x.id) === d.dataset.del; })[0] || {}; delId = d.dataset.del; $("#delsub").textContent = (s.name ? s.name + " · " : "") + (s.email || "") + (s.service ? " · " + s.service + " " + (s.plan || "") : ""); $("#delpw").value = ""; $("#delerr").hidden = true; $("#delfp").hidden = !pkOk; if (deldlg.showModal) deldlg.showModal(); else deldlg.setAttribute("open", ""); setTimeout(function () { $("#delpw").focus(); }, 50); }
   });
@@ -1267,6 +1303,13 @@
   }
   /* Extend: adds 1-12 months after the current expiry (even if it already ended), optionally records the amount received. */
   var xdlg = $("#xdlg"), xs = null, closeX = function () { xs = null; if (xdlg.close) xdlg.close(); else xdlg.removeAttribute("open"); };
+  var xLater = function () {   // Pay later: no payment details, a pay-by date instead
+    var on = $("#xlater").checked; $("#xdw").hidden = !on; $("#xpmw").hidden = on; $("#xtxw").hidden = on;
+    if (on && !$("#xdue").value) $("#xdue").value = new Date(Date.now() + 6 * 3600000 + 7 * 86400000).toISOString().slice(0, 10);
+    $("#xgo").textContent = on ? "Extend, pay later" : "Extend";
+    var lb = document.querySelector('label[for="xamt"]'); if (lb) lb.textContent = on ? "Extension price (\u09f3)" : "Amount received (\u09f3)";
+  };
+  $("#xlater").addEventListener("change", xLater);
   var xBase = function () { return xs.end_date || today; };   // always counted from the current expiry date, even when it already ended
   var xPrev = function () { var n = +$("#xmo").value; $("#xprev").innerHTML = "Now expires <b>" + xs.end_date + "</b> \u2192 will expire <b>" + addFor(xs.service, xBase(), n) + "</b>" + (xs.end_date < today ? " (counted from the date it expired)" : "") + "."; };
   $("#xmo").innerHTML = Array.apply(null, Array(12)).map(function (_, i) { return '<option value="' + (i + 1) + '">' + (i + 1) + " month" + (i ? "s" : "") + "</option>"; }).join("");
@@ -1278,9 +1321,16 @@
     if (amt && !(Number(amt.replace(/[^0-9.]/g, "")) >= 0)) { $("#xerr").textContent = "Enter a valid amount, or leave it empty."; $("#xerr").hidden = false; return; }
     var add = amt ? Number(amt.replace(/[^0-9.]/g, "")) : 0, body = { end_date: addFor(xs.service, xBase(), n), months: Math.min(60, (parseFloat(xs.months) || 0) + n), ext_months: n, notes: ((xs.notes ? xs.notes + " | " : "") + "Extended +" + n + " month" + (n > 1 ? "s" : "") + " on " + today + (pm ? " \u00b7 " + pm : "") + (tx ? " \u00b7 " + tx : "") + (ch ? " \u00b7 " + ch : "")).slice(-200) };
     if (pm) body.pay_method = pm; if (tx) body.txn_id = tx; if (ch) body.channel = ch;
-    if (add > 0) { body.price = String(Math.round(((Number(xs.price) || 0) + add) * 100) / 100); body.ext_paid = String(add); }
+    var later = $("#xlater").checked, xdue = $("#xdue").value;
+    if (later) {
+      if (!(add > 0)) { $("#xerr").textContent = "Enter the extension price, so the customer knows how much is due."; $("#xerr").hidden = false; return; }
+      if (!xdue) { $("#xerr").textContent = "Pick the pay-by date."; $("#xerr").hidden = false; return; }
+      delete body.pay_method; delete body.txn_id;
+      body.price = String(Math.round(((Number(xs.price) || 0) + add) * 100) / 100);
+      body.unpaid = true; body.pay_due = xdue; body.due_amount = String(Math.round(((xs.unpaid ? dueOf(xs) : 0) + add) * 100) / 100);
+    } else if (add > 0) { body.price = String(Math.round(((Number(xs.price) || 0) + add) * 100) / 100); body.ext_paid = String(add); }
     b.disabled = true;
-    api("?id=" + xs.id, { method: "PATCH", body: JSON.stringify(body) }).then(function (j) { closeX(); toast("Extended until " + body.end_date + (j && j.both ? " (Netflix and Prime Video both updated)." : ".") + (j && j.cashback ? " 2% cashback (\u09f3" + j.cashback + ") added to the customer's balance." : "") + (j && j.mailed ? " Email sent to the customer." : "")); list(); })
+    api("?id=" + xs.id, { method: "PATCH", body: JSON.stringify(body) }).then(function (j) { closeX(); toast("Extended until " + body.end_date + (later ? ". Payment of \u09f3" + body.due_amount + " is due by " + xdue + " (see Reminders)" : "") + (j && j.both ? " (Netflix and Prime Video both updated)." : ".") + (j && j.cashback ? " 2% cashback (\u09f3" + j.cashback + ") added to the customer's balance." : "") + (j && j.mailed ? " Email sent to the customer." : "")); list(); })
       .catch(function (er) { $("#xerr").textContent = er.message; $("#xerr").hidden = false; }).then(function () { b.disabled = false; });
   });
   /* Change plan (upgrade / downgrade): picks one of the service's real plans, keeps the expiry date, adds any amount received, and the server re-sends the row to the Google Sheets. */
@@ -1567,15 +1617,14 @@
     if (PD.length) {
       var tot = 0, ovr = 0, ovn = 0, wk = 0, noamt = 0, grp2 = {}, order = [];
       PD.forEach(function (p) { var a = Number(p.price) || 0; if (!a) noamt++; tot += a; if (p.days != null && p.days < 0) { ovr += a; ovn++; } else if (p.days != null && p.days <= 7) wk += a; var k = p.email; if (!grp2[k]) { grp2[k] = []; order.push(k); } grp2[k].push(p); });
-      var sum = '<div class="dm-sum"><div><span>Total owed</span><b>' + mny(tot) + '</b><small>' + PD.length + " unpaid" + (PD.length === 1 ? " subscription" : " subscriptions") + " \u00b7 " + order.length + (order.length === 1 ? " customer" : " customers") + '</small></div><div class="' + (ovn ? "bad" : "") + '"><span>Overdue</span><b>' + mny(ovr) + '</b><small>' + ovn + (ovn === 1 ? " subscription" : " subscriptions") + '</small></div><div><span>Due in 7 days</span><b>' + mny(wk) + '</b><small>not yet late</small></div></div>' + (noamt ? '<p class="ac-note" style="margin:8px 0 0">' + noamt + " unpaid " + (noamt === 1 ? "subscription has" : "subscriptions have") + " no amount saved, so " + (noamt === 1 ? "it is" : "they are") + " not in these totals.</p>" : "");
+      var sum = '<div class="dm-sum"><div><span>Total to collect</span><b>' + mny(tot) + '</b><small>' + PD.length + " unpaid" + (PD.length === 1 ? " subscription" : " subscriptions") + " \u00b7 " + order.length + (order.length === 1 ? " customer" : " customers") + '</small></div><div class="' + (ovn ? "bad" : "") + '"><span>Overdue</span><b>' + mny(ovr) + '</b><small>' + ovn + (ovn === 1 ? " subscription" : " subscriptions") + '</small></div><div><span>Due in 7 days</span><b>' + mny(wk) + '</b><small>not yet late</small></div></div>' + (noamt ? '<p class="ac-note" style="margin:8px 0 0">' + noamt + " unpaid " + (noamt === 1 ? "subscription has" : "subscriptions have") + " no amount saved, so " + (noamt === 1 ? "it is" : "they are") + " not in these totals.</p>" : "");
       var cust = order.map(function (k) {
         var rs = grp2[k], t = rs.reduce(function (a, p) { return a + (Number(p.price) || 0); }, 0), nm = rs[0].name || k;
         return (rs.length > 1 ? '<div class="dm-ch"><b>' + esc(nm) + '</b><span>' + rs.length + " subscriptions \u00b7 " + mny(t) + " owed</span></div>" : "") + rs.map(pdRow).join("");
       }).join("");
-      pdh = '<div class="rmx-h">Money owed (pay later) <b>' + PD.length + "</b></div>" + sum + cust;
-    }
-    L.innerHTML = warn + pdh + h || '<p class="ac-note">Nobody is due for a reminder today.</p>';
-    if (!(pdh + h)) L.innerHTML = warn + '<p class="ac-note">Nobody is due for a reminder today.</p>';
+      pdh = '<div class="rmx-h">Pay later <b>' + PD.length + "</b></div>" + sum + cust;
+} else pdh = '<div class="rmx-h">Pay later <b>0</b></div><p class="ac-note" style="margin:4px 0 14px">Nobody owes you anything right now. To track a due: in <b>Add user</b> switch on <b>Pay later</b> and pick a pay-by date, or on <b>Active Users</b> open <b>More \u22ef \u2192 Pay later</b> for a customer.</p>';
+    L.innerHTML = warn + pdh + (h || '<p class="ac-note">Nobody is due for a renewal reminder today.</p>');
   }
   function rmLoad() { api("?remind=1").then(function (d) { if (d.error) return rmMsg(d.error, true); RM = d; rmPaint(); }); }
   function rmEdit() {
@@ -1597,7 +1646,7 @@
   });
   $("#rml").addEventListener("click", function (e) {
     var dp = e.target.closest("[data-dpaid]"), dd = e.target.closest("[data-ddate]"), ds = e.target.closest("[data-dsave]"), pdf = function (id) { return ((RM && RM.payDue) || []).filter(function (x) { return String(x.id) === String(id); })[0]; };
-    if (dp) { var x = pdf(dp.dataset.dpaid); if (x) openPaid({ id: x.id, name: x.name, email: x.email, service: x.service, plan: x.plan, price: x.price }); return; }
+    if (dp) { var x = pdf(dp.dataset.dpaid); if (x) openPaid({ id: x.id, name: x.name, email: x.email, service: x.service, plan: x.plan, price: x.price, agreed: x.agreed, nm: x.nm }); return; }
     if (dd) { var pk = document.querySelector('[data-dpick="' + dd.dataset.ddate + '"]'); if (pk) pk.hidden = !pk.hidden; return; }
     if (ds) { var bx = document.querySelector('[data-dpick="' + ds.dataset.dsave + '"]'), v = bx && bx.querySelector("input").value; if (!v) { rmMsg("Pick the new pay-by date first.", true); return; }
       ds.disabled = true; return api("?id=" + encodeURIComponent(ds.dataset.dsave), { method: "PATCH", body: JSON.stringify({ pay_due: v }) }).then(function () { rmMsg("Pay-by date saved: " + v + "."); rmLoad(); }).catch(function (er) { ds.disabled = false; rmMsg(er.message || "Could not save the date.", true); }); }

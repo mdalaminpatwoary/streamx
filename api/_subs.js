@@ -99,6 +99,22 @@ async function activateOrder(mtid) {
       } catch (e) { console.error("balance not added", e && e.message); }
     }
   }
+  // "Payment due" lines (pay later): the customer paid what they owed online, so those subscriptions stop being unpaid everywhere. Safe to run again: a row that is already paid is skipped.
+  for (const l of lines) {
+    if (!(l && l.name === "Payment due" && Array.isArray(l.subs))) continue;
+    let cleared = 0;
+    for (const sid of l.subs) {
+      try {
+        const sr = ((await rest("GET", `subscriptions?id=eq.${Number(sid) || 0}&email=eq.${q(normEmail(ord.email))}&select=id,service,plan,unpaid&limit=1`)) || [])[0];
+        if (!sr || !sr.unpaid) continue;
+        await rest("PATCH", `subscriptions?id=eq.${sr.id}`, { unpaid: false, pay_due: null, due_amount: null, pay_method: ord.paid_with === "balance" ? "StreamX balance" : "Online payment", txn_id: String(mtid).slice(0, 60) });
+        cleared++;
+        try { await require("./_sheet").syncSub(sr.id); } catch (e) { /* the sheet is optional */ }
+      } catch (e) { console.error("due not cleared", e && e.message); }
+    }
+    if (cleared) { try { await require("./_activity").log("Marked paid", { email: ord.email, name: ord.name, service: l.plan, detail: "\u09f3" + l.price + " paid " + (ord.paid_with === "balance" ? "from balance" : "online") + " \u00b7 order " + mtid }); } catch (e) { /* activity log is optional */ }
+      try { await rest("PATCH", `orders?mtid=eq.${q(mtid)}`, { delivery: "delivered", delivered_at: new Date().toISOString() }); } catch (e) { /* not important */ } }
+  }
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i];
     if (!l) continue;

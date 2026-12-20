@@ -102,14 +102,14 @@ const payBy = (m) => (m && m.later ? new Date(Date.parse(m.later) + 6 * 3600 * 1
 /* Customers given access with "Pay later" in Add user: access is running, the money is due by pay_due. Listed so you can ask for it. */
 async function payDue(today) {
   let rows = [];
-  try { rows = (await db.rest("GET", "subscriptions?unpaid=eq.true&select=id,email,name,phone,service,plan,price,pay_due,end_date,reseller_email&order=pay_due.asc.nullslast&limit=500")) || []; } catch (e) { return []; }   // pay-later columns not added yet
+  try { rows = (await db.rest("GET", "subscriptions?unpaid=eq.true&select=id,email,name,phone,service,plan,price,due_amount,pay_due,end_date,reseller_email&order=pay_due.asc.nullslast&limit=500")) || []; } catch (e) { return []; }   // pay-later columns not added yet
   const profiles = {};
   try { ((await db.rest("GET", "profiles?select=email,name,phone&limit=5000")) || []).forEach((p) => { profiles[norm(p.email)] = p; }); } catch (e) { /* optional */ }
   return rows.map((r) => {
-    const p = profiles[norm(r.email)] || {}, name = String(p.name || r.name || "").trim(), phone = String(p.phone || r.phone || "").trim(), days = r.pay_due ? diff(today, r.pay_due) : null, price = Number(r.price) || 0;
+    const p = profiles[norm(r.email)] || {}, name = String(p.name || r.name || "").trim(), phone = String(p.phone || r.phone || "").trim(), days = r.pay_due ? diff(today, r.pay_due) : null, agreed = Number(r.price) || 0, nm = Number(r.due_amount) > 0, price = nm ? Number(r.due_amount) : agreed;
     const pay = "www.streamx.bd/pay?" + (price > 0 ? "amt=" + Math.round(price) + "&" : "") + "for=" + encodeURIComponent(r.service) + (name ? "&name=" + encodeURIComponent(name) : "");
     const msg = "Hi " + (name || "there") + ",\n\nA friendly reminder: the payment for your " + r.service + (r.plan ? " (" + r.plan + ")" : "") + (price > 0 ? " (৳" + Number(Math.round(price)).toLocaleString("en-US") + ")" : "") + (days == null ? " is still unpaid" : days < 0 ? " was due on " + fmt(r.pay_due) : days === 0 ? " is due today" : " is due on " + fmt(r.pay_due)) + ".\n\nYou can pay here: " + pay + " or from your StreamX account.\n\nThank you for choosing StreamX!";
-    return { id: r.id, name, email: norm(r.email), phone, service: r.service, plan: r.plan || "", price, due: r.pay_due, days, end: r.end_date, reseller: r.reseller_email || "", msg, wa: waLink(phone, msg) };
+    return { id: r.id, name, email: norm(r.email), phone, service: r.service, plan: r.plan || "", price, agreed, nm, due: r.pay_due, days, end: r.end_date, reseller: r.reseller_email || "", msg, wa: waLink(phone, msg) };
   }).sort((a, b) => (a.days == null ? 9999 : a.days) - (b.days == null ? 9999 : b.days));
 }
 
@@ -181,6 +181,37 @@ async function sendEmailRow(req, r, t) {
   await mail.send({ to: r.email, subject: title + ": " + r.services, html, text: msg, idem: "remind-" + key.replace(/[^a-z0-9]/gi, "-") });
 }
 
+/* Payment-due reminders (pay later): a bell notice and one email per customer at 2 days before, on the day, and once when it is overdue.
+   Each row + stage is sent once (the log remembers it). Never touches the renewal reminders. */
+const PD_STAGES = { p2: "Payment due soon", p0: "Payment due today", pm1: "Payment overdue" };
+const pdStage = (days) => (days == null ? null : days <= -1 ? "pm1" : days === 0 ? "p0" : days <= 2 ? "p2" : null);
+async function dueAuto(req, today) {
+  const out = { bell: 0, email: 0, failed: 0 };
+  let rows = []; try { rows = (await payDue(today)).filter((x) => pdStage(x.days) && x.email); } catch (e) { return out; }
+  if (!rows.length) return out;
+  let logs = []; try { logs = (await db.rest("GET", "reminder_log?key=like.pd:*&select=key,channel&limit=5000")) || []; } catch (e) { return out; }
+  const sent = new Set(logs.map((l) => l.channel + "|" + l.key)), now = new Date().toISOString();
+  const keyOf = (x) => "pd:" + x.id + ":" + pdStage(x.days);
+  const bell = rows.filter((x) => !sent.has("bell|" + keyOf(x)));
+  if (bell.length) {
+    try { await db.rest("POST", "reminder_log?on_conflict=key,channel", bell.map((x) => ({ key: keyOf(x), channel: "bell", email: x.email, end_date: x.due, stage: "pd-" + pdStage(x.days), services: x.service, price: x.price > 0 ? x.price : null, sent_at: now })), "resolution=merge-duplicates"); out.bell = bell.length; }
+    catch (e) { out.failed++; console.error("due bell failed", e && e.message); }
+  }
+  if (process.env.RESEND_API_KEY) {
+    const by = {};
+    rows.filter((x) => !sent.has("email|" + keyOf(x))).forEach((x) => { (by[x.email + "|" + pdStage(x.days)] = by[x.email + "|" + pdStage(x.days)] || []).push(x); });
+    for (const g of Object.values(by).slice(0, 40)) {
+      try {
+        const mail = require("./_mail"), st = pdStage(g[0].days), m = mail.payDueReminder(req, { email: g[0].email, name: g[0].name, stage: st, items: g.map((x) => ({ service: x.service, plan: x.plan, amount: x.price, by: x.due })) });
+        await mail.send({ to: g[0].email, subject: m.subject, html: m.html, text: m.text, idem: "pd-" + g.map((x) => x.id).join("-") + "-" + st });
+        await db.rest("POST", "reminder_log?on_conflict=key,channel", g.map((x) => ({ key: keyOf(x), channel: "email", email: x.email, end_date: x.due, stage: "pd-" + st, services: x.service, price: x.price > 0 ? x.price : null, sent_at: now })), "resolution=merge-duplicates");
+        out.email += g.length;
+      } catch (e) { out.failed++; console.error("due email failed", g[0].email, e && e.message); }
+    }
+  }
+  return out;
+}
+
 /* Automatic run (daily cron, or "Send now" in the admin): bell + email for everyone due 3 days before, today and yesterday.
    Each channel is sent once per customer + expiry (the log remembers it); customers who promised to pay later are skipped. */
 async function runAuto(req) {
@@ -198,6 +229,7 @@ async function runAuto(req) {
       catch (e) { out.failed++; console.error("auto reminder email failed", r.email, e && e.message); }
     }
   }
+  try { const pd = await dueAuto(req, today); out.dueBell = pd.bell; out.dueEmail = pd.email; out.failed += pd.failed; if (pd.bell || pd.email) await require("./_activity").log("Payment due reminders", { detail: pd.bell + " bell, " + pd.email + " email" + (pd.failed ? ", " + pd.failed + " failed" : "") }); } catch (e) { console.error("due reminders skipped", e && e.message); }
   if (out.bell || out.email) await require("./_activity").log("Auto reminders", { detail: out.bell + " bell, " + out.email + " email" + (out.failed ? ", " + out.failed + " failed" : "") });
   return Object.assign({ ok: true }, out);
 }
@@ -208,6 +240,11 @@ async function bellFor(email, rows, today) {
   try { logs = (await db.rest("GET", `reminder_log?email=eq.${db.q(norm(email))}&channel=eq.bell&end_date=gte.${addDays(today, -9)}&select=key,stage,services,end_date,price,sent_at&order=sent_at.desc&limit=10`)) || []; } catch (e) { return []; }
   const out = [];
   logs.forEach((l) => {
+    if (/^pd-/.test(l.stage)) {   // payment due (pay later): shown while that subscription is still unpaid
+      const st = l.stage.slice(3), hit = rows.find((r) => r.unpaid && r.service === l.services);
+      if (hit && PD_STAGES[st]) { const amt = Number(hit.due_amount) > 0 ? Number(hit.due_amount) : Number(hit.price) || 0; out.push({ id: "rm" + l.key, kind: "important", at: l.sent_at, link: hit.id, title: PD_STAGES[st] + ": " + l.services, message: (amt > 0 ? "\u09f3" + Math.round(amt).toLocaleString("en-US") + " " : "") + "to pay" + (hit.pay_due ? " by " + hit.pay_due : "") + ". Open Payment due on My account to pay online, from your balance or manually." }); }
+      return;
+    }
     const names = String(l.services || "").split(" + ").filter(Boolean);
     const renewed = names.length && names.every((n) => rows.some((r) => r.service === n && r.end_date > l.end_date));
     if (renewed || !STAGES[l.stage]) return;
@@ -222,4 +259,4 @@ async function bellFor(email, rows, today) {
   return out;
 }
 
-module.exports = { list, saveTemplate, mark, bellAll, emailOne, runAuto, bellFor, DEFAULTS, STAGES };
+module.exports = { list, saveTemplate, mark, bellAll, emailOne, runAuto, bellFor, dueAuto, DEFAULTS, STAGES };

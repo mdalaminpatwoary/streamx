@@ -30,27 +30,38 @@ module.exports = async (req, res) => {
       if (!sess) return res.status(401).json({ error: "Please sign in again." });
       if (!(topup >= 50 && topup <= 20000)) return res.status(400).json({ error: "Enter an amount between ৳50 and ৳20,000." });
     }
-    let lines = topup ? [{ name: "Balance top-up", plan: "৳" + topup, price: topup, q: 1, months: null }] : (await require("./_overrides").load(), priceCart(b.items));
+    // Payment due (pay later): the customer pays what they owe. The amount always comes from their own unpaid subscriptions on the server, never from the request.
+    let dueLine = null;
+    if (b.duepay) {
+      if (!sess) return res.status(401).json({ error: "Please sign in again." });
+      const rowsD = (await db.rest("GET", `subscriptions?email=eq.${db.q(String(sess.e).toLowerCase())}&unpaid=eq.true&select=id,service,plan,price,due_amount&limit=100`)) || [];
+      const want = Array.isArray(b.subs) && b.subs.length ? b.subs.map(Number) : null, pick = rowsD.filter((r) => !want || want.includes(Number(r.id)));
+      const amt = pick.reduce((t, r) => t + (Number(r.due_amount) > 0 ? Number(r.due_amount) : Number(r.price) || 0), 0);
+      if (!pick.length || !(amt >= 1)) return res.status(400).json({ error: "You have no payment due right now." });
+      dueLine = { name: "Payment due", plan: pick.map((r) => r.service).filter((v, i, a) => a.indexOf(v) === i).join(" + "), price: Math.round(amt), q: 1, months: null, subs: pick.map((r) => r.id) };
+    }
+    const special = !!(topup || dueLine);
+    let lines = dueLine ? [dueLine] : topup ? [{ name: "Balance top-up", plan: "৳" + topup, price: topup, q: 1, months: null }] : (await require("./_overrides").load(), priceCart(b.items));
     // A reseller pays the price each plan was sold to them at, or the reseller list (never the server's catalog price). Everyone else is unchanged.
-    if (!topup && EMAIL.test(email)) { try { lines = await require("./_resellers").applyPrices(email, lines); } catch (e) { console.error("reseller prices skipped", e && e.message); } }
+    if (!special && EMAIL.test(email)) { try { lines = await require("./_resellers").applyPrices(email, lines); } catch (e) { console.error("reseller prices skipped", e && e.message); } }
     // Coupon: re-checked here every time. {check:true} only previews the discount (no order is created).
     let cp = null;
-    if (b.coupon && !topup) {
+    if (b.coupon && !special) {
       try { cp = await coupons.apply(b.coupon, lines, email); }
       catch (e) { if (e instanceof coupons.CouponError) return res.status(400).json({ error: e.message, coupon: true }); throw e; }
     }
     if (b.check) { if (!cp) return res.status(400).json({ error: "Enter a coupon code.", coupon: true }); const st = lines.reduce((s, l) => s + l.price * l.q, 0); return res.status(200).json({ coupon: cp.code, label: cp.label, discount: cp.discount, subtotal: st, total: st - cp.discount }); }
     // Private profile: the name and 4-digit PIN the customer chose while ordering (saved with the order; the PIN is encrypted)
     let prof = null;
-    if (!topup && b.profile) { try { prof = profreq.parse(b.profile); } catch (e) { return res.status(400).json({ error: e.message }); } }
-    const tip = topup ? 0 : Math.max(0, Math.min(5000, Math.floor(Number(b.tip) || 0)));
+    if (!special && b.profile) { try { prof = profreq.parse(b.profile); } catch (e) { return res.status(400).json({ error: e.message }); } }
+    const tip = special ? 0 : Math.max(0, Math.min(5000, Math.floor(Number(b.tip) || 0)));
     const comment = clean(b.comment, 300);
     const subtotal = lines.reduce((s, l) => s + l.price * l.q, 0);
     const discount = cp ? cp.discount : 0, total = subtotal - discount + tip;
     if (!(total >= 1)) return res.status(400).json({ error: "Invalid total." });
 
     // Pay with balance: the amount is taken from the customer's balance in one safe step, then the order is saved as paid and the subscription is created.
-    if (b.wallet && !topup) {
+    if (b.wallet && !topup) {   // also pays a due from the balance
       if (!sess) return res.status(401).json({ error: "Please sign in again." });
       const wallet = require("./_wallet"), subs = require("./_subs");
       const wm = Date.now().toString() + Math.floor(1000 + Math.random() * 9000);
@@ -59,7 +70,7 @@ module.exports = async (req, res) => {
       try { sp = await wallet.post(email, -total, "spend", wm, wsum.slice(0, 120)); }
       catch (e) { console.error("wallet spend failed", e && e.message); return res.status(503).json({ error: "Balance is not available right now. Please pay another way." }); }
       if (!sp.ok) return res.status(402).json({ error: "Your balance is ৳" + sp.balance + ", and this order is ৳" + total + ". Add balance or pay another way.", balance: sp.balance });
-      const wrow = { mtid: wm, email: email.toLowerCase(), name, phone, lines: profreq.attach(lines.map((l) => ({ name: l.name, plan: l.plan, months: l.months, q: l.q, price: l.price })), prof), paid: true, paid_at: new Date().toISOString(), paid_with: "balance" };
+      const wrow = { mtid: wm, email: email.toLowerCase(), name, phone, lines: profreq.attach(lines.map((l) => (l.subs ? { name: l.name, plan: l.plan, months: l.months, q: l.q, price: l.price, subs: l.subs } : { name: l.name, plan: l.plan, months: l.months, q: l.q, price: l.price })), prof), paid: true, paid_at: new Date().toISOString(), paid_with: "balance" };
       try { await db.rest("POST", "orders?on_conflict=mtid", [cp ? { ...wrow, coupon: cp.code, discount: cp.discount } : wrow], "resolution=ignore-duplicates"); }
       catch (e) {
         console.error("wallet order save failed, refunding", e && e.message);
@@ -89,7 +100,7 @@ module.exports = async (req, res) => {
 
     // Remember what was ordered so a confirmed payment can create the customer's subscription records. Never blocks checkout.
     if (db.enabled()) {
-      const row = { mtid, email: email.toLowerCase(), name, phone, lines: profreq.attach(lines.map((l) => ({ name: l.name, plan: l.plan, months: l.months, q: l.q, price: l.price })), prof) };
+      const row = { mtid, email: email.toLowerCase(), name, phone, lines: profreq.attach(lines.map((l) => (l.subs ? { name: l.name, plan: l.plan, months: l.months, q: l.q, price: l.price, subs: l.subs } : { name: l.name, plan: l.plan, months: l.months, q: l.q, price: l.price })), prof) };
       try { await db.rest("POST", "orders?on_conflict=mtid", [cp ? { ...row, coupon: cp.code, discount: cp.discount } : row], "resolution=ignore-duplicates"); }
       catch (e) {
         console.error("order save failed", e && e.message);

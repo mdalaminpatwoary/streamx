@@ -114,9 +114,9 @@ const activated = (req, d) => {
   return {
     subject: one ? `Your ${one} subscription is active` : "Your StreamX subscription is active",
     html: layout({ req, preheader: "Your subscription is ready. Find your login details in My account.", eyebrow: "Subscription active", title: first ? `${esc(first)}, your subscription is active` : "Your subscription is active",
-      intro: "Thank you for choosing StreamX. Your subscription has been added to your account. You will find your login details and setup steps in <b style=\"color:#c5cce2\">My account</b>, and we are always one message away on WhatsApp." + (d.payLater ? "<br><br>Payment is due by <b style=\"color:#c5cce2\">" + esc(day(d.payBy)) + "</b>. You can pay from My account or message us." : "") + (d.cashback > 0 ? "<br><br>Renewed on time: <b style=\"color:#c5cce2\">৳" + esc(d.cashback) + "</b> cashback was added to your StreamX balance." : ""),
+      intro: "Thank you for choosing StreamX. Your subscription has been added to your account. You will find your login details and setup steps in <b style=\"color:#c5cce2\">My account</b>, and we are always one message away on WhatsApp." + (d.payLater ? "<br><br>" + (Number(d.payAmt) > 0 ? "Payment of <b style=\"color:#c5cce2\">৳" + esc(Number(d.payAmt).toLocaleString("en-US")) + "</b> is due" : "Payment is due") + (d.payBy ? " by <b style=\"color:#c5cce2\">" + esc(day(d.payBy)) + "</b>" : "") + ". You can pay online, from your balance or manually in My account, and it is marked paid automatically when you pay online." : "") + (d.cashback > 0 ? "<br><br>Renewed on time: <b style=\"color:#c5cce2\">৳" + esc(d.cashback) + "</b> cashback was added to your StreamX balance." : ""),
       body: list,
-      cta: [S + "/account/", "Open my account"],
+      cta: [S + "/account/", d.payLater ? "Open my account to pay" : "Open my account"],
       cta2: ["https://wa.me/" + WA + "?text=" + encodeURIComponent("Hi StreamX! I need help with my " + (one || "subscription") + "."), "Get help on WhatsApp"],
       note: "Sign in with this email address (<b style=\"color:#c5cce2\">" + esc(d.email || "") + "</b>) to see your login details, expiry dates and to renew. Renew on or before your last day and 2% cashback is added to your balance." + replyTip + nameNudge(first) }),
     text: `Your StreamX subscription is active.\n` + its.map((i) => `- ${i.service} ${i.plan || ""}: ${day(i.start)} to ${day(i.end)}`).join("\n") + `\nLogin details: ${S}/account/ (sign in with ${d.email})\nHelp: https://wa.me/${WA}`,
@@ -129,8 +129,9 @@ const extended = (req, d) => {
   const day = (iso) => { if (!iso) return ""; const m = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], x = new Date(iso + "T00:00:00Z"); return isNaN(x) ? iso : x.getUTCDate() + " " + m[x.getUTCMonth()] + " " + x.getUTCFullYear(); };
   const mo = Number(d.months) || 0, by = mo > 0 ? (mo % 1 ? String(mo) : String(mo)) + (mo === 1 ? " month" : " months") : "";
   const amt = Number(d.amount) > 0 ? "৳" + Number(d.amount).toLocaleString("en-US") : "";
+  const dueTxt = Number(d.dueAmt) > 0 ? "৳" + Number(d.dueAmt).toLocaleString("en-US") + (d.dueBy ? " by " + day(d.dueBy) : "") : "";
   const svc = d.service || "subscription", plan = d.both ? String(d.plan || "").replace(/\s·\s(Netflix|Prime Video)$/, "") + " (Netflix + Prime Video)" : d.plan;
-  const list = rows([["Service", svc], ["Plan", plan], ["Extended by", by], ["Previous expiry", day(d.was)], ["New expiry", day(d.end)], ["Amount received", amt], ["Paid with", d.method || ""], ["Transaction ID", d.txn || ""]]);
+  const list = rows([["Service", svc], ["Plan", plan], ["Extended by", by], ["Previous expiry", day(d.was)], ["New expiry", day(d.end)], ["Amount received", amt], ["Paid with", d.method || ""], ["Transaction ID", d.txn || ""], ["Payment due", dueTxt]]);
   return {
     subject: `Your ${svc} subscription was extended until ${day(d.end)}`,
     html: layout({ req, preheader: `Your ${svc} now runs until ${day(d.end)}.`, eyebrow: "Subscription extended", title: first ? `${esc(first)}, your subscription is extended` : "Your subscription is extended",
@@ -139,7 +140,27 @@ const extended = (req, d) => {
       cta: [S + "/account/", "Open my account"],
       cta2: ["https://wa.me/" + WA + "?text=" + encodeURIComponent("Hi StreamX! About my extended " + svc + " subscription."), "Message us on WhatsApp"],
       note: "Sign in with this email address (<b style=\"color:#c5cce2\">" + esc(d.email || "") + "</b>) to see your expiry date and renew any time. Something not right? Reply to this email or message us and we will check it right away." }),
-    text: `Your ${svc} subscription was extended.\n${by ? "Extended by: " + by + "\n" : ""}Previous expiry: ${day(d.was)}\nNew expiry: ${day(d.end)}\n${amt ? "Amount received: " + amt + "\n" : ""}${d.cashback > 0 ? "Cashback added: ৳" + d.cashback + "\n" : ""}\nYour account: ${S}/account/\nHelp: https://wa.me/${WA}`,
+    text: `Your ${svc} subscription was extended.\n${by ? "Extended by: " + by + "\n" : ""}Previous expiry: ${day(d.was)}\nNew expiry: ${day(d.end)}\n${amt ? "Amount received: " + amt + "\n" : ""}${dueTxt ? "Payment due: " + dueTxt + "\n" : ""}${d.cashback > 0 ? "Cashback added: ৳" + d.cashback + "\n" : ""}\nYour account: ${S}/account/\nHelp: https://wa.me/${WA}`,
+  };
+};
+
+/* Automatic payment-due reminder (pay later). d = {email, name, stage: p2|p0|pm1, items:[{service, plan, amount, by}]} */
+const payDueReminder = (req, d) => {
+  const S = site(req), first = (d.name || "").trim().split(/\s+/)[0], its = (d.items || []).filter(Boolean);
+  const day = (iso) => { if (!iso) return ""; const mm = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], x = new Date(iso + "T00:00:00Z"); return isNaN(x) ? iso : x.getUTCDate() + " " + mm[x.getUTCMonth()] + " " + x.getUTCFullYear(); };
+  const tk = (n) => Number(n) > 0 ? "৳" + Number(n).toLocaleString("en-US") : "";
+  const total = its.reduce((t, i) => t + (Number(i.amount) || 0), 0), one = its.length === 1 ? its[0].service : "";
+  const title = d.stage === "pm1" ? "your payment is overdue" : d.stage === "p0" ? "your payment is due today" : "your payment is due soon";
+  const list = its.map((i) => rows([["Service", i.service], ["Plan", i.plan], ["Amount due", tk(i.amount)], ["Pay by", day(i.by)]])).join('<div style="height:10px"></div>');
+  return {
+    subject: (d.stage === "pm1" ? "Payment overdue: " : d.stage === "p0" ? "Payment due today: " : "Payment due soon: ") + (one || "your StreamX subscription") + (total ? " (" + tk(total) + ")" : ""),
+    html: layout({ req, preheader: "Please pay " + (tk(total) || "your due amount") + " to keep your subscription running without a break.", eyebrow: "Payment due", title: first ? esc(first) + ", " + title : title.charAt(0).toUpperCase() + title.slice(1),
+      intro: "A friendly reminder about the payment for your StreamX subscription. Your access is active, and paying on time keeps it running without a break." + (total ? "<br><br>Total due: <b style=\"color:#c5cce2\">" + esc(tk(total)) + "</b>. You can pay online, from your balance or manually. Paying online clears it automatically." : ""),
+      body: list,
+      cta: [S + "/account/", "Open my account to pay"],
+      cta2: ["https://wa.me/" + WA + "?text=" + encodeURIComponent("Hi StreamX! About my payment due for " + (one || "my subscription") + "."), "Message us on WhatsApp"],
+      note: "Already paid? Thank you. If you paid manually, send us the transaction ID on WhatsApp and we will mark it paid. Sign in with <b style=\"color:#c5cce2\">" + esc(d.email || "") + "</b> to see what is due." }),
+    text: "Payment " + (d.stage === "pm1" ? "overdue" : d.stage === "p0" ? "due today" : "due soon") + "\n" + its.map((i) => i.service + (i.plan ? " (" + i.plan + ")" : "") + (i.amount ? " - " + tk(i.amount) : "") + (i.by ? " - pay by " + day(i.by) : "")).join("\n") + "\n\nPay in your account: " + S + "/account/\nHelp: https://wa.me/" + WA,
   };
 };
 
@@ -206,4 +227,4 @@ const refunded = (req, ord, r = {}) => {
   };
 };
 
-module.exports = { send, layout, signIn, delivered, activated, extended, refunded, profileChanged, emailChanged, orderCopy, esc, site };
+module.exports = { payDueReminder, send, layout, signIn, delivered, activated, extended, refunded, profileChanged, emailChanged, orderCopy, esc, site };

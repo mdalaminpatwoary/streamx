@@ -269,8 +269,11 @@ module.exports = async (req, res) => {
       if (!o) return res.status(401).json({ error: "Please sign in again." });
       const pRows = (async () => {
       let rows;
-      for (const cols of access.TIERS) { // newer columns may not exist yet
-        try { rows = await db.rest("GET", `subscriptions?email=eq.${db.q(o.e)}&select=${access.BASE}${cols}&order=end_date.desc`); break; } catch (e) { if (!cols) throw e; }
+      const DUEC = ",price,unpaid,pay_due,due_amount";   // pay-later columns; skipped when they do not exist yet
+      outer: for (const cols of access.TIERS) { // newer columns may not exist yet
+        for (const dc of [DUEC, ""]) {
+          try { rows = await db.rest("GET", `subscriptions?email=eq.${db.q(o.e)}&select=${access.BASE}${cols}${dc}&order=end_date.desc`); break outer; } catch (e) { if (!cols && !dc) throw e; }
+        }
       }
       return rows;
       })();
@@ -336,7 +339,7 @@ module.exports = async (req, res) => {
       return res.status(200).json({
         reseller: isRsl, level, ov, notices, replacements, email: o.e, today: dhakaToday(), geo: String(req.headers["x-vercel-ip-country"] || "").toLowerCase().slice(0, 2), contact: { name: c.name || "", phone: c.phone || "" },
         chat, profile: { name: (custom && custom.name) || o.n || c.name || "", phone: (custom && custom.phone) || c.phone || "", wa_name: (custom && custom.wa_name) || "", gender: (custom && custom.gender) || "", birth_date: (custom && custom.birth_date) || "", picture: custom && custom.picture !== null && custom.picture !== undefined ? custom.picture : (o.pic || ""), provider: o.pv || "", editable, custom: !!(custom && custom.picture) },
-        subscriptions: (rows || []).map((r) => ({ id: r.id, service: r.service, plan: r.plan, months: r.months, start_date: r.start_date, end_date: r.end_date, order_ref: r.order_ref || null, login: access.fromRow(r) })),
+        subscriptions: (rows || []).map((r) => ({ id: r.id, service: r.service, plan: r.plan, months: r.months, start_date: r.start_date, end_date: r.end_date, order_ref: r.order_ref || null, due: r.unpaid ? { amount: Number(r.due_amount) > 0 ? Number(r.due_amount) : (Number(r.price) || 0), by: r.pay_due || null } : null, login: access.fromRow(r) })),
         orders: orders.map((r) => ({ id: r.mtid, date: r.paid_at || r.created_at, kind: "online", delivery: r.delivery || "pending", delivered_at: r.delivered_at || null, lines: Array.isArray(r.lines) ? r.lines : [] })).concat(offline).sort((a, b) => Date.parse(b.date) - Date.parse(a.date)),
       });
     }

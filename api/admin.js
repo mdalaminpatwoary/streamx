@@ -107,7 +107,7 @@ async function mailAdded(req, rows, body, cashback) {
   try {
     if (body.notify === false || !process.env.RESEND_API_KEY) return false;
     const rs = (rows || []).filter((r) => r && r.id); if (!rs.length) return false;
-    const mail = require("./_mail"), m = mail.activated(req, { email: rs[0].email, name: rs[0].name, cashback, payLater: !!body.pay_later, payBy: body.pay_due || "",
+    const mail = require("./_mail"), m = mail.activated(req, { email: rs[0].email, name: rs[0].name, cashback, payLater: !!body.pay_later, payBy: body.pay_due || "", payAmt: rs.reduce((t, r) => t + (Number(r.price) || 0), 0),
       items: rs.map((r) => ({ service: r.service, plan: r.plan, start: r.start_date, end: r.end_date })) });
     await mail.send({ to: rs[0].email, subject: m.subject, html: m.html, text: m.text, idem: "added-" + rs[0].id });
     return true;
@@ -862,6 +862,8 @@ module.exports = async (req, res) => {
       if (has("first_slot")) upd.first_slot = !!body.first_slot;
       // Pay later: unpaid=true keeps the due date; marking it paid clears both.
       if (has("unpaid")) { upd.unpaid = !!body.unpaid; if (!upd.unpaid) upd.pay_due = null; }
+      if (has("due_amount")) { const t = String(body.due_amount == null ? "" : body.due_amount).trim(); if (!t) upd.due_amount = null; else { const n = Number(t.replace(/[^0-9.]/g, "")); if (!(n >= 0 && n < 10000000)) return res.status(400).json({ error: "Amount due is not valid." }); upd.due_amount = n > 0 ? Math.round(n * 100) / 100 : null; } }
+      if (upd.unpaid === false) upd.due_amount = null;
       if (has("pay_due") && upd.unpaid !== false) { if (body.pay_due && !validDate(body.pay_due)) return res.status(400).json({ error: "Due date is not valid." }); upd.pay_due = body.pay_due || null; }
       // Partial refund after delivery: the amount handed back to the customer (never more than they paid).
       if (has("refund_amount")) {
@@ -941,7 +943,8 @@ module.exports = async (req, res) => {
         const em = before && before.email, was = before && before.end_date, nu = out && out[0] && out[0].end_date;
         if (has("ext_months") && body.notify !== false && process.env.RESEND_API_KEY && em && was && nu && nu > was) {
           const mail = require("./_mail"), r0 = out[0], m = mail.extended(req, { email: em, name: r0.name || before.name, service: r0.service, plan: r0.plan, months: Number(body.ext_months) || 0, was, end: nu,
-            amount: Number(String(body.ext_paid || "").replace(/[^0-9.]/g, "")) || 0, method: r0.pay_method || "", txn: r0.txn_id || "", cashback, both });
+            amount: Number(String(body.ext_paid || "").replace(/[^0-9.]/g, "")) || 0, method: r0.pay_method || "", txn: r0.txn_id || "", cashback, both,
+            dueAmt: out[0].unpaid ? (Number(out[0].due_amount) > 0 ? Number(out[0].due_amount) : 0) : 0, dueBy: out[0].unpaid ? out[0].pay_due : "" });
           await mail.send({ to: em, subject: m.subject, html: m.html, text: m.text, idem: "ext-" + id + "-" + nu });
           mailed = true;
         }

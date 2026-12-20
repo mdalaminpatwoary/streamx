@@ -57,6 +57,8 @@ h1{margin:0 0 8px;font-size:26px}p{margin:0 0 6px;color:var(--mut);line-height:1
     var topup=/Balance top-up/i.test(String(d.items||""));
     if(st==="success"&&topup){
       show("ok","✓","Balance added","৳"+(d.amount||"")+" is now in your StreamX balance. You can use it on your next order.");done(d);acts.innerHTML='<a class="btn" href="/account/">Open my account</a><a class="btn alt" href="./">Back to StreamX</a>';return}
+    if(st==="success"&&/Payment due/i.test(String(d.items||""))){
+      show("ok","✓","Payment received","Thank you! ৳"+(d.amount||"")+" has been paid and your payment due is cleared. It can take a few seconds to show in your account.");done(d);acts.innerHTML='<a class="btn" href="/account/">Open my account</a><a class="btn alt" href="./">Back to StreamX</a>';return}
     if(st==="success"){
       try{localStorage.removeItem("sx_cart")}catch(e){}
       show("ok","✓","Payment received","Thank you! Your order is confirmed. Keep the reference below.");done(d);var e=document.getElementById("eta");e.hidden=false;document.getElementById("etaC").href=wa("Hi StreamX! I want to cancel my order. Order ref: "+(d.reference||t)+(d.epsTransactionId?", Transaction ID: "+d.epsTransactionId:"")+".");acts.innerHTML+=' <a class="btn" href="/account/" style="background:transparent;border:1px solid rgba(255,255,255,.2)">My subscriptions</a>';

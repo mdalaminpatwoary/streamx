@@ -431,6 +431,8 @@ grant select, insert, update, delete on public.share_accounts to service_role;
 -- Pay later: access is given now, the customer pays by the due date
 alter table public.subscriptions add column if not exists unpaid  boolean not null default false;
 alter table public.subscriptions add column if not exists pay_due date;
+-- Amount still to be paid (pay later). When empty on an unpaid row, the whole price is due.
+alter table public.subscriptions add column if not exists due_amount numeric;
 
 -- Admin activity log: what was changed from the admin panel (never passwords, PINs or codes)
 create table if not exists public.admin_activity (

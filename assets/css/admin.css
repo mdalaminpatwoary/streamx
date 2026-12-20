@@ -526,3 +526,8 @@ body:has(#panel:not([hidden])) .adm-gtop,.adm-wrap:has(#panel:not([hidden])) .ad
 .dm-ch{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin:14px 2px 6px;padding:0 2px;font-size:13px;color:#dfe4f5}
 .dm-ch span{color:var(--mut)}
 @media(max-width:640px){.dm-sum{grid-template-columns:1fr}}
+#asub.is-load{pointer-events:none;opacity:.85;position:relative}
+#asub.is-load::before{content:"";display:inline-block;width:16px;height:16px;margin-right:10px;vertical-align:-3px;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:asubspin .7s linear infinite}
+#af[aria-busy=true]{opacity:.6;pointer-events:none;transition:opacity .15s}
+@keyframes asubspin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#asub.is-load::before{animation-duration:2s}}

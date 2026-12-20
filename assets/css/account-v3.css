@@ -271,3 +271,24 @@ header.ac-id .ac-pi{padding-right:100px}
 /* contact prompt: show the name box when the name is missing; no passkey card in the setup prompt */
 #pm.phone.needname label[for=pname]{display:block!important}#pm.phone.needname #pname{display:block!important}
 #pm.setup #pfpk{display:none!important}
+
+.ac-due{margin:0 0 18px;padding:18px 18px 16px;border-radius:22px;border:1px solid rgba(251,191,36,.38);background:linear-gradient(180deg,rgba(251,191,36,.1),rgba(251,191,36,.03))}
+.ac-due .du-h{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;margin-bottom:10px}
+.ac-due h2{margin:0 0 4px;font-size:17px;color:#fff;letter-spacing:-.01em}
+.ac-due .du-h p{margin:0;font-size:13px;line-height:1.5;color:#c3cae3}
+.ac-due .du-h em{font-style:normal;font-weight:700;font-size:20px;color:#fde68a;white-space:nowrap}
+.ac-due .du-r{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-top:1px solid rgba(255,255,255,.09)}
+.ac-due .du-r b{display:block;font-size:14px;color:#fff;overflow-wrap:anywhere}
+.ac-due .du-r i{display:block;margin-top:2px;font-style:normal;font-size:12.5px;color:#c3cae3}
+.ac-due .du-r i.late{color:#fca5a5;font-weight:600}.ac-due .du-r i.soon{color:#fde68a;font-weight:600}
+.ac-due .du-r strong{font-size:15px;color:#fff;white-space:nowrap}
+.ac-due .du-f{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:6px;padding-top:12px;border-top:1px solid rgba(255,255,255,.09)}
+.ac-due .du-f span{flex:1 1 200px;font-size:12.5px;line-height:1.45;color:#aab2d0}
+.ac-due .du-p{margin:10px 0 0}.ac-due .du-p label{display:block;margin:0 0 6px;font-size:12.5px;color:#c3cae3}
+.ac-due .ac-msg{margin:10px 0 0;min-height:0}.ac-due .ac-msg:empty{display:none}
+.ac-due .du-o{display:grid;gap:8px;margin-top:12px}
+.ac-due .du-o>*{display:block;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#fff;text-decoration:none;cursor:pointer;font:inherit}
+.ac-due .du-o>*:hover{border-color:rgba(251,191,36,.55);background:rgba(251,191,36,.07)}
+.ac-due .du-o b{display:block;font-size:14px}.ac-due .du-o small{display:block;margin-top:3px;font-size:12.5px;line-height:1.45;color:#aab2d0}
+.ac-due .du-o [hidden]{display:none}.ac-due .du-o>button[hidden]{display:none}
+.ac-due .du-o[hidden]{display:none}

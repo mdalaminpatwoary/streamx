@@ -322,6 +322,53 @@
     return '<div class="ac-rn t-' + tier + '"><div class="ac-rni"><span class="ac-rnt">' + T[0] + "</span><b>" + T[1] + "</b>" + T[2].filter(Boolean).map(function (x) { return "<small>" + x + "</small>"; }).join("") + '</div><div class="ac-rnb">' + main +
       '<a class="ac-rwa ac-rwb" target="_blank" rel="noopener" href="' + wa + '">' + WAI + "<span>Renew on WhatsApp</span></a></div></div>";
   }
+  /* Payment due: subscriptions the customer got now and pays for later (set by StreamX support). */
+  function renderDue(d) {
+    var box = $("#dueBox"); if (!box) return;
+    var ds = (d.subscriptions || []).filter(function (s) { return s.due; });
+    if (!ds.length) { box.innerHTML = ""; return; }
+    var today = d.today || "", tk = function (n) { return "\u09f3" + Math.round(n).toLocaleString("en-US"); }, tot = 0, MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    var fd = function (iso) { var p = String(iso || "").split("-"); return p.length === 3 ? (+p[2]) + " " + MON[(+p[1]) - 1] + " " + p[0] : ""; };
+    var rows = ds.map(function (s) {
+      var a = Number(s.due.amount) || 0, by = s.due.by, dd = by && today ? Math.round((Date.parse(by + "T00:00:00Z") - Date.parse(today + "T00:00:00Z")) / 86400000) : null;
+      tot += a;
+      var st = dd == null ? "" : dd < 0 ? '<i class="late">Overdue by ' + (-dd) + (dd === -1 ? " day" : " days") + "</i>" : dd === 0 ? '<i class="soon">Due today</i>' : '<i>Pay by ' + fd(by) + "</i>";
+      return '<div class="du-r"><div><b>' + esc(s.service) + (s.plan ? " \u00b7 " + esc(s.plan) : "") + "</b>" + st + '</div><strong>' + (a > 0 ? tk(a) : "Amount to confirm") + "</strong></div>";
+    }).join("");
+    var nm0 = (d.profile && d.profile.name) || "", what = ds.map(function (s) { return s.service; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(" + ");
+    var pay = tot > 0 ? "/pay?amt=" + Math.round(tot) + "&for=" + encodeURIComponent(what) + (nm0 ? "&name=" + encodeURIComponent(nm0) : "") : "";
+    var ids = ds.map(function (s) { return s.id; });
+    box.innerHTML = '<section class="ac-due"><div class="du-h"><div><h2>Payment due</h2><p>You have access now. Please pay by the date shown so it keeps running without a break.</p></div>' + (tot > 0 && ds.length > 1 ? "<em>" + tk(tot) + "</em>" : "") + "</div>" + rows +
+      (tot > 0 ? '<div class="du-p" id="duP" hidden><label for="duPh">Mobile number for the payment</label><input class="ac-in" id="duPh" inputmode="tel" placeholder="01XXXXXXXXX" autocomplete="tel"></div>' : "") +
+      (tot > 0 ? '<div class="du-f"><button type="button" class="ac-btn ac-sm" id="duGo" aria-expanded="false">Pay ' + tk(tot) + '</button><span>Choose how you would like to pay.</span></div>' +
+        '<div class="du-o" id="duO" hidden>' +
+        '<button type="button" data-dpay="online"><b>Pay online</b><small>Card, bKash, Nagad and more. Confirmed instantly, and your due clears by itself.</small></button>' +
+        '<button type="button" data-dpay="bal" hidden><b>Pay from balance</b><small id="duBal"></small></button>' +
+        '<a href="' + pay + '"><b>Pay manually</b><small>Send the money by bKash, Nagad, Rocket or bank transfer. We mark it paid after we check it.</small></a></div>' : "") +
+      '<p class="ac-msg" id="duM" role="status"></p></section>';
+    box._due = { ids: ids, tot: tot, name: (d.profile && d.profile.name) || "", phone: (d.profile && d.profile.phone) || "" };
+    if (tot > 0) {
+      var tkn = ""; try { tkn = localStorage.getItem(KEY) || ""; } catch (e) {}
+      fetch("/api/account?a=wallet", { headers: { Authorization: "Bearer " + tkn }, cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (w) {
+        var b = box.querySelector('[data-dpay="bal"]'); if (b && w && w.enabled && Number(w.balance) >= tot) { var sb = box.querySelector("#duBal"); if (sb) sb.textContent = "Your balance is " + tk(w.balance) + ". Paid straight away."; b.hidden = false; }
+      }).catch(function () {});
+    }
+  }
+  document.addEventListener("click", function (e) {
+    var go = e.target.closest && e.target.closest("#duGo");
+    if (go) { var o = $("#duO"); o.hidden = !o.hidden; go.setAttribute("aria-expanded", String(!o.hidden)); return; }
+    var bt = e.target.closest && e.target.closest("[data-dpay]"); if (!bt) return;
+    var box = $("#dueBox"), D = box && box._due, M = $("#duM"); if (!D) return;
+    var say = function (t, bad) { M.textContent = t || ""; M.className = "ac-msg" + (bad ? " err" : ""); };
+    var ph = String(D.phone || "").replace(/[\s\-()]/g, ""), PH = /^(?:(?:\+?88)?01[3-9]\d{8}|\+[1-9]\d{7,14})$/;
+    if (!PH.test(ph)) { var f = $("#duPh"); $("#duP").hidden = false; ph = f.value.replace(/[\s\-()]/g, ""); if (!PH.test(ph)) { say("Enter your mobile number (01XXXXXXXXX) to continue.", 1); f.focus(); return; } }
+    var wal = bt.dataset.dpay === "bal", all = box.querySelectorAll("[data-dpay]"), old = bt.innerHTML; say(""); all.forEach(function (x) { x.disabled = true; }); bt.innerHTML = "<b>" + (wal ? "Paying\u2026" : "Opening payment\u2026") + "</b>";
+    var tkn = ""; try { tkn = localStorage.getItem(KEY) || ""; } catch (x) {}
+    fetch("/api/checkout", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tkn }, body: JSON.stringify({ duepay: true, subs: D.ids, wallet: wal || undefined, name: D.name || "StreamX customer", phone: ph }) })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (o) { if (o.ok && o.j.redirectUrl) { location.href = o.j.redirectUrl; return; } all.forEach(function (x) { x.disabled = false; }); bt.innerHTML = old; say(o.j.error || "Could not start the payment. Please try again.", 1); })
+      .catch(function () { all.forEach(function (x) { x.disabled = false; }); bt.innerHTML = old; say("Could not reach the server. Please try again.", 1); });
+  });
   function renderCore(d) {
     if (!renderCore.pk) { renderCore.pk = 1; setTimeout(offerPk, 3500); }
     var ld2 = $("#ldr"); if (ld2) ld2.hidden = true;
@@ -369,7 +416,7 @@
         return '<li>' + tile(s) + '<div class="ac-archn"><b>' + esc(s.service) + '</b><small>' + esc(s.plan) + (ref ? " · " + ref : "") + '</small></div><div class="ac-archd"><span>Ended ' + fmt(s.end_date) + '</span><small>' + (ag >= 60 ? Math.floor(ag / 30) + " months ago" : ag + " days ago") + "</small></div></li>";
       }).join("") + "</ul></details>";
     if (!html) html = '<div class="ac-card ac-empty">Welcome to StreamX. You have no subscriptions yet.<br><small class="ac-empty-s">Netflix, Spotify, YouTube Premium, ChatGPT and more, at fixed prices in BDT.</small><br><a class="ac-btn ac-sm" style="margin-top:14px" href="/#pricing">Browse plans</a></div>';
-    var paint = function () { renderOrders(d.orders || []); $("#list").innerHTML = html; animateIn(); };
+    var paint = function () { renderOrders(d.orders || []); $("#list").innerHTML = html; renderDue(d); animateIn(); };
     setBell();
     if (PENDING.length) { $("#list").innerHTML = ""; $("#hist").hidden = true; paintLater = paint; openNotice(); } else paint();
   }
