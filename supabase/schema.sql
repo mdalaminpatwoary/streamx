@@ -301,6 +301,12 @@ end $$;
 revoke execute on function public.wallet_balance(text), public.wallet_post(text, numeric, text, text, text) from public, anon, authenticated;
 grant execute on function public.wallet_balance(text), public.wallet_post(text, numeric, text, text, text) to service_role;
 
+-- Balances of many customers in one call (the Reminders list used one call per customer).
+create or replace function public.wallet_balances(p_emails text[]) returns table(email text, bal numeric)
+language sql stable as $$ select l.email, sum(l.amount)::numeric from public.wallet_ledger l where l.email = any (select lower(x) from unnest(p_emails) x) group by l.email $$;
+revoke execute on function public.wallet_balances(text[]) from public, anon, authenticated;
+grant execute on function public.wallet_balances(text[]) to service_role;
+
 alter table public.orders add column if not exists paid_with text;   -- 'balance' when the customer paid from their balance
 notify pgrst, 'reload schema';
 

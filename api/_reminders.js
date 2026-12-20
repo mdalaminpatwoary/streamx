@@ -78,8 +78,7 @@ async function due() {
   });
   const list = Object.values(groups);
   // Customers with auto-renew on: look up their balance, so the list can show whether it covers the renewal.
-  const wallet = require("./_wallet"), bal = {};
-  await Promise.all([...new Set(list.filter((g) => g.auto || (g.price > 0 && g.stage !== "dm1")).map((g) => g.email))].map(async (e) => { try { bal[e] = Number(await wallet.balance(e)) || 0; } catch (x) { bal[e] = null; } }));
+  const wallet = require("./_wallet"), bal = await wallet.balances([...new Set(list.filter((g) => g.auto || (g.price > 0 && g.stage !== "dm1")).map((g) => g.email))]);
   list.forEach((g) => { if (!g.auto && !(g.price > 0 && g.stage !== "dm1")) return; g.balance = bal[g.email]; g.covered = g.balance !== null && g.balance >= g.price; g.canAuto = !g.auto && g.price > 0 && g.stage !== "dm1" && g.covered; });
   return list.map((g) => Object.assign(g, { services: g.services.join(" + ") })).sort((a, b) => a.days - b.days || a.email.localeCompare(b.email));
 }
@@ -105,6 +104,8 @@ async function sentMap(today) {
 
 /* "Will pay later": the promised pay-by date is kept in reminder_log (channel "later", sent_at = that day), so no new SQL is needed. */
 const payBy = (m) => (m && m.later ? new Date(Date.parse(m.later) + 6 * 3600 * 1000).toISOString().slice(0, 10) : null);
+/* The promise belongs to the customer + expiry date, not to the stage (the stage changes every day), so look it up under every stage key. */
+const laterOf = (m, r) => { let best = null; Object.keys(STAGES).forEach((st) => { const e = m[r.email + "|" + r.end + "|" + st]; if (e && e.later && (!best || e.later > best)) best = e.later; }); return best ? { later: best } : null; };
 
 /* Customers given access with "Pay later" in Add user: access is running, the money is due by pay_due. Listed so you can ask for it. */
 async function payDue(today) {
@@ -131,7 +132,7 @@ async function readyDelete(today) {
     const keep = new Set(live.map((x) => norm(x.email) + "|" + x.service));
     // Customers who promised to renew by a date ("Will renew later") are left alone until that date has passed.
     const promised = new Set();
-    try { ((await db.rest("GET", "reminder_log?channel=eq.later&select=key,sent_at&limit=5000")) || []).forEach((l) => { if (payBy({ later: l.sent_at }) >= today) promised.add(String(l.key).split("|").slice(0, 2).join("|")); }); } catch (e) { /* log table missing: nothing promised */ }
+    try { ((await db.rest("GET", "reminder_log?channel=eq.later&select=email,end_date,sent_at&limit=5000")) || []).forEach((l) => { if (payBy({ later: l.sent_at }) >= today) promised.add(norm(l.email) + "|" + l.end_date); }); } catch (e) { /* log table missing: nothing promised */ }
     return old.filter((x) => x.email && !x.unpaid && !keep.has(norm(x.email) + "|" + x.service) && !promised.has(norm(x.email) + "|" + x.end_date))
       .map((x) => ({ id: x.id, name: String(x.name || "").trim(), email: norm(x.email), service: x.service, plan: x.plan || "", end: x.end_date, days: diff(today, x.end_date) }));
   } catch (e) { return []; }
@@ -142,7 +143,7 @@ async function list() {
   const cp = require("./_chat").put;
   return {
     today, ready, payDue: pd.map((r) => cp(r, cm)), logOk: s.ok, templates: t.text, custom: t.custom, defaults: DEFAULTS,
-    rows: d.map((r) => { const msg = fill(tplOf(t, r), r); return cp({ key: r.key, stage: r.stage, label: r.label, days: r.days, name: r.name, email: r.email, phone: r.phone, services: r.services, end: r.end, price: r.price, msg, wa: waLink(r.phone, msg), sent: s.m[r.key] || {}, later: payBy(s.m[r.key]), reseller: !!r.reseller, auto: !!r.auto, balance: r.auto || r.canAuto ? r.balance : null, covered: !!r.covered, canAuto: !!r.canAuto }, cm); }),
+    rows: d.map((r) => { const msg = fill(tplOf(t, r), r); return cp({ key: r.key, stage: r.stage, label: r.label, days: r.days, name: r.name, email: r.email, phone: r.phone, services: r.services, end: r.end, price: r.price, msg, wa: waLink(r.phone, msg), sent: s.m[r.key] || {}, later: payBy(laterOf(s.m, r)), reseller: !!r.reseller, auto: !!r.auto, balance: r.auto || r.canAuto ? r.balance : null, covered: !!r.covered, canAuto: !!r.canAuto }, cm); }),
   };
 }
 
@@ -162,13 +163,15 @@ async function mark(key, channel, on, rowsIn, date) {
   const r = (rowsIn || await due()).find((x) => x.key === key);
   if (!r) throw new Error("That reminder is no longer due.");
   try {
-    if (on === false) await db.rest("DELETE", `reminder_log?key=eq.${db.q(key)}&channel=eq.${channel}`);
+    const clearLater = () => db.rest("DELETE", `reminder_log?channel=eq.later&email=eq.${db.q(r.email)}&end_date=eq.${r.end}`);
+    if (on === false) { if (channel === "later") await clearLater(); else await db.rest("DELETE", `reminder_log?key=eq.${db.q(key)}&channel=eq.${channel}`); }
     else {
       let at = new Date().toISOString();
       if (channel === "later") {
         const today = subs.dhakaToday();
         if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || "")) || date < today || date > addDays(today, 60)) throw new Error("Pick a pay-by date from today up to 60 days ahead.");
         at = date + "T12:00:00+06:00";   // midday Dhaka time on the promised day
+        await clearLater();
       }
       await db.rest("POST", "reminder_log?on_conflict=key,channel", [{ key, channel, email: r.email, end_date: r.end, stage: stageTag(r), services: r.services, price: r.price > 0 ? r.price : null, sent_at: at }], "resolution=merge-duplicates");
     }
@@ -180,7 +183,7 @@ async function mark(key, channel, on, rowsIn, date) {
 async function bellAll() {
   const d = await due(), s = await sentMap(subs.dhakaToday());
   if (!s.ok) throw new Error("Run the latest SQL in Supabase first (reminder tables).");
-  const today = subs.dhakaToday(), todo = d.filter((r) => autoDue(r) && !autoHandled(r) && !(s.m[r.key] && s.m[r.key].bell) && !(payBy(s.m[r.key]) >= today));   // not for customers who promised to pay later   // the bell is for 3 days before, today and yesterday; older expiries are handled by hand
+  const today = subs.dhakaToday(), todo = d.filter((r) => autoDue(r) && !autoHandled(r) && !(s.m[r.key] && s.m[r.key].bell) && !(payBy(laterOf(s.m, r)) >= today));   // not for customers who promised to pay later   // the bell is for 3 days before, today and yesterday; older expiries are handled by hand
   if (!todo.length) return { ok: true, sent: 0 };
   const now = new Date().toISOString();
   try { await db.rest("POST", "reminder_log?on_conflict=key,channel", todo.map((r) => ({ key: r.key, channel: "bell", email: r.email, end_date: r.end, stage: stageTag(r), services: r.services, price: r.price > 0 ? r.price : null, sent_at: now })), "resolution=merge-duplicates"); }
@@ -242,7 +245,7 @@ async function dueAuto(req, today) {
 async function runAuto(req) {
   const today = subs.dhakaToday(), [d, s, t] = await Promise.all([due(), sentMap(subs.dhakaToday()), templates()]);
   if (!s.ok) throw new Error("Run the latest SQL in Supabase first (reminder tables).");
-  const live = d.filter((r) => autoDue(r) && !autoHandled(r) && !(payBy(s.m[r.key]) >= today)), out = { bell: 0, email: 0, failed: 0 };
+  const live = d.filter((r) => autoDue(r) && !autoHandled(r) && !(payBy(laterOf(s.m, r)) >= today)), out = { bell: 0, email: 0, failed: 0 };
   const bell = live.filter((r) => !(s.m[r.key] && s.m[r.key].bell)), now = new Date().toISOString();
   if (bell.length) {
     try { await db.rest("POST", "reminder_log?on_conflict=key,channel", bell.map((r) => ({ key: r.key, channel: "bell", email: r.email, end_date: r.end, stage: stageTag(r), services: r.services, price: r.price > 0 ? r.price : null, sent_at: now })), "resolution=merge-duplicates"); out.bell = bell.length; }

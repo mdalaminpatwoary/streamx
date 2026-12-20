@@ -16,4 +16,17 @@ async function post(email, amount, kind, ref, note) {
 async function ledger(email, n) {
   return (await db.rest("GET", `wallet_ledger?email=eq.${db.q(norm(email))}&select=id,amount,kind,note,created_at&order=id.desc&limit=${n || 30}`)) || [];
 }
-module.exports = { balance, post, ledger, norm };
+/* Many customers at once (one query, not one per customer). Returns { email: balance }; falls back to one call each if the SQL function is not there yet. */
+async function balances(emails) {
+  const list = [...new Set((emails || []).map(norm).filter(Boolean))], out = {};
+  if (!list.length) return out;
+  try {
+    const rows = (await db.rest("POST", "rpc/wallet_balances", { p_emails: list })) || [];
+    list.forEach((e) => { out[e] = 0; });
+    rows.forEach((r) => { out[norm(r.email)] = Number(r.bal) || 0; });
+  } catch (e) {
+    await Promise.all(list.map(async (m) => { try { out[m] = Number(await balance(m)) || 0; } catch (x) { out[m] = null; } }));
+  }
+  return out;
+}
+module.exports = { balances, balance, post, ledger, norm };
