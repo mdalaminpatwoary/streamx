@@ -3,6 +3,11 @@
    "until" is the last day of the sale (Dhaka time, inclusive). Add a line to run another sale; remove it (or let it expire) to stop. */
 const SALES = [
   { id: "dec16", pct: 16, until: "2026-12-16", names: ["Amazon Prime Video", "SonyLIV", "Chorki", "Hoichoi"], title: "Victory Day: 16% flat off" },
+  /* A "deals" sale takes a flat amount (BDT) off single plans: n = product, vr = variant, pl = plan, off = taka off. */
+  { id: "xmas26", until: "2026-12-25", title: "Christmas Festival", deals: [
+    { n: "Netflix", vr: "Share Profile", pl: "1 Month", off: 10 },
+    { n: "Amazon Prime Video", vr: "Standard", pl: "1 Year", off: 100 },
+  ] },
 ];
 
 const dhakaDay = () => new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
@@ -14,7 +19,18 @@ function apply(map) {
   const live = active(); if (!live.length) return map;
   let P; try { P = require("./_eps").products(); } catch (e) { return map; }
   const out = Object.assign({}, map);
-  live.forEach((s) => P.forEach((p) => {
+  live.forEach((s) => (s.deals || []).forEach((d) => {
+    const p = P.find((x) => x.name === d.n), v = p && p.variants.find((x) => x.n === d.vr), pl = v && v.plans.find((x) => x.v === d.pl);
+    if (!pl) return;
+    const key = [d.n, d.vr, d.pl].join("|"), cur = out[key] || {};
+    if (cur.off) return;
+    const base = cur.p > 0 ? cur.p : pl.p;
+    if (!(base > d.off)) return;
+    out[key] = Object.assign({}, cur, { p: base - d.off, was: base });
+    const bk = [d.n, d.vr, "*"].join("|"), bc = out[bk] || {};
+    if (!bc.b) out[bk] = Object.assign({}, bc, { b: "Xmas deal" });
+  }));
+  live.forEach((s) => (s.names || []).length && P.forEach((p) => {
     if (s.names.indexOf(p.name) < 0) return;
     p.variants.forEach((v) => {
       v.plans.forEach((pl) => {
@@ -33,7 +49,7 @@ function apply(map) {
 
 /* what the pages need to draw the banner */
 function pub() {
-  return active().map((s) => ({ id: s.id, pct: s.pct, names: s.names, title: s.title, end: endMs(s) }));
+  return active().map((s) => ({ id: s.id, pct: s.pct, names: s.names || (s.deals || []).map((d) => d.n).filter((n, i, a) => a.indexOf(n) === i), deals: s.deals, title: s.title, end: endMs(s) }));
 }
 
 module.exports = { apply, pub, active };
