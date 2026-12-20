@@ -462,7 +462,7 @@ button.ac-stat{cursor:pointer}button.ac-stat:hover{background:rgba(255,255,255,.
 .tb-gold .tb-av{width:72px;height:72px;font-size:28px;background:linear-gradient(145deg,#fbe9a8,#d9a21e);box-shadow:0 0 0 3px rgba(245,196,81,.25),0 12px 30px -8px rgba(245,196,81,.75)}
 .tb-silver .tb-av{background:linear-gradient(145deg,#f1f4fb,#a5aec3);box-shadow:0 0 0 3px rgba(203,212,230,.2),0 10px 24px -10px rgba(203,212,230,.6)}
 .tb-bronze .tb-av{background:linear-gradient(145deg,#f0c299,#b0693a);box-shadow:0 0 0 3px rgba(208,138,82,.2),0 10px 24px -10px rgba(208,138,82,.6)}
-.tb-rk{position:absolute;right:-4px;bottom:-4px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:800 12px/1 inherit;font-style:normal;color:#fff;background:#0d0f20;border:2px solid currentColor}
+.tb-rk{position:absolute;right:-4px;bottom:-4px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;box-sizing:border-box;font-family:inherit;font-size:12px;font-weight:800;line-height:1;font-style:normal;text-align:center;letter-spacing:0;background:#0d0f20;border:2px solid currentColor}
 .tb-gold .tb-rk{color:#f5c451}.tb-silver .tb-rk{color:#cbd4e6}.tb-bronze .tb-rk{color:#d08a52}
 .tb-nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;font-size:14px}.tb-you{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#052e16;background:#4ade80;border-radius:99px;padding:2px 8px;margin-top:4px}
 .tb-pz{font-size:17px;margin:6px 0 8px}.tb-gold .tb-pz{color:#f5c451;font-size:20px}.tb-silver .tb-pz{color:#dbe2f1}.tb-bronze .tb-pz{color:#e0a173}
