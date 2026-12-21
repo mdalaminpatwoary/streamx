@@ -280,6 +280,7 @@
     var who = /phone|number/.test(m) ? a.phone : (a.email || a.phone); if (who) h += '<small class="adm-who">' + esc(who) + "</small>";
     if (v.required) h += '<span class="adm-pill">VPN ' + (v.country ? flagImg(v.country) + " " + esc(v.country) : "") + "</span>";
     if (a.family) h += '<small class="adm-who">' + "Family mail" + ': ' + esc(a.family) + "</small>";
+    if (s.supplier) h += '<small class="adm-who">Supplier: ' + esc(s.supplier) + "</small>";
     return h;
   }
   function list() {
@@ -1142,6 +1143,7 @@
       fld("Paid with", '<select class="ac-in" data-d="pay_method">' + opts(PAYM, s.pay_method) + "</select>") +
       '<div id="dphint" class="ac-note" style="grid-column:1/-1;margin:-4px 0 6px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center" hidden></div>' + fld("Transaction ID", inp("txn_id", s.txn_id, 'maxlength="60"')) +
       fld("Sold through", '<select class="ac-in" data-d="channel">' + opts(CHAN, s.channel) + "</select>") + fld("Notes", inp("notes", s.notes, 'maxlength="200"')) +
+      (/^(JioHotstar|Spotify)$/.test(s.service) ? fld("Supplier <small>(only you see this)</small>", inp("supplier", s.supplier, 'maxlength="60" placeholder="Who the account came from"')) : "") +
       "</div>" + refundHTML(s) + (s.order_ref ? '<small style="display:block;margin-top:8px;color:var(--mut)">Order reference: ' + esc(s.order_ref) + "</small>" : "") + "</div>";
   }
   function readDetails() {

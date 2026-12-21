@@ -889,6 +889,7 @@ module.exports = async (req, res) => {
           upd.refunded_at = new Date().toISOString();
         }
       }
+      if (has("supplier")) upd.supplier = clean(body.supplier, 60) || null;
       if (has("source")) { if (!["admin", "online"].includes(body.source)) return res.status(400).json({ error: "Source must be admin or online." }); upd.source = body.source; }
       if (upd.start_date && upd.end_date && upd.end_date < upd.start_date) return res.status(400).json({ error: "The expiry date is before the start date." });
       const lg = access.toRow(body);
