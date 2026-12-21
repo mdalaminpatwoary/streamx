@@ -56,10 +56,10 @@ async function savePay(row, body) {
   const rsl = String(body.reseller || "").trim().toLowerCase();
   if (rsl && row && row.email === rsl && await require("./_resellers").isReseller(rsl)) pay.reseller_email = rsl;
   if (body.pay_later) { if (!validDate(body.pay_due)) return "the due date is not valid."; pay.unpaid = true; pay.pay_due = body.pay_due; delete pay.pay_method; delete pay.txn_id; }
-  // Supplier (JioHotstar only, admin-only): its own column, so a missing column never blocks the payment details
+  // Supplier (JioHotstar, or Spotify on the customer's own mail; admin-only): its own column, so a missing column never blocks the payment details
   let supWarn = "";
   const sup = clean(body.supplier, 60);
-  if (sup && row && row.id && /^jiohotstar$/i.test(String(row.service || body.service || ""))) {
+  if (sup && row && row.id && /^(jiohotstar|spotify)$/i.test(String(row.service || body.service || ""))) {
     try { await db.rest("PATCH", `subscriptions?id=eq.${row.id}`, { supplier: sup }); }
     catch (e) { console.error("supplier not saved", e && e.message); supWarn = "the supplier could not be saved. Run the latest SQL in Supabase (Supplier column)."; }
   }
