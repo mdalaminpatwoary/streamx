@@ -20,7 +20,7 @@ var F9 = ["name", "pin", "phone", "wa", "email", "plan", "start", "end", "dev"];
 // "ch" is the SOURCE column (the panel's channel, "Website" when it sends none); it sits after the days-left and status columns.
 var TABS = {
   "Netflix":             { blocks: 20,  size: 10, cols: 16, type: 2, first: 3, fields: F9,             ch: 14, id: 15 },
-  "Netflix Single Slot": { blocks: 100, size: 1,  cols: 14, type: 1, first: 2, fields: F9.slice(0, 8), ch: 12, id: 13 },
+  "Netflix Single Slot": { blocks: 500, size: 1,  cols: 14, type: 1, first: 2, fields: F9.slice(0, 8), ch: 12, id: 13 },
   "Amazon Prime Video":  { blocks: 30,  size: 6,  cols: 16, type: 2, first: 3, fields: F9.slice(0, 8), ch: 13, id: 14, fs: 15, noSort: true },
   "Crunchyroll":         { blocks: 20,  size: 5,  cols: 15, type: 2, first: 3, fields: F9.slice(0, 8), ch: 13, id: 14, noSort: true },
   "HBO Max":             { blocks: 20,  size: 10, cols: 16, type: 2, first: 3, fields: F9,             ch: 14, id: 15, noSort: true },
