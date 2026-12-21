@@ -65,6 +65,8 @@ const CATALOG=[
  V("Private Profile","Private","Your own profile, name and PIN.",PRIVF,[VPNN],PR)]],
 ["Apple Music","Music & Audio","#fa243c","Over 100 million songs, ad-free, with lossless audio and Spatial Audio, activated on your own email.",[
  V("On Your Email","Your own email","Apple Music activated on your own email, for 6 months or a full year.",["Over 100 million songs, ad-free","Lossless audio and Spatial Audio with Dolby Atmos","Real-time lyrics and Apple Music Sing","Offline downloads","Works on iPhone, iPad, Mac, Android and PC","Activated on your own email"],[],{6:1000,12:1800})]],
+["Tidal","Music & Audio","#1d1d1f","Lossless and hi-res music with Dolby Atmos, ad-free, activated on your own email for a full year.",[
+ V("Personal Mail · 1 Year","Your own email","A full year of Tidal activated on your own email.",["Over 110 million songs, ad-free","Lossless and hi-res FLAC audio, up to 24-bit/192kHz","Dolby Atmos Music","Offline listening","Music videos, live sessions and editorial playlists","Tidal Connect to play on speakers and streamers","Works on iPhone, Android, desktop and web","Activated on your own email"],["Audio quality depends on your headphones, speakers and device","Features follow Tidal's current plan and may change"],{12:2500})]],
 ["Adobe Express","Productivity","#eb1000","Design social posts, videos, flyers and more with premium templates, fonts and AI tools, activated on your own email.",[
  V("Premium · 1 Year","Your own email","A full year of Adobe Express Premium on your own email.",["All premium templates for posts, video and print","Adobe Stock photos, music and design elements","30,000+ Adobe Fonts","Generative AI credits with Adobe Firefly","Brand kits, one-click Resize and video tools","Works in your browser and on mobile","Activated on your own email"],[],{12:650})]],
 ["Adobe Lightroom","Productivity","#31a8ff","Edit, organize and share your photos on desktop, mobile and the web with Lightroom's AI-powered tools, activated on your own email.",[
@@ -568,7 +570,7 @@ const CATALOG=[
  SMM("Post Views · Instant · Single Post · 100k Days · Nondrop","Non-drop","Post View","views","d7t",[[50000,49],[100000,98],[250000,245],[500000,490]],"Post View",0),
  SMM("Auto Post Views · Instant · 50k Days · Nondrop","Non-drop","Post View","views","d7u",[[25000,25]],"Post View",0),
  SMM("Post Views · Ultrafast · Single Post · 1M Days · Nondrop","Non-drop","Post View","views","d7v",[[25000,37],[50000,74],[100000,150],[250000,370]],"Post View",0)]],
-["Twitter Services","Social Media","#1d9bf0","Grow your Twitter / X: followers, likes, retweets and views. Pick a pack, pay, then send us your link on WhatsApp.",[
+["Twitter Services","Social Media","#1d1d1f","Grow your Twitter / X: followers, likes, retweets and views. Pick a pack, pay, then send us your link on WhatsApp.",[
  SMM("Followers · 10k-20k Day · Instant · Real Data · 30 Days Refill","30-day refill","Followers [Emergency]","followers","d7w",[[100,160],[250,395],[500,790],[1000,1580]],"Followers [Emergency]",0),
  SMM("Followers · 2k-3k Day · Instant · No REFILL","No refill","Followers","followers","d7x",[[500,58],[1000,115],[2500,290],[5000,575]],"Followers",0),
  SMM("Real Followers · High Quality · 10k-20k Day · REFILL Button Active","","Followers","followers","d7y",[[100,130],[250,320],[500,635],[1000,1265]],"Followers",0),
