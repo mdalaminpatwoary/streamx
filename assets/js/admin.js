@@ -294,11 +294,11 @@
       if (cmp) d.rows.sort(cmp); /* default: fewest days left first */
       var ctf = $("#ctf") ? $("#ctf").value : ""; if (ctf) d.rows = d.rows.filter(function (x) { return ctf === "reseller" ? !!x.reseller_email : !x.reseller_email; });
       if ($("#fsonly") && $("#fsonly").checked) d.rows = d.rows.filter(function (x) { return x.first_slot && hasFs(x.service); });
-      /* A renewal is its own record that starts when the earlier plan ends. Show the customer once (latest expiry) and note the earlier period(s). */
+      /* A renewal is its own record that starts exactly when the earlier plan ends. Show the customer once (latest expiry) and note the earlier period(s). A second purchase that starts on another day (an overlapping plan, for example another account) is a separate row and is never merged. */
       (function () {
         var key = function (r) { return String(r.email || "").trim().toLowerCase() + "|" + r.service; }, ids = {};
         d.rows.forEach(function (r) { ids[r.id] = r; });
-        var next = function (r) { var best = null; d.rows.forEach(function (o) { if (o.id !== r.id && key(o) === key(r) && String(o.end_date) > String(r.end_date) && String(o.start_date) >= String(r.start_date) && String(o.start_date) <= String(r.end_date) && (!best || String(o.end_date) < String(best.end_date))) best = o; }); return best; };
+        var next = function (r) { var best = null; d.rows.forEach(function (o) { if (o.id !== r.id && key(o) === key(r) && String(o.end_date) > String(r.end_date) && String(o.start_date) === String(r.end_date) && (!best || String(o.end_date) < String(best.end_date))) best = o; }); return best; };
         var hide = {};
         d.rows.forEach(function (r) { var n = next(r), top = n; while (n) { top = n; n = next(n); } if (top) { hide[r.id] = 1; (top._prev = top._prev || []).push(r); if (!top.name && r.name) top.name = r.name; } });
         d.rows = d.rows.filter(function (r) { return !hide[r.id]; });
