@@ -915,3 +915,6 @@ html.nfs-lock{overflow:hidden}
 .bnf-get .sp-btn{margin-top:auto;align-self:flex-start}
 @media(max-width:900px){.bnf{padding:56px 0}.bnf-grid{grid-template-columns:1fr}}
 @media(max-width:560px){.bnf-cards{grid-template-columns:1fr}.bnf-c{padding:20px}.bnf-wm{width:104px;height:104px}}
+
+/* Phones: the 5 duration pills sit 3 per row instead of overflowing (Tinder Platinum scrolled sideways) */
+@media(max-width:640px){.nfp-dur{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:22px;gap:4px}.nfp-dur{padding:6px}.nfp-dur button{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;padding:8px 4px;font-size:13px;border-radius:16px;white-space:nowrap}.nfp-dur button em{font-size:9.5px;letter-spacing:.02em}}
