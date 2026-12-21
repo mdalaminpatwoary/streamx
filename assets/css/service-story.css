@@ -893,23 +893,25 @@ html.nfs-lock{overflow:hidden}
 .sp-sec{padding:60px 0}.nfp{padding-top:52px;padding-bottom:56px}.nfr{padding:56px 0}.nfc2{padding-top:4px}
 @media(max-width:520px){.sp-sec{padding:44px 0}.nfp{padding-top:40px;padding-bottom:44px}.nfr{padding:40px 0}}
 
-/* Benefits: why people choose a service, and what they get */
-.sb{padding:84px 0}
-.sb-head{margin-bottom:30px}.sb-head h2{margin:0;font-size:clamp(26px,3.4vw,40px);line-height:1.1;letter-spacing:-1px;text-wrap:balance}
-.sb-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:stretch}
-.sb-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.sb-c,.sb-get{position:relative;min-width:0;border-radius:24px;border:1px solid rgba(255,255,255,.09);background:radial-gradient(90% 70% at 100% 0,color-mix(in srgb,var(--c,#ed3124) 16%,transparent),transparent 62%),linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.02));box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
-.sb-c{padding:24px 24px 22px}
-.sb-i{display:grid;place-items:center;width:42px;height:42px;border-radius:14px;color:#fff;background:linear-gradient(160deg,var(--c,#ed3124),color-mix(in srgb,var(--c,#ed3124) 55%,#000));box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 10px 24px -12px var(--c,#ed3124)}
-.sb-i svg{width:21px;height:21px}
-.sb-c h3{margin:16px 0 6px;font-size:18px;font-weight:650;letter-spacing:-.012em;color:#fff}
-.sb-c p{margin:0;font-size:14.5px;line-height:1.6;color:#97a1c2}
-.sb-get{padding:26px 26px 24px;display:flex;flex-direction:column}
-.sb-get h3{margin:0 0 14px;font-size:20px;font-weight:650;color:#fff}
-.sb-get ul{list-style:none;margin:0 0 22px;padding:0;display:grid;gap:12px}
-.sb-get li{display:flex;gap:12px;align-items:flex-start;font-size:14.5px;line-height:1.5;color:#c9d0e8}
-.sb-get li span{flex:none;display:grid;place-items:center;width:22px;height:22px;margin-top:1px;border-radius:50%;color:#fff;background:color-mix(in srgb,var(--c,#ed3124) 70%,#000)}
-.sb-get li svg{width:13px;height:13px;stroke-width:2.6}
-.sb-get .sp-btn{margin-top:auto;align-self:flex-start}
-@media(max-width:900px){.sb{padding:56px 0}.sb-grid{grid-template-columns:1fr}}
-@media(max-width:560px){.sb-cards{grid-template-columns:1fr}.sb-c{padding:20px}}
+/* Benefits: why people choose a service, and what they get. Painted in the service's own brand colour (--c) with a faint watermark of its logo. */
+.bnf{position:relative;padding:84px 0;background:radial-gradient(60% 50% at 8% 0,color-mix(in srgb,var(--c,#ed3124) 10%,transparent),transparent 70%)}
+.bnf-head{margin-bottom:30px}.bnf-head h2{margin:0;font-size:clamp(26px,3.4vw,40px);line-height:1.1;letter-spacing:-1px;text-wrap:balance}
+.bnf-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:stretch}
+.bnf-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.bnf-c,.bnf-get{position:relative;min-width:0;overflow:hidden;border-radius:24px;border:1px solid color-mix(in srgb,var(--c,#ed3124) 30%,rgba(255,255,255,.06));background:linear-gradient(155deg,color-mix(in srgb,var(--c,#ed3124) 16%,#0b0e1a),#0b0e1a 62%);box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+.bnf-wm{position:absolute;right:-18px;top:-18px;width:132px;height:132px;fill:var(--c,#ed3124);opacity:.09;pointer-events:none;transform:rotate(-10deg)}
+.bnf-c>*:not(.bnf-wm),.bnf-get>*:not(.bnf-wm){position:relative}
+.bnf-c{padding:24px 24px 22px}
+.bnf-i{display:grid;place-items:center;width:42px;height:42px;border-radius:14px;color:#fff;background:linear-gradient(160deg,var(--c,#ed3124),color-mix(in srgb,var(--c,#ed3124) 55%,#000));box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 10px 24px -12px var(--c,#ed3124)}
+.bnf-i svg{width:21px;height:21px}
+.bnf-c h3{margin:16px 0 6px;font-size:18px;font-weight:650;letter-spacing:-.012em;color:#fff}
+.bnf-c p{margin:0;font-size:14.5px;line-height:1.6;color:#a4adc9}
+.bnf-get{padding:26px 26px 24px;display:flex;flex-direction:column}
+.bnf-get h3{margin:0 0 14px;font-size:20px;font-weight:650;color:#fff}
+.bnf-get ul{list-style:none;margin:0 0 22px;padding:0;display:grid;gap:12px}
+.bnf-get li{display:flex;gap:12px;align-items:flex-start;font-size:14.5px;line-height:1.5;color:#c9d0e8}
+.bnf-get li span{flex:none;display:grid;place-items:center;width:22px;height:22px;margin-top:1px;border-radius:50%;color:#fff;background:color-mix(in srgb,var(--c,#ed3124) 75%,#000)}
+.bnf-get li svg{width:13px;height:13px;stroke-width:2.6}
+.bnf-get .sp-btn{margin-top:auto;align-self:flex-start}
+@media(max-width:900px){.bnf{padding:56px 0}.bnf-grid{grid-template-columns:1fr}}
+@media(max-width:560px){.bnf-cards{grid-template-columns:1fr}.bnf-c{padding:20px}.bnf-wm{width:104px;height:104px}}
