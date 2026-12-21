@@ -428,7 +428,6 @@ button.ac-stat{cursor:pointer}button.ac-stat:hover{background:rgba(255,255,255,.
 .lv-card::before{content:"";position:absolute;inset:0;z-index:-1;opacity:.5;background:repeating-linear-gradient(135deg,rgba(255,255,255,.025) 0 1px,transparent 1px 14px)}
 .lv-card.lv-pro{--a:#8fb4ff;--b:#cfe0ff;background:radial-gradient(120% 90% at 100% 0%,rgba(143,180,255,.26),transparent 55%),radial-gradient(90% 70% at 0% 100%,rgba(255,74,54,.14),transparent 60%),linear-gradient(160deg,#151c3d,#0b0f24 70%);border-color:rgba(143,180,255,.28)}
 .lv-card.lv-elite{--a:#f5c451;--b:#ff9b5e;background:radial-gradient(120% 90% at 100% 0%,rgba(245,196,81,.3),transparent 55%),radial-gradient(90% 70% at 0% 100%,rgba(255,74,54,.2),transparent 60%),linear-gradient(160deg,#1c1830,#0b0f24 70%);border-color:rgba(245,196,81,.4)}
-.lv-sheen{position:absolute;z-index:-1;top:-40%;left:-30%;width:60%;height:180%;transform:rotate(18deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.07),transparent);pointer-events:none}
 .lv-hd{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .lv-brand{display:inline-flex;align-items:center;gap:8px}.lv-brand img{width:28px;height:28px;border-radius:8px;display:block}
 .lv-brand b{font-size:14px;letter-spacing:.18em;font-weight:800}.lv-brand b i{font-style:normal;color:#ff4a36}
@@ -450,7 +449,6 @@ button.ac-stat{cursor:pointer}button.ac-stat:hover{background:rgba(255,255,255,.
 .lv-s.on{opacity:1;background:rgba(255,255,255,.09);border-color:var(--a);box-shadow:0 0 0 1px var(--a) inset,0 8px 22px -12px var(--a)}.lv-s.on i{background:var(--a);box-shadow:0 0 8px var(--a)}
 .lv-ft{font-size:11px;line-height:1.55;color:var(--tone);border-top:1px solid rgba(255,255,255,.08);padding-top:10px}
 @media(max-width:380px){.lv-card{padding:16px 14px 14px}.lv-rate b{font-size:28px}.lv-steps{gap:6px}.lv-s{padding:9px 8px}}
-@media(prefers-reduced-motion:no-preference){.lv-sheen{animation:lvs 7s ease-in-out infinite}@keyframes lvs{0%,55%{left:-40%}100%{left:130%}}}
 
 .tb{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 0% 0%,rgba(245,196,81,.14),transparent 55%),radial-gradient(90% 80% at 100% 100%,rgba(237,49,36,.10),transparent 60%),linear-gradient(180deg,#13152b,#0d0f20);border:1px solid rgba(245,196,81,.28);box-shadow:0 18px 50px -24px rgba(245,196,81,.35),inset 0 1px 0 rgba(255,255,255,.06)}
 .tb-hd{display:flex;align-items:center;gap:12px}.tb-ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;flex:none;background:linear-gradient(145deg,#f8dd8e,#d49a1f);box-shadow:0 8px 22px -8px rgba(245,196,81,.7)}.tb-ic svg{width:24px;height:24px;fill:none;stroke:#3a2705;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -507,3 +505,14 @@ button.ac-stat{cursor:pointer}button.ac-stat:hover{background:rgba(255,255,255,.
 .rw-tz{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.1);box-shadow:0 14px 34px -22px rgba(0,0,0,.8)}
 .rw-tz .rw-i{color:#ff7a68;background:linear-gradient(145deg,rgba(255,74,54,.2),rgba(255,74,54,.07));border:1px solid rgba(255,74,54,.22)}
 .rw-tz em{color:#f5d98b}
+.ac-rcw{gap:8px;flex-wrap:wrap}
+
+/* Level card v2: progress amounts, locked tiers, short footer with the rules on tap */
+.lv-pl{display:flex;justify-content:space-between;gap:10px;margin:0 0 8px;font-size:12px;color:var(--tone)}.lv-pl b{color:#fff;font-size:13.5px}
+.lv-s{opacity:.8}.lv-s b{color:var(--ta,#fff)}.lv-s-starter{--ta:#ff8a6d}.lv-s-pro{--ta:#8fb4ff}.lv-s-elite{--ta:#f5c451}
+.lv-lk{position:absolute;top:9px;right:9px;width:13px;height:13px;fill:none;stroke:rgba(255,255,255,.45);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lv-s em{margin-top:2px}
+.lv-ft{padding-top:10px}.lv-ft summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;justify-content:space-between}.lv-ft summary::-webkit-details-marker{display:none}
+.lv-ft summary u{text-decoration:none;color:#fff;font-weight:700;border-bottom:1px dashed rgba(255,255,255,.45)}
+.lv-ft[open] summary u{border-bottom-style:solid}
+.lv-ft p{margin:8px 0 0;color:rgba(244,246,255,.72)}

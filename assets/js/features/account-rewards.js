@@ -56,23 +56,26 @@
     for (var k = 0; k < of; k++) dots += '<i' + (k < n ? ' class="on"' : "") + "></i>";
     return '<div class="rx-seg" aria-label="' + n + " of " + of + ' months"><div class="rx-dots">' + dots + "</div><small>" + (g ? esc(g.service) + ": " + n + " of " + of + " months" + (left === 1 ? ", 1 more to go" : ", " + left + " more to go") : "0 of " + of + " months. Your first monthly renewal starts the count.") + "</small></div>";
   }
-  /* Level card: Starter / Pro / Elite from what the customer paid in the last 6 months (the server works it out). */
+  /* Level card: Starter / Pro / Elite from what the customer has spent in the last 365 days (the server works it out). */
   function dmy(d) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || ""); return m ? (+m[3]) + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][+m[2] - 1] + " " + m[1] : d; }
   function levelCard() {
     var L = D.level; if (!L) return "";
     var money = function (n) { return "৳" + Math.round(n).toLocaleString("en-US"); }, nx = L.next, pct = 100, from = 0;
     (L.levels || []).forEach(function (x) { if (x.key === L.key) from = x.min; });
-    if (nx) pct = Math.max(5, Math.min(100, Math.round(((L.spend - from) / (nx.min - from)) * 100)));
-    var line = nx ? "Renew <b>" + money(nx.need) + "</b> more on time to reach <b>" + esc(nx.name) + "</b> and earn " + nx.pct + "% back." : "You are at our highest level. Keep renewing on time to stay here.";
+    if (nx) pct = Math.max(5, Math.min(100, Math.round(((L.spend || 0) / nx.min) * 100)));
+    var line = nx ? "Spend <b>" + money(nx.need) + "</b> more in 365 days to reach <b>" + esc(nx.name) + "</b> and earn " + nx.pct + "% back on every on-time renewal." : "You are at our highest level. Thank you for being with us.";
     var keep = "";
     if (L.keep && L.keep.until) { var days = Math.round((Date.parse(L.keep.until + "T00:00:00Z") - Date.parse(new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10) + "T00:00:00Z")) / 86400000); if (days <= 45) keep = '<div class="lv-keep"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5M12 16.5v.01"/><circle cx="12" cy="12" r="9"/></svg><span>To stay <b>' + esc(L.name) + "</b> after " + esc(dmy(L.keep.until)) + ", renew " + money(L.keep.need) + " more on time by then.</span></div>"; }
-    var steps = (L.levels || []).map(function (x, i) { var on = x.key === L.key, past = (L.levels || []).findIndex(function (y) { return y.key === L.key; }) > i; return '<div class="lv-s' + (on ? " on" : past ? " past" : "") + '"><i></i><b>' + esc(x.name) + "</b><span>" + x.pct + "% back</span><em>" + (x.min ? money(x.min) + "+" : "Start") + "</em></div>"; }).join("");
-    return '<div class="lv-card lv-' + esc(L.key) + '"><div class="lv-sheen" aria-hidden="true"></div>' +
+    var lock = '<svg class="lv-lk" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>', cur = (L.levels || []).findIndex(function (y) { return y.key === L.key; });
+    var steps = (L.levels || []).map(function (x, i) { var on = x.key === L.key, past = cur > i; return '<div class="lv-s lv-s-' + esc(x.key) + (on ? " on" : past ? " past" : "") + '">' + (i > cur ? lock : "<i></i>") + "<b>" + esc(x.name) + "</b><span>" + x.pct + "% back</span><em>" + (x.min ? (i > cur ? "Unlock at " : "From ") + money(x.min) + "" : "From ৳0") + "</em></div>"; }).join("");
+    var ex = (L.levels || []).map(function (x) { return "৳" + (10 * x.pct) + " at " + esc(x.name); }).join(", ");
+    var meter = nx ? '<div class="lv-pl"><span><b>' + money(L.spend) + "</b> spent in 365 days</span><span>" + money(nx.min) + " for " + esc(nx.name) + "</span></div>" : '<div class="lv-pl"><span><b>' + money(L.spend) + "</b> spent in 365 days</span><span>Top level</span></div>";
+    return '<div class="lv-card lv-' + esc(L.key) + '">' +
       '<div class="lv-hd"><span class="lv-brand"><img src="/assets/img/brand/logo-80.webp" alt="" width="28" height="28" decoding="async"><b>STREAM<i>X</i></b></span><span class="lv-tag">Rewards level</span></div>' +
-      '<div class="lv-main"><div><small>Current level</small><h3>' + esc(L.name) + '</h3></div><div class="lv-rate"><b>' + L.pct + '<sup>%</sup></b><small>cashback</small></div></div>' +
-      '<div class="lv-prog"><div class="lv-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><i style="width:' + pct + '%"></i></div><p>' + line + '</p></div>' + keep +
+      '<div class="lv-main"><div><small>Current level</small><h3>' + esc(L.name) + '</h3></div><div class="lv-rate"><b>' + L.pct + '<sup>%</sup></b><small>on-time cashback</small></div></div>' +
+      '<div class="lv-prog">' + meter + '<div class="lv-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><i style="width:' + pct + '%"></i></div><p>' + line + '</p></div>' + keep +
       '<div class="lv-steps">' + steps + '</div>' +
-      '<div class="lv-ft">Counts on-time renewals in the last 6 months. First purchases and late renewals do not count. Plans longer than 6 months count 6 months of their price.</div></div>';
+      '<details class="lv-ft"><summary>Based on your last 365 days <u>How levels work</u></summary><p>Your level comes from everything you have spent with us in the last 365 days, new purchases and renewals alike. Each payment counts for 365 days after you make it. Money you add to your balance counts when you add it, and paying from your balance is not counted again. Coupon discounts and refunds are taken off.</p><p>There is no reset date. Your level moves up as you spend and eases down only if older payments fall out of the 365 days.</p><p>Cashback is only for renewing on time, while your plan is still running or on its last day. Purchases and late renewals do not earn it, but they still count toward your level.</p><p>Example: on a ৳1,000 on-time renewal you get back ' + ex + '.</p></details></div>';
   }
   function paint() {
     var box = $("#rwCard"); if (!box || !D) return;

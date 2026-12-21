@@ -104,16 +104,49 @@
 
   function loadLogo() { return new Promise(function (res) { var i = new Image(); i.onload = function () { res(i); }; i.onerror = function () { res(null); }; i.src = "/assets/img/brand/logo.png"; }); }
 
-  function run(btn) {
-    var o = (window.sxOrders || [])[+btn.dataset.rc], who = window.sxWho || {}; if (!o) return;
-    var label = btn.querySelector("span"), old = label.textContent; btn.disabled = true; label.textContent = "Preparing…";
+  /* Draw the receipt for order number idx; resolves with { cv, o }. */
+  function build(idx) {
+    var o = (window.sxOrders || [])[+idx], who = window.sxWho || {}; if (!o) return Promise.reject();
     var fontsReady = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
-    Promise.all([loadLogo(), fontsReady]).then(function (r) {
-      var blob = pdf(draw(o, who, r[0])), a = document.createElement("a");
-      a.href = URL.createObjectURL(blob); a.download = "StreamX-receipt-" + String(o.id).slice(-8).toUpperCase() + ".pdf";
-      document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
-      label.textContent = "Saved"; btn.classList.add("ok");
-    }).catch(function () { label.textContent = "Try again"; }).then(function () { setTimeout(function () { label.textContent = old; btn.disabled = false; btn.classList.remove("ok"); }, 1800); });
+    return Promise.all([loadLogo(), fontsReady]).then(function (r) { return { cv: draw(o, who, r[0]), o: o }; });
   }
-  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-rc]"); if (b) run(b); });
+  function save(x) {
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(pdf(x.cv)); a.download = "StreamX-receipt-" + String(x.o.id).slice(-8).toUpperCase() + ".pdf";
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  }
+  function run(btn) {
+    var label = btn.querySelector("span"), old = label.textContent; btn.disabled = true; label.textContent = "Preparing…";
+    build(btn.dataset.rc).then(function (x) { save(x); label.textContent = "Saved"; btn.classList.add("ok"); })
+      .catch(function () { label.textContent = "Try again"; }).then(function () { setTimeout(function () { label.textContent = old; btn.disabled = false; btn.classList.remove("ok"); }, 1800); });
+  }
+
+  /* View on screen: the receipt opens in a window with Download and Close; Esc or a tap outside closes it. */
+  function css() {
+    if (document.getElementById("rvcss")) return;
+    var st = document.createElement("style"); st.id = "rvcss";
+    st.textContent = ".rv{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;background:rgba(5,7,16,.78);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);padding:max(14px,env(safe-area-inset-top,0px)) 14px max(14px,env(safe-area-inset-bottom,0px));font-family:Manrope,system-ui,sans-serif}" +
+      ".rv-bar{width:100%;max-width:760px;display:flex;align-items:center;gap:10px;padding:0 2px 12px;color:#f4f6ff}.rv-bar b{flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+      ".rv-b{appearance:none;display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 16px;border-radius:99px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#f4f6ff;font:700 13.5px Manrope,system-ui,sans-serif;cursor:pointer}.rv-b:hover{background:rgba(255,255,255,.16)}.rv-b.pri{border:0;background:linear-gradient(90deg,#ed3124,#ff4f3f)}.rv-b svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}" +
+      ".rv-sc{flex:1;min-height:0;width:100%;max-width:760px;overflow:auto;border-radius:16px;background:#0b0e1f;box-shadow:0 30px 80px -30px #000;-webkit-overflow-scrolling:touch}.rv-sc img{display:block;width:100%;height:auto}.rv-ld{padding:60px 20px;text-align:center;color:#98a1bc}" +
+      "@media(max-width:480px){.rv-b span{display:none}.rv-b{padding:0 13px}}@media print{.rv{display:none}}";
+    document.head.appendChild(st);
+  }
+  function view(btn) {
+    css(); var prev = document.activeElement, old = document.body.style.overflow;
+    var m = document.createElement("div"); m.className = "rv"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true"); m.setAttribute("aria-label", "Receipt");
+    m.innerHTML = '<div class="rv-bar"><b>Receipt</b><button type="button" class="rv-b pri" data-rvd><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M5 21h14"/></svg><span>Download</span></button><button type="button" class="rv-b" data-rvx aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg><span>Close</span></button></div><div class="rv-sc"><div class="rv-ld">Preparing your receipt…</div></div>';
+    document.body.appendChild(m); document.body.style.overflow = "hidden";
+    var cur = null, close = function () { m.remove(); document.body.style.overflow = old; document.removeEventListener("keydown", key); if (prev && prev.focus) prev.focus(); };
+    var key = function (e) { if (e.key === "Escape") close(); };
+    document.addEventListener("keydown", key);
+    m.addEventListener("click", function (e) { if (e.target === m || e.target.closest("[data-rvx]")) close(); else if (e.target.closest("[data-rvd]") && cur) save(cur); });
+    m.querySelector("[data-rvx]").focus();
+    build(btn.dataset.rv).then(function (x) {
+      cur = x; var im = new Image(); im.alt = "Receipt for order #" + String(x.o.id).slice(-8).toUpperCase(); im.src = x.cv.toDataURL("image/jpeg", 0.92);
+      m.querySelector(".rv-bar>b").textContent = "Receipt #" + String(x.o.id).slice(-8).toUpperCase();
+      var sc = m.querySelector(".rv-sc"); sc.innerHTML = ""; sc.appendChild(im);
+    }).catch(function () { m.querySelector(".rv-sc").innerHTML = '<div class="rv-ld">Could not prepare the receipt. Please close and try again.</div>'; });
+  }
+  document.addEventListener("click", function (e) { var v = e.target.closest && e.target.closest("[data-rv]"); if (v) return view(v); var b = e.target.closest && e.target.closest("[data-rc]"); if (b) run(b); });
 })();

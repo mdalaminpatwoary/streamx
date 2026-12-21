@@ -133,7 +133,7 @@ async function activateOrder(mtid) {
         try { await rest("PATCH", `subscriptions?id=eq.${row.id}`, { gift_region: "US", gift_amount: m ? "$" + m[1] : null }); } catch (e) { console.error("gift details not saved", e && e.message); }
       }
       if (row && row.id && onTime) {   // a repeated call finds the row already there (row is empty) and the ledger ignores a repeated ref, so it is credited once
-        const pct = await require("./_level").pctFor(ord.email, { exclude: mtid });   // 2% Starter, 3% Pro, 5% Elite: the level from the last 6 months of earlier orders (this order does not lift its own rate)
+        const pct = await require("./_level").pctFor(ord.email, { exclude: mtid });   // 2% Starter, 3% Pro, 5% Elite: the level from the customer's spend in the last 365 days on earlier orders (this order does not lift its own rate)
         const bonus = Math.round(Number(l.price) * pct) / 100;   // to the paisa (250 at 2% -> 5)
         if (bonus > 0) { try { await require("./_wallet").post(ord.email, bonus, "cashback", "ontime-" + mtid + "-" + i + "-" + k, pct + "% cashback for renewing " + l.name + " on time"); } catch (e) { console.error("cashback not added", e && e.message); } }
       }
