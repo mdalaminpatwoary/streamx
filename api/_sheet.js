@@ -107,7 +107,8 @@ async function post(payload, track) {
    Returns { id: { cont: true, root: id } } for the extra rows and { id: { end: "YYYY-MM-DD" } } for the row that carries the whole stretch. */
 async function chainInfo(rows) {
   const info = {}, keyOf = (x) => [x.email, x.service, String(x.plan || "").split("\u00b7")[0].trim(), x.acct_email, x.acct_profile].map((v) => String(v || "").trim().toLowerCase()).join("|");
-  const mine = (rows || []).filter((r) => r && r.email && r.acct_email && r.acct_profile);
+  const prof = (x) => x.acct_profile || /single/i.test(String(x.plan || ""));   // a Single Slot has no profile name, but its renewals must still share the first row
+  const mine = (rows || []).filter((r) => r && r.email && r.acct_email && prof(r));
   const emails = [...new Set(mine.map((r) => String(r.email).trim().toLowerCase()))];
   if (!emails.length) return info;
   let all = [];
@@ -115,7 +116,7 @@ async function chainInfo(rows) {
     for (let i = 0; i < emails.length; i += 40) all = all.concat((await db.rest("GET", `subscriptions?email=in.(${emails.slice(i, i + 40).map((e) => '"' + e.replace(/["\\]/g, "") + '"').join(",")})&select=id,email,service,plan,start_date,end_date,acct_email,acct_profile&limit=2000`)) || []);
   } catch (e) { return info; }   // cannot look up the other rows: behave as before (one row per subscription)
   const groups = {};
-  all.filter((x) => x.acct_email && x.acct_profile && x.start_date && x.end_date).forEach((x) => { (groups[keyOf(x)] = groups[keyOf(x)] || []).push(x); });
+  all.filter((x) => x.acct_email && prof(x) && x.start_date && x.end_date).forEach((x) => { (groups[keyOf(x)] = groups[keyOf(x)] || []).push(x); });
   Object.keys(groups).forEach((k) => {
     const g = groups[k].sort((a, b) => (a.start_date < b.start_date ? -1 : a.start_date > b.start_date ? 1 : a.id - b.id));
     let root = null, end = "";
