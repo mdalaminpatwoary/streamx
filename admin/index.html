@@ -86,8 +86,6 @@
           <div><label>Amount paid (৳) <small id="plhint" hidden>(the agreed price)</small></label><input class="ac-in" name="price" inputmode="decimal" placeholder="e.g. 450"><small class="adm-hint" id="phint" hidden></small></div>
           <div class="adm-wide"><label class="adm-sw"><input type="checkbox" name="first_slot"><b></b><span>First slot <small>(this customer gets the OTP for the shared account)</small></span></label></div>
           <div class="adm-wide" id="pmwrap"><label>Paid with</label><div class="adm-mchips" id="pmchips" role="group" aria-label="Paid with"><button type="button" data-pm="bKash" aria-pressed="false">bKash</button><button type="button" data-pm="Nagad" aria-pressed="false">Nagad</button><button type="button" data-pm="Rocket" aria-pressed="false">Rocket</button><button type="button" data-pm="Upay" aria-pressed="false">Upay</button><button type="button" data-pm="Cash" aria-pressed="false">Cash</button><button type="button" data-pm="Bank transfer" aria-pressed="false">Bank transfer</button><button type="button" data-pm="__o" aria-pressed="false">Other…</button></div><select class="ac-in" name="pay_method" id="pmsel" style="display:none;margin-top:8px"><option value="">Not recorded</option><option>Cash</option><option>bKash</option><option>Nagad</option><option>Rocket</option><option>Upay</option><option>Tap</option><option>Bank transfer</option><option>Binance (USDT)</option><option>Other</option></select></div>
-          
-          <div id="supw" hidden><label>Supplier <small>(only you see this)</small></label><input class="ac-in" name="supplier" maxlength="60" autocomplete="off" placeholder="Who the account came from"></div>
         </div>
         <details class="adm-opt" id="amore"><summary><b>More options</b><small>discount, transaction ID, sold through, note</small></summary><div class="adm-grid2">
           <div><label>Note</label><input class="ac-in" name="notes"></div>
@@ -96,6 +94,7 @@
           <div><label>Sold through</label><select class="ac-in" name="channel"><option value="">Not recorded</option><option>WhatsApp</option><option>Reseller WhatsApp</option><option>Facebook</option><option>Instagram</option><option>Phone call</option><option>Other</option></select></div>
         </div></details></div>
         <div class="adm-sec"><div class="adm-lab">4 · Account access <small>(what the customer sees in My account)</small></div><div id="accbox"></div></div>
+        <div class="adm-sec" id="supw" hidden><div class="adm-lab">5 · Supplier <small>(only you see this, the customer never does)</small></div><div class="adm-grid2"><div><label>Who did the account come from?</label><input class="ac-in" name="supplier" maxlength="60" autocomplete="off" placeholder="Supplier name"></div></div></div>
         <button class="ac-btn adm-hsub" type="submit" tabindex="-1" aria-hidden="true">Add user</button>
       </form>
       <aside class="adm-sum" id="asum" aria-live="polite">
