@@ -137,7 +137,7 @@ const CATALOG=[
 ["Quetext","Productivity","#0ea5e9","A plagiarism checker and writing tool, activated on your own email.",[
  V("Essential Plan","","Essential plan activated on your own email.",["Activated on your own email"],[SLOW],{1:750}),
  V("Professional Plan","","Professional plan activated on your own email.",["Activated on your own email"],[SLOW],{1:1550})]],
-["CamScanner","Productivity","#1aa0ee","Scan, OCR and share documents with CamScanner Premium for a full year, activated on your own email.",[
+["CamScanner","Productivity","#12263c","Scan, OCR and share documents with CamScanner Premium for a full year, activated on your own email.",[
  V("Your Email · 1 Year","1 Year","CamScanner Premium activated on your own email, valid for 12 months.",["Activated on your own email","Valid for 1 year","No ads and no watermark on your scans","OCR: turn scans into text, Word or Excel, and edit the results","Extra cloud space (10 GB) and more collaborators on shared documents","Share links with a password and an expiry date","Auto-upload scans to Google Drive, Dropbox, OneDrive, Box and Evernote","Batch download PDFs from the CamScanner web app","ID card scan mode"],["Send the email you use to sign in to CamScanner","Features can change with CamScanner app updates and region"],{12:2800})]],
 ["Truecaller","Productivity","#0099ff","Premium caller ID and spam protection, activated on your own number.",[
  V("Premium","","Premium caller ID, activated on your own number.",["Activated on your own number","Instant delivery"],[],{1:100,6:400,12:700})]],
