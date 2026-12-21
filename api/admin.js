@@ -909,13 +909,21 @@ module.exports = async (req, res) => {
         try { const c = ((await db.rest("GET", `subscriptions?id=eq.${id}&select=id,email,service,plan,start_date,end_date&limit=1`)) || [])[0]; if (c && c.service === "Entertainment Combo" && /\s·\s(Netflix|Prime Video)$/.test(String(c.plan || ""))) comboOld = c; } catch (e) { comboOld = null; }
       }
       let before = null; try { before = ((await db.rest("GET", `subscriptions?id=eq.${id}&select=*`)) || [])[0] || null; } catch (e) { before = null; }
+      // The plan changed: remember the old one so the customer sees "Changed from ... on ..." in My account (plan_paid = extra amount collected, if any).
+      let planNote = null;
+      if (upd.plan !== undefined && before && before.plan && before.plan !== upd.plan) {
+        planNote = { plan_was: before.plan, plan_changed_at: new Date().toISOString(), plan_change_paid: has("plan_paid") && Number(body.plan_paid) > 0 ? Math.round(Number(body.plan_paid) * 100) / 100 : null };
+        Object.assign(upd, planNote);
+      }
       let out;
       if (!Object.keys(upd).length) out = await db.rest("GET", `subscriptions?id=eq.${id}&select=*`);
       else
       try { out = await db.rest("PATCH", `subscriptions?id=eq.${id}`, Object.assign({}, upd, stamp || {}), "return=representation"); }
       catch (e) {
         if (upd.refund_amount !== undefined && /refund/i.test(String(e && e.message))) return res.status(400).json({ error: "Refund columns are missing. Run the new lines at the bottom of supabase/schema.sql in Supabase (SQL Editor) once, then try again." });
-        if (!stamp) throw e; out = await db.rest("PATCH", `subscriptions?id=eq.${id}`, upd, "return=representation"); } // notice columns not added yet
+        if (!stamp && !planNote) throw e;
+        if (planNote) { for (const k of Object.keys(planNote)) delete upd[k]; }   // a notice column is not added yet: save the change itself without the notices
+        out = await db.rest("PATCH", `subscriptions?id=eq.${id}`, upd, "return=representation"); }
       let both = false;
       if (comboOld) {
         try {

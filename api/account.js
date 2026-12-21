@@ -330,18 +330,30 @@ module.exports = async (req, res) => {
       try { const ro = await require("./_resellers").ovFor(o.e); if (ro) { isRsl = true; Object.assign(ov, ro); } } catch (e) { /* reseller tables not created yet */ }
       return { ov, isRsl };
       })();
+      // Plans StreamX moved the customer to (shown on the card and in the bell for a while). Empty if the columns are not added yet.
+      const pPlan = db.rest("GET", `subscriptions?email=eq.${db.q(o.e)}&plan_changed_at=not.is.null&select=id,service,plan,plan_was,plan_changed_at,plan_change_paid&order=plan_changed_at.desc&limit=30`).then((x) => x || []).catch(() => []);
       // All the lookups above run at the same time; the page only waits for the slowest one.
-      const [rows, orders, offline, notices, cu, chat, ovr, replacements, bell, level] = await Promise.all([pRows, pOrders, pOffline, pNotices, pCustom, pChat, pOv, pRepl, pBell, pLevel]);
+      const [rows, orders, offline, notices, cu, chat, ovr, replacements, bell, level, planCh] = await Promise.all([pRows, pOrders, pOffline, pNotices, pCustom, pChat, pOv, pRepl, pBell, pLevel, pPlan]);
+      const planBy = {}; planCh.forEach((x) => { planBy[x.id] = x; });
       const { custom, editable } = cu, { ov, isRsl } = ovr;
       const c = (rows || []).find((r) => r.phone) || (rows || [])[0] || {};
       // StreamX support changed the customer's details: show it in the bell for 30 days
       if (custom && custom.admin_changed_at && Date.now() - Date.parse(custom.admin_changed_at) < 30 * 86400000)
         notices.unshift({ id: "pf" + Date.parse(custom.admin_changed_at), title: "StreamX updated your profile", message: String(custom.admin_change || "").split("\n").filter(Boolean).join(" · "), kind: "important", at: custom.admin_changed_at });
       bell.forEach((n) => notices.unshift(n));
+      const basePlan = (t) => String(t || "").replace(/\s\u00b7\s(Netflix|Prime Video)$/, "");   // a combo moves as two lines: they show once
+      const seenPc = {}, planChanges = [];
+      planCh.forEach((x) => {
+        const k = x.service + "|" + basePlan(x.plan_was) + "|" + basePlan(x.plan) + "|" + String(x.plan_changed_at).slice(0, 16); if (seenPc[k]) return; seenPc[k] = 1;
+        const combo = x.service === "Entertainment Combo";
+        planChanges.push({ id: x.id, at: x.plan_changed_at, service: x.service, from: combo ? basePlan(x.plan_was) : x.plan_was, to: combo ? basePlan(x.plan) : x.plan, paid: Number(x.plan_change_paid) > 0 ? Number(x.plan_change_paid) : 0 });
+      });
+      planChanges.filter((x) => Date.now() - Date.parse(x.at) < 30 * 86400000).forEach((x) => notices.unshift({ id: "pc" + x.id + "-" + Date.parse(x.at), title: "Your plan was changed", message: x.service + ": " + x.from + " \u2192 " + x.to + (x.paid ? " (\u09f3" + x.paid + " paid for the change)" : "") + ".", kind: "important", at: x.at }));
       return res.status(200).json({
         reseller: isRsl, level, ov, notices, replacements, email: o.e, today: dhakaToday(), geo: String(req.headers["x-vercel-ip-country"] || "").toLowerCase().slice(0, 2), contact: { name: c.name || "", phone: c.phone || "" },
         chat, profile: { name: (custom && custom.name) || o.n || c.name || "", phone: (custom && custom.phone) || c.phone || "", wa_name: (custom && custom.wa_name) || "", gender: (custom && custom.gender) || "", birth_date: (custom && custom.birth_date) || "", picture: custom && custom.picture !== null && custom.picture !== undefined ? custom.picture : (o.pic || ""), provider: o.pv || "", editable, custom: !!(custom && custom.picture) },
-        subscriptions: (rows || []).map((r) => ({ id: r.id, service: r.service, plan: r.plan, months: r.months, start_date: r.start_date, end_date: r.end_date, order_ref: r.order_ref || null, due: r.unpaid ? { amount: Number(r.due_amount) > 0 ? Number(r.due_amount) : (Number(r.price) || 0), by: r.pay_due || null } : null, login: access.fromRow(r) })),
+        subscriptions: (rows || []).map((r) => ({ id: r.id, service: r.service, plan: r.plan, plan_change: planBy[r.id] ? { was: planBy[r.id].plan_was, at: planBy[r.id].plan_changed_at, paid: Number(planBy[r.id].plan_change_paid) > 0 ? Number(planBy[r.id].plan_change_paid) : 0 } : null, months: r.months, start_date: r.start_date, end_date: r.end_date, order_ref: r.order_ref || null, due: r.unpaid ? { amount: Number(r.due_amount) > 0 ? Number(r.due_amount) : (Number(r.price) || 0), by: r.pay_due || null } : null, login: access.fromRow(r) })),
+        plan_changes: planChanges.map((x) => ({ at: x.at, service: x.service, from: x.from, to: x.to, paid: x.paid })),
         orders: orders.map((r) => ({ id: r.mtid, date: r.paid_at || r.created_at, kind: "online", delivery: r.delivery || "pending", delivered_at: r.delivered_at || null, lines: Array.isArray(r.lines) ? r.lines : [] })).concat(offline).sort((a, b) => Date.parse(b.date) - Date.parse(a.date)),
       });
     }

@@ -164,6 +164,8 @@ button.ac-stat{cursor:pointer}button.ac-stat:hover{background:rgba(255,255,255,.
 .ac-v3 .ac-id{flex:1;min-width:0}
 .ac-v3 .ac-name{font-size:20px;letter-spacing:-.01em}
 .ac-v3 .ac-plan{margin-top:3px;font-size:14px}
+.ac-chg{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;padding:12px 0 4px;font-size:14px;color:var(--mut,#9aa0b8)}.ac-chg svg{flex:none;color:var(--a,#e50914)}.ac-chg b{color:var(--fg,#fff);font-weight:700}
+.ac-pchg{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;line-height:1.35;color:var(--mut,#9aa0b8)}.ac-pchg svg{width:13px;height:13px;flex:none;color:var(--a,#e50914)}
 .ac-ring{position:relative;width:78px;height:78px;flex:none}
 .ac-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
 .ac-ring circle{fill:none;stroke-width:5.5;stroke-linecap:round}

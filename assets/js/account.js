@@ -405,7 +405,7 @@
       var ring = '<div class="ac-ring"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="bg" cx="32" cy="32" r="27"/><circle class="fg" cx="32" cy="32" r="27" data-p="' + left + '"/></svg><div class="ac-left"><b' + (L > 0 ? ' data-n="' + L + '"' : "") + ">" + esc(big) + "</b><small>" + esc(small) + "</small></div></div>";
       var ref = s.order_ref ? "#" + esc(String(s.order_ref).slice(-8).toUpperCase()) : "#" + s.id;
       return pre + '<article class="ac-sub-card ac-v3' + (s._left < 0 ? " is-off" : "") + '" style="--st:' + st[1] + ';--i:' + (idx++) + '"><div class="ac-hd">' + tile(s) +
-        '<div class="ac-id"><div class="ac-name">' + esc(s.service) + '<span class="ac-chip">' + st[0] + '</span></div><div class="ac-plan">' + esc(s.plan) + '</div></div>' + ring + '</div>' +
+        '<div class="ac-id"><div class="ac-name">' + esc(s.service) + '<span class="ac-chip">' + st[0] + '</span></div><div class="ac-plan">' + esc(s.plan) + '</div>' + '</div>' + ring + '</div>' +
         renewBar(s, msg) +
         '<div class="ac-m3"><span>Started<b>' + fmt(s.start_date) + '</b></span><span>Expires<b>' + fmt(s.end_date) + '</b></span><span>Order<b>' + ref + '</b></span></div>' +
         (s._left >= 0 ? '<button type="button" class="ac-arl" data-gobal><span>Auto-renew</span><em>Manage in Balance</em>' + ARW + '</button>' + loginBox(s) + helpBox(s) : "") + '</article>';
@@ -417,7 +417,7 @@
         return '<li>' + tile(s) + '<div class="ac-archn"><b>' + esc(s.service) + '</b><small>' + esc(s.plan) + (ref ? " · " + ref : "") + '</small></div><div class="ac-archd"><span>Ended ' + fmt(s.end_date) + '</span><small>' + (ag >= 60 ? Math.floor(ag / 30) + " months ago" : ag + " days ago") + "</small></div></li>";
       }).join("") + "</ul></details>";
     if (!html) html = '<div class="ac-card ac-empty">Welcome to StreamX. You have no subscriptions yet.<br><small class="ac-empty-s">Netflix, Spotify, YouTube Premium, ChatGPT and more, at fixed prices in BDT.</small><br><a class="ac-btn ac-sm" style="margin-top:14px" href="/#pricing">Browse plans</a></div>';
-    var paint = function () { renderOrders(d.orders || []); $("#list").innerHTML = html; renderDue(d); animateIn(); };
+    var paint = function () { renderOrders(d.orders || [], d.plan_changes || []); $("#list").innerHTML = html; renderDue(d); animateIn(); };
     setBell();
     if (PENDING.length) { $("#list").innerHTML = ""; $("#hist").hidden = true; paintLater = paint; openNotice(); } else paint();
   }
@@ -456,12 +456,19 @@
     }
   });
 
-  function renderOrders(os) {
-    var box = $("#hist"); box.hidden = !os.length; if (!os.length) return;
+  function renderOrders(os, pcs) {
+    pcs = pcs || []; var box = $("#hist"); box.hidden = !os.length && !pcs.length; if (box.hidden) return;
     window.sxOrders = os; window.sxWho = { name: (DATA && DATA.profile && DATA.profile.name) || "", email: (DATA && DATA.email) || "", phone: (DATA && DATA.profile && DATA.profile.phone) || "" };
-    $("#hn").textContent = "· " + os.length + (os.length === 1 ? " purchase" : " purchases");
+    $("#hn").textContent = "· " + os.length + (os.length === 1 ? " purchase" : " purchases") + (pcs.length ? " · " + pcs.length + (pcs.length === 1 ? " plan change" : " plan changes") : "");
     var dt = function (iso) { return fmt(new Date(Date.parse(iso) + 6 * 3600000).toISOString().slice(0, 10)); };
-    $("#orders").innerHTML = os.map(function (o, oi) {
+    var pcHtml = function (c) {
+      return '<article class="ac-ord ac-och"><div class="ac-oh"><div><b>Plan change</b><small>' + dt(c.at) + ' \u00b7 ' + esc(c.service) + '</small></div><span class="ac-os ok">Changed</span></div>' +
+        '<div class="ac-chg"><span>' + esc(c.from) + '</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><b>' + esc(c.to) + '</b></div>' +
+        '<div class="ac-of"><span>' + (c.paid ? "Extra paid for the change" : "No extra payment") + '</span>' + (c.paid ? "<b>" + taka(c.paid) + "</b>" : "") + '</div></article>';
+    };
+    var items = os.map(function (o, oi) { return { t: Date.parse(o.date) || 0, o: o, oi: oi }; }).concat(pcs.map(function (c) { return { t: Date.parse(c.at) || 0, c: c }; })).sort(function (a, b) { return b.t - a.t; });
+    $("#orders").innerHTML = items.map(function (it) { if (it.c) return pcHtml(it.c); var o = it.o, oi = it.oi; return orderHtml(o, oi); }).join("");
+    function orderHtml(o, oi) {
       var off = o.kind === "offline", ok = o.delivery === "delivered", rf = o.delivery === "refunded", priced = o.lines.length && o.lines.every(function (l) { return l.price > 0; }),
         tot = o.lines.reduce(function (t, l) { return t + (l.price > 0 ? l.price * (l.q || 1) : 0); }, 0);
       if (!off && !priced) tot = 0;
@@ -472,7 +479,7 @@
         (!off && !ok && !rf ? '<div class="ac-eta"><span class="ac-eta-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div><b>Delivery in 30 minutes to 3 hours</b><p>Most accounts arrive within 30 minutes and some take up to 3 hours. We email you the moment it is ready.</p><p class="ac-eta-c">Do not want this subscription? <a target="_blank" rel="noopener" href="https://wa.me/' + WA + '?text=' + encodeURIComponent("Hi StreamX! I want to cancel my order #" + String(o.id).slice(-8).toUpperCase() + " before it is delivered.") + '">Request cancellation</a> <small>(charges may apply)</small></p></div></div>' : "") +
         '<div class="ac-of"><span>' + foot + "</span>" + (tot ? "<b>Total " + taka(tot) + "</b>" : "") + "</div>" +
         '<div class="ac-rcw"><button type="button" class="ac-rc" data-rv="' + oi + '" aria-label="View receipt"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>View receipt</span></button><button type="button" class="ac-rc" data-rc="' + oi + '" aria-label="Download receipt"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M5 21h14"/></svg><span>Download receipt</span></button></div></article>';
-    }).join("");
+    }
   }
 
   /* The home page fetches the account data in the background (on idle and when the account icon is touched), so it is often ready here. */

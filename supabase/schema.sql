@@ -546,3 +546,8 @@ create table if not exists public.renewal_streaks (
 );
 alter table public.renewal_streaks enable row level security;
 grant select, insert, update, delete on public.renewal_streaks to service_role;
+
+-- Plan change notice: shown to the customer in My account when StreamX moves them to another plan
+alter table public.subscriptions add column if not exists plan_was text;
+alter table public.subscriptions add column if not exists plan_changed_at timestamptz;
+alter table public.subscriptions add column if not exists plan_change_paid numeric;
