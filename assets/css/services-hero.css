@@ -103,7 +103,7 @@ html.hx-js .hb-card.in,html.hx-js .hb-sh.in{opacity:1;transform:none}
 /* Phone, less scrolling: every category is one swipe row (the "N services" pill opens it as a grid); a category chip or a search shows the grid.
    The flash sale card is compact too, and the hero is a little shorter. */
 @media(max-width:620px){
-  html:not(.hb-flt) .hb-grid{display:flex;overflow-x:auto;scroll-snap-type:x proximity;gap:10px;margin:0 -16px;padding:2px 16px 8px;scroll-padding-left:16px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  html:not(.hb-flt) .hb-grid{display:flex;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;touch-action:pan-x pan-y;scroll-snap-type:x proximity;gap:10px;margin:0 -16px;padding:2px 16px 8px;scroll-padding-left:16px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
   html:not(.hb-flt) .hb-grid::-webkit-scrollbar{display:none}
   html:not(.hb-flt) .hb-card{flex:0 0 150px;scroll-snap-align:start}
   html:not(.hb-flt) .hb-sec{padding-top:14px}
@@ -137,3 +137,6 @@ html.hx-js .hb-card.in,html.hx-js .hb-sh.in{opacity:1;transform:none}
 }
 @media(min-width:1021px){.sp-nav nav a svg{display:none}.sp-nav nav a{padding:9px 6px;font-size:12.8px;letter-spacing:-.005em}.sp-nav nav{gap:0}}
 @media(min-width:621px){.sp-nav nav{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 22px),transparent)}}
+
+/* Every sideways scroller on the hub is locked to horizontal scrolling so a vertical swipe scrolls the page instead of dragging the row. */
+@media(max-width:620px){.hb-chips,.fl-list.fl-sl{overflow-y:hidden;overscroll-behavior-x:contain}}
