@@ -72,3 +72,66 @@ html.hx-js .hb-card.in,html.hx-js .hb-sh.in{opacity:1;transform:none}
 
 /* desktop nav already has categories */
 @media(min-width:641px){.hb-bar{display:none!important}}
+
+/* Phone: the hub cards become a two-column grid of glass tiles, each lit by its own brand colour (desktop unchanged) */
+@media(max-width:620px){
+  .hb-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .hb-card{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:0;min-height:128px;padding:13px 12px 12px;border-radius:20px;overflow:hidden;
+    border:1px solid color-mix(in srgb,var(--c) 26%,rgba(255,255,255,.1));
+    background:radial-gradient(150px circle at 0 0,color-mix(in srgb,var(--c) 34%,transparent),transparent 72%),radial-gradient(120px circle at 100% 100%,color-mix(in srgb,var(--c) 12%,transparent),transparent 70%),linear-gradient(165deg,rgba(255,255,255,.075),rgba(255,255,255,.012) 62%),#0e1224;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 14px 26px -16px rgba(0,0,0,.8)}
+  .hb-card::before,.hb-card::after{display:none}
+  .hb-top{display:flex;align-items:flex-start;justify-content:flex-start;grid-column:auto;grid-row:auto}
+  .hb-foot{display:flex;align-items:flex-end;justify-content:space-between;margin-top:auto;padding-top:8px;border-top:0;grid-column:auto;grid-row:auto}
+  .hb-cat,.hb-card p{display:none}
+  .hb-card .sp-logo{grid-column:auto;grid-row:auto;width:44px;height:44px;border-radius:14px;box-shadow:0 10px 20px -10px var(--c),inset 0 1px 0 rgba(255,255,255,.22)}
+  .hb-card .sp-logo svg{max-width:26px;max-height:26px}
+  .hb-card .sp-logo.img img{border-radius:inherit}
+  .hb-card h3{grid-column:auto;grid-row:auto;margin:10px 0 0;font-size:15.5px;line-height:1.22;letter-spacing:-.01em;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-overflow:clip;align-self:auto}
+  .hb-ty{display:none}
+  .hb-plans{display:block;position:absolute;top:14px;right:12px;margin:0;padding:3px 8px;border-radius:99px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.08);color:#d3d9ef;font-size:10px;line-height:1.3;letter-spacing:.01em}
+  .hb-price{grid-column:auto;grid-row:auto;display:flex;flex-direction:column;align-items:flex-start;gap:1px;color:#fff}
+  .hb-price::before{display:none}
+  .hb-price small{display:block;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#98a2c6}
+  .hb-price b{font-size:17px;line-height:1.1;letter-spacing:-.01em;color:#fff}
+  .hb-go{grid-column:auto;grid-row:auto;width:24px;height:24px;margin:0;font-size:15px;background:none;border:0;color:color-mix(in srgb,var(--c) 55%,#fff);opacity:.85}
+  .hb-card:active{transform:scale(.97)!important}
+  .hb-sh{align-items:center}
+  .hb-sn{padding:4px 11px;border-radius:99px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);font-size:12px}
+}
+
+/* Phone, less scrolling: every category is one swipe row (the "N services" pill opens it as a grid); a category chip or a search shows the grid.
+   The flash sale card is compact too, and the hero is a little shorter. */
+@media(max-width:620px){
+  html:not(.hb-flt) .hb-grid{display:flex;overflow-x:auto;scroll-snap-type:x proximity;gap:10px;margin:0 -16px;padding:2px 16px 8px;scroll-padding-left:16px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  html:not(.hb-flt) .hb-grid::-webkit-scrollbar{display:none}
+  html:not(.hb-flt) .hb-card{flex:0 0 150px;scroll-snap-align:start}
+  html:not(.hb-flt) .hb-sec{padding-top:14px}
+  html:not(.hb-flt) .hb-sec .hb-sn{cursor:pointer;font-size:0;padding:6px 13px;color:#fff;border-color:color-mix(in srgb,#ff4b3e 45%,transparent);background:linear-gradient(135deg,rgba(255,75,62,.28),rgba(255,122,69,.12))}
+  html:not(.hb-flt) .hb-sec .hb-sn::before{content:"See all " attr(data-n);font-size:12px;font-weight:600;letter-spacing:.01em}
+  html:not(.hb-flt) .hb-sec .hb-sn::after{content:" \203A";font-size:15px;line-height:1;font-weight:600}
+  .hb-stats{display:none}
+  .hb-hero.sp-hero{padding-bottom:30px}
+  .fl-t p,.fl-f{display:none}
+  .fl-in{margin-top:14px}
+  .fl-c{padding:20px 14px 14px}
+  .fl-in{margin-top:16px;gap:14px}
+  .fl-l{gap:12px}
+  .fl-l .sp-logo{width:48px;height:48px;border-radius:14px}
+  .fl-t h3{font-size:19px}.fl-t p{font-size:13px;line-height:1.4}
+  .fl-f{gap:5px;font-size:13px}.fl-f li:nth-child(n+3){display:none}
+  .fl-r{grid-template-columns:1fr auto;align-items:center}
+  .fl-p b{font-size:30px}
+  .fl-go{grid-column:2;grid-row:1;width:auto;padding:0 20px;min-height:44px}
+  .fl-cd{grid-column:1/-1;grid-row:2;margin-top:2px}.fl-cd:empty{display:none}
+  .fl-c{min-height:0}
+}
+
+/* Desktop and tablet: tighter rhythm between categories, count pills, and a navigation bar that fits without clipping. */
+@media(min-width:621px){
+  .hb-sec.sp-sec{padding:52px 0 10px}
+  .hb-sec .hb-sh{margin-bottom:20px;align-items:center}
+  .hb-sec .hb-sn{padding:6px 14px;border-radius:99px;font-size:12.5px;font-weight:600;color:#c9d0e6;background:linear-gradient(135deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+}
+@media(min-width:1021px){.sp-nav nav a svg{display:none}.sp-nav nav a{padding:9px 6px;font-size:12.8px;letter-spacing:-.005em}.sp-nav nav{gap:0}}
+@media(min-width:621px){.sp-nav nav{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 22px),transparent)}}

@@ -12,7 +12,8 @@
       var sec = c.closest(".hb-sec"), ok = (cat === "all" || sec.dataset.c === cat) && words.every(function (w) { return c.dataset.s.indexOf(w) > -1; });
       c.hidden = !ok; if (ok) shown++;
     });
-    secs.forEach(function (s) { var n = s.querySelectorAll(".hb-card:not([hidden])").length; s.hidden = !n; var l = s.querySelector(".hb-sn"); if (l) l.textContent = n + (n === 1 ? " service" : " services"); });
+    secs.forEach(function (s) { var n = s.querySelectorAll(".hb-card:not([hidden])").length; s.hidden = !n; var l = s.querySelector(".hb-sn"); if (l) { l.textContent = n + (n === 1 ? " service" : " services"); l.dataset.n = n; } });
+    document.documentElement.classList.toggle("hb-flt", words.length > 0 || cat !== "all");   // phones: swipe rows while browsing, a grid once filtered
     if (adults) adults.hidden = words.length > 0 || cat !== "all";
     if (x) x.hidden = !qv();
     none.hidden = shown > 0; var hT = $("#hbT"); if (hT) hT.textContent = qv().trim() ? ' for "' + qv().trim().slice(0, 40) + '"' : "";
@@ -22,6 +23,10 @@
   }
   if (q) q.addEventListener("input", run);
   if ($("#hbForm")) $("#hbForm").addEventListener("submit", function (e) { e.preventDefault(); var f = $(".hb-card:not([hidden])"); if (f && qv().trim() && cards.filter(function (c) { return !c.hidden; }).length === 1) location.href = f.href; });
+  document.addEventListener("click", function (e) {   // phones: the "N services ›" pill of a row opens that category
+    var n = e.target.closest(".hb-sn"); if (!n || document.documentElement.classList.contains("hb-flt") || !matchMedia("(max-width:620px)").matches) return;
+    var sec = n.closest(".hb-sec"), b = sec && chips.querySelector('button[data-c="' + sec.dataset.c + '"]'); if (b) b.click();
+  });
   if (x) x.addEventListener("click", function () { q.value = ""; run(); q.focus(); });
   chips.addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return; cat = b.dataset.c;
