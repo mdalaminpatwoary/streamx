@@ -121,8 +121,10 @@ html.hx-js .hb-card.in,html.hx-js .hb-sh.in{opacity:1;transform:none}
   .fl-t h3{font-size:19px}.fl-t p{font-size:13px;line-height:1.4}
   .fl-f{gap:5px;font-size:13px}.fl-f li:nth-child(n+3){display:none}
   .fl-r{grid-template-columns:1fr auto;align-items:center}
-  .fl-p b{font-size:30px}
-  .fl-go{grid-column:2;grid-row:1;width:auto;padding:0 20px;min-height:44px}
+  .fl-p{white-space:nowrap}.fl-p b{font-size:29px}.fl-p span{margin-left:4px;font-size:13px}
+  .fl-go{white-space:nowrap}
+  .hb-flash{padding-top:6px}
+  .fl-go{grid-column:2;grid-row:1;width:auto;padding:0 16px;min-height:44px;font-size:14px}
   .fl-cd{grid-column:1/-1;grid-row:2;margin-top:2px}.fl-cd:empty{display:none}
   .fl-c{min-height:0}
 }
