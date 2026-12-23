@@ -954,3 +954,7 @@ html.nfs-lock{overflow:hidden}
 .nf .nfc-go:hover span{transform:rotate(90deg) translateX(2px)}
 .nf .nf-card,.nfc-brand,.nfb-rail{min-width:0;max-width:100%}
 .nfc-brand{contain:inline-size}
+
+/* banner: calm and static (no light sweep, no floating logo) */
+.nfc-art::after{display:none;animation:none}
+.nfc-art .nfc-logo{animation:none}
