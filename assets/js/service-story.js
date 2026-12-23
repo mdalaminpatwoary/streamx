@@ -29,7 +29,8 @@
     var sl = [].slice.call(ban.querySelectorAll(".nfa-s")), ds = [].slice.call(ban.querySelectorAll(".nfa-dots button")), ar = [].slice.call(ban.querySelectorAll(".nfa-a")), at = 0, tm = 0;
     function show(i) { at = (i + sl.length) % sl.length; sl.forEach(function (x, k) { x.classList.toggle("on", k === at); }); ds.forEach(function (x, k) { x.classList.toggle("on", k === at); }); ar.forEach(function (x, k) { x.classList.toggle("on", k === at); }); }
     function stop() { if (tm) { clearInterval(tm); tm = 0; } }
-    function play() { stop(); if (window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches) return; tm = setInterval(function () { if (!document.hidden) show(at + 1); }, 6500); }
+    function restart() { var d = ds[at]; if (!d) return; d.classList.remove("on"); void d.offsetWidth; d.classList.add("on"); }
+    function play() { stop(); restart(); if (window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches) return; tm = setInterval(function () { if (!document.hidden) show(at + 1); }, 6500); }
     ds.forEach(function (d, k) { d.addEventListener("click", function () { show(k); play(); }); });
     ban.addEventListener("pointerenter", stop); ban.addEventListener("pointerleave", play); play();
   })();
