@@ -124,18 +124,20 @@
   function howTo(title, steps, demo) {
     return '<details class="ac-how' + (demo ? " ac-how-sync" : "") + '"><summary class="ac-how-h"><span class="ac-how-t"><em>Tip</em>' + title + '</span><svg class="ac-how-c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="ac-how-b">' + (demo || "") + "<ol>" + steps.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ol></div></details>";
   }
+  /* Bangladesh numbers are shown the way they are typed on the login screen: 01312850241, without +88. Other countries keep their code. */
+  function localPh(n) { var t = String(n || "").replace(/[\s\-()]/g, ""), m = /^(?:\+?88)(01[3-9]\d{8})$/.exec(t); return m ? m[1] : n; }
   function loginBox(s) {
     if (isGift(s)) return giftBox(s);
     var lg = s.login || {}, vp = lg.vpn || {}, sup = '<a href="' + waLink(s, lg) + '" target="_blank" rel="noopener">talk to support</a>', h, any = false, mode = lg.mode || "none";
     h = '<div class="ac-lbx"><div class="ac-lbs">' + tile(s) + '<div class="ac-lbt"><b>' + esc(s.service) + "</b><span>" + esc(s.plan || "") + "</span></div>" + (s.order_ref ? "<small>#" + esc(String(s.order_ref).slice(-8).toUpperCase()) + "</small>" : "") + '</div><div class="ac-lbh">' + LOCK + "Login for " + esc(s.service) + "</div>";
-    var ph = lg.phone ? phoneFlag(lg.phone) + " " + esc(lg.phone) : "<em>Not added yet</em>", em = lg.email ? esc(lg.email) : "<em>Not added yet</em>";
+    var ph = lg.phone ? phoneFlag(lg.phone) + " " + esc(localPh(lg.phone)) : "<em>Not added yet</em>", em = lg.email ? esc(lg.email) : "<em>Not added yet</em>";
     var otp = '<span class="ac-ot">OTP based. Please ' + sup + " for your login code.</span>";
     if (mode === "email_pass" || mode === "email_otp") { any = true; h += lrow("Email", em, lg.email ? cp("e", s) : ""); h += mode === "email_pass" ? (lg.password ? secret("pass", s, "••••••••••") : lrow("Password", "<em>Not added yet</em>")) : lrow("Password", otp); }
     var nfx = (mode === "email_pass" || mode === "email_otp") && /netflix/i.test((s.service || "") + " " + (s.plan || "")), pwNfx = /single|pack\s*3\b/i.test(s.plan || "");
     var tipH = ""; if (nfx && pwNfx) tipH = howTo("Netflix asks for a sign-in code?", ["On the sign-in screen tap <b>Get Help</b>.", "Tap <b>Use password instead</b>.", "Enter the account password shown above."], PW_DEMO);
     else if (nfx) tipH = howTo("Netflix says \u201cYour device isn\u2019t part of the household\u201d?", ["Tap <b>Watch Temporarily</b>.", "Tap <b>Send Mail</b>.", "Open the inbox of <b>" + esc((DATA && DATA.email) || "your StreamX email") + "</b> and use the code or link. Also check the <b>Spam</b> or <b>Promotions</b> folder."], HH_DEMO);
     else if (mode === "phone_otp" || mode === "phone_pass" || mode === "number") { any = true; h += lrow("Number", ph, lg.phone ? cp("t", s) : ""); h += mode === "phone_otp" ? lrow("Password", otp) : mode === "phone_pass" ? (lg.password ? secret("pass", s, "••••••••••") : lrow("Password", "<em>Not added yet</em>")) : '<p class="ac-lbn ac-hint">Activated on this number. No password needed.</p>'; }
-    else if (mode === "own") { any = true; var onNum = !lg.email && lg.phone, v = lg.email || lg.phone || (DATA && DATA.email) || ""; h += lrow("Activated on", (onNum ? phoneFlag(lg.phone) + " " : "") + esc(v), cp("e0", s)); h += '<p class="ac-lbn ac-hint">Activated on your own ' + (onNum ? "number" : "mail") + ". No password needed.</p>"; }
+    else if (mode === "own") { any = true; var onNum = !lg.email && lg.phone, v = lg.email || lg.phone || (DATA && DATA.email) || ""; h += lrow("Activated on", (onNum ? phoneFlag(lg.phone) + " " : "") + esc(onNum ? localPh(v) : v), cp("e0", s)); h += '<p class="ac-lbn ac-hint">Activated on your own ' + (onNum ? "number" : "mail") + ". No password needed.</p>"; }
     if (mode === "none" && !lg.email && !lg.phone && (lg.profile || lg.pin)) {   /* chosen while ordering; the login is not ready yet */
       h += lrow("Profile you chose", esc(lg.profile || "")) + (lg.pin ? lrow("PIN you chose", "\u2022\u2022\u2022\u2022") : "");
       return h + '<p class="ac-lbn">We are setting up your private profile. Your login details will appear here once your account is ready. Need them now? Please ' + sup + ".</p>" + replHist(s) + "</div>";
@@ -442,7 +444,7 @@
     var c = e.target.closest("[data-copy]"), v = e.target.closest("[data-eye]");
     if (c) {
       var s = subById(c.dataset.sid), lg = s && s.login; if (!lg) return;
-      var map = { p: lg.password, f: lg.profile, n: lg.pin, e: lg.email, e0: lg.email || lg.phone || (DATA && DATA.email), t: lg.phone, m: lg.family, g: lg.gift && lg.gift.code };
+      var map = { p: lg.password, f: lg.profile, n: lg.pin, e: lg.email, e0: lg.email || localPh(lg.phone) || (DATA && DATA.email), t: localPh(lg.phone), m: lg.family, g: lg.gift && lg.gift.code };
       var tip = function (msg, bad) { var t = document.createElement("i"); t.className = "ac-tip" + (bad ? " bad" : ""); t.innerHTML = (bad ? "" : CHECK) + "<span>" + msg + "</span>"; c.appendChild(t); setTimeout(function () { t.remove(); }, 1700); };
       copyText(map[c.dataset.copy] || "").then(function () {
         c.classList.remove("ok"); void c.offsetWidth; c.classList.add("ok"); c.setAttribute("aria-label", "Copied"); tip("Copied to clipboard"); clearTimeout(c._t);
