@@ -79,11 +79,22 @@
   function secret(k, s, mask, label) { return lrow(label || ({ pass: "Password", pin: "PIN", gift: "Redeem code" })[k], '<span data-sv="' + s.id + ":" + k + '" data-mask="' + mask + '">' + mask + "</span>", '<span class="ac-ibs"><button class="ac-ib ac-eye" type="button" data-eye="' + s.id + '" data-k="' + k + '" aria-label="Show"><span class="ic a">' + EYE + '</span><span class="ic b">' + EYEOFF + "</span></button>" + cp(k === "pass" ? "p" : k === "pin" ? "n" : "g", s) + "</span>"); }
   function waLink(s, lg, issue) { return "https://wa.me/" + WA + "?text=" + encodeURIComponent(supportMsg(s, lg, issue)); }
 
+  /* The admin may paste a whole session line (e.g. "ChatGPT iOS App iPhone · iOS · Nov 17, 2026 at 9:28 AM · Dhaka"). The customer sees only the device name and its icon. */
+  function devName(n) {
+    n = String(n || "").split(/\s[·•|]\s/)[0].replace(/^\s*(chatgpt|openai)\s*(ios|android|desktop|mac|windows|web)?\s*(app|application)?\s*[-:]?\s*/i, "").replace(/\s+/g, " ").trim();
+    return n;
+  }
+  function devType(x, nm) {
+    var t = x.type && x.type !== "web" ? x.type : "";
+    if (t) return t;
+    var s = (nm + " " + (x.name || "")).toLowerCase();
+    return /ipad|tablet|tab /.test(s) ? "tablet" : /iphone|ios/.test(s) ? "ios" : /android|pixel|galaxy|samsung|xiaomi|redmi|oppo|vivo|realme|huawei|oneplus/.test(s) ? "android" : /\btv\b|roku|firestick|chromecast/.test(s) ? "tv" : "web";
+  }
   function devBlock(lg) {
     var d = lg.devices || {}, it = d.items || [];
     if (!it.length && !d.limit) return "";
     var h = '<div class="ac-dh"><span>Signed-in devices</span></div>';
-    if (it.length) h += '<ul class="ac-dlist">' + it.map(function (x, i) { var p = PLAT[x.type] || PLAT.web; return '<li style="--i:' + i + '"><span class="ac-dic">' + p[1] + '</span><span class="ac-dn">' + esc(x.name || p[0]) + '</span><span class="ac-dt">' + p[0] + "</span></li>"; }).join("") + "</ul>";
+    if (it.length) h += '<ul class="ac-dlist">' + it.map(function (x, i) { var nm = devName(x.name), p = PLAT[devType(x, nm)] || PLAT.web; return '<li style="--i:' + i + '"><span class="ac-dic">' + p[1] + '</span><span class="ac-dn">' + esc(nm || p[0]) + "</span></li>"; }).join("") + "</ul>";
     else h += '<p class="ac-dnote">Up to ' + d.limit + (d.limit === 1 ? " device" : " devices") + " can be signed in at once.</p>";
     return h;
   }
