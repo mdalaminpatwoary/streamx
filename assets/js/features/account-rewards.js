@@ -88,7 +88,7 @@
       '<p class="rx-lead">Rewards are added to your balance, and you can spend them on any StreamX plan.</p>' +
       sec("Earn on every renewal") +
       '<div class="rx-card">' +
-      (D.ontime ? row(IC.clk, "On-time renewal", "Renew before your plan ends and get " + D.ontime.pct + "% cashback on that renewal, every time.", D.ontime.pct + "% back") : "") +
+      (D.ontime ? row(IC.clk, "On-time renewal", "Renew before your plan ends, paying online or from your balance, and get " + D.ontime.pct + "% cashback on that renewal, every time.", D.ontime.pct + "% back") : "") +
       row(IC.bolt, "Renewal streak", "Renew a monthly plan on time " + D.streak.months + " months in a row and get " + D.streak.pct + "% of one month’s price back, then the streak starts again. Paying 6 or 12 months at once, or renewing late, resets it.", D.streak.pct + "% back", streakBar()) +
       row(IC.bd, "Birthday gift", "With us for 11+ months and a running plan? Add your birth date in Edit profile and we add the gift on your day.", "৳" + D.birthday) +
       '</div>' +

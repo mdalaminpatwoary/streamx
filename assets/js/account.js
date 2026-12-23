@@ -313,7 +313,7 @@
     var pl = planOf(s), mo = monthsText(s.months), dd = function (n) { return n + (n === 1 ? " day" : " days"); };
     var tier = L < 0 ? "late" : L === 0 ? "today" : L <= 7 ? "soon" : "calm", price = pl ? taka(pl.price) : "", cb = pl && bonusOf(pl.price) ? Math.round(pl.price * lvPct()) / 100 : 0;
     var until = "Valid until <b>" + fmt(s.end_date) + "</b>.", cost = pl ? price + " for " + mo + "." : "";
-    var gain = cb && L >= 0 ? (L === 0 ? "Renew today" : "Renew before it ends") + " and get <b>" + lvPct() + "% cashback</b>." : "";
+    var gain = cb && L >= 0 ? (L === 0 ? "Pay online or from balance today" : "Pay online or from balance before it ends") + " and get <b>" + lvPct() + "% cashback</b>." : "";
     var T = {
       calm: [dd(L) + " left", "Renew anytime", [until + " Renewing early is fine: the new time is added after it.", gain]],
       soon: [dd(L) + " left", "Renew before it ends", ["Your plan ends on <b>" + fmt(s.end_date) + "</b>. " + cost, gain]],
@@ -633,7 +633,7 @@
     }).join("");
     var lab = pl.vr ? pl.vr + " · " : "";
     $("#rn").textContent = lab + pl.v; $("#rp").textContent = taka(pl.price);
-    $("#rnn").textContent = "Your plan will run until about " + fmt(end.toISOString().slice(0, 10)) + ". It is added after your current expiry, so no days are lost." + (cur._left >= 0 && bonusOf(pl.price) ? " Renewing on time gives you " + lvPct() + "% cashback." : "");
+    $("#rnn").textContent = "Your plan will run until about " + fmt(end.toISOString().slice(0, 10)) + ". It is added after your current expiry, so no days are lost." + (cur._left >= 0 && bonusOf(pl.price) ? " Paying online or from your balance on time gives you " + lvPct() + "% cashback." : "");
     $("#rgo").textContent = "Pay " + taka(pl.price) + " securely"; rpmRefresh();
   }
   $("#rdur").addEventListener("click", function (e) { var b = e.target.closest("[data-dm]"); if (!b || !cur) return; selM = +b.dataset.dm; paintDur(); });
