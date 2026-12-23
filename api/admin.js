@@ -618,6 +618,7 @@ module.exports = async (req, res) => {
         (sb || []).forEach((r) => { const c = get(r.email); c.name = c.name || r.name || ""; c.phone = c.phone || r.phone || ""; c.subs++; if (r.end_date >= today) c.active++; });
         (pr || []).forEach((r) => { const c = get(r.email); c.account = true; if (r.name) c.name = r.name; if (r.phone) c.phone = r.phone; if (r.wa_name) c.wa_name = r.wa_name; });
         try { const ems = [...m.keys()].slice(0, 300); if (ems.length) ((await db.rest("GET", `profiles?select=email,fb_name,ig_name,chat_pref&or=(${ems.map((e) => `email.eq.${db.q(e)}`).join(",")})&limit=300`)) || []).forEach((r) => { const c = m.get(normEmail(r.email)); if (c && (r.fb_name || r.ig_name || r.chat_pref)) { c.fb = r.fb_name || ""; c.ig = r.ig_name || ""; c.pref = r.chat_pref || ""; } }); } catch (e) { /* chat columns not added yet */ }
+        try { ((await db.rest("GET", "profiles?select=email,admin_flag,admin_note,admin_note_at&or=(admin_flag.not.is.null,admin_note.not.is.null)&limit=2000")) || []).forEach((r) => { const c = m.get(normEmail(r.email)); if (c) { c.flag = r.admin_flag || ""; c.note = r.admin_note || ""; c.note_at = r.admin_note_at || ""; } }); } catch (e) { /* staff note columns not added yet */ }
         try { ((await db.rest("GET", "profiles?reseller=eq.true&select=email&limit=500")) || []).forEach((r) => { const c = m.get(normEmail(r.email)); if (c) c.reseller = true; }); } catch (e) { /* reseller column not added yet */ }
         return res.status(200).json({ rows: [...m.values()].slice(0, 300) });
       }
@@ -686,7 +687,17 @@ module.exports = async (req, res) => {
           catch (e) { return res.status(424).json({ error: "The chat channels need the new SQL in Supabase (profiles.fb_name, ig_name, chat_pref)." }); }
           chatChanged = chatNew.fb !== was2.fb || chatNew.ig !== was2.ig || chatNew.pref !== was2.pref;
         }
-        if (!changes.length && !waChanged && !chatChanged) return res.status(400).json({ error: "Nothing to change." });
+        // staff-only flag and note (never shown to the customer, no message sent)
+        let staffNew = null, staffChanged = false;
+        if (body.admin_flag !== undefined || body.admin_note !== undefined) {
+          const fl = String(body.admin_flag || "").toLowerCase(), nt = clean(body.admin_note, 600).replace(/[<>]/g, "").replace(/[ \t]+/g, " ").trim();
+          if (fl && !["watch", "problem"].includes(fl)) return res.status(400).json({ error: "Choose No flag, Yellow flag or Red flag." });
+          let was3 = { flag: "", note: "" };
+          try { const r0 = ((await db.rest("GET", `profiles?email=eq.${db.q(email)}&select=admin_flag,admin_note&limit=1`)) || [])[0]; if (r0) was3 = { flag: r0.admin_flag || "", note: r0.admin_note || "" }; }
+          catch (e) { return res.status(424).json({ error: "The staff note needs the new SQL in Supabase (profiles.admin_flag, admin_note)." }); }
+          staffNew = { flag: fl, note: nt }; staffChanged = fl !== was3.flag || nt !== was3.note;
+        }
+        if (!changes.length && !waChanged && !chatChanged && !staffChanged) return res.status(400).json({ error: "Nothing to change." });
         const notify = body.notify !== false && changes.length > 0, row = { email, name: name || null, phone: phone || null, updated_at: new Date().toISOString() };
         if (waGiven && waOk) row.wa_name = wa || null;
         if (body.remove_photo) row.picture = "";
@@ -699,6 +710,7 @@ module.exports = async (req, res) => {
           catch (e2) { console.error("customer not saved", e2 && e2.message); return res.status(424).json({ error: "Could not save. Run the latest SQL in Supabase (profiles.phone)." }); }
         }
         if (chatChanged) { try { await db.rest("POST", "profiles?on_conflict=email", [{ email, fb_name: chatNew.fb || null, ig_name: chatNew.ig || null, chat_pref: chatNew.pref || null, updated_at: new Date().toISOString() }], "resolution=merge-duplicates,return=minimal"); } catch (e) { console.error("chat channels not saved", e && e.message); warn = warn || "Saved, but the chat channels could not be saved."; } }
+        if (staffChanged) { try { await db.rest("POST", "profiles?on_conflict=email", [{ email, admin_flag: staffNew.flag || null, admin_note: staffNew.note || null, admin_note_at: staffNew.flag || staffNew.note ? new Date().toISOString() : null }], "resolution=merge-duplicates,return=minimal"); } catch (e) { console.error("staff note not saved", e && e.message); warn = warn || "Saved, but the staff note could not be saved."; } }
         // keep the purchase rows in step so the admin list and sheets show the same details
         const sp = {}; if (name !== was.name && name) sp.name = name; if (phone !== was.phone && phone) sp.phone = phone;
         if (Object.keys(sp).length) { try { await db.rest("PATCH", `subscriptions?email=eq.${db.q(email)}`, sp); } catch (e) { console.error("subscriptions not synced", e && e.message); } }
@@ -778,8 +790,9 @@ module.exports = async (req, res) => {
         catch (e) { try { pl = (await db.rest("GET", `profiles?select=email,name,phone&${inq}`)) || []; } catch (e2) { pl = []; } }   // wa_name column not added yet
         pl.forEach((p) => { pfBy[p.email] = p; if (p.wa_name) waBy[p.email] = p.wa_name; });
       }
+      const staffBy = {}; try { ((await db.rest("GET", "profiles?select=email,admin_flag,admin_note&or=(admin_flag.not.is.null,admin_note.not.is.null)&limit=2000")) || []).forEach((p) => { staffBy[normEmail(p.email)] = p; }); } catch (e) { /* staff note columns not added yet */ }
       const chatM = await require("./_chat").map();
-      return res.status(200).json({ rows: (rows || []).map((r) => Object.assign({}, r, chatM[String(r.email || "").trim().toLowerCase()] || {}, { phone: r.phone || (pfBy[r.email] && pfBy[r.email].phone) || r.phone, name: r.name || (pfBy[r.email] && pfBy[r.email].name) || r.name, wa_name: waBy[r.email] || "", acct_pass: undefined, acct_pin: undefined, gift_code: undefined, access: access.fromRow(r) })) });
+      return res.status(200).json({ rows: (rows || []).map((r) => Object.assign({}, r, chatM[String(r.email || "").trim().toLowerCase()] || {}, { flag: (staffBy[normEmail(r.email)] || {}).admin_flag || "", note: (staffBy[normEmail(r.email)] || {}).admin_note || "", phone: r.phone || (pfBy[r.email] && pfBy[r.email].phone) || r.phone, name: r.name || (pfBy[r.email] && pfBy[r.email].name) || r.name, wa_name: waBy[r.email] || "", acct_pass: undefined, acct_pin: undefined, gift_code: undefined, access: access.fromRow(r) })) });
     }
     if (req.method === "POST") {
       const svc = clean(body.service, 80), gift = /gift card$/i.test(svc), email = normEmail(body.email), months = gift ? 6 : monthsOf(body.months);

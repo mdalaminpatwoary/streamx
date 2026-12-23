@@ -8,7 +8,7 @@
 <link rel="icon" href="/favicon.ico">
 <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/manrope-latin.woff2" crossorigin><style>@font-face{font-family:Manrope;font-style:normal;font-weight:200 800;font-display:swap;src:url(/assets/fonts/manrope-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}</style>
 <link rel="stylesheet" href="/assets/css/account.css?v=48">
-<link rel="stylesheet" href="/assets/css/admin.css?v=20261221t6">
+<link rel="stylesheet" href="/assets/css/admin.css?v=20261223b">
 </head>
 <body>
 <div class="ac-top adm-gtop"><a href="/"><img src="/assets/img/brand/logo.png" alt="StreamX" width="40" height="40"></a><a class="back" href="/">Open site</a></div>
@@ -394,6 +394,10 @@
       <div><label for="cig">Instagram name or username <small>(optional)</small></label><input class="ac-in" id="cig" maxlength="60" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Their Instagram @username"></div>
       <div><label for="cpr">Preferred chat channel</label><select class="ac-in" id="cpr"><option value="">Not chosen</option><option value="whatsapp">WhatsApp</option><option value="messenger">Messenger</option><option value="instagram">Instagram</option></select></div>
     </div>
+    <div class="adm-sec"><div class="adm-lab">Staff note <small>(only you see this, the customer is never told)</small></div><div class="adm-grid2">
+      <div><label for="cfl">Flag</label><select class="ac-in" id="cfl"><option value="">No flag</option><option value="watch">Yellow flag (be careful)</option><option value="problem">Red flag (caused trouble)</option></select></div>
+      <div class="adm-wide"><label for="cnote">What happened <small>(e.g. shared the password, changed the PIN, chargeback)</small></label><textarea class="ac-in" id="cnote" rows="3" maxlength="600" placeholder="Add a short note so you remember next time"></textarea></div>
+    </div></div>
     <label class="adm-sw" style="margin-top:14px"><input type="checkbox" id="crp"><b></b><span>Remove profile photo</span></label>
     <button class="ac-btn ac-ghost ac-sm" id="cpkr" type="button" style="margin-top:14px">Remove fingerprint / Face ID devices</button><p class="adm-who" id="cpkm" style="margin:6px 0 0"></p></div>
     <div class="adm-sec"><label class="adm-sw"><input type="checkbox" id="cnt" checked><b></b><span>Notify the customer</span></label>
@@ -427,6 +431,6 @@
 <div class="adm-toast" id="toast" role="status"></div>
 <script src="/assets/js/data/catalog.js?v=20261221zo" defer></script>
 <script src="/assets/js/data/countries.js?v=3" defer></script>
-<script src="/assets/js/admin.js?v=20261221zr" defer></script>
+<script src="/assets/js/admin.js?v=20261223c" defer></script>
 </body>
 </html>

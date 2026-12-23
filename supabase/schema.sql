@@ -392,6 +392,11 @@ alter table public.profiles add column if not exists fb_name text;
 alter table public.profiles add column if not exists ig_name text;
 alter table public.profiles add column if not exists chat_pref text;
 
+-- Staff-only flag (watch / problem) and note about a customer, entered by the admin (never shown to the customer).
+alter table public.profiles add column if not exists admin_flag text;
+alter table public.profiles add column if not exists admin_note text;
+alter table public.profiles add column if not exists admin_note_at timestamptz;
+
 -- Account vault: single-slot accounts (e.g. Netflix Single Slot) waiting for their next customer.
 -- needs_password = just returned, change the password on the service then enter it in Admin > Vault; ready = delivered automatically to the next buyer; used = with a customer.
 create table if not exists public.vault_accounts (

@@ -78,7 +78,7 @@ const head = ({ title, desc, url, img, extra = "", noindex = false, bundle = "" 
 <script>(function(){var n=navigator;if(/iP(hone|ad|od)/.test(n.userAgent)||(n.platform==="MacIntel"&&n.maxTouchPoints>1))document.documentElement.classList.add("ios");if(matchMedia("(max-width:640px)").matches)document.documentElement.classList.add("sx-ph");try{var d=document.documentElement,c=n.connection||{},m=n.deviceMemory,u=n.hardwareConcurrency||8,v=+localStorage.getItem("sx-lite");if(v>Date.now()||c.saveData||(m&&m<=2)||(m&&m<=3&&u<=4))d.classList.add("lite")}catch(e){}})()</script><style>html.lite #cw{display:none!important}html.sx-ph .sp-nr .sp-acct[href="/account/"]{display:none}html.sx-ph .sp-nav nav{display:none}</style>
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="/assets/img/favicon/apple-touch-icon.png">
 <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/manrope-latin.woff2" crossorigin><style>@font-face{font-family:Manrope;font-style:normal;font-weight:200 800;font-display:swap;src:url(/assets/fonts/manrope-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}</style>
-${bundle ? `<link rel="stylesheet" href="${bundle}">` : `<link rel="stylesheet" href="/assets/css/base/glass.css?v=3"><link rel="stylesheet" href="/assets/css/service-page.css?v=20261215w"><link rel="stylesheet" href="/assets/css/service-page-v2.css?v=20261221zu"><link rel="stylesheet" href="/assets/css/service-nav.css?v=20261221zt"><link rel="stylesheet" href="/assets/css/service-fx.css?v=2"><link rel="stylesheet" href="/assets/css/services-hero.css?v=20261222h"><link rel="stylesheet" href="/assets/css/title-modal.css?v=20261124g"><link rel="stylesheet" href="/assets/css/components/chat-widget.css?v=20261121c">`}${extra}
+${bundle ? `<link rel="stylesheet" href="${bundle}">` : `<link rel="stylesheet" href="/assets/css/base/glass.css?v=3"><link rel="stylesheet" href="/assets/css/service-page.css?v=20261215w"><link rel="stylesheet" href="/assets/css/service-page-v2.css?v=20261223c"><link rel="stylesheet" href="/assets/css/service-nav.css?v=20261221zt"><link rel="stylesheet" href="/assets/css/service-fx.css?v=2"><link rel="stylesheet" href="/assets/css/services-hero.css?v=20261222h"><link rel="stylesheet" href="/assets/css/title-modal.css?v=20261124g"><link rel="stylesheet" href="/assets/css/components/chat-widget.css?v=20261121c">`}${extra}
 </head>`;
 
 /* glow colour that matches the logo, where the brand colour in the catalog is a different hue */
@@ -157,6 +157,29 @@ const SPEND = {
   film: ['<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 4v16M16 4v16M4 9h4M4 15h4M16 9h4M16 15h4"/>', "#ff6fb0", "#c4247f"]
 };
 const spendKey = s => /icloud|storage/i.test(s) ? "cloud" : /films?|movies?|itunes store/i.test(s) ? "film" : /music/i.test(s) ? "note" : /app store/i.test(s) ? "grid" : /games|arcade/i.test(s) ? "game" : /\btv\b/i.test(s) ? "tv" : /book/i.test(s) ? "book" : /subscri/i.test(s) ? "repeat" : "";
+/* "Share with friends": a ready-made chat message for one service (name, starting price, a few plans, link). One tap copies it. */
+function shareHtml(p) {
+  if (isAdult(p)) return "";
+  const c = CONTENT[p.name] || {}, from = lo(p), unit = p.gift ? "" : p.packs ? " / month" : "", url = `${SITE}/services/${slug(p.name)}/`;
+  const em = { Streaming: "🎬", "Music & Audio": "🎵", "AI Tools": "🤖", Productivity: "💼", Learning: "🎓", "Gift Cards": "🎁", "Virtual Cards": "💳", VPN: "🔒", Bundle: "🎁" }[p.cat] || "✨";
+  const plans = [];
+  if (!p.ask) {
+    const mn = v => { const b = v.plans.filter(x => x.p > 0).map(x => x.p); return b.length ? Math.min(...b) : 0; };
+    const rows = p.gift ? [5, 10, 25, 50].map(a => ["$" + a + " card", a * 130]) : p.packs ? p.packs.map(k => [k.n, k.p]) : p.variants.length === 1 && p.variants[0].plans.filter(x => !x.u).length > 1 ? p.variants[0].plans.filter(x => !x.u).map(x => [x.v, x.ask ? 0 : x.p]) : p.variants.map(v => [v.n, mn(v)]);
+    rows.filter(r => r[1] > 0).slice(0, 5).forEach(r => plans.push(`▪️ ${r[0]}: ${taka(r[1])}${unit}`));
+  }
+  const L = [`${em} *${p.name}* on StreamX`, ...(c.h ? [`${String(c.h).replace(/[.\s]+$/, "")}.`] : []), "",
+    ...(p.ask ? ["💰 Price on WhatsApp, message us what you need"] : [`💰 From ${taka(from)}${unit}`, ...plans]), "",
+    "✅ Fixed BDT prices, no foreign card needed", "✅ Fast delivery and replacement warranty", "💳 bKash, Nagad, Rocket, Upay", "", `🔗 ${url}`];
+  const text = L.join("\n");
+  return `<section class="sp-sec sp-tell" id="tell"><div class="sp-wrap"><div class="sp-tellc sp-rv">
+ <div class="sp-tellt"><span class="sp-eyebrow">Share with friends</span><h2>Tell a friend about ${esc(p.name)}</h2><p>One tap copies the details below. Paste them in WhatsApp, Messenger or any chat.</p></div>
+ <div class="sp-tellbox"><pre class="sp-telltxt" id="tellTxt">${esc(text)}</pre>
+  <div class="sp-tellbtns"><button class="sp-btn" type="button" data-tellcopy>${ic("check")}<span>Copy text</span></button><a class="sp-btn sp-ghost" href="https://wa.me/?text=${encodeURIComponent(text)}" target="_blank" rel="noopener">Share on WhatsApp</a></div></div>
+</div></div>
+<script>(function(){var b=document.querySelector("[data-tellcopy]");if(!b)return;b.addEventListener("click",function(){var t=document.getElementById("tellTxt").textContent,l=b.querySelector("span"),done=function(){l.textContent="Copied";b.classList.add("ok");setTimeout(function(){l.textContent="Copy text";b.classList.remove("ok")},2200)},fb=function(){var a=document.createElement("textarea");a.value=t;a.setAttribute("readonly","");a.style.cssText="position:fixed;opacity:0";document.body.appendChild(a);a.select();try{document.execCommand("copy")}catch(e){}document.body.removeChild(a);done()};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,fb);else fb()})})()</script></section>`;
+}
+
 function servicePage(p) {
   const combo = PRODUCTS.find(x => x.packs && (PARTS[x.name] || []).includes(LOGO_OF[p.name]) && x !== p);
   const s = slug(p.name), c = CONTENT[p.name] || { h: p.desc, about: [p.desc], pop: [], popLabel: "Highlights", best: [], faq: [] };
@@ -213,6 +236,7 @@ ${nav([["Home", "/"], ["Pricing", "#plans"], ...(combo ? [["Combo", "#combo"]] :
 ${STORY.has(p.name) ? story.pay() : ""}
 ${STORY.has(p.name) ? `<section class="sp-sec nfp" id="plans">${story.plans({ p, esc, taka, slug, buy, wa })}</section>` : `<section class="sp-sec" id="plans"><div class="sp-wrap"><h2 class="sp-rv">${esc(p.name)} plans and prices</h2><p class="sp-sub sp-rv">Every price is fixed in BDT. Choose a plan type, then the duration. Longer plans cost less per month.</p><div class="sp-vgrid">${plansHtml(p).replace(/<div class="sp-vcard">/g, '<div class="sp-vcard sp-rv">')}</div></div></section>`}
 ${comboHtml(p)}
+${shareHtml(p)}
 ${STORY.has(p.name) ? WHYREV + "\n" + story({ p, qp, esc, taka, logo, ic }) : ""}
 ${trendHtml(p)}
 <section class="sp-sec sp-alt sp-ab" id="about"><div class="sp-wrap sp-abgrid">
