@@ -920,7 +920,7 @@ module.exports = async (req, res) => {
       if (upd.service !== undefined) { try { const c0 = ((await db.rest("GET", `subscriptions?id=eq.${id}&select=service&limit=1`)) || [])[0]; if (c0 && c0.service !== upd.service) svcWas = c0.service; } catch (e) { svcWas = null; } }
       let comboOld = null;
       if (upd.end_date !== undefined || upd.start_date !== undefined || upd.months !== undefined) {
-        try { const c = ((await db.rest("GET", `subscriptions?id=eq.${id}&select=id,email,service,plan,start_date,end_date&limit=1`)) || [])[0]; if (c && c.service === "Entertainment Combo" && /\s·\s(Netflix|Prime Video)$/.test(String(c.plan || ""))) comboOld = c; } catch (e) { comboOld = null; }
+        try { const c = ((await db.rest("GET", `subscriptions?id=eq.${id}&select=id,email,service,plan,start_date,end_date&limit=1`)) || [])[0]; if (c && !body.solo && c.service === "Entertainment Combo" && /\s·\s(Netflix|Prime Video)$/.test(String(c.plan || ""))) comboOld = c; } catch (e) { comboOld = null; }
       }
       let before = null; try { before = ((await db.rest("GET", `subscriptions?id=eq.${id}&select=*`)) || [])[0] || null; } catch (e) { before = null; }
       // The plan changed: remember the old one so the customer sees "Changed from ... on ..." in My account (plan_paid = extra amount collected, if any).

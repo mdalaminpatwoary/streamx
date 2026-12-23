@@ -1227,7 +1227,7 @@
     }
     if (rp) { openReplace(SUBS[+rp.dataset.rep]); return; }
     if (g) { cs = SUBS[+g.dataset.chg]; CP = cPlans(cs); $("#csub").textContent = (cs.name ? cs.name + " \u00b7 " : "") + cs.email + " \u00b7 " + cs.service + " \u00b7 now " + (cs.plan || ""); $("#cpl").innerHTML = CP.map(function (x, i) { return '<option value="' + i + '"' + (x.t === cs.plan ? " selected" : "") + ">" + esc(x.t) + (x.t === cs.plan ? " (current)" : "") + (x.p ? " \u00b7 \u09f3" + x.p : "") + "</option>"; }).join(""); $("#camt").value = ""; $("#ctx").value = ""; $("#cpm").value = ""; $("#cch").value = ""; $("#cerr").hidden = true; cInfo(); if (cdlg.showModal) cdlg.showModal(); else cdlg.setAttribute("open", ""); }
-    if (x) { xs = SUBS[+x.dataset.ext]; $("#xsub").textContent = (xs.name ? xs.name + " \u00b7 " : "") + xs.email + " \u00b7 " + xs.service + " " + (xs.plan || ""); $("#xmo").value = "1"; $("#xamt").value = ""; $("#xtx").value = ""; $("#xpm").value = ""; $("#xch").value = ""; $("#xlater").checked = false; $("#xdue").value = ""; xLater(); $("#xerr").hidden = true; xPrev(); if (xdlg.showModal) xdlg.showModal(); else xdlg.setAttribute("open", ""); }
+    if (x) { xs = SUBS[+x.dataset.ext]; $("#xsub").textContent = (xs.name ? xs.name + " \u00b7 " : "") + xs.email + " \u00b7 " + xs.service + " " + (xs.plan || ""); $("#xmo").value = "1"; $("#xamt").value = ""; $("#xtx").value = ""; $("#xpm").value = ""; $("#xch").value = ""; $("#xlater").checked = false; $("#xdue").value = ""; var cmb = isCombo(xs.service) && /\s\u00b7\s(Netflix|Prime Video)$/.test(xs.plan || ""); $("#xsw").hidden = !cmb; $("#xsolo").checked = false; $("#xcvw").hidden = true; $("#xcv").checked = true; if (cmb) $("#xsolot").textContent = "Extend only " + /(Netflix|Prime Video)$/.exec(xs.plan)[1]; xLater(); $("#xerr").hidden = true; xPrev(); if (xdlg.showModal) xdlg.showModal(); else xdlg.setAttribute("open", ""); }
     if (b) { cur = SUBS[+b.dataset.edit]; $("#dt").textContent = (cur.manual_id ? "Manual ID " + cur.manual_id + " · " : "") + cur.service + " · " + cur.plan; $("#ds").textContent = cur.email; $("#dbody").innerHTML = detailsHTML(cur) + accessHTML(cur.access, cur.service); syncAccess($("#ddet").nextSibling); if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); }
     if (d) { var s = SUBS.filter(function (x) { return String(x.id) === d.dataset.del; })[0] || {}; delId = d.dataset.del; $("#delmail").checked = true; $("#delsub").textContent = (s.name ? s.name + " · " : "") + (s.email || "") + (s.service ? " · " + s.service + " " + (s.plan || "") : ""); $("#delpw").value = ""; $("#delerr").hidden = true; $("#delfp").hidden = !pkOk; if (deldlg.showModal) deldlg.showModal(); else deldlg.setAttribute("open", ""); setTimeout(function () { $("#delpw").focus(); }, 50); }
   });
@@ -1327,12 +1327,20 @@
   $("#xmo").innerHTML = Array.apply(null, Array(12)).map(function (_, i) { return '<option value="' + (i + 1) + '">' + (i + 1) + " month" + (i ? "s" : "") + "</option>"; }).join("");
   $("#xpm").innerHTML = opts(PAYM, ""); $("#xch").innerHTML = opts(CHAN, "");
   $("#xmo").addEventListener("change", function () { if (xs) xPrev(); });
+  var SOLO_MAP = { "Pack 1": "Share Profile", "Pack 2": "Private Profile", "Pack 3": "Single Slot", "Pack 4": "Signature Edition" };   /* the Netflix plan each combo pack carries */
+  $("#xsolo").addEventListener("change", function () { $("#xcvw").hidden = !$("#xsolo").checked; });
   $("#xx").addEventListener("click", closeX); $("#xno").addEventListener("click", closeX);
   $("#xgo").addEventListener("click", function () {
     if (!xs) return; var n = +$("#xmo").value, amt = $("#xamt").value.trim(), pm = $("#xpm").value, tx = $("#xtx").value.trim(), ch = $("#xch").value, b = $("#xgo");
     if (amt && !(Number(amt.replace(/[^0-9.]/g, "")) >= 0)) { $("#xerr").textContent = "Enter a valid amount, or leave it empty."; $("#xerr").hidden = false; return; }
     var add = amt ? Number(amt.replace(/[^0-9.]/g, "")) : 0, body = { end_date: addFor(xs.service, xBase(), n), months: Math.min(60, (parseFloat(xs.months) || 0) + n), ext_months: n, notes: ((xs.notes ? xs.notes + " | " : "") + "Extended +" + n + " month" + (n > 1 ? "s" : "") + " on " + today + (pm ? " \u00b7 " + pm : "") + (tx ? " \u00b7 " + tx : "") + (ch ? " \u00b7 " + ch : "")).slice(-200) };
-    if (pm) body.pay_method = pm; if (tx) body.txn_id = tx; if (ch) body.channel = ch;
+    if (pm) body.pay_method = pm; if (tx) body.txn_id = tx; if (ch) body.channel = ch; if (!$("#xsw").hidden && $("#xsolo").checked) {
+      body.solo = true;
+      if ($("#xcv").checked) {   /* a lone line is no longer a combo: make it a normal Netflix / Prime Video subscription */
+        var pm2 = /^(Pack \d)\s\u00b7\s(Netflix|Prime Video)$/.exec(xs.plan || "");
+        if (pm2) { body.service = pm2[2] === "Netflix" ? "Netflix" : "Amazon Prime Video"; body.plan = pm2[2] === "Netflix" ? (SOLO_MAP[pm2[1]] || pm2[1]) + " \u00b7 " + durLabel(body.months) : durLabel(body.months); }
+      }
+    }
     var later = $("#xlater").checked, xdue = $("#xdue").value;
     if (later) {
       if (!(add > 0)) { $("#xerr").textContent = "Enter the extension price, so the customer knows how much is due."; $("#xerr").hidden = false; return; }
