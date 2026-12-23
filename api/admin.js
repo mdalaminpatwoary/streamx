@@ -957,11 +957,12 @@ module.exports = async (req, res) => {
         try { await db.rest("POST", "profiles?on_conflict=email", [{ email: out[0].email, wa_name: wn || null, updated_at: new Date().toISOString() }], "resolution=merge-duplicates,return=minimal"); await sheet.syncSub(id); }
         catch (e) { return res.status(200).json({ row: out[0], warn: "Saved, but the WhatsApp name needs the new SQL in Supabase (profiles.wa_name)." }); }
       }
-      // Extend (the admin button): 2% cashback when the plan had not ended yet and an amount was received. ext_paid = the amount for this extension only.
+      // Extend (the admin button): on-time cashback only when the money came through the online gateway (Online / EPS) or from the customer's StreamX balance (top-up). Cash, bKash, Nagad, bank and the rest earn none. ext_paid = the amount for this extension only.
       let cashback = 0;
       try {
         const paid = Number(String(body.ext_paid || "").replace(/[^0-9.]/g, "")) || 0, was = before && before.end_date, today = require("./_subs").dhakaToday();
-        if (paid > 0 && was && was >= today && upd.end_date && upd.end_date > was && before.email) {
+        const cbOk = /^(online|eps|streamx balance|balance)/i.test(String(body.pay_method || "").trim());
+        if (cbOk && paid > 0 && was && was >= today && upd.end_date && upd.end_date > was && before.email) {
           const pct = await require("./_level").pctFor(before.email), bonus = Math.round(paid * pct) / 100, em = normEmail(before.email);
           if (bonus > 0) { await require("./_wallet").post(em, bonus, "cashback", "ontime-ext-" + id + "-" + upd.end_date, pct + "% cashback for renewing " + before.service + " on time"); cashback = bonus; }
         }

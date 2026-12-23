@@ -1341,9 +1341,9 @@
       body.price = String(Math.round(((Number(xs.price) || 0) + add) * 100) / 100);
       body.unpaid = true; body.pay_due = xdue; body.due_amount = String(Math.round(((xs.unpaid ? dueOf(xs) : 0) + add) * 100) / 100);
     } else if (add > 0) { body.price = String(Math.round(((Number(xs.price) || 0) + add) * 100) / 100); body.ext_paid = String(add); }
-    b.disabled = true;
+    $("#xerr").hidden = true; b.disabled = true; b.textContent = "Extending\u2026"; b.classList.add("adm-busy"); $("#xno").disabled = true; $("#xx").disabled = true;
     api("?id=" + xs.id, { method: "PATCH", body: JSON.stringify(body) }).then(function (j) { closeX(); toast("Extended until " + body.end_date + (later ? ". Payment of \u09f3" + body.due_amount + " is due by " + xdue + " (see Reminders)" : "") + (j && j.both ? " (Netflix and Prime Video both updated)." : ".") + (j && j.cashback ? " 2% cashback (\u09f3" + j.cashback + ") added to the customer's balance." : "") + (j && j.mailed ? " Email sent to the customer." : "")); list(); })
-      .catch(function (er) { $("#xerr").textContent = er.message; $("#xerr").hidden = false; }).then(function () { b.disabled = false; });
+      .catch(function (er) { $("#xerr").textContent = er.message; $("#xerr").hidden = false; }).then(function () { b.disabled = false; b.classList.remove("adm-busy"); $("#xno").disabled = false; $("#xx").disabled = false; xLater(); });
   });
   /* Change plan (upgrade / downgrade): picks one of the service's real plans, keeps the expiry date, adds any amount received, and the server re-sends the row to the Google Sheets. */
   var cdlg = $("#cdlg"), cs = null, CP = [], closeC = function () { cs = null; if (cdlg.close) cdlg.close(); else cdlg.removeAttribute("open"); };
