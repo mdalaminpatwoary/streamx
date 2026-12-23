@@ -236,7 +236,6 @@ ${nav([["Home", "/"], ["Pricing", "#plans"], ...(combo ? [["Combo", "#combo"]] :
 ${STORY.has(p.name) ? story.pay() : ""}
 ${STORY.has(p.name) ? `<section class="sp-sec nfp" id="plans">${story.plans({ p, esc, taka, slug, buy, wa })}</section>` : `<section class="sp-sec" id="plans"><div class="sp-wrap"><h2 class="sp-rv">${esc(p.name)} plans and prices</h2><p class="sp-sub sp-rv">Every price is fixed in BDT. Choose a plan type, then the duration. Longer plans cost less per month.</p><div class="sp-vgrid">${plansHtml(p).replace(/<div class="sp-vcard">/g, '<div class="sp-vcard sp-rv">')}</div></div></section>`}
 ${comboHtml(p)}
-${shareHtml(p)}
 ${STORY.has(p.name) ? WHYREV : ""}
 ${trendHtml(p)}
 <section class="sp-sec sp-alt sp-ab" id="about"><div class="sp-wrap sp-abgrid">
@@ -258,6 +257,7 @@ ${STORY.has(p.name) ? "" : WHYREV}
 
 <section class="sp-sec sp-alt" id="faq"><div class="sp-wrap sp-faqgrid"><div class="sp-faqhead sp-rv"><h2>${esc(p.name)} questions, answered</h2><p class="sp-sub">Price, payment, delivery and warranty. Need something else? A real person replies live on WhatsApp.</p><a class="sp-btn sp-ghost sp-sm" href="${wa("Hi StreamX! I have a question about " + p.name + ".")}" rel="noopener">Ask on WhatsApp</a></div><div class="sp-faqlist">${faqs.map(([q, a]) => `<details class="sp-faq sp-rv"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</div></div></section>
 
+${shareHtml(p)}
 ${STORY.has(p.name) ? `<section class="sp-sec nfr" id="related">${story.related({ related, esc, taka, lo, logo, slug, GLOW })}</section>` : `<section class="sp-sec" id="related"><div class="sp-wrap"><h2 class="sp-rv">You may also like</h2><div class="sp-rel">${related.map(x => `<a class="sp-rc sp-rv" href="/services/${slug(x.name)}/" style="--c:${GLOW[x.name] || x.color}">${logo(x)}<span><b>${esc(x.name)}</b><small>From ${taka(lo(x))}</small></span></a>`).join("")}</div></div></section>`}
 
 ${STORY.has(p.name) ? `<section class="sp-sec nfe-sec"><div class="sp-wrap">${story.end({ p, esc, taka, from: lo(p), plan: "/#plan=" + s, chat: wa(orderMsg) })}</div></section>` : `<section class="sp-sec"><div class="sp-wrap"><div class="sp-end sp-rv"><h2>Ready to get ${esc(p.name)}?</h2><p>Pick your plan, pay online in seconds or order on WhatsApp.</p><div class="sp-cta"><a class="sp-btn" href="/#plan=${s}">Choose your plan</a><a class="sp-btn sp-ghost" href="${wa(orderMsg)}" rel="noopener">Chat on WhatsApp</a></div></div></div></section>`}
