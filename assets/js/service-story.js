@@ -25,6 +25,20 @@
     }); });
   })();
   (function () {
+    var ban = document.querySelector(".nfc-ban"); if (!ban) return;
+    var sl = [].slice.call(ban.querySelectorAll(".nfa-s")), ds = [].slice.call(ban.querySelectorAll(".nfa-dots button")), ar = [].slice.call(ban.querySelectorAll(".nfa-a")), at = 0, tm = 0;
+    function show(i) { at = (i + sl.length) % sl.length; sl.forEach(function (x, k) { x.classList.toggle("on", k === at); }); ds.forEach(function (x, k) { x.classList.toggle("on", k === at); }); ar.forEach(function (x, k) { x.classList.toggle("on", k === at); }); }
+    function stop() { if (tm) { clearInterval(tm); tm = 0; } }
+    function play() { stop(); if (window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches) return; tm = setInterval(function () { if (!document.hidden) show(at + 1); }, 6500); }
+    ds.forEach(function (d, k) { d.addEventListener("click", function () { show(k); play(); }); });
+    ban.addEventListener("pointerenter", stop); ban.addEventListener("pointerleave", play); play();
+  })();
+  (function () {
+    var st = document.querySelector(".nfc-brand"); if (!st || !window.matchMedia || !matchMedia("(hover:hover)").matches) return;
+    st.addEventListener("pointermove", function (e) { var r = st.getBoundingClientRect(); st.classList.add("is-aim"); st.style.setProperty("--mx", ((e.clientX - r.left) / r.width * 100).toFixed(1) + "%"); st.style.setProperty("--my", ((e.clientY - r.top) / r.height * 100).toFixed(1) + "%"); });
+    st.addEventListener("pointerleave", function () { st.classList.remove("is-aim"); st.style.removeProperty("--mx"); st.style.removeProperty("--my"); });
+  })();
+  (function () {
     var card = document.querySelector(".nf-card"), go = card && card.querySelector(".nfc-go"); if (!go) return;
     go.addEventListener("click", function (e) {
       var bs = [].slice.call(card.querySelectorAll(".nfc-seg button")), i = bs.findIndex(function (x) { return x.classList.contains("on"); }), cs = document.querySelectorAll(".nfp-card"), c = i > -1 && cs[i];

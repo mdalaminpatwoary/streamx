@@ -958,3 +958,100 @@ html.nfs-lock{overflow:hidden}
 /* banner: calm and static (no light sweep, no floating logo) */
 .nfc-art::after{display:none;animation:none}
 .nfc-art .nfc-logo{animation:none}
+
+/* ===== Brand stage v4: dot grid + cursor spotlight + travelling beam border ===== */
+@property --nfa{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes nfbSpinA{to{--nfa:360deg}}
+@keyframes nfbRoam{0%,100%{--mx:24%;--my:30%}50%{--mx:72%;--my:64%}}
+@property --mx{syntax:"<percentage>";inherits:true;initial-value:24%}
+@property --my{syntax:"<percentage>";inherits:true;initial-value:30%}
+.nfc-brand{--mx:24%;--my:30%;padding:20px 20px 18px;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.01));border-color:rgba(255,255,255,.06);animation:nfbRoam 14s ease-in-out infinite}
+.nfc-brand.is-aim{animation:none}
+.nfb-dots{position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:radial-gradient(rgba(255,255,255,.55) 1px,transparent 1.4px);background-size:16px 16px;opacity:.13}
+.nfb-dots.nfb-lit{opacity:.85;-webkit-mask:radial-gradient(180px circle at var(--mx) var(--my),#000,transparent 70%);mask:radial-gradient(180px circle at var(--mx) var(--my),#000,transparent 70%)}
+.nfb-glow{position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(260px circle at var(--mx) var(--my),color-mix(in srgb,var(--nm,var(--c,#ed3124)) 34%,transparent),transparent 70%)}
+.nfb-beam{position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;background:conic-gradient(from var(--nfa),transparent 0 72%,color-mix(in srgb,var(--nm,var(--c,#ed3124)) 85%,transparent) 88%,#fff 95%,transparent 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask-composite:exclude;animation:nfbSpinA 7s linear infinite}
+.nfb-eye{display:block;padding:0;margin-bottom:10px;font:600 10.5px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.22em;text-transform:uppercase;color:rgba(200,208,232,.6)}
+.nfb-name{padding:0}
+.nfb-name span{font-size:clamp(38px,5vw,52px)}
+.nfb-live{margin:16px 0 0;padding-top:14px;border-top:1px solid rgba(255,255,255,.08)}
+@media(prefers-reduced-motion:reduce){.nfc-brand,.nfb-beam{animation:none}}
+
+/* v5: fine concentric rings around the spotlight + film grain (replaces the dot grid) */
+.nfb-dots{background-image:repeating-radial-gradient(circle at var(--mx) var(--my),transparent 0 21px,rgba(255,255,255,.5) 21px 22px);background-size:auto;opacity:.1;-webkit-mask:radial-gradient(closest-side at var(--mx) var(--my),#000 20%,transparent 100%);mask:radial-gradient(closest-side at var(--mx) var(--my),#000 20%,transparent 100%)}
+.nfb-dots.nfb-lit{opacity:.55;-webkit-mask:radial-gradient(150px circle at var(--mx) var(--my),#000 10%,transparent 72%);mask:radial-gradient(150px circle at var(--mx) var(--my),#000 10%,transparent 72%)}
+.nfc-brand::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.09;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+
+/* v6: oversized brand mark as a watermark; rings stay very faint */
+.nfb-dots{opacity:.05}
+.nfb-dots.nfb-lit{opacity:.3}
+.nfb-mark{position:absolute;z-index:-1;pointer-events:none;right:-34px;top:50%;width:210px;height:210px;margin-top:-105px;fill:var(--nm,var(--c,#ed3124));opacity:.13;transform:rotate(-8deg) translate(calc((var(--mx) - 50%) * -.06),calc((var(--my) - 50%) * -.06));-webkit-mask:linear-gradient(90deg,transparent 0,#000 45%);mask:linear-gradient(90deg,transparent 0,#000 45%);filter:drop-shadow(0 0 30px color-mix(in srgb,var(--nm,var(--c,#ed3124)) 45%,transparent))}
+@media(max-width:560px){.nfb-mark{width:170px;height:170px;margin-top:-85px;right:-28px}}
+.nfb-mark{filter:none;opacity:.17}
+.nfb-name.long span{font-size:clamp(28px,3.6vw,38px)}
+
+/* v7: stage light replaces the rings: light cone from the top-left, specular top edge, one slow colour patch */
+@keyframes nfbPatch{0%,100%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(-14%,10%,0) scale(1.15)}}
+.nfb-dots{display:none}
+.nfb-glow{background:
+  conic-gradient(from 148deg at 0% 0%,transparent 0deg,rgba(255,255,255,.13) 14deg,rgba(255,255,255,.03) 34deg,transparent 52deg),
+  radial-gradient(240px circle at var(--mx) var(--my),color-mix(in srgb,var(--nm,var(--c,#ed3124)) 22%,transparent),transparent 72%)}
+.nfb-glow::before{content:"";position:absolute;right:-12%;bottom:-40%;width:70%;height:120%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--nm,var(--c,#ed3124)) 34%,transparent),transparent);filter:blur(18px);animation:nfbPatch 12s ease-in-out infinite}
+.nfb-glow::after{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,rgba(255,255,255,.55),rgba(255,255,255,.08) 55%,transparent)}
+@media(prefers-reduced-motion:reduce){.nfb-glow::before{animation:none}}
+
+/* v8: calm stage: no looping animation (the spotlight only follows the cursor) */
+.nfc-brand{animation:none}
+.nfb-beam{animation:none;--nfa:150deg;background:conic-gradient(from var(--nfa),transparent 0 62%,color-mix(in srgb,var(--nm,var(--c,#ed3124)) 60%,transparent) 82%,rgba(255,255,255,.55) 92%,transparent 100%)}
+.nfb-glow::before{animation:none}
+.nfb-name span{animation:none;background:linear-gradient(100deg,#fff 30%,var(--nm,var(--c,#ed3124)) 120%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.nfb-live i{animation:none}
+
+/* ===== Hero banner v2: calm highlight slides (Bangla + English) ===== */
+@font-face{font-family:"Hind Siliguri";font-style:normal;font-weight:500;font-display:swap;src:url(/assets/fonts/hind-siliguri-bn-500.woff2) format("woff2");unicode-range:U+0980-09FF,U+200C-200D,U+25CC}
+@font-face{font-family:"Hind Siliguri";font-style:normal;font-weight:600;font-display:swap;src:url(/assets/fonts/hind-siliguri-bn-600.woff2) format("woff2");unicode-range:U+0980-09FF,U+200C-200D,U+25CC}
+.nf .nfc-art.nfc-ban{height:auto;min-height:172px;padding:22px 20px 40px;display:block;background:radial-gradient(ellipse 70% 120% at 100% 50%,color-mix(in srgb,var(--nm,var(--c,#ed3124)) 26%,transparent),transparent 70%),linear-gradient(160deg,#1f2550,#12122a)}
+.nfc-ban .nfc-posters{display:none}
+.nfc-ban::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,rgba(255,255,255,.5),rgba(255,255,255,.06) 60%,transparent);z-index:2}
+.nfa-slides{display:grid;max-width:64%;position:relative;z-index:1}
+.nfa-s{grid-area:1/1;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .9s ease,transform .9s ease,visibility 0s .9s}
+.nfa-s.on{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+.nfa-s small{display:block;font:600 10.5px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.2em;text-transform:uppercase;color:rgba(200,208,232,.62);margin-bottom:12px}
+.nfa-s h3{margin:0;font-family:Manrope,"Hind Siliguri",sans-serif;font-weight:700;font-size:clamp(20px,2.2vw,25px);line-height:1.34;letter-spacing:-.01em;color:#fff;text-wrap:balance}
+.nfa-s p{margin:10px 0 0;font-size:13px;line-height:1.5;color:rgba(200,208,232,.75)}
+.nf .nfc-art.nfc-ban .nfc-logo{left:auto;right:20px;top:50%;width:78px;height:78px;margin-top:-47px;z-index:1}
+.nf .nfc-art.nfc-ban .nfc-logo .sp-logo{border-radius:23px;box-shadow:0 0 0 9px rgba(255,255,255,.05),0 0 0 19px rgba(255,255,255,.025),0 18px 36px -12px rgba(0,0,0,.7)}
+.nfa-dots{position:absolute;left:20px;bottom:16px;display:flex;gap:7px;z-index:2}
+.nfa-dots button{appearance:none;border:0;padding:0;width:18px;height:3px;border-radius:3px;background:rgba(255,255,255,.2);cursor:pointer;transition:background .4s,width .4s}
+.nfa-dots button.on{width:30px;background:var(--nm,#fff)}
+.nfa-dots button::after{content:"";position:absolute;inset:-10px 0}
+.nfa-dots button{position:relative}
+@media(max-width:560px){.nfa-slides{max-width:60%}.nfa-s h3{font-size:19px}.nf .nfc-art.nfc-ban .nfc-logo{width:62px;height:62px;margin-top:-37px;right:16px}.nf .nfc-art.nfc-ban .nfc-logo .sp-logo{border-radius:19px}}
+@media(prefers-reduced-motion:reduce){.nfa-s{transition:none}}
+
+/* banner artwork: payment chips, orbit rings, shield (one per slide, centred on the logo) */
+.nfa-art{position:absolute;right:-71px;top:50%;width:260px;height:260px;margin-top:-138px;pointer-events:none;z-index:0}
+.nfa-a{position:absolute;inset:0;opacity:0;transform:scale(.96);transition:opacity .9s ease,transform .9s ease}
+.nfa-a.on{opacity:1;transform:none}
+.nfa-a svg{position:absolute;inset:0;width:100%;height:100%}
+.nfa-dot circle{fill:var(--nm,#fff);opacity:.75}
+.nfa-chip{position:absolute;display:grid;place-items:center;width:72px;height:40px;border-radius:13px;background:linear-gradient(160deg,rgba(255,255,255,.96),rgba(255,255,255,.82));box-shadow:0 14px 26px -10px rgba(0,0,0,.65),inset 0 1px 0 #fff}
+.nfa-chip img{max-width:52px;max-height:22px;width:auto;height:auto;object-fit:contain}
+.nfa-chip.c1{left:-4px;top:50px;transform:rotate(-9deg)}
+.nfa-chip.c2{left:164px;top:6px;transform:rotate(7deg)}
+.nfa-chip.c3{left:150px;top:186px;transform:rotate(-5deg)}
+.nf .nfc-art.nfc-ban .nfc-logo{z-index:1}
+@media(max-width:560px){.nfa-art{transform:scale(.8);transform-origin:50% 50%;right:-80px}}
+.nfa-chip.c1{left:22px;top:58px;transform:rotate(-8deg)}
+.nfa-chip.c2{left:6px;top:110px;transform:rotate(4deg)}
+.nfa-chip.c3{left:26px;top:162px;transform:rotate(-6deg)}
+.nfa-slides{max-width:56%}
+@media(max-width:560px){.nfa-slides{max-width:56%}}
+/* payment chips: dark glass instead of white tiles */
+.nfa-chip{background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.16);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 14px 26px -12px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.22)}
+.nfa-chip img{filter:drop-shadow(0 0 8px rgba(255,255,255,.18))}
+.nfa-sp path{fill:var(--nm,#fff);opacity:.85}
+.nfa-s h3:not([lang]){font-size:clamp(19px,2vw,23px)}
+.nfa-s p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media(max-width:560px){.nfa-slides{max-width:51%}.nfa-s h3{font-size:18px}.nfa-s h3:not([lang]){font-size:17px}.nfa-s p{font-size:12.5px}}
+@media(max-width:430px){.nfa-art{transform:scale(.68);right:-104px}.nfa-slides{max-width:56%}.nfa-s h3{font-size:17px}.nfa-s h3:not([lang]){font-size:16.5px}.nf .nfc-art.nfc-ban .nfc-logo{width:56px;height:56px;margin-top:-34px;right:14px}.nf .nfc-art.nfc-ban .nfc-logo .sp-logo{border-radius:17px}}
