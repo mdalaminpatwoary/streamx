@@ -918,3 +918,39 @@ html.nfs-lock{overflow:hidden}
 
 /* Phones: the 5 duration pills sit 3 per row instead of overflowing (Tinder Platinum scrolled sideways) */
 @media(max-width:640px){.nfp-dur{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:22px;gap:4px}.nfp-dur{padding:6px}.nfp-dur button{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;padding:8px 4px;font-size:13px;border-radius:16px;white-space:nowrap}.nfp-dur button em{font-size:9.5px;letter-spacing:.02em}}
+
+/* ===== Hero card v3: no price, animated brand stage ===== */
+@keyframes nfbSpin{to{transform:rotate(360deg)}}
+@keyframes nfbRail{to{transform:translateX(-50%)}}
+@keyframes nfbPulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c,#ed3124) 70%,transparent)}100%{box-shadow:0 0 0 9px transparent}}
+@keyframes nfbDrift{0%,100%{transform:translate3d(-6%,0,0) scale(1)}50%{transform:translate3d(6%,-8%,0) scale(1.12)}}
+@keyframes nfbFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.nfc-brand{position:relative;margin-top:12px;padding:22px 0 16px;border-radius:22px;overflow:hidden;border:1px solid rgba(255,255,255,.09);background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012));isolation:isolate}
+.nfb-orb{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.nfb-orb i{position:absolute;border-radius:50%;filter:blur(34px);opacity:.55;animation:nfbDrift 9s ease-in-out infinite}
+.nfb-orb i:nth-child(1){width:150px;height:150px;left:-30px;top:-50px;background:var(--c,#ed3124)}
+.nfb-orb i:nth-child(2){width:130px;height:130px;right:-20px;bottom:-60px;background:var(--gl,var(--c,#ed3124));animation-delay:-3s;opacity:.4}
+.nfb-orb i:nth-child(3){width:90px;height:90px;left:45%;top:30%;background:#fff;opacity:.08;animation-delay:-6s}
+.nfb-name{padding:0 20px;text-align:left}
+.nfb-name span{display:block;font-size:clamp(34px,4.6vw,46px);font-weight:800;letter-spacing:-.05em;line-height:1.02;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:linear-gradient(100deg,#fff 20%,var(--nm,var(--c,#ed3124)) 45%,#fff 70%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;animation:nfbShine 5s linear infinite}
+@keyframes nfbShine{to{background-position:-220% 0}}
+.nfb-rail{position:relative;margin-top:16px;overflow:hidden;-webkit-mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);display:flex;width:100%}
+.nfb-rail>div{display:flex;flex:none;min-width:200%;animation:nfbRail 22s linear infinite}
+.nfb-rail b{flex:none;font-size:11.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:rgba(223,229,250,.62);padding-right:26px;position:relative}
+.nfb-rail b::after{content:"";position:absolute;right:10px;top:50%;width:5px;height:5px;margin-top:-2.5px;border-radius:50%;background:var(--c,#ed3124);opacity:.9}
+.nfb-rail b:nth-child(odd){color:rgba(255,255,255,.9)}
+.nfb-live{margin:14px 20px 0;display:flex;align-items:center;gap:9px;font-size:12.5px;font-weight:600;color:#aab3d1}
+.nfb-live i{width:7px;height:7px;border-radius:50%;background:#3ddc97;animation:nfbPulse 1.8s ease-out infinite;--c:#3ddc97}
+.nfc-art .nfc-logo{animation:nfbFloat 5s ease-in-out infinite}
+.nf .nfc-seg{margin:14px 0 14px}
+@media(prefers-reduced-motion:reduce){.nfb-orb i,.nfb-name span,.nfb-rail>div,.nfb-live i,.nfc-art .nfc-logo{animation:none}}
+.nfc-brand{margin-bottom:14px}
+.nfc-art .nfc-tag{display:none}
+
+/* quiet glass CTA: the animated stage leads, the button just points the way */
+.nf .nfc-go{background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.03))!important;border:1px solid rgba(255,255,255,.16);color:#f1f4ff;font-size:14px;padding:13px 18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 10px 26px -18px rgba(0,0,0,.9);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);transition:background .3s,border-color .3s,transform .25s}
+.nf .nfc-go span{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--c,#ed3124);color:#fff;font-size:13px;transform:rotate(90deg);transition:transform .3s}
+.nf .nfc-go:hover{border-color:color-mix(in srgb,var(--c,#ed3124) 70%,#fff 10%);background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.05))!important;transform:translateY(-1px)}
+.nf .nfc-go:hover span{transform:rotate(90deg) translateX(2px)}
+.nf .nf-card,.nfc-brand,.nfb-rail{min-width:0;max-width:100%}
+.nfc-brand{contain:inline-size}
