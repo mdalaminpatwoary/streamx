@@ -565,3 +565,15 @@ body:has(#panel:not([hidden])) .adm-gtop,.adm-wrap:has(#panel:not([hidden])) .ad
 .adm-flag{margin-top:4px;font-size:11.5px;letter-spacing:.02em}
 .adm-fnote{display:inline-block;overflow-wrap:normal;word-break:normal;max-width:340px;white-space:normal;line-height:1.35;margin-left:2px;vertical-align:middle;color:#aab3cf}
 #cnote{resize:vertical;min-height:72px;font-family:inherit}
+
+/* Account vault pick in the Add form (Netflix Single Slot / Pack 3) */
+.adm-vp{margin:0 0 14px;padding:14px 16px;border-radius:14px;border:1px solid rgba(255,255,255,.1);background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.015))}
+.adm-vp.on{border-color:rgba(74,222,128,.45);background:linear-gradient(180deg,rgba(74,222,128,.09),rgba(74,222,128,.03))}
+.adm-vp p{margin:6px 0 0;font-size:13px;overflow-wrap:anywhere}
+.adm-vp .adm-hint{opacity:.75}
+.adm-vh{display:flex;align-items:center;gap:10px;font-size:14px}
+.adm-vh em{font-style:normal}
+.adm-vrow{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.adm-vrow select{flex:1 1 220px;min-width:0}
+.adm-vp .ac-sm{margin-top:10px}
+#af .adm-acc input[readonly]{opacity:.8;cursor:not-allowed}

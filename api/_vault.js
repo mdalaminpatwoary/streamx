@@ -57,6 +57,40 @@ async function claim({ service, plan, subId, email, mtid }) {
   return null;
 }
 
+/* Admin adding a user by hand picked one ready account: take exactly that one (atomic, like claim) so two admins or an online order can never get the same login.
+   Returns the vault row, or null when it is no longer ready. Pair it with deliver() once the subscription row exists, or giveBack() when adding the user failed. */
+async function takeById(id, { email, service }) {
+  const vid = parseInt(id, 10); if (!(vid > 0)) return null;
+  const c = ((await rest("GET", `vault_accounts?id=eq.${vid}&select=*&limit=1`)) || [])[0];
+  if (!c || c.status !== "ready" || !isSingle(c.plan) || (service && lc(c.service) !== lc(service))) return null;
+  const got = (await rest("PATCH", `vault_accounts?id=eq.${vid}&status=eq.ready`, { status: "used", assigned_email: lc(email), assigned_order: "admin", assigned_at: now(), updated_at: now() }, "return=representation")) || [];
+  return got[0] || null;
+}
+async function giveBack(id) {
+  try { await rest("PATCH", `vault_accounts?id=eq.${id}&status=eq.used`, { status: "ready", assigned_email: null, assigned_order: null, assigned_sub: null, assigned_at: null, updated_at: now() }); } catch (e) { console.error("vault account not released", e && e.message); }
+}
+/* Writes the vault login onto the new subscription (same fields an online delivery writes) and links the vault row to it. Returns true when saved. */
+async function deliver(c, subId) {
+  const base = { acct_email: c.acct_email, acct_pass: c.acct_pass || "", acct_pin: c.acct_pin || "", acct_profile: c.acct_profile || "", acct_mode: "email_pass", acct_otp: false };
+  let saved = false;
+  for (const extra of [{ acct_changed_at: now(), acct_change: "Your login details are now available" }, {}]) {
+    try { await rest("PATCH", `subscriptions?id=eq.${subId}`, Object.assign({}, base, extra)); saved = true; break; } catch (e) { console.error("vault login not saved", e && e.message); }
+  }
+  if (saved) { try { await rest("PATCH", `vault_accounts?id=eq.${c.id}`, { assigned_sub: subId, updated_at: now() }); } catch (e) { /* the link is only for the vault list */ } }
+  return saved;
+}
+
+/* A user added by hand with a login that is sitting in the vault as "ready" (typed in without using the vault card): mark that account as taken so an online order cannot hand it to someone else too. */
+async function claimByLogin({ service, acctEmail, email, subId }) {
+  try {
+    const em = lc(acctEmail); if (!em || !service || !subId) return null;
+    const m = ((await rest("GET", `vault_accounts?status=eq.ready&service=ilike.${q(service)}&select=id,acct_email&limit=500`)) || []).find((v) => lc(v.acct_email) === em);
+    if (!m) return null;
+    const got = (await rest("PATCH", `vault_accounts?id=eq.${m.id}&status=eq.ready`, { status: "used", assigned_email: lc(email), assigned_order: "admin", assigned_sub: subId, assigned_at: now(), updated_at: now() }, "return=representation")) || [];
+    return got[0] || null;
+  } catch (e) { console.error("vault login not matched", e && e.message); return null; }
+}
+
 /* ---- Share Profile accounts: one Netflix account holds several customers (slots), all with the same profile name and PIN. ----
    A slot stays booked until the customer is deleted from Admin (an expired customer still holds it, so you can renew them), and is counted live from subscriptions (Netflix Share Profile, and Entertainment Combo Pack 1, which also uses a shared slot),
    so a customer you add by hand with this login counts automatically and deleting one frees the slot. */
@@ -158,4 +192,4 @@ async function deliverShare(accountId, subId) {
   return { ok: true, used: used + 1, slots: a.slots || 6, delivered };
 }
 
-module.exports = { isSingle, view, archive, claim, isShare, shareView, shareList, shareUsage, shareWaiting, claimShare, deliverShare };
+module.exports = { isSingle, view, archive, claim, takeById, giveBack, deliver, claimByLogin, isShare, shareView, shareList, shareUsage, shareWaiting, claimShare, deliverShare };

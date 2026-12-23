@@ -142,7 +142,55 @@
   function paintSup() { var w = $("#supw"); if (w) { w.hidden = !supOn(); if (w.hidden && $("#af").supplier) $("#af").supplier.value = ""; } }
   $("#af").addEventListener("change", function (e) { if (e.target && e.target.type === "radio") paintSup(); });
   $("#svc").addEventListener("change", function () { setTimeout(paintSup, 0); }); $("#af").addEventListener("reset", function () { setTimeout(paintSup, 0); }); paintSup();
-  plans(); setMon(); paintFs();
+  /* ---------- Vault pick: Netflix Single Slot / Combo Pack 3 take a ready account from the vault; Share Profile / Combo Pack 1 take a shared account with a free slot ---------- */
+  var vSel = null, vC = { single: null, share: null }, vAt = 0, vBusy = false;
+  var vKind = function () {
+    var n = $("#svc").value, o = $("#pln").selectedOptions[0], t = o ? o.textContent : "";
+    if (n === "Netflix") return /single/i.test(t) ? "single" : /share/i.test(t) ? "share" : "";
+    if (isCombo(n)) return /^pack\s*3\b/i.test(t) ? "single" : /^pack\s*1\b/i.test(t) ? "share" : "";
+    return "";
+  };
+  var vRoot = function () { return $("#accbox").querySelector(".adm-acc"); };
+  function vFields(c) {   /* fills (or empties) the login fields of the Netflix account and locks them while a vault account is used */
+    var r = vRoot(); if (!r) return;
+    if (c) { var rad = r.querySelector('input[type=radio][value="' + (c.kind === "share" ? "email_otp" : "email_pass") + '"]'); if (rad) rad.checked = true; syncAccess(r); }
+    [["acct_email", "email"], ["acct_pass", "password"], ["acct_profile", "profile"], ["acct_pin", "pin"]].forEach(function (k) { var e = r.querySelector('[data-a="' + k[0] + '"]'); if (e) { e.value = c ? (c[k[1]] || "") : ""; e.readOnly = !!c; } });
+  }
+  function vReset() { if (vSel) { vSel = null; vFields(null); } }
+  function vLoad() {
+    if (vBusy) return; vBusy = true;
+    Promise.all([api("?view=vault").catch(function () { return { rows: [] }; }), api("?view=share").catch(function () { return { rows: [] }; })]).then(function (r) {
+      vC.single = (r[0].rows || []).filter(function (v) { return v.status === "ready" && /^netflix$/i.test(v.service) && /single/i.test(v.plan); }).map(function (v) { return Object.assign({ kind: "single" }, v); });
+      vC.share = (r[1].rows || []).filter(function (a) { return a.active && a.used < a.slots && /netflix/i.test(a.service); }).map(function (a) { return Object.assign({ kind: "share" }, a); });
+      vAt = Date.now(); vBusy = false; paintVault();
+    });
+  }
+  function paintVault() {
+    var box = $("#vpick"); if (!box) return;
+    var kind = vKind();
+    if (!kind) { vReset(); box.hidden = true; box.innerHTML = ""; return; }
+    if (vSel && vSel.kind !== kind) vReset();
+    box.hidden = false;
+    var title = kind === "share" ? "Shared accounts" : "Account vault";
+    if (vC[kind] === null || Date.now() - vAt > 30000) { box.innerHTML = '<div class="adm-vp"><span class="adm-vh"><b>' + title + '</b></span><p class="adm-hint">Checking for an available account\u2026</p></div>'; vLoad(); return; }
+    if (vSel) {
+      box.innerHTML = '<div class="adm-vp on"><span class="adm-vh"><b>' + (kind === "share" ? "Using a shared account" : "Using a vault account") + '</b><em class="adm-pill ok">Selected</em></span><p><b>' + esc(vSel.email) + "</b>" + (vSel.profile ? " \u00b7 profile " + esc(vSel.profile) : "") + (kind === "share" ? " \u00b7 slot " + (vSel.used + 1) + " of " + vSel.slots : "") + "</p><p class=\"adm-hint\">" +
+        (kind === "share" ? "Login filled in below. It takes one slot on this account when you press Add user." : "Login filled in below. When you press Add user it is saved on the customer and the account leaves the vault.") + '</p><button type="button" class="ac-btn ac-ghost ac-sm" data-vclear>Choose a different account</button></div>';
+      return;
+    }
+    var L = vC[kind];
+    if (!L.length) { box.innerHTML = '<div class="adm-vp"><span class="adm-vh"><b>' + title + '</b><em class="adm-pill">' + (kind === "share" ? "Full" : "Empty") + '</em></span><p class="adm-hint">' + (kind === "share" ? "No shared Netflix account has a free slot right now." : "No ready Netflix Single Slot account right now.") + " Fill the login below by hand.</p></div>"; return; }
+    box.innerHTML = '<div class="adm-vp"><span class="adm-vh"><b>' + title + '</b><em class="adm-pill ok">' + L.length + (kind === "share" ? " with free slots" : " ready") + '</em></span><p class="adm-hint">' + (kind === "share" ? "Pick an account with a free slot and the login (email, profile, PIN) is filled in for you." : "A Single Slot account is waiting. Use it and the login is filled in for you, then it leaves the vault when you add the user.") + "</p>" +
+      '<div class="adm-vrow"><select class="ac-in" data-vsel>' + L.map(function (v) { return '<option value="' + v.id + '">' + esc(v.email) + (v.profile ? " \u00b7 " + esc(v.profile) : "") + (kind === "share" ? " \u00b7 " + v.used + "/" + v.slots + " used" : v.prev_customer ? " \u00b7 was " + esc(v.prev_customer) : "") + "</option>"; }).join("") + '</select><button type="button" class="ac-btn" data-vuse>Use this account</button></div></div>';
+  }
+  $("#vpick").addEventListener("click", function (e) {
+    var kind = vKind();
+    if (e.target.closest("[data-vuse]")) { var id = +($("#vpick").querySelector("[data-vsel]") || {}).value, c = (vC[kind] || []).filter(function (v) { return v.id === id; })[0]; if (!c) return; vSel = c; vFields(c); paintVault(); }
+    else if (e.target.closest("[data-vclear]")) { vReset(); vC.single = vC.share = null; paintVault(); }
+  });
+  $("#svc").addEventListener("change", function () { vSel = null; paintVault(); }); $("#pln").addEventListener("change", function () { if (vSel && vSel.kind !== vKind()) vReset(); paintVault(); });
+  $("#af").addEventListener("reset", function () { vSel = null; vC.single = vC.share = null; setTimeout(paintVault, 30); });
+  plans(); setMon(); paintFs(); paintVault();
 
   /* ---------- Returning customer lookup (Add form) ---------- */
   var addF = $("#af"), emIn = addF.email, sugBox = $("#sug"), retBox = $("#ret"), sugT = 0, sugSeq = 0, SUG = [], RET = null;
@@ -336,8 +384,9 @@
       ["rev", "Reviews to approve", num("#tc5"), "left by customers", "#a855f7", "m12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 17l-5.4 2.8 1.1-6.1L3.2 9.4l6.1-.8z"],
       ["bal", "Top-ups to approve", num("#tc7"), "added to balance", "#06b6d4", "M3 7h18v12H3zM3 11h18M16 15h2"]
     ];
+    if (VLOADED) { var vr = num("#tc9"); C.push(["vault", "Vault", vr, vr === 0 ? "empty: add accounts" : vr === 1 ? "last ready account" : "ready accounts", vr <= 1 ? "#ef4444" : "#10b981", "M5 10V7a7 7 0 0 1 14 0v3M5 10h14v10H5zM12 14v3", vr <= 1]); }
     box.innerHTML = C.map(function (c) {
-      return '<button type="button" class="td-card' + (c[2] ? " hot" : "") + '" style="--sc:' + c[4] + '" data-go="' + c[0] + '"><span class="td-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + c[5] + '"/></svg></span><span class="td-n">' + c[2] + '</span><b>' + c[1] + '</b><small>' + c[3] + "</small></button>";
+      return '<button type="button" class="td-card' + ((c.length > 6 ? c[6] : c[2]) ? " hot" : "") + '" style="--sc:' + c[4] + '" data-go="' + c[0] + '"><span class="td-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + c[5] + '"/></svg></span><span class="td-n">' + c[2] + '</span><b>' + c[1] + '</b><small>' + c[3] + "</small></button>";
     }).join("");
     var soon = SUBS.filter(function (s) { var l = days(tdy, s.end_date); return l >= 0 && l <= 7; }).sort(function (a, b) { return String(a.end_date).localeCompare(String(b.end_date)); });
     $("#tdsn").textContent = soon.length ? soon.length + (soon.length === 1 ? " plan" : " plans") : "";
@@ -671,17 +720,17 @@
   });
 
   /* ---------- Account vault: single-slot accounts waiting for their next customer ---------- */
-  var VAULT = [];
+  var VAULT = [], VLOADED = false;
   function vaultList() {
     return api("?view=vault").then(function (j) {
       VAULT = j.rows || []; var rd = VAULT.filter(function (v) { return v.status === "ready"; }).length, np = VAULT.filter(function (v) { return v.status === "needs_password"; }).length, us = VAULT.filter(function (v) { return v.status === "used"; }).length;
-      $("#tc9").textContent = rd; $("#vsum").textContent = rd + " ready · " + np + " need a new password · " + us + " with customers";
+      VLOADED = true; $("#tc9").textContent = rd; if (typeof todayPaint === "function") todayPaint(); $("#vsum").textContent = rd + " ready · " + np + " need a new password · " + us + " with customers";
       var grp = [["needs_password", "Needs new password"], ["ready", "Ready for the next customer"], ["used", "With a customer"]];
       $("#vlist").innerHTML = VAULT.length ? grp.map(function (g) {
         var r = VAULT.filter(function (v) { return v.status === g[0]; }); if (!r.length) return "";
         return '<div class="adm-lab" style="margin-top:18px">' + g[1] + " (" + r.length + ")</div>" + r.map(function (v) {
           var cp = function (t, val, l) { return val ? ' <button type="button" class="adm-cp" data-copy="' + esc(val) + '" aria-label="Copy ' + l + '" title="Copy ' + l + '">' + CPI + "</button>" : ""; };
-          var who = v.status === "used" ? "With " + esc(v.assigned_email || "a customer") + (v.assigned_at ? " since " + esc(String(v.assigned_at).slice(0, 10)) : "") : v.prev_customer ? "Last customer: " + esc(v.prev_customer) : "";
+          var who = v.status === "used" ? "With " + esc(v.assigned_email || "a customer") + (v.assigned_order === "admin" ? " (sold by hand)" : v.assigned_order ? " (online order)" : "") + (v.assigned_at ? " since " + esc(String(v.assigned_at).slice(0, 10)) : "") : v.prev_customer ? "Last customer: " + esc(v.prev_customer) : "";
           var act = v.status === "used" ? "" : '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><input class="ac-in" data-vpw="' + v.id + '" placeholder="' + "New password" + '" maxlength="120" autocomplete="off" style="flex:1;min-width:180px"><button type="button" class="ac-btn" data-vsave="' + v.id + '">' + (v.status === "ready" ? "Change password" : "Save · mark ready") + "</button></div>";
           return '<div class="adm-rr" style="align-items:flex-start"><div style="flex:1;min-width:0"><b>' + esc(v.service) + " · " + esc(v.plan) + '</b> <span class="adm-pill ' + (v.status === "ready" ? "ok" : v.status === "used" ? "" : "warn") + '">' + (v.status === "ready" ? "Ready" : v.status === "used" ? "In use" : "Needs password") + "</span>" +
             "<p>" + esc(v.email) + cp("e", v.email, "email") + " · password: <code>" + esc(v.password || "(none)") + "</code>" + cp("p", v.password, "password") + (v.profile ? " · profile " + esc(v.profile) : "") + (v.pin ? " · PIN " + esc(v.pin) : "") + "</p>" +
@@ -1036,10 +1085,11 @@
     if (isCombo(name) && roots.length === 2) acc = { parts: roots.map(readAccess) };
     if (gift && !acc.gifts.length) { m.className = "ac-msg"; m.textContent = "Add at least one gift card with an amount."; return; }
     var body = Object.assign({ email: f.email.value, name: f.name.value, phone: f.phone.value, wa_name: f.wa.value, reseller: f.reseller ? f.reseller.value : "", service: name, plan: gift ? "Gift card" : planText(mo), months: gift ? 6 : mo, start: f.start.value || null, first_slot: hasFs(name) && !!f.first_slot.checked, notes: (f.notes.value.trim() + (f.discount.value.trim() ? (f.notes.value.trim() ? " \u00b7 " : "") + "Discount " + f.discount.value.trim() + (/%/.test(f.discount.value) ? "" : " \u09f3") + " (admin)" : "")), price: f.price.value, pay_method: f.pay_method.value, txn_id: f.txn_id.value, channel: f.channel.value, supplier: supOn() && f.supplier ? f.supplier.value.trim() : "", notify: !(f.notify && !f.notify.checked), pay_later: !!(f.pay_later && f.pay_later.checked), pay_due: f.pay_later && f.pay_later.checked ? f.pay_due.value : "" }, acc);
+    if (vSel && vSel.kind === "single" && vKind() === "single") body.vault_id = vSel.id;
     var sb = f.querySelector('[type="submit"]'); if (sb) sb.disabled = true; /* one click, one purchase */
     api("", { method: "POST", body: JSON.stringify(body) })
-      .then(function (d) { if (!d || !(d.row || (d.rows && d.rows[0]))) throw new Error("The server did not confirm the new user. Check Active Users before adding again (adding the same details twice is blocked)."); d.row = d.row || d.rows[0]; addDone(body, d); var n = (d.rows || [d.row]).length; m.className = "ac-msg ok"; m.textContent = d.warn ? "Added, but account details were not saved: " + d.warn : (gift && n > 1 ? n + " gift cards added. " : "Added. ") + "Expires " + d.row.end_date + "." + (d.cashback ? " 2% cashback (\u09f3" + d.cashback + ") added to the customer's balance." : "") + (d.emailed ? " The customer was emailed." : ""); toast(d.warn ? "Added, but account details were not saved." : gift && n > 1 ? n + " gift cards added." : "Subscription added."); f.email.value = f.name.value = f.phone.value = f.wa.value = f.start.value = f.notes.value = f.price.value = f.txn_id.value = ""; f.pay_method.value = ""; f.channel.value = ""; if (f.pay_later) f.pay_later.checked = false; if (f.notify) f.notify.checked = true; if (f.pay_due) f.pay_due.value = ""; ["#pdwrap", "#plhint"].forEach(function (q) { var x = $(q); if (x) x.hidden = true; }); plans(); $("#mon").value = ""; setMon(); addRefresh(); list(); })
-      .catch(function (er) { m.className = "ac-msg"; m.textContent = er.message; })
+      .then(function (d) { if (!d || !(d.row || (d.rows && d.rows[0]))) throw new Error("The server did not confirm the new user. Check Active Users before adding again (adding the same details twice is blocked)."); d.row = d.row || d.rows[0]; var usedVault = !!(vSel && body.vault_id), usedShare = !!(vSel && vSel.kind === "share" && !body.vault_id); if (vSel) { vSel = null; vC.single = vC.share = null; setTimeout(paintVault, 60); } addDone(body, d); var n = (d.rows || [d.row]).length; m.className = "ac-msg ok"; m.textContent = d.warn ? "Added, but account details were not saved: " + d.warn : (gift && n > 1 ? n + " gift cards added. " : "Added. ") + "Expires " + d.row.end_date + "." + (d.cashback ? " 2% cashback (\u09f3" + d.cashback + ") added to the customer's balance." : "") + (usedVault ? " The login came from the vault and the account was removed from it." : usedShare ? " The login came from a shared account (one slot used)." : "") + (d.emailed ? " The customer was emailed." : ""); toast(d.warn ? "Added, but account details were not saved." : gift && n > 1 ? n + " gift cards added." : "Subscription added."); f.email.value = f.name.value = f.phone.value = f.wa.value = f.start.value = f.notes.value = f.price.value = f.txn_id.value = ""; f.pay_method.value = ""; f.channel.value = ""; if (f.pay_later) f.pay_later.checked = false; if (f.notify) f.notify.checked = true; if (f.pay_due) f.pay_due.value = ""; ["#pdwrap", "#plhint"].forEach(function (q) { var x = $(q); if (x) x.hidden = true; }); plans(); $("#mon").value = ""; setMon(); addRefresh(); list(); })
+      .catch(function (er) { m.className = "ac-msg"; m.textContent = er.message; if (er.status === 409 && /vault/i.test(er.message || "")) { vReset(); vC.single = vC.share = null; paintVault(); } })
       .then(function () { if (sb) sb.disabled = false; });
   });
 

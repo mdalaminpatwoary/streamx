@@ -831,36 +831,57 @@ module.exports = async (req, res) => {
       if (svc === "Entertainment Combo" && Array.isArray(body.parts) && body.parts.length === 2) {
         // The combo is two accounts (Netflix + Prime Video): one subscription row each, same dates, grouped by a shared order reference.
         const ref = "ADM" + Date.now().toString(36).toUpperCase(), names = ["Netflix", "Prime Video"], rows = [];
-        let warn = "";
+        let warn = "", vc = null;
+        // Pack 3 carries a Netflix Single Slot: the admin may pick a ready account from the vault for the Netflix line.
+        if (body.vault_id) {
+          if (!/^pack\s*3\b/i.test(clean(body.plan, 60))) return res.status(400).json({ error: "A vault account can only be used for Pack 3 (Netflix Single Slot)." });
+          vc = await require("./_vault").takeById(body.vault_id, { email, service: "Netflix" });
+          if (!vc) return res.status(409).json({ error: "That vault account was just taken or is no longer ready. Pick another one and try again." });
+        }
+        try {
         for (let i = 0; i < 2; i++) {
           const row = await addSub(Object.assign({}, base, { plan: clean(body.plan, 60) + " · " + names[i], order_ref: ref, line_idx: i, start: i ? rows[0].start_date : base.start, nostack: i > 0, manual_id: i && rows[0] ? rows[0].manual_id : null }));
           rows.push(row);
           const lg = access.toRow(body.parts[i] || {});
           if (lg && row && row.id) { try { await db.rest("PATCH", `subscriptions?id=eq.${row.id}`, lg); } catch (e) { console.error("login details not saved", e && e.message); warn = "Added, but some login details could not be saved. Run the latest SQL in Supabase."; } }
+          if (i === 0 && !vc && row && row.id && body.parts[0] && body.parts[0].acct_email) await require("./_vault").claimByLogin({ service: "Netflix", acctEmail: body.parts[0].acct_email, email, subId: row.id });
+          if (i === 0 && vc && row && row.id) { if (!(await require("./_vault").deliver(vc, row.id))) warn = warn || "Added, but the vault login could not be saved on the customer. Copy it by hand (vault account " + vc.acct_email + ")."; }
         }
+        } catch (e) { if (vc && !(rows[0] && rows[0].id)) await require("./_vault").giveBack(vc.id); throw e; }
         { const pw = await savePay(rows[0], body); if (pw) warn = warn || "Added, but " + pw; }
         { const rsl = String(body.reseller || "").trim().toLowerCase(); if (rsl && rows[1] && rows[1].id && rows[1].email === rsl && await require("./_resellers").isReseller(rsl)) { try { await db.rest("PATCH", `subscriptions?id=eq.${rows[1].id}`, { reseller_email: rsl }); } catch (e) { /* column not added yet: savePay already said so */ } } }
         for (let i = 0; i < rows.length; i++) await sheet.syncSub(rows[i] && rows[i].id);
-        await logAdd(rows[0], body, " \u00b7 Netflix + Prime Video");
+        await logAdd(rows[0], body, " \u00b7 Netflix + Prime Video" + (vc ? " \u00b7 login from vault" : ""));
         const em2 = await mailAdded(req, rows, body, 0);
         return res.status(200).json(Object.assign(warn ? { row: rows[0], rows, warn } : { row: rows[0], rows }, em2 ? { emailed: true } : {}));
       }
       // A manual sale is a purchase made right now: no renewal cashback here (cashback goes to online renewals and to Extend on a plan that has not ended).
-      const row = await addSub(Object.assign({}, base, { plan: clean(body.plan, 80) }));
+      // Netflix Single Slot: the admin may pick a ready account from the vault. It is taken first (atomic) and handed back if adding the user fails.
+      let vc = null;
+      if (body.vault_id) {
+        if (!/^netflix$/i.test(svc) || !/single/i.test(clean(body.plan, 80))) return res.status(400).json({ error: "A vault account can only be used for Netflix Single Slot." });
+        vc = await require("./_vault").takeById(body.vault_id, { email, service: svc });
+        if (!vc) return res.status(409).json({ error: "That vault account was just taken or is no longer ready. Pick another one and try again." });
+      }
+      let row;
+      try { row = await addSub(Object.assign({}, base, { plan: clean(body.plan, 80) })); } catch (e) { if (vc) await require("./_vault").giveBack(vc.id); throw e; }
       const cashback = 0;
       let fsWarn = "", waWarn = "";
       const waName = clean(body.wa_name, 60).replace(/[<>]/g, "").replace(/\s+/g, " ").trim();
       if (waName) { try { await db.rest("POST", "profiles?on_conflict=email", [{ email, wa_name: waName, updated_at: new Date().toISOString() }], "resolution=merge-duplicates,return=minimal"); } catch (e) { waWarn = "the WhatsApp name needs the new SQL in Supabase (profiles.wa_name)"; } }
       if (body.first_slot && /prime video|^spotify$/i.test(String(svc).trim()) && row && row.id) { try { await db.rest("PATCH", `subscriptions?id=eq.${row.id}`, { first_slot: true }); } catch (e) { fsWarn = "the first-slot tag needs the new SQL in Supabase"; } }
       const lg = access.toRow(body);
-      if (lg && row && row.id) { try { await db.rest("PATCH", `subscriptions?id=eq.${row.id}`, lg); } catch (e) { console.error("login details not saved", e && e.message); return res.status(200).json({ row, warn: "Added, but the login details could not be saved. Run the latest SQL in Supabase." }); } }
+      if (lg && row && row.id) { try { await db.rest("PATCH", `subscriptions?id=eq.${row.id}`, lg); } catch (e) { console.error("login details not saved", e && e.message); if (vc && row && row.id) await require("./_vault").deliver(vc, row.id); return res.status(200).json({ row, warn: "Added, but the login details could not be saved. Run the latest SQL in Supabase." }); } }
+      if (!vc && row && row.id && body.acct_email) await require("./_vault").claimByLogin({ service: svc, acctEmail: body.acct_email, email, subId: row.id });   // a login typed in by hand that is also in the vault leaves the vault
+      let vWarn = "";
+      if (vc && row && row.id && !(await require("./_vault").deliver(vc, row.id))) vWarn = "the vault login could not be saved on the customer (copy it by hand: " + vc.acct_email + ")";
       const payWarn = await savePay(row, body);
       { const pr = Number(String(body.price || "").replace(/[^0-9.]/g, "")); if (pr > 0 && !body.pay_later) await require("./_rewards").referralPaid(email, pr); }   // a referred friend's first paid sale
       await sheet.syncSub(row && row.id);
-      await logAdd(row, body, "");
-      const w2 = payWarn ? "Added, but " + payWarn : fsWarn ? "Added, but " + fsWarn : waWarn ? "Added, but " + waWarn : "";
+      await logAdd(row, body, vc ? " \u00b7 login from vault" : "");
+      const w2 = vWarn ? "Added, but " + vWarn : payWarn ? "Added, but " + payWarn : fsWarn ? "Added, but " + fsWarn : waWarn ? "Added, but " + waWarn : "";
       const em3 = await mailAdded(req, [row], body, cashback);
-      return res.status(200).json(Object.assign(w2 ? { row, warn: w2 } : { row }, cashback ? { cashback } : {}, em3 ? { emailed: true } : {}));
+      return res.status(200).json(Object.assign(w2 ? { row, warn: w2 } : { row }, cashback ? { cashback } : {}, vc ? { vaulted: true } : {}, em3 ? { emailed: true } : {}));
     }
     if (!(id > 0)) return res.status(400).json({ error: "Missing id." });
     if (req.method === "PATCH") {
