@@ -66,7 +66,7 @@ function trackRow(r) {
     tab = "Spotify"; type = "Private"; label = "Spotify";   // one profile type; a Spotify family account has 6 slots
   } else if (svc === "chatgpt") {
     if (!/share/.test(plan)) return null;   // only the shared plans sit on a StreamX account; a personal account is the customer's own
-    tab = "ChatGPT"; type = "Private"; label = /non-?renew/.test(plan) ? "ChatGPT Non-renewable" : "ChatGPT Renewable";   // a ChatGPT account has 12 users; labels match the PLAN SOLD dropdown
+    tab = "ChatGPT"; type = "Private"; label = /non-?renew|ready-?made/.test(plan) ? "ChatGPT Non-renewable" : "ChatGPT Renewable";   // a ChatGPT account has 12 users; labels match the PLAN SOLD dropdown
   } else if (svc === "hbo max") {
     tab = "HBO Max"; type = /private/.test(plan) ? "Private" : "Shared"; label = "HBO Max " + type;   // like Netflix: profile name, PIN and device; an HBO Max account has 10 slots (1-4 Private, 5-10 Shared in the sheet)
   } else if (svc === "disney+") {
