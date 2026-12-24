@@ -4,7 +4,7 @@
   var PROD = typeof PRODUCTS !== "undefined" ? PRODUCTS : [];
   var $ = function (s) { return document.querySelector(s); };
   var esc = function (t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
-  var key = "", tok = ""; try { key = sessionStorage.getItem("sx_admin") || ""; tok = sessionStorage.getItem("sx_tok") || ""; } catch (e) {}
+  var key = "", tok = ""; /* the admin key is only held while signing in; after that the page keeps a signed token that expires */ try { tok = sessionStorage.getItem("sx_tok") || ""; sessionStorage.removeItem("sx_admin"); } catch (e) {}
   var api = function (qs, opt) { opt = opt || {}; opt.headers = Object.assign({ "x-admin-key": key, "x-admin-token": tok, "Content-Type": "application/json" }, opt.headers || {}); return fetch("/api/admin" + (qs || ""), opt).then(function (r) { return r.json().catch(function () { return { error: r.ok ? "The server sent an unexpected reply (HTTP " + r.status + "). Your change may or may not have been saved: check Active Users before trying again." : "Server answered " + r.status + ". The API may not be deployed yet.", _bad: 1 }; }).then(function (j) { if (!r.ok || j._bad) { var e = new Error(j.error || "Error"); e.status = r.status; throw e; } return j; }); }); };
   var today = new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10);
   var days = function (a, b) { return Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 86400000); };
@@ -1042,7 +1042,12 @@
       })
       .catch(function (er) { b.disabled = false; b.textContent = label; toast(er.message || "Could not update the order.", 1); });
   });
-  $("#gf").addEventListener("submit", function (e) { e.preventDefault(); key = $("#ak").value; try { sessionStorage.setItem("sx_admin", key); } catch (x) {} $("#gm").textContent = ""; list(); });
+  $("#gf").addEventListener("submit", function (e) {
+    e.preventDefault(); var b = e.target.querySelector("button[type=submit]"); key = $("#ak").value; $("#gm").textContent = ""; if (b) b.disabled = true;
+    api("?session=1", { method: "POST", body: "{}" }).then(function (j) {
+      tok = j.token; key = ""; $("#ak").value = ""; try { sessionStorage.setItem("sx_tok", tok); } catch (x) {} list();
+    }).catch(function (er) { key = ""; $("#gm").textContent = er.message || "Could not sign in."; }).then(function () { if (b) b.disabled = false; });
+  });
   /* Send to the Google Sheets: one tab at a time (big pages, fast) or everything, with progress on the row. */
   var syncing = false, SKEY = "sx_sheet_sync", sfilter = "all";
   function saved() { try { return JSON.parse(localStorage.getItem(SKEY) || "{}"); } catch (e) { return {}; } }

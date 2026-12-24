@@ -166,6 +166,11 @@ module.exports = async (req, res) => {
     }
     if (req.headers["x-admin-key"]) throttle.clear(ip).catch(() => {});
     const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
+    // Sign-in with the admin key: swap it for a signed token that expires, so the page never has to keep the key itself. Needs the key (a token cannot renew itself).
+    if (req.query && req.query.session !== undefined && req.method === "POST") {
+      if (!req.headers["x-admin-key"] || !crypto.timingSafeEqual(h(req.headers["x-admin-key"]), h(k))) { await throttle.fail(ip); return res.status(401).json({ error: "Wrong admin key." }); }
+      return res.status(200).json({ token: pk._t.makeToken(), hours: 12 });
+    }
     // Activity log: what was changed from this panel. GET ?activity=1&q=<search>&type=<action>
     if (req.query && req.query.activity !== undefined) {
       if (req.method !== "GET") return res.status(405).json({ error: "Method not allowed." });
