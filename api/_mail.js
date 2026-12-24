@@ -1,67 +1,63 @@
-/* Shared email sender + the StreamX email design (dark, matches the website). Every email goes through layout(). */
+/* Shared email sender + the StreamX email design (navy header, light body, same look as the receipt). Every email goes through layout(). */
 const WA = "8801312850241";
 const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const site = (req) => (process.env.SITE_URL || (req && req.headers ? "https://" + (req.headers["x-forwarded-host"] || req.headers.host) : "https://streamx.bd")).replace(/\/$/, "");
 
-const C = { bg: "#070914", card: "#10142a", line: "#232a4d", tx: "#f4f6fb", mut: "#98a1bc", ac: "#ED3124" };
-/* Gmail/Outlook apps auto-invert flat dark backgrounds into light ones in dark mode; a gradient background-image is left alone, so every dark surface carries one. */
-const dk = (c) => `background:${c};background-color:${c};background-image:linear-gradient(${c},${c})`;
-const FONT = "'Manrope','Segoe UI',Helvetica,Arial,sans-serif";
+const C = { bg: "#e8ebf4", card: "#f3f5fb", line: "#dde2f0", tx: "#0e1129", mut: "#6b7490", ac: "#ED3124", navy: "#171b3a", body: "#3a4468" };
+const dk = (c) => `background:${c};background-color:${c}`;
+const FONT = "'Manrope',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 
+/* Buttons: a full-width navy primary and a white secondary, the same as the receipt emails. */
 const button = (href, label, ghost) =>
-  `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto"><tr><td align="center" bgcolor="${ghost ? "#161b36" : C.ac}" style="border-radius:999px;${ghost ? "border:1px solid #2d3563;" : ""}background:${ghost ? "#161b36" : "linear-gradient(90deg,#ed3124,#ff4f3f)"}"><a href="${esc(href)}" style="display:inline-block;padding:14px 30px;font:700 15px ${FONT};color:#ffffff;text-decoration:none;border-radius:999px">${esc(label)}</a></td></tr></table>`;
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="${ghost ? "#ffffff" : C.navy}" style="background:${ghost ? "#ffffff" : C.navy};border:1.5px solid ${ghost ? C.line : C.navy};border-radius:14px"><a href="${esc(href)}" style="display:block;padding:15px 20px;font:800 16px/20px ${FONT};color:${ghost ? C.tx : "#ffffff"};text-decoration:none">${esc(label)}</a></td></tr></table>`;
 
-/* opts: { req, preheader, eyebrow, title, intro (html), body (html), cta:[href,label], cta2:[href,label], note (html) } */
+/* opts: { req, preheader, eyebrow, title, intro (html), body (html), cta:[href,label], cta2:[href,label], note (html) }
+   The StreamX email design: navy header with the logo, light body, navy buttons (the same look as the receipt). */
 function layout(o) {
   const S = site(o.req);
   const logo = `${S}/assets/img/brand/logo.png`;
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"><style>:root{color-scheme:dark;supported-color-schemes:dark}body,.sx{background:#070914!important}</style><title>${esc(o.title)}</title></head>
-<body style="margin:0;padding:0;${dk(C.bg)};color:${C.tx};font-family:${FONT};-webkit-font-smoothing:antialiased">
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><style>@media only screen and (max-width:480px){.px{padding-left:18px!important;padding-right:18px!important}.hr{font-size:10px!important;letter-spacing:.5px!important}.lg{width:44px!important;height:44px!important}.cw{width:58px!important}}</style><title>${esc(o.title)}</title></head>
+<body style="margin:0;padding:0;background:${C.bg};color:${C.tx};font-family:${FONT};-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:${C.bg}">${esc(o.preheader || o.title)}&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${C.bg}" style="${dk(C.bg)}"><tr><td align="center" style="padding:28px 14px">
- <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px">
-  <tr><td style="padding:0 6px 18px"><table role="presentation" cellpadding="0" cellspacing="0"><tr>
-    <td style="vertical-align:middle"><img src="${logo}" width="38" height="38" alt="StreamX" style="display:block;border-radius:10px;border:0"></td>
-    <td style="vertical-align:middle;padding-left:10px;font:800 19px ${FONT};color:${C.tx};letter-spacing:-.01em">Stream<span style="color:${C.ac}">X</span></td></tr></table></td></tr>
-  <tr><td bgcolor="${C.card}" style="${dk(C.card)};border:1px solid ${C.line};border-radius:22px;overflow:hidden">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-     <tr><td height="4" style="height:4px;line-height:4px;font-size:0;background:${C.ac};background:linear-gradient(90deg,#ed3124,#ff6a3d 55%,#4f6bff)">&nbsp;</td></tr>
-     <tr><td style="padding:34px 32px 8px">
-       ${o.eyebrow ? `<div style="font:800 12px ${FONT};letter-spacing:.14em;text-transform:uppercase;color:${C.ac};margin:0 0 12px">${esc(o.eyebrow)}</div>` : ""}
-       <h1 style="margin:0 0 14px;font:800 27px/1.2 ${FONT};color:${C.tx};letter-spacing:-.02em">${o.title}</h1>
-       ${o.intro ? `<p style="margin:0 0 20px;font:400 15.5px/1.65 ${FONT};color:#c5cce2">${o.intro}</p>` : ""}
-     </td></tr>
-     ${o.body ? `<tr><td style="padding:0 32px 8px">${o.body}</td></tr>` : ""}
-     ${o.cta ? `<tr><td align="center" style="padding:22px 32px 6px">${button(o.cta[0], o.cta[1])}</td></tr>` : ""}
-     ${o.cta2 ? `<tr><td align="center" style="padding:10px 32px 6px">${button(o.cta2[0], o.cta2[1], true)}</td></tr>` : ""}
-     ${o.note ? `<tr><td style="padding:18px 32px 0;font:400 13.5px/1.6 ${FONT};color:${C.mut}">${o.note}</td></tr>` : ""}
-     <tr><td style="padding:10px 32px 14px;font-size:0;line-height:0">&nbsp;</td></tr>
-    </table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${C.bg}" style="background:${C.bg}"><tr><td align="center" style="padding:24px 12px">
+ <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="${C.card}" style="width:100%;max-width:600px;background:${C.card};border-radius:22px;overflow:hidden">
+  <tr><td class="px" bgcolor="#11142d" style="background:#11142d;background-image:linear-gradient(135deg,#171b3a,#0b0d22);padding:30px 30px">
+   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+    <td class="cw" width="64" valign="middle"><a href="${S}/" style="text-decoration:none"><img class="lg" src="${logo}" width="52" height="52" alt="StreamX" style="display:block;border-radius:12px;border:0"></a></td>
+    <td valign="middle"><a href="${S}/" style="text-decoration:none"><div style="font:800 24px/28px ${FONT};color:#ffffff">StreamX</div><div style="font:600 14px/18px ${FONT};color:#9aa4c7">streamx.bd</div></a></td>
+    ${o.eyebrow ? `<td class="hr" align="right" valign="middle" style="font:800 12px/16px ${FONT};letter-spacing:1px;color:#ff9a8f;text-transform:uppercase">${esc(o.eyebrow)}</td>` : ""}</tr></table></td></tr>
+  <tr><td class="px" style="padding:30px 30px 6px">
+   <h1 style="margin:0 0 14px;font:800 26px/1.25 ${FONT};color:${C.tx};letter-spacing:-.01em">${o.title}</h1>
+   ${o.intro ? `<p style="margin:0 0 22px;font:600 16px/1.65 ${FONT};color:${C.body}">${o.intro}</p>` : ""}
   </td></tr>
-  <tr><td align="center" style="padding:22px 10px 6px;font:400 12.5px/1.7 ${FONT};color:${C.mut}">
-    Need help? <a href="https://wa.me/${WA}" style="color:#ffb3aa;text-decoration:none;font-weight:700">Message us on WhatsApp</a> or reply to this email.<br>
-    <a href="${S}/account/" style="color:${C.mut}">My account</a> &nbsp;·&nbsp; <a href="${S}/terms/" style="color:${C.mut}">Terms</a> &nbsp;·&nbsp; <a href="${S}/privacy/" style="color:${C.mut}">Privacy</a> &nbsp;·&nbsp; <a href="${S}/refund-policy/" style="color:${C.mut}">Refund policy</a><br>
-    <span style="color:#6c7596">StreamX · Premium subscriptions for Bangladesh · Dhaka</span>
+  ${o.body ? `<tr><td class="px" style="padding:0 30px 6px">${o.body}</td></tr>` : ""}
+  ${o.cta ? `<tr><td class="px" style="padding:22px 30px 0">${button(o.cta[0], o.cta[1])}</td></tr>` : ""}
+  ${o.cta2 ? `<tr><td class="px" style="padding:12px 30px 0">${button(o.cta2[0], o.cta2[1], true)}</td></tr>` : ""}
+  ${o.note ? `<tr><td class="px" style="padding:22px 30px 0;font:500 13px/1.65 ${FONT};color:${C.mut}">${o.note}</td></tr>` : ""}
+  <tr><td class="px" align="center" style="padding:26px 30px 28px;font:600 13px/1.8 ${FONT};color:${C.mut}">
+    Need help? <a href="https://wa.me/${WA}" style="color:${C.tx};text-decoration:underline;font-weight:800">Message us on WhatsApp</a> or reply to this email.<br>
+    <a href="${S}/account/" style="color:${C.mut}">My account</a> &nbsp;&middot;&nbsp; <a href="${S}/terms/" style="color:${C.mut}">Terms</a> &nbsp;&middot;&nbsp; <a href="${S}/privacy/" style="color:${C.mut}">Privacy</a> &nbsp;&middot;&nbsp; <a href="${S}/refund-policy/" style="color:${C.mut}">Refund policy</a><br>
+    <span style="color:#8d95b0">StreamX &middot; Premium subscriptions for Bangladesh &middot; Dhaka</span>
   </td></tr>
  </table>
 </td></tr></table></body></html>`;
 }
 
 /* Small extras for the "active" and "delivered" emails */
-const nameNudge = (first) => (first ? "" : "<br><br>We do not have your name yet. Add it in <b style=\"color:#c5cce2\">My account \u2192 Edit profile</b> so we can greet you properly.");
+const nameNudge = (first) => (first ? "" : "<br><br>We do not have your name yet. Add it in <b style=\"color:#0e1129\">My account \u2192 Edit profile</b> so we can greet you properly.");
 const replyTip = "<br><br>Any problem? Just reply to this email or message us on WhatsApp with a screenshot and we will fix it.";
 
 /* A table of label / value rows, used inside emails. */
 const rows = (list) =>
-  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${C.line};border-radius:14px;${dk("#0c1024")}">${list
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1.5px solid ${C.line};border-radius:16px;background:#ffffff">${list
     .filter((r) => r[1] !== "" && r[1] != null)
-    .map((r, i, a) => `<tr><td style="padding:12px 16px;${i < a.length - 1 ? `border-bottom:1px solid ${C.line};` : ""}font:400 13.5px ${FONT};color:${C.mut};width:38%">${esc(r[0])}</td><td style="padding:12px 16px;${i < a.length - 1 ? `border-bottom:1px solid ${C.line};` : ""}font:700 14.5px ${FONT};color:${C.tx}">${r[2] ? r[1] : esc(r[1])}</td></tr>`)
+    .map((r, i, a) => `<tr><td style="padding:13px 18px;${i < a.length - 1 ? `border-bottom:1px solid ${C.line};` : ""}font:600 14px/20px ${FONT};color:${C.mut};width:38%">${esc(r[0])}</td><td style="padding:13px 18px;${i < a.length - 1 ? `border-bottom:1px solid ${C.line};` : ""}font:700 14.5px/20px ${FONT};color:${C.tx}">${r[2] ? r[1] : esc(r[1])}</td></tr>`)
     .join("")}</table>`;
 
 /* Item list: [{name, plan, q}] */
-const items = (list, pill = ["DELIVERED", "#0e2a1d", "#1d6b43", "#4ade80"]) =>
-  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${C.line};border-radius:14px;${dk("#0c1024")}">${list
-    .map((l, i) => `<tr><td style="padding:14px 16px;${i < list.length - 1 ? `border-bottom:1px solid ${C.line};` : ""}"><div style="font:800 15.5px ${FONT};color:${C.tx}">${esc(l.name)}${(l.q || 1) > 1 ? ` <span style="color:${C.mut};font-weight:600">× ${esc(l.q)}</span>` : ""}</div>${l.plan ? `<div style="font:400 13px ${FONT};color:${C.mut};margin-top:2px">${esc(l.plan)}</div>` : ""}</td><td align="right" style="padding:14px 16px;${i < list.length - 1 ? `border-bottom:1px solid ${C.line};` : ""}"><span style="display:inline-block;padding:4px 11px;border-radius:99px;background:${pill[1]};border:1px solid ${pill[2]};font:800 11.5px ${FONT};color:${pill[3]};letter-spacing:.03em">${pill[0]}</span></td></tr>`)
+const items = (list, pill = ["DELIVERED", "#e3f6ee", "#bfe6d3", "#17855a"]) =>
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1.5px solid ${C.line};border-radius:16px;background:#ffffff">${list
+    .map((l, i) => `<tr><td style="padding:15px 18px;${i < list.length - 1 ? `border-bottom:1px solid ${C.line};` : ""}"><div style="font:800 16px/22px ${FONT};color:${C.tx}">${esc(l.name)}${(l.q || 1) > 1 ? ` <span style="color:${C.mut};font-weight:600">&times; ${esc(l.q)}</span>` : ""}</div>${l.plan ? `<div style="font:600 13px/19px ${FONT};color:${C.mut};margin-top:2px">${esc(l.plan)}</div>` : ""}</td><td align="right" style="padding:15px 18px;${i < list.length - 1 ? `border-bottom:1px solid ${C.line};` : ""}"><span style="display:inline-block;padding:5px 12px;border-radius:99px;background:${pill[1]};border:1px solid ${pill[2]};font:800 11px/14px ${FONT};color:${pill[3]};letter-spacing:.06em">${pill[0]}</span></td></tr>`)
     .join("")}</table>`;
 
 async function send({ to, subject, html, text, replyTo, idem, bcc }) {
@@ -83,7 +79,7 @@ const signIn = (req, link, code) => ({
   subject: code ? "Your StreamX sign-in code: " + code : "Your StreamX sign-in link",
   html: layout({ req, preheader: code ? "Your code is " + code + ". It works for 10 minutes." : "Your secure sign-in link. It works for 20 minutes.", eyebrow: "My account", title: "Sign in to StreamX",
     intro: code ? "Enter this code on the sign-in page to see your subscriptions, expiry dates and purchase history. It works for 10 minutes and can be used once." : "Press the button below to see your subscriptions, expiry dates and purchase history. The link works for 20 minutes and can be used once.",
-    body: code ? "<div style=\"margin:6px 0 4px;padding:18px 12px;text-align:center;border:1px solid " + C.line + ";border-radius:16px;" + dk(C.bg) + "\"><div style=\"font:800 34px/1 'Courier New',monospace;letter-spacing:10px;color:#ffffff;padding-left:10px\">" + esc(code) + "</div></div><p style=\"margin:14px 0 0;color:" + C.mut + ";font-size:13.5px;text-align:center\">Or sign in with one tap:</p>" : "",
+    body: code ? "<div style=\"margin:6px 0 4px;padding:20px 12px;text-align:center;border:1.5px solid " + C.line + ";border-radius:16px;background:#ffffff\"><div style=\"font:800 34px/1 'Courier New',monospace;letter-spacing:10px;color:" + C.tx + ";padding-left:10px\">" + esc(code) + "</div></div><p style=\"margin:14px 0 0;color:" + C.mut + ";font-size:13.5px;text-align:center\">Or sign in with one tap:</p>" : "",
     cta: [link, "Sign in securely"],
     note: "Never share this code with anyone. StreamX will never ask you for it on WhatsApp or by phone.<br><br>Did not ask for this? You can safely ignore this email." }),
   text: (code ? "Your StreamX sign-in code: " + code + "\nIt works for 10 minutes. Never share it with anyone.\n\nOr use this link: " : "Sign in to StreamX: ") + link,
@@ -99,7 +95,7 @@ const delivered = (req, ord) => {
       body: (lines.length ? items(lines) : "") + `<div style="height:14px"></div>` + rows([["Order", "#" + ref], ["Delivered", new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10) + " (Bangladesh time)"]]),
       cta: [S + "/account/", "View my subscriptions"],
       cta2: ["https://wa.me/" + WA + "?text=" + encodeURIComponent("Hi StreamX! I need help with my order #" + ref), "Get help on WhatsApp"],
-      note: "Sign in to your account with this email address (<b style=\"color:#c5cce2\">" + esc(ord.email || "") + "</b>) to see everything in one place. Renew before your plan ends and pay online or from your balance, and 2% cashback is added back to your StreamX balance. Something wrong with your account? Tell us within the warranty period and we will fix or replace it. See our <a href=\"" + S + "/refund-policy/\" style=\"color:#ffb3aa\">refund policy</a>." + nameNudge(first) }),
+      note: "Sign in to your account with this email address (<b style=\"color:#0e1129\">" + esc(ord.email || "") + "</b>) to see everything in one place. Renew before your plan ends and pay online or from your balance, and 2% cashback is added back to your StreamX balance. Something wrong with your account? Tell us within the warranty period and we will fix or replace it. See our <a href=\"" + S + "/refund-policy/\" style=\"color:#0e1129;text-decoration:underline;font-weight:800\">refund policy</a>." + nameNudge(first) }),
     text: `Your StreamX order #${ref} is delivered.\n` + lines.map((l) => `- ${l.name} ${l.plan || ""} x${l.q || 1}`).join("\n") + `\nManage your subscriptions: ${S}/account/\nHelp: https://wa.me/${WA}`,
   };
 };
@@ -114,11 +110,11 @@ const activated = (req, d) => {
   return {
     subject: one ? `Your ${one} subscription is active` : "Your StreamX subscription is active",
     html: layout({ req, preheader: "Your subscription is ready. Find your login details in My account.", eyebrow: "Subscription active", title: first ? `${esc(first)}, your subscription is active` : "Your subscription is active",
-      intro: "Thank you for choosing StreamX. Your subscription has been added to your account. You will find your login details and setup steps in <b style=\"color:#c5cce2\">My account</b>, and we are always one message away on WhatsApp." + (d.payLater ? "<br><br>" + (Number(d.payAmt) > 0 ? "Payment of <b style=\"color:#c5cce2\">৳" + esc(Number(d.payAmt).toLocaleString("en-US")) + "</b> is due" : "Payment is due") + (d.payBy ? " by <b style=\"color:#c5cce2\">" + esc(day(d.payBy)) + "</b>" : "") + ". You can pay online, from your balance or manually in My account, and it is marked paid automatically when you pay online." : "") + (d.cashback > 0 ? "<br><br>Renewed on time: <b style=\"color:#c5cce2\">৳" + esc(d.cashback) + "</b> cashback was added to your StreamX balance." : ""),
+      intro: "Thank you for choosing StreamX. Your subscription has been added to your account. You will find your login details and setup steps in <b style=\"color:#0e1129\">My account</b>, and we are always one message away on WhatsApp." + (d.payLater ? "<br><br>" + (Number(d.payAmt) > 0 ? "Payment of <b style=\"color:#0e1129\">৳" + esc(Number(d.payAmt).toLocaleString("en-US")) + "</b> is due" : "Payment is due") + (d.payBy ? " by <b style=\"color:#0e1129\">" + esc(day(d.payBy)) + "</b>" : "") + ". You can pay online, from your balance or manually in My account, and it is marked paid automatically when you pay online." : "") + (d.cashback > 0 ? "<br><br>Renewed on time: <b style=\"color:#0e1129\">৳" + esc(d.cashback) + "</b> cashback was added to your StreamX balance." : ""),
       body: list,
       cta: [S + "/account/", d.payLater ? "Open my account to pay" : "Open my account"],
       cta2: ["https://wa.me/" + WA + "?text=" + encodeURIComponent("Hi StreamX! I need help with my " + (one || "subscription") + "."), "Get help on WhatsApp"],
-      note: "Sign in with this email address (<b style=\"color:#c5cce2\">" + esc(d.email || "") + "</b>) to see your login details, expiry dates and to renew. Renew on or before your last day, paying online or from your balance, and 2% cashback is added to your balance." + replyTip + nameNudge(first) }),
+      note: "Sign in with this email address (<b style=\"color:#0e1129\">" + esc(d.email || "") + "</b>) to see your login details, expiry dates and to renew. Renew on or before your last day, paying online or from your balance, and 2% cashback is added to your balance." + replyTip + nameNudge(first) }),
     text: `Your StreamX subscription is active.\n` + its.map((i) => `- ${i.service} ${i.plan || ""}: ${day(i.start)} to ${day(i.end)}`).join("\n") + `\nLogin details: ${S}/account/ (sign in with ${d.email})\nHelp: https://wa.me/${WA}`,
   };
 };
@@ -146,11 +142,11 @@ const extendedPlain = (req, d) => {
   return {
     subject: `Your ${svc} subscription was extended until ${day(d.end)}`,
     html: layout({ req, preheader: `Your ${svc} now runs until ${day(d.end)}.`, eyebrow: "Subscription extended", title: first ? `${esc(first)}, your subscription is extended` : "Your subscription is extended",
-      intro: "Thank you for staying with StreamX. We have extended your subscription, and the new details are below. Your login stays the same, so you do not need to do anything." + (d.cashback > 0 ? "<br><br>Renewed on time: <b style=\"color:#c5cce2\">৳" + esc(d.cashback) + "</b> cashback was added to your StreamX balance." : ""),
+      intro: "Thank you for staying with StreamX. We have extended your subscription, and the new details are below. Your login stays the same, so you do not need to do anything." + (d.cashback > 0 ? "<br><br>Renewed on time: <b style=\"color:#0e1129\">৳" + esc(d.cashback) + "</b> cashback was added to your StreamX balance." : ""),
       body: list,
       cta: [S + "/account/", "Open my account"],
       cta2: ["https://wa.me/" + WA + "?text=" + encodeURIComponent("Hi StreamX! About my extended " + svc + " subscription."), "Message us on WhatsApp"],
-      note: "Sign in with this email address (<b style=\"color:#c5cce2\">" + esc(d.email || "") + "</b>) to see your expiry date and renew any time. Something not right? Reply to this email or message us and we will check it right away." }),
+      note: "Sign in with this email address (<b style=\"color:#0e1129\">" + esc(d.email || "") + "</b>) to see your expiry date and renew any time. Something not right? Reply to this email or message us and we will check it right away." }),
     text: `Your ${svc} subscription was extended.\n${by ? "Extended by: " + by + "\n" : ""}Previous expiry: ${day(d.was)}\nNew expiry: ${day(d.end)}\n${amt ? "Amount received: " + amt + "\n" : ""}${dueTxt ? "Payment due: " + dueTxt + "\n" : ""}${d.cashback > 0 ? "Cashback added: ৳" + d.cashback + "\n" : ""}\nYour account: ${S}/account/\nHelp: https://wa.me/${WA}`,
   };
 };
@@ -167,7 +163,7 @@ const accessEnded = (req, d) => {
       body: list,
       cta: [S + "/#pricing", "Get it again"],
       cta2: ["https://wa.me/" + WA + "?text=" + encodeURIComponent("Hi StreamX! About my " + svc + " access."), "Message us on WhatsApp"],
-      note: "Want to continue? You can order again any time, and your account details are saved in <b style=\"color:#c5cce2\">My account</b> (sign in with <b style=\"color:#c5cce2\">" + esc(d.email || "") + "</b>)." }),
+      note: "Want to continue? You can order again any time, and your account details are saved in <b style=\"color:#0e1129\">My account</b> (sign in with <b style=\"color:#0e1129\">" + esc(d.email || "") + "</b>)." }),
     text: `Your ${svc} access has ended.\n${d.plan ? "Plan: " + d.plan + "\n" : ""}${early ? "Was valid until" : "Ended on"}: ${day(d.end)}\n\nOrder again: ${S}/#pricing\nHelp: https://wa.me/${WA}`,
   };
 };
@@ -183,11 +179,11 @@ const payDueReminder = (req, d) => {
   return {
     subject: (d.stage === "pm1" ? "Payment overdue: " : d.stage === "p0" ? "Payment due today: " : "Payment due soon: ") + (one || "your StreamX subscription") + (total ? " (" + tk(total) + ")" : ""),
     html: layout({ req, preheader: "Please pay " + (tk(total) || "your due amount") + " to keep your subscription running without a break.", eyebrow: "Payment due", title: first ? esc(first) + ", " + title : title.charAt(0).toUpperCase() + title.slice(1),
-      intro: "A friendly reminder about the payment for your StreamX subscription. Your access is active, and paying on time keeps it running without a break." + (total ? "<br><br>Total due: <b style=\"color:#c5cce2\">" + esc(tk(total)) + "</b>. You can pay online, from your balance or manually. Paying online clears it automatically." : ""),
+      intro: "A friendly reminder about the payment for your StreamX subscription. Your access is active, and paying on time keeps it running without a break." + (total ? "<br><br>Total due: <b style=\"color:#0e1129\">" + esc(tk(total)) + "</b>. You can pay online, from your balance or manually. Paying online clears it automatically." : ""),
       body: list,
       cta: [S + "/account/", "Open my account to pay"],
       cta2: ["https://wa.me/" + WA + "?text=" + encodeURIComponent("Hi StreamX! About my payment due for " + (one || "my subscription") + "."), "Message us on WhatsApp"],
-      note: "Already paid? Thank you. If you paid manually, send us the transaction ID on WhatsApp and we will mark it paid. Sign in with <b style=\"color:#c5cce2\">" + esc(d.email || "") + "</b> to see what is due." }),
+      note: "Already paid? Thank you. If you paid manually, send us the transaction ID on WhatsApp and we will mark it paid. Sign in with <b style=\"color:#0e1129\">" + esc(d.email || "") + "</b> to see what is due." }),
     text: "Payment " + (d.stage === "pm1" ? "overdue" : d.stage === "p0" ? "due today" : "due soon") + "\n" + its.map((i) => i.service + (i.plan ? " (" + i.plan + ")" : "") + (i.amount ? " - " + tk(i.amount) : "") + (i.by ? " - pay by " + day(i.by) : "")).join("\n") + "\n\nPay in your account: " + S + "/account/\nHelp: https://wa.me/" + WA,
   };
 };
@@ -202,7 +198,7 @@ const profileChanged = (req, d) => {
       body: rows(list),
       cta: [S + "/account/", "Open my account"],
       cta2: ["https://wa.me/" + WA + "?text=" + encodeURIComponent("Hi StreamX! I did not expect a change to my account details."), "This was not me? Message us"],
-      note: "Your sign-in email (<b style=\"color:#c5cce2\">" + esc(d.email || "") + "</b>) has not changed. You can edit your name and mobile number any time from My account → Edit profile." }),
+      note: "Your sign-in email (<b style=\"color:#0e1129\">" + esc(d.email || "") + "</b>) has not changed. You can edit your name and mobile number any time from My account → Edit profile." }),
     text: "StreamX support updated your account details:\n" + list.map((l) => `- ${l[0]}: ${l[1]}`).join("\n") + `\nOpen your account: ${S}/account/\nNot you? WhatsApp: https://wa.me/${WA}`,
   };
 };
@@ -216,7 +212,7 @@ const topPrize = (req, d) => {
       intro: "Thank you for topping up with StreamX. You were one of the top 3 customers by balance added last month, so we added your prize to your balance. You can spend it on any plan.",
       body: rows([["Month", d.month], ["Your place", ord], ["Balance added by you", "৳" + Number(d.amount || 0).toLocaleString("en-US")], ["Prize added", "৳" + d.prize]]),
       cta: [S + "/account/", "Open my account"],
-      note: "Sign in with <b style=\"color:#c5cce2\">" + esc(d.email || "") + "</b> to see it in Rewards. The next month's top 3 are rewarded in the first days of next month." }),
+      note: "Sign in with <b style=\"color:#0e1129\">" + esc(d.email || "") + "</b> to see it in Rewards. The next month's top 3 are rewarded in the first days of next month." }),
     text: `You came ${ord} in ${d.month} as a top top-up user. ৳${d.prize} was added to your StreamX balance.\nOpen your account: ${S}/account/`,
   };
 };
@@ -229,7 +225,7 @@ const emailChanged = (req, d) => {
       intro: "Our team changed the sign-in email on your StreamX account. Your orders, balance and reminders moved with it.",
       body: rows([["Previous email", d.oldEmail], ["New email", d.newEmail]]),
       cta: ["https://wa.me/" + WA + "?text=" + encodeURIComponent("Hi StreamX! I did not ask to change my account email."), "This was not me? Message us"],
-      note: "From now on sign in to StreamX with <b style=\"color:#c5cce2\">" + esc(d.newEmail || "") + "</b>. This message was sent to your previous email so you always know about a change like this." }),
+      note: "From now on sign in to StreamX with <b style=\"color:#0e1129\">" + esc(d.newEmail || "") + "</b>. This message was sent to your previous email so you always know about a change like this." }),
     text: `StreamX support changed the sign-in email on your account.\nPrevious email: ${d.oldEmail}\nNew email: ${d.newEmail}\nFrom now on sign in with the new email.\nNot you? WhatsApp: https://wa.me/${WA}`,
   };
 };
@@ -261,10 +257,10 @@ const refunded = (req, ord, r = {}) => {
     subject: lines.length === 1 ? `Your ${lines[0].name} payment has been refunded` : "Your StreamX payment has been refunded",
     html: layout({ req, preheader: "We have refunded your payment. You are always welcome back.", eyebrow: "Refund processed", title: first ? `${esc(first)}, your payment is refunded` : "Your payment is refunded",
       intro: "We are sorry to see you go. We have refunded your payment, and the details are below. Thank you for giving StreamX a try." + (r.note ? "<br><br>" + esc(r.note) : ""),
-      body: (lines.length ? items(lines, ["REFUNDED", "#1b1f4a", "#4f5bd5", "#a5b4fc"]) : "") + h("Refund details") + refundRows + h("Your details") + you,
+      body: (lines.length ? items(lines, ["REFUNDED", "#e8ecff", "#c3ccf5", "#3b4bb8"]) : "") + h("Refund details") + refundRows + h("Your details") + you,
       cta: [S + "/", "Browse subscriptions"],
       cta2: ["https://wa.me/" + WA + "?text=" + encodeURIComponent("Hi StreamX! About my refunded order #" + ref), "Message us on WhatsApp"],
-      note: "You are always welcome at StreamX. Whenever you would like to come back, we will be glad to help. If any detail above looks wrong, reply to this email or message us and we will check it right away. See our <a href=\"" + S + "/refund-policy/\" style=\"color:#ffb3aa\">refund policy</a>." }),
+      note: "You are always welcome at StreamX. Whenever you would like to come back, we will be glad to help. If any detail above looks wrong, reply to this email or message us and we will check it right away. See our <a href=\"" + S + "/refund-policy/\" style=\"color:#0e1129;text-decoration:underline;font-weight:800\">refund policy</a>." }),
     text: `Your StreamX order #${ref} has been refunded.\n` + (amt > 0 ? `Amount refunded: ${tk(amt)}${fee > 0 ? ` (refund charge ${tk(fee)})` : ""}\n` : "") + ([r.method, r.account].filter(Boolean).length ? `Refunded to: ${[r.method, r.account].filter(Boolean).join(" ")}\n` : "") + (r.ref ? `Reference: ${r.ref}\n` : "") + `\nName: ${ord.name || ""}\nEmail: ${ord.email || ""}\nMobile: ${ord.phone || ""}\n\nYou are always welcome at StreamX.\nHelp: https://wa.me/${WA}`,
   };
 };
@@ -276,8 +272,8 @@ const giftReady = (req, g, buyerName) => {
   return {
     subject: `Your ${g.service} gift is ready to send`,
     html: layout({ req, preheader: "Your private gift link is ready. Send it on WhatsApp.", eyebrow: "Gift ready", title: first ? `${esc(first)}, your gift is ready` : "Your gift is ready",
-      intro: "Thank you! Send the link below to " + (g.to_name ? esc(g.to_name) : "the person you are gifting") + ". They open it, see your message and claim it in their own StreamX account." + (g.send_on ? " It opens on <b style=\"color:#fff\">" + esc(g.send_on) + "</b>, so they can open it from that day." : ""),
-      body: items([{ name: g.service, plan: g.plan, q: 1 }], ["GIFT", "#2a1d0e", "#7a5320", "#fbbf24"]) + `<div style="height:14px"></div>` + rows([["Gift link", url]]),
+      intro: "Thank you! Send the link below to " + (g.to_name ? esc(g.to_name) : "the person you are gifting") + ". They open it, see your message and claim it in their own StreamX account." + (g.send_on ? " It opens on <b style=\"color:#0e1129\">" + esc(g.send_on) + "</b>, so they can open it from that day." : ""),
+      body: items([{ name: g.service, plan: g.plan, q: 1 }], ["GIFT", "#fff3d1", "#f1d68a", "#8a5a00"]) + `<div style="height:14px"></div>` + rows([["Gift link", url]]),
       cta: ["https://wa.me/?text=" + encodeURIComponent("I got you a gift on StreamX \ud83c\udf81 Open it here: " + url), "Share on WhatsApp"],
       note: "Anyone with this link can claim the gift, so only send it to the person you chose. You can find it again anytime at " + esc(S) + "/gift/ after signing in." }),
     text: `Your ${g.service} gift (${g.plan}) is ready.\nSend this link to ${g.to_name || "them"}: ${url}\n` + (g.send_on ? `It opens on ${g.send_on}.\n` : "") + `Anyone with the link can claim it.`,
@@ -327,8 +323,8 @@ const renewalReceipt = (req, d) => {
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#f3f5fb;border-radius:22px;overflow:hidden" bgcolor="#f3f5fb">
 <tr><td class="px" bgcolor="#11142d" style="background:#11142d;background-image:linear-gradient(135deg,#171b3a,#0b0d22);padding:30px 30px">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-    <td class="cw" width="64" valign="middle"><img class="lg" src="${esc(S)}/assets/img/brand/logo.png" width="52" height="52" alt="StreamX" style="display:block;border-radius:12px;border:0"></td>
-    <td valign="middle"><div style="font:800 24px/28px ${F};color:#ffffff">StreamX</div><div style="font:600 14px/18px ${F};color:#9aa4c7">streamx.bd</div></td>
+    <td class="cw" width="64" valign="middle"><a href="${esc(S)}/" style="text-decoration:none"><img class="lg" src="${esc(S)}/assets/img/brand/logo.png" width="52" height="52" alt="StreamX" style="display:block;border-radius:12px;border:0"></a></td>
+    <td valign="middle"><a href="${esc(S)}/" style="text-decoration:none"><div style="font:800 24px/28px ${F};color:#ffffff">StreamX</div><div style="font:600 14px/18px ${F};color:#9aa4c7">streamx.bd</div></a></td>
     <td class="hr" align="right" valign="middle" style="font:800 12px/16px ${F};letter-spacing:1px;color:#ff9a8f">${admin ? "SUBSCRIPTION EXTENDED" : "RENEWAL RECEIPT"}</td></tr></table></td></tr>
 <tr><td class="px" style="padding:30px 30px 8px">
   <div style="font:600 16px/25px ${F};color:#3a4468">${first ? "Hi " + esc(first) + ", thank" : "Thank"} you ${admin ? "for staying" : "for renewing"} with StreamX. Your ${esc(what)} has been extended and your login stays the same.</div>
