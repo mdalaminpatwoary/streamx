@@ -7,11 +7,10 @@ $("#faqList").onclick=e=>{
   if(!open){r.classList.add("on");b.setAttribute("aria-expanded","true")}
 };
 
-// Show the first 6 questions; the rest open with "See all questions".
+// Show the first 6 questions; "See all questions" opens the full FAQ page (/faq/).
 (function(){
-  const L=$("#faqList"),rows=[...L.children],N=6;if(rows.length<=N+1)return;
+  const L=$("#faqList"),rows=[...L.children],N=6,EN=rows.filter(r=>!/[\u0980-\u09FF]/.test(r.textContent.slice(0,60))).length;if(rows.length<=N+1)return;
   rows.slice(N).forEach(r=>r.hidden=true);
-  const b=document.createElement("button");b.type="button";b.className="fq-more";b.textContent="See all "+rows.length+" questions";
-  b.onclick=()=>{const open=rows[N].hidden;rows.slice(N).forEach(r=>r.hidden=!open);b.textContent=open?"Show fewer":"See all "+rows.length+" questions"};
+  const b=document.createElement("a");b.href="/faq/";b.className="fq-more";b.textContent="See all "+EN+" questions";
   L.append(b);
 })();

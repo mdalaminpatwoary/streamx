@@ -3,7 +3,7 @@
 (function () {
   var c = navigator.connection || {};
   if (c.saveData || /(^|-)2g$/.test(c.effectiveType || "") || !window.fetch) return;
-  var OK = /^\/(services|explore|top-rated|about)(\/|$)/, done = {}, timer = 0;
+  var OK = /^\/(services|explore|top-rated|about|faq)(\/|$)/, done = {}, timer = 0;
   function target(e) {
     var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
     if (!a || a.target === "_blank" || a.hasAttribute("download")) return "";

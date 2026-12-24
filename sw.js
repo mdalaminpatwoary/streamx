@@ -4,7 +4,7 @@
    - Files in /assets/ with ?v=: stored once, served instantly (the version changes when the file changes).
    - Images, fonts and other un-versioned files: network first, saved copy as fallback.
    Bump VERSION to clear everything saved on visitors' devices. */
-const VERSION = "sx-20261224a";
+const VERSION = "sx-20261224b";
 const FILES = VERSION + "-files", PAGES = VERSION + "-pages";
 const NEVER = /^\/(api|admin|account|pay|auth|payment-result)(\/|\.|$)/;
 const MAX_FILES = 700, SLOW_MS = 3000;

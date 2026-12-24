@@ -8,7 +8,7 @@
 <link rel="icon" href="/favicon.ico">
 <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/manrope-latin.woff2" crossorigin><style>@font-face{font-family:Manrope;font-style:normal;font-weight:200 800;font-display:swap;src:url(/assets/fonts/manrope-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}</style>
 <link rel="stylesheet" href="/assets/css/account.css?v=48">
-<link rel="stylesheet" href="/assets/css/admin.css?v=20261224f">
+<link rel="stylesheet" href="/assets/css/admin.css?v=20261224i">
 </head>
 <body>
 <div class="ac-top adm-gtop"><a href="/"><img src="/assets/img/brand/logo.png" alt="StreamX" width="40" height="40"></a><a class="back" href="/">Open site</a></div>
@@ -17,7 +17,7 @@
 
   <section id="gate" class="ac-card ac-login adm-gate">
     <form id="gf"><label for="ak">Admin key</label>
-    <input class="ac-in" id="ak" type="password" autocomplete="current-password" required><p class="ac-msg" id="gm" role="alert"></p><div class="adm-gbtns"><button class="ac-btn" type="submit">Open</button><button class="ac-btn ac-ghost" type="button" id="pkb" hidden>Sign in with fingerprint</button></div></form>
+    <div class="adm-pw"><input class="ac-in" id="ak" type="password" autocomplete="current-password" required><button type="button" class="adm-eye" id="ake" aria-label="Show key" aria-pressed="false">Show</button></div><p class="ac-msg" id="gm" role="alert"></p><div class="adm-gbtns"><button class="ac-btn" type="submit">Open</button><button class="ac-btn ac-ghost" type="button" id="pkb" hidden>Sign in with fingerprint</button></div></form>
   </section>
 
   <div id="panel" class="adm-app" hidden>
@@ -385,7 +385,7 @@
   <div class="adm-sec"><div class="adm-lab">Replacement history</div><div id="rphist" class="adm-rh"></div></div>
   <p class="ac-note" id="rperr" style="margin:8px 0 0;color:#f87171" hidden></p></div>
   <div class="adm-df"><button class="ac-btn ac-ghost" id="rpno" type="button">Cancel</button><button class="ac-btn" id="rpgo" type="button">Replace account</button></div></dialog>
-<dialog id="dlg" class="adm-dlg"><div class="adm-dh"><div><b id="dt"></b><span id="ds"></span></div><button class="adm-x" id="dx" type="button" aria-label="Close">✕</button></div><div id="dbody"></div><div class="adm-df"><button class="ac-btn ac-ghost" type="button" onclick="document.getElementById('dx').click()">Cancel</button><button class="ac-btn" id="dsave" type="button">Save changes</button></div></dialog>
+<dialog id="dlg" class="adm-dlg"><div class="adm-dh"><div><b id="dt"></b><span id="ds"></span></div><button class="adm-x" id="dx" type="button" aria-label="Close">✕</button></div><div id="dbody"></div><div class="adm-df"><button class="ac-btn ac-ghost" type="button" data-clickid="dx">Cancel</button><button class="ac-btn" id="dsave" type="button">Save changes</button></div></dialog>
 <dialog id="cedlg" class="adm-dlg"><div class="adm-dh"><div><b>Edit customer</b><span id="cds"></span></div><button class="adm-x" id="cdx" type="button" aria-label="Close">✕</button></div>
   <div id="cbody" class="adm-cb">
     <div class="adm-sec"><div class="adm-lab">Details <small>(changing the email moves every order, balance and reminder to the new email; the customer signs in with it)</small></div><div class="adm-grid2">
@@ -407,7 +407,7 @@
       <p class="ac-note" style="margin:8px 0 0">Sends an email and adds an update to the bell in My account. Turn it off only for silent typo fixes.</p>
       <div class="adm-prev" id="cprev"></div></div>
   </div>
-  <div class="adm-df"><button class="ac-btn ac-ghost" type="button" onclick="document.getElementById('cdx').click()">Cancel</button><button class="ac-btn" id="csave" type="button" disabled>Save changes</button></div></dialog>
+  <div class="adm-df"><button class="ac-btn ac-ghost" type="button" data-clickid="cdx">Cancel</button><button class="ac-btn" id="csave" type="button" disabled>Save changes</button></div></dialog>
 <dialog id="emdlg" class="adm-dlg" style="width:min(460px,calc(100% - 24px))"><div class="adm-dh"><div><b>Change email for good?</b><span id="emsub"></span></div><button class="adm-x" id="emx" type="button" aria-label="Close">✕</button></div>
   <div class="adm-cb"><div class="adm-sec">
     <p class="ac-note" style="margin:0 0 12px;color:#fca5a5">All orders, balance and reminders move to the new email, and the customer must sign in with it. A notice is emailed to the previous address.</p>
@@ -416,7 +416,7 @@
     <p class="ac-note" id="emerr" style="margin:8px 0 0;color:#f87171" hidden></p>
   </div></div>
   <div class="adm-df"><button class="ac-btn ac-ghost" id="emno" type="button">Cancel</button><button class="ac-btn ac-ghost" id="emfp" type="button" hidden>Use fingerprint</button><button class="ac-btn" id="emgo" type="button" style="background:#dc2626">Change email</button></div></dialog>
-<dialog id="gdlg" class="adm-dlg"><div class="adm-dh"><div><b>Give access</b><span id="gds"></span></div><button class="adm-x" id="gx" type="button" aria-label="Close">✕</button></div><div id="gbody"></div><div class="adm-df"><button class="ac-btn ac-ghost" type="button" onclick="document.getElementById('gx').click()">Cancel</button><button class="ac-btn ac-ghost" id="gsave" type="button">Save access</button><button class="ac-btn" id="gdeliver" type="button">Save &amp; mark delivered</button></div></dialog>
+<dialog id="gdlg" class="adm-dlg"><div class="adm-dh"><div><b>Give access</b><span id="gds"></span></div><button class="adm-x" id="gx" type="button" aria-label="Close">✕</button></div><div id="gbody"></div><div class="adm-df"><button class="ac-btn ac-ghost" type="button" data-clickid="gx">Cancel</button><button class="ac-btn ac-ghost" id="gsave" type="button">Save access</button><button class="ac-btn" id="gdeliver" type="button">Save &amp; mark delivered</button></div></dialog>
 <dialog id="rdlg" class="adm-dlg"><div class="adm-dh"><div><b>Mark as refunded</b><span id="rds"></span></div><button class="adm-x" id="rdx" type="button" aria-label="Close">✕</button></div>
   <div class="adm-cb">
     <div class="adm-sec"><div class="adm-lab">Refund details <small>(shown to the customer in the email)</small></div><div class="adm-grid2">
@@ -430,10 +430,10 @@
     <div class="adm-sec"><label class="adm-sw"><input type="checkbox" id="rdt" checked><b></b><span>Email the customer</span></label>
       <p class="ac-note" style="margin:8px 0 0">Send this only after the money has actually been sent back. The email includes the order, the refund details and the customer's details.</p></div>
   </div>
-  <div class="adm-df"><button class="ac-btn ac-ghost" type="button" onclick="document.getElementById('rdx').click()">Cancel</button><button class="ac-btn" id="rdsave" type="button">Mark refunded</button></div></dialog>
+  <div class="adm-df"><button class="ac-btn ac-ghost" type="button" data-clickid="rdx">Cancel</button><button class="ac-btn" id="rdsave" type="button">Mark refunded</button></div></dialog>
 <div class="adm-toast" id="toast" role="status"></div>
 <script src="/assets/js/data/catalog.js?v=20261224e" defer></script>
 <script src="/assets/js/data/countries.js?v=3" defer></script>
-<script src="/assets/js/admin.js?v=20261224f" defer></script>
+<script src="/assets/js/admin.js?v=20261224j" defer></script>
 </body>
 </html>

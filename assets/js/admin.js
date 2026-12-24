@@ -1972,6 +1972,32 @@
     new MutationObserver(zeros).observe(bar, { childList: true, subtree: true, characterData: true });
     bar.addEventListener("click", function (e) { var t = e.target.closest(".adm-tab"); if (t && t.scrollIntoView && bar.scrollWidth - bar.clientWidth > 4) t.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" }); });
   })();
+
+  /* Buttons that press another button (no inline handlers, so the page can run under a strict Content-Security-Policy) */
+  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-clickid]"); if (b) { var t = document.getElementById(b.dataset.clickid); if (t) t.click(); } });
+  /* Link every label to its field (tap the label to focus it; screen readers read it), including fields drawn later */
+  (function () {
+    var n = 0;
+    function link(root) {
+      (root.querySelectorAll ? root.querySelectorAll("label:not([for])") : []).forEach(function (l) {
+        if (l.querySelector("input,select,textarea")) return;
+        var c = l.nextElementSibling && l.nextElementSibling.matches("input,select,textarea") ? l.nextElementSibling : l.parentNode && l.parentNode.querySelector("input:not([type=hidden]),select,textarea");
+        if (!c || (c.labels && c.labels.length)) return;
+        if (!c.id) c.id = "af" + (++n); l.setAttribute("for", c.id);
+      });
+    }
+    var t; function soon() { clearTimeout(t); t = setTimeout(function () { link(document); }, 120); }
+    new MutationObserver(soon).observe(document.body, { childList: true, subtree: true }); link(document);
+  })();
+  /* Sign-in: show or hide the key */
+  (function () { var b = $("#ake"), i = $("#ak"); if (!b || !i) return; b.addEventListener("click", function () { var show = i.type === "password"; i.type = show ? "text" : "password"; b.textContent = show ? "Hide" : "Show"; b.setAttribute("aria-pressed", show); b.setAttribute("aria-label", show ? "Hide key" : "Show key"); }); })();
+  /* Sign out after 30 minutes without use (the key is kept in this tab, so an open panel should not stay open forever) */
+  (function () {
+    var last = Date.now(), LIM = 30 * 60 * 1000;
+    ["pointerdown", "keydown", "touchstart", "scroll"].forEach(function (ev) { window.addEventListener(ev, function () { last = Date.now(); }, { passive: true }); });
+    function check() { if ((key || tok) && Date.now() - last > LIM) { try { sessionStorage.removeItem("sx_admin"); sessionStorage.removeItem("sx_tok"); } catch (x) {} location.reload(); } }
+    setInterval(check, 60000); document.addEventListener("visibilitychange", function () { if (!document.hidden) check(); });
+  })();
   /* Console header: the open section's group, name and a line on what it holds. */
   (function () {
     function head(b) {

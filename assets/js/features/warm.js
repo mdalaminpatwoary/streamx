@@ -5,7 +5,7 @@
   var c = navigator.connection || {};
   if (c.saveData || /(^|-)2g$/.test(c.effectiveType || "")) return;
   var idle = window.requestIdleCallback || function (f) { return setTimeout(function () { f({ timeRemaining: function () { return 20; } }); }, 1500); };
-  var PAGES = ["/", "/services/", "/explore/", "/top-rated/", "/about/"];
+  var PAGES = ["/", "/services/", "/explore/", "/top-rated/", "/about/", "/faq/"];
   function start() {
     navigator.serviceWorker.register("/sw.js").then(function () { return navigator.serviceWorker.ready; }).then(function () {
       var links = [].slice.call(document.querySelectorAll('a[href^="/services/"]')).map(function (a) { return a.getAttribute("href"); });

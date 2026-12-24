@@ -394,6 +394,7 @@ module.exports = async (req, res) => {
           await db.rest("PATCH", `reviews?id=eq.${rid}`, r.row);
           return res.status(200).json({ ok: true });
         }
+        if (body.approved === undefined && body.popular === undefined) return res.status(400).json({ error: "Nothing to change." });
         await db.rest("PATCH", `reviews?id=eq.${rid}`, body.approved !== undefined ? { approved: !!body.approved } : { popular: !!body.popular, feat_order: null });
         return res.status(200).json({ ok: true });
       }
