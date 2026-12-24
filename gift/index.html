@@ -297,6 +297,7 @@
   }
   /* ---------- buyer page ---------- */
   function initBuild(){
+    var po=new URLSearchParams(location.search).get("o");if(po&&OCC[po])st.occ=po;
     document.title="Gift a Subscription | StreamX";
     ensureCatalog().then(function(){
       EL=eligible();drawOcc();drawSvcs();paint();loadSent();
