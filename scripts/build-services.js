@@ -237,7 +237,7 @@ ${nav([["Home", "/"], ["Pricing", "#plans"], ...(combo ? [["Combo", "#combo"]] :
    <div class="sp-meta"><span>${p.variants.length > 1 || p.packs ? (p.packs ? p.packs.length : p.variants.length) + " plan types" : "1 plan type"}</span><span>Fixed BDT price</span></div></aside>`}
  </div></section>
 
-${STORY.has(p.name) ? story.pay() : ""}
+${STORY.has(p.name) ? story.pay() + story.banner({ p, esc, taka, logo, ic, mark: markOf(p), why: (CONTENT[p.name] || {}).why, gift: giftable(p) }) : ""}
 ${STORY.has(p.name) ? `<section class="sp-sec nfp" id="plans">${story.plans({ p, esc, taka, slug, buy, wa })}</section>` : `<section class="sp-sec" id="plans"><div class="sp-wrap"><h2 class="sp-rv">${esc(p.name)} plans and prices</h2><p class="sp-sub sp-rv">Every price is fixed in BDT. Choose a plan type, then the duration. Longer plans cost less per month.</p><div class="sp-vgrid">${plansHtml(p).replace(/<div class="sp-vcard">/g, '<div class="sp-vcard sp-rv">')}</div></div></section>`}
 ${giftStrip(p)}
 ${comboHtml(p)}
