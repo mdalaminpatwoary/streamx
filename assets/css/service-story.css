@@ -1028,3 +1028,75 @@ html.lite .nfb-wm{animation:none}
 /* picture logos (already a full composition) stay whole instead of being cropped */
 .nfb-wm:has(.sp-logo.img){width:min(240px,28%);right:4%}
 @media(max-width:560px){.nfb-wm:has(.sp-logo.img){width:46%;right:-4%}}
+
+/* v3.1: slimmer banner, richer watermark */
+.nf .nfb-sec .nfc-art.nfc-ban{min-height:0;padding:26px 36px 46px;
+  background:
+   radial-gradient(ellipse 50% 180% at 90% 50%,color-mix(in srgb,var(--nm,#ed3124) 48%,transparent),transparent 72%),
+   linear-gradient(120deg,rgba(255,255,255,.075),rgba(255,255,255,.015) 38%,rgba(255,255,255,.03)),
+   linear-gradient(160deg,#1b1f3d,#0d0f24)}
+.nfb-sec .nfa-dots{bottom:20px}
+.nfb-wm{opacity:.46;width:min(360px,42%);right:-3%;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,rgba(0,0,0,.4) 32%,#000 64%);mask-image:linear-gradient(90deg,transparent 0,rgba(0,0,0,.4) 32%,#000 64%)}
+.nfb-wm .sp-logo{filter:saturate(1.25) contrast(1.05)}
+.nfb-wm::before{border-color:rgba(255,255,255,.28)}
+@media(max-width:560px){.nf .nfb-sec .nfc-art.nfc-ban{padding:22px 20px 40px;min-height:0}.nfb-wm{opacity:.4}}
+@media(min-width:900px){
+  .nfb-sec .nfa-s:has(.nfa-gl){display:flex;flex-wrap:wrap;align-items:center;column-gap:18px}
+  .nfb-sec .nfa-s:has(.nfa-gl) small,.nfb-sec .nfa-s:has(.nfa-gl) h3{flex:0 0 100%}
+  .nfb-sec .nfa-s:has(.nfa-gl) p{margin-top:12px}
+  .nfb-sec .nfa-s:has(.nfa-gl) .nfa-gl{margin-top:12px}
+}
+
+/* v3.2: tone-on-tone watermark (glyph tinted with the brand colour, not white) */
+.nfb-wm .sp-logo svg{fill:color-mix(in srgb,var(--nm,#ed3124) 74%,#fff);filter:drop-shadow(0 2px 14px color-mix(in srgb,var(--nm,#ed3124) 60%,transparent))}
+.nfb-wm .sp-logo{filter:saturate(1.35) contrast(1.05)}
+.nfb-wm{opacity:.52}
+/* v3.3: darker tile + lighter brand-tinted glyph, so every mark stays readable but never turns white */
+.nfb-wm .sp-logo:not(.img){background:color-mix(in srgb,var(--nm,#ed3124) 58%,#0a0c1c)!important}
+.nfb-wm .sp-logo svg{fill:color-mix(in srgb,var(--nm,#ed3124) 62%,#fff)}
+
+/* v3.4: keep the left side deep navy (no white wash) */
+.nf .nfb-sec .nfc-art.nfc-ban{background:
+   radial-gradient(ellipse 50% 180% at 90% 50%,color-mix(in srgb,var(--nm,#ed3124) 48%,transparent),transparent 72%),
+   radial-gradient(ellipse 40% 140% at 0% 0%,rgba(110,125,255,.10),transparent 70%),
+   linear-gradient(160deg,#171b3a,#0b0d22)}
+.nfb-sec .nfc-ban::after{background:linear-gradient(104deg,rgba(120,135,255,.07),rgba(120,135,255,0) 18%)}
+
+/* ---- v4: designed details: orbit rings, nodes, sparkles, dot grid, beams, signature ---- */
+.nfb-gfx{position:absolute;top:50%;right:-3%;width:min(360px,42%);aspect-ratio:1;transform:translateY(-50%);z-index:1;pointer-events:none}
+.nfb-gfx svg{position:absolute;inset:-25%;width:150%;height:150%;overflow:visible}
+.nfb-spin{transform-box:view-box;transform-origin:200px 200px;animation:nfbSpin 90s linear infinite}
+.nfb-nd circle{fill:var(--nm,#fff);filter:drop-shadow(0 0 6px var(--nm,#fff))}
+.nfb-nd circle:first-child{fill:#fff;filter:drop-shadow(0 0 7px var(--nm,#fff))}
+.nfb-sk path{opacity:.8;transform-box:fill-box;transform-origin:center;animation:nfbTw 4.2s ease-in-out infinite}
+.nfb-sk path.b{animation-delay:-1.4s}.nfb-sk path.c{animation-delay:-2.7s}
+@keyframes nfbSpin{to{transform:rotate(360deg)}}
+@keyframes nfbTw{0%,100%{opacity:.25}50%{opacity:1}}
+/* fine dot grid fading out to the left */
+.nfb-grid{position:absolute;top:0;right:0;bottom:0;width:58%;z-index:0;pointer-events:none;opacity:.5;
+  background-image:radial-gradient(rgba(255,255,255,.5) 1px,transparent 1.3px);background-size:16px 16px;
+  -webkit-mask-image:radial-gradient(ellipse 80% 120% at 84% 50%,#000,transparent 70%);mask-image:radial-gradient(ellipse 80% 120% at 84% 50%,#000,transparent 70%)}
+/* two soft light beams cutting through the brand glow */
+.nfb-sec .nfc-ban::before{content:"";display:block!important;position:absolute;inset:0;z-index:0;pointer-events:none;height:auto;top:0;
+  background:linear-gradient(112deg,transparent 52%,rgba(255,255,255,.05) 58%,transparent 64%),linear-gradient(112deg,transparent 70%,rgba(255,255,255,.04) 74%,transparent 78%)}
+/* small signature, like a designer's mark */
+.nfb-sig{position:absolute;right:26px;bottom:18px;z-index:2;display:flex;align-items:center;gap:9px;font:700 10px/1 Manrope,system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.7);text-shadow:0 1px 10px rgba(0,0,0,.5);pointer-events:none}
+.nfb-sig::before{content:"";width:26px;height:1px;background:rgba(255,255,255,.4)}
+@media(max-width:560px){.nfb-sig{display:none}.nfb-grid{width:70%;opacity:.4}.nfb-gfx{width:58%;right:-16%}}
+@media(prefers-reduced-motion:reduce){.nfb-spin,.nfb-sk path{animation:none}}
+html.lite .nfb-spin,html.lite .nfb-sk path{animation:none}
+
+/* v4.1: calmer markers on the rings (small hollow rings with a dot), no sparkles */
+.nfb-nd circle{fill:rgba(255,255,255,.9);filter:none}
+.nfb-nd circle.h{fill:rgba(12,14,34,.55);stroke:rgba(255,255,255,.5);stroke-width:1}
+.nfb-nd g:first-child circle:not(.h){fill:var(--nm,#fff)}
+.nfb-nd{filter:drop-shadow(0 0 5px color-mix(in srgb,var(--nm,#fff) 55%,transparent))}
+
+/* v5: engraved rosette (fine crossing ellipses, like a watch dial) instead of the dot grid */
+.nfb-grid{display:none}
+.nfb-gfx{-webkit-mask-image:radial-gradient(circle at 50% 50%,#000 34%,transparent 74%);mask-image:radial-gradient(circle at 50% 50%,#000 34%,transparent 74%)}
+.nfb-gfx svg{inset:-45%;width:190%;height:190%}
+.nfb-ro{transform-box:view-box;transform-origin:200px 200px;animation:nfbSpin 160s linear infinite reverse}
+@media(prefers-reduced-motion:reduce){.nfb-ro{animation:none}}
+html.lite .nfb-ro{animation:none}
