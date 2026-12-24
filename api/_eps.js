@@ -89,9 +89,9 @@ function products() {
 
 const clean = (s, n) => String(s == null ? "" : s).replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, n);
 
-const O = () => require("./_overrides").current();
+const O = (deal) => require("./_overrides").current(deal);
 
-// Turn the cart sent by the browser into trusted lines (name, plan, price from the catalog).
+// Turn the cart sent by the browser into trusted lines (name, plan, price from the catalog). opt.deal = a front-page offer id the customer came in through.
 function priceCart(items, opt) {
   if (!Array.isArray(items) || !items.length || items.length > 30) throw new Error("Your cart is empty.");
   const P = products();
@@ -106,7 +106,7 @@ function priceCart(items, opt) {
     }
     const q = Math.floor(Number(it.q));
     // Admin > Products: a plan can be switched off or have its price changed (callers load the overrides first)
-    const ov = pl && vr ? O()[[p.name, vr.n, pl.v].join("|")] : null;
+    const ov = pl && vr ? O(opt && opt.deal)[[p.name, vr.n, pl.v].join("|")] : null;
     if (ov && ov.off && !(opt && opt.ignoreOff)) throw new Error("An item in your cart is no longer available. Please re-add it.");
     if (ov && ov.p > 0) pl = Object.assign({}, pl, { p: ov.p });
     if (!pl || !(pl.p > 0) || !(q >= 1 && q <= 20)) throw new Error("An item in your cart is no longer available. Please re-add it.");

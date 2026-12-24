@@ -356,7 +356,11 @@ module.exports = async (req, res) => {
       res.setHeader("Cache-Control", "public, max-age=30, s-maxage=30, stale-while-revalidate=300");
       let sale = []; try { sale = require("./_sale").pub(); } catch (e) {}
       let newp = []; try { newp = require("./_custom").live(); } catch (e) {}
-      return res.status(200).send("window.__OVR=" + JSON.stringify(o).replace(/</g, "\\u003c") + ";" + (newp.length ? "window.__NEWP=" + JSON.stringify(newp).replace(/</g, "\\u003c") + ";" : "") + (sale.length ? "window.__SALE=" + JSON.stringify(sale) + ";" : ""));
+      /* Flat deals (Christmas Festival) are for people who come in through the home page or the services page. Their prices travel as window.__DEAL and are laid over
+         __OVR in the browser only on those two pages (or after the customer has visited one: sessionStorage sx_deal). Checkout re-checks the offer id on the server. */
+      let dl = null; try { dl = require("./_sale").dealMap(require("./_overrides").raw()); } catch (e) {}
+      const gate = dl ? "window.__DEAL=" + JSON.stringify(dl).replace(/</g, "\\u003c") + ";(function(){try{var D=window.__DEAL,p=location.pathname.replace(/\\/+$/,\"\"),f=p===\"\"||p===\"/index.html\"||p===\"/services\"||p===\"/services/index.html\",q=new URLSearchParams(location.search).get(\"deal\");if(f||q===D.id)sessionStorage.setItem(\"sx_deal\",D.id);if(sessionStorage.getItem(\"sx_deal\")===D.id){for(var k in D.ovr)window.__OVR[k]=D.ovr[k];window.__DEALON=D.id}}catch(e){}})();" : "";
+      return res.status(200).send("window.__OVR=" + JSON.stringify(o).replace(/</g, "\\u003c") + ";" + gate + (newp.length ? "window.__NEWP=" + JSON.stringify(newp).replace(/</g, "\\u003c") + ";" : "") + (sale.length ? "window.__SALE=" + JSON.stringify(sale) + ";" : ""));
     }
     if (req.method === "POST" && req.query.a === "review") return await submitReview(req, res);
     if (req.method !== "GET") return res.status(405).json({ error: "Method not allowed" });

@@ -65,7 +65,7 @@ function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "
     b.disabled = true; msg.className = "pay-cpm"; msg.textContent = "Checking…";
     try {
       const se = sessEmail(), em = se || $("#payEmail").value.trim();
-      const r = await fetch("/api/checkout", { method: "POST", headers: hdrs(se), body: JSON.stringify({ check: true, coupon: code, email: EMAIL.test(em) ? em : "", items: itemsOf() }) });
+      const r = await fetch("/api/checkout", { method: "POST", headers: hdrs(se), body: JSON.stringify({ check: true, coupon: code, email: EMAIL.test(em) ? em : "", deal: (function () { try { return sessionStorage.getItem("sx_deal") || undefined; } catch (e) { return undefined; } })(), items: itemsOf() }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.discount) throw new Error(j.error || "Couldn't check the coupon. Please try again.");
       cp = { code: j.coupon, discount: j.discount, label: j.label }; g.value = j.coupon; msg.className = "pay-cpm ok"; msg.textContent = "Coupon applied. You save " + taka(j.discount) + "."; paintSum();
@@ -102,7 +102,7 @@ function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "
     try {
       const r = await fetch("/api/checkout", {
         method: "POST", headers: se ? { "Content-Type": "application/json", Authorization: "Bearer " + localStorage.getItem("sx_session") } : { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, phone, email, tip, coupon: cp ? cp.code : "", comment: note.slice(0, 300), items: itemsOf(), profile: PQ ? PQ.read() : undefined }),
+        body: JSON.stringify({ name, phone, email, tip, coupon: cp ? cp.code : "", comment: note.slice(0, 300), deal: (function () { try { return sessionStorage.getItem("sx_deal") || undefined; } catch (e) { return undefined; } })(), items: itemsOf(), profile: PQ ? PQ.read() : undefined }),
       });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.redirectUrl) throw new Error(j.error || "Online payment is unavailable right now. Please order on WhatsApp.");

@@ -58,6 +58,8 @@
   }
   function build(S) {
     if (!S || !S.length) return;
+    /* flat deals (Christmas Festival) are front-page offers: shown on the home page and the services page only, never on a single service page */
+    S = S.filter(function (x) { return !x.deals || home || hub; }); if (!S.length) return;
     var s = S[0], mine = svc && s.names.some(function (n) { return sl(n) === slug; });
     if (svc && !mine) return;
     var anchor = home ? document.getElementById("flash") || document.getElementById("pricing") : hub ? document.getElementById("flash") || document.getElementById("streaming") : document.getElementById("plans");
@@ -70,7 +72,7 @@
     var endTxt = new Date(s.end).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Dhaka" });
     var tiles = dl ? dl.map(function (d) {
       var x = o[d.n + "|" + d.vr + "|" + d.pl] || {}, now = x.p > 0 ? x.p : 0, was = x.was || 0;
-      return '<a class="sb-i" href="' + (svc ? "#plans" : "/services/" + sl(d.n) + "/") + '"><span class="sb-n">' + esc(d.n) + '<br><small style="font-weight:600;opacity:.75">' + esc(d.vr) + ' &middot; ' + esc(d.pl) + '</small></span>' +
+      return '<a class="sb-i" href="' + (svc ? "#plans" : "/services/" + sl(d.n) + "/?deal=" + encodeURIComponent(s.id)) + '"><span class="sb-n">' + esc(d.n) + '<br><small style="font-weight:600;opacity:.75">' + esc(d.vr) + ' &middot; ' + esc(d.pl) + '</small></span>' +
         (now ? '<span class="sb-pr"><b>' + fmt(now) + '</b>' + (was ? '<s>' + fmt(was) + '</s>' : '') + '<small>' + fmt(d.off) + ' off</small></span>' : '<span class="sb-pr"><b>' + fmt(d.off) + ' off</b></span>') +
         '<span class="sb-go">' + (svc ? "See plans" : "Get the deal") + ' &rarr;</span></a>';
     }).join("") : s.names.map(function (n) {

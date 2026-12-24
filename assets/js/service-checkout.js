@@ -129,7 +129,7 @@ function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "
     if (!code) { msg.className = "co-cpm bad"; msg.textContent = "Enter a coupon code."; return; }
     gb.disabled = true; msg.className = "co-cpm"; msg.textContent = "Checking…";
     var se = sessEmail(), em = se || $("#co-e").value.trim();
-    fetch("/api/checkout", { method: "POST", headers: se ? { "Content-Type": "application/json", Authorization: "Bearer " + localStorage.getItem("sx_session") } : { "Content-Type": "application/json" }, body: JSON.stringify({ check: true, coupon: code, email: EMAIL.test(em) ? em : "", items: cur.items }) })
+    fetch("/api/checkout", { method: "POST", headers: se ? { "Content-Type": "application/json", Authorization: "Bearer " + localStorage.getItem("sx_session") } : { "Content-Type": "application/json" }, body: JSON.stringify({ check: true, coupon: code, email: EMAIL.test(em) ? em : "", deal: (function () { try { return sessionStorage.getItem("sx_deal") || undefined; } catch (e) { return undefined; } })(), items: cur.items }) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.discount) throw new Error(j.error || "Couldn't check the coupon. Please try again."); cp = { code: j.coupon, discount: j.discount }; gi.value = j.coupon; msg.className = "co-cpm ok"; msg.textContent = "Coupon applied. You save " + cur.pre + fmt(j.discount) + "."; paintSum(); }); })
       .catch(function (x) { msg.className = "co-cpm bad"; msg.textContent = x.message; })
       .then(function () { gb.disabled = false; });
@@ -201,7 +201,7 @@ function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "
     var pe = profErr(); if (pe) { er.textContent = pe; return; }
     er.textContent = ""; b.disabled = true; var old = b.textContent; b.textContent = "Paying…";
     try { localStorage.setItem(KEY, JSON.stringify({ n: name, p: phone, e: "" })); } catch (x) {}
-    fetch("/api/checkout", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + localStorage.getItem("sx_session") }, body: JSON.stringify({ name: name, phone: phone, email: email, tip: 0, coupon: cp ? cp.code : "", comment: "", wallet: true, items: cur.items, gift: window.spGift || undefined, profile: PQ && !window.spGift ? PQ.read() : undefined }) })
+    fetch("/api/checkout", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + localStorage.getItem("sx_session") }, body: JSON.stringify({ name: name, phone: phone, email: email, tip: 0, coupon: cp ? cp.code : "", comment: "", wallet: true, deal: (function () { try { return sessionStorage.getItem("sx_deal") || undefined; } catch (e) { return undefined; } })(), items: cur.items, gift: window.spGift || undefined, profile: PQ && !window.spGift ? PQ.read() : undefined }) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.redirectUrl) { if (typeof j.balance === "number") { BAL = j.balance; } throw new Error(j.error || "Could not pay with balance. Please try again."); } location.href = j.redirectUrl; }); })
       .catch(function (x) { er.textContent = x.message; b.disabled = false; b.textContent = old; balUi(); });
   });
@@ -216,7 +216,7 @@ function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "
     var pe = profErr(); if (pe) { er.textContent = pe; return; }
     er.textContent = ""; go.disabled = true; go.textContent = "Opening secure payment…";
     try { localStorage.setItem(KEY, JSON.stringify({ n: name, p: phone, e: se ? "" : email })); } catch (x) {}
-    fetch("/api/checkout", { method: "POST", headers: se ? { "Content-Type": "application/json", Authorization: "Bearer " + localStorage.getItem("sx_session") } : { "Content-Type": "application/json" }, body: JSON.stringify({ name: name, phone: phone, email: email, tip: 0, coupon: cp ? cp.code : "", comment: "", items: cur.items, topup: cur.topup ? cur.base : undefined, gift: window.spGift || undefined, profile: PQ && !window.spGift ? PQ.read() : undefined }) })
+    fetch("/api/checkout", { method: "POST", headers: se ? { "Content-Type": "application/json", Authorization: "Bearer " + localStorage.getItem("sx_session") } : { "Content-Type": "application/json" }, body: JSON.stringify({ name: name, phone: phone, email: email, tip: 0, coupon: cp ? cp.code : "", comment: "", deal: (function () { try { return sessionStorage.getItem("sx_deal") || undefined; } catch (e) { return undefined; } })(), items: cur.items, topup: cur.topup ? cur.base : undefined, gift: window.spGift || undefined, profile: PQ && !window.spGift ? PQ.read() : undefined }) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.redirectUrl) throw new Error(j.error || "Online payment is unavailable right now. Please order on WhatsApp."); location.href = j.redirectUrl; }); })
       .catch(function (x) { er.textContent = x.message; go.disabled = false; go.textContent = "Pay " + cur.price + " securely"; });
   });

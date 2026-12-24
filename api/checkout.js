@@ -41,7 +41,7 @@ module.exports = async (req, res) => {
       dueLine = { name: "Payment due", plan: pick.map((r) => r.service).filter((v, i, a) => a.indexOf(v) === i).join(" + "), price: Math.round(amt), q: 1, months: null, subs: pick.map((r) => r.id) };
     }
     const special = !!(topup || dueLine);
-    let lines = dueLine ? [dueLine] : topup ? [{ name: "Balance top-up", plan: "৳" + topup, price: topup, q: 1, months: null }] : (await require("./_overrides").load(), priceCart(b.items));
+    let lines = dueLine ? [dueLine] : topup ? [{ name: "Balance top-up", plan: "৳" + topup, price: topup, q: 1, months: null }] : (await require("./_overrides").load(), priceCart(b.items, { deal: b.deal }));
     // Gift: one plan bought for someone else. The recipient claims it later with a private link (api/_gift.js); the buyer gets no subscription from this order.
     let gift = null;
     if (b.gift && !b.check) {

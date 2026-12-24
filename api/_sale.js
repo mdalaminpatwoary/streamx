@@ -14,12 +14,13 @@ const dhakaDay = () => new Date(Date.now() + 6 * 3600000).toISOString().slice(0,
 const active = () => SALES.filter((s) => dhakaDay() <= s.until);
 const endMs = (s) => Date.parse(s.until + "T23:59:59+06:00");
 
-/* map: overrides as loaded from the database ({key: {p, off, b}}). Returns a new map with the sale prices on top. */
-function apply(map) {
+/* map: overrides as loaded from the database ({key: {p, off, b}}). Returns a new map with the sale prices on top.
+   Flat "deals" (Christmas Festival) are front-page offers: they are left out unless withDeals is true (see dealMap / checkout). */
+function apply(map, withDeals) {
   const live = active(); if (!live.length) return map;
   let P; try { P = require("./_eps").products(); } catch (e) { return map; }
   const out = Object.assign({}, map);
-  live.forEach((s) => (s.deals || []).forEach((d) => {
+  withDeals && live.forEach((s) => (s.deals || []).forEach((d) => {
     const p = P.find((x) => x.name === d.n), v = p && p.variants.find((x) => x.n === d.vr), pl = v && v.plans.find((x) => x.v === d.pl);
     if (!pl) return;
     const key = [d.n, d.vr, d.pl].join("|"), cur = out[key] || {};
@@ -47,9 +48,19 @@ function apply(map) {
   return out;
 }
 
+/* The deal prices on their own: only the entries a front-page offer changes, ready to lay over the normal prices in the browser. */
+function dealMap(map) {
+  const live = active().filter((s) => (s.deals || []).length); if (!live.length) return null;
+  const full = apply(map, true), out = {};
+  Object.keys(full).forEach((key) => { if (full[key] !== map[key]) out[key] = full[key]; });
+  return Object.keys(out).length ? { id: live[0].id, ovr: out } : null;
+}
+/* Is this offer id a live front-page offer? (checkout only honours ids that are running today) */
+const dealLive = (id) => !!id && active().some((s) => s.id === String(id) && (s.deals || []).length);
+
 /* what the pages need to draw the banner */
 function pub() {
   return active().map((s) => ({ id: s.id, pct: s.pct, names: s.names || (s.deals || []).map((d) => d.n).filter((n, i, a) => a.indexOf(n) === i), deals: s.deals, title: s.title, end: endMs(s) }));
 }
 
-module.exports = { apply, pub, active };
+module.exports = { apply, pub, active, dealMap, dealLive };
