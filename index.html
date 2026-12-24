@@ -3032,7 +3032,8 @@ nav a:hover {
 .df .btn.alt { margin-top: 10px; background: transparent; border: 1px solid var(--line); color: #fff; box-shadow: none; }
 .df .btn.alt:hover { border-color: rgba(255,255,255,.35); }
 .df .btn.alt::after { display: none; }
-.fpeps{padding:6px 20px 22px}.payacc{max-width:1160px;margin:0 auto}.pr-in{display:grid;gap:16px;justify-items:center;padding:20px 14px 22px;border-radius:20px;border:1px solid rgba(255,255,255,.08);background:radial-gradient(120% 140% at 50% 0,rgba(255,255,255,.06),rgba(255,255,255,.012))}.pr-t{font:700 11px Manrope,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#9aa3c7}.pr-top{display:flex;justify-content:center}.pr-man{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;align-items:stretch;padding-top:16px;border-top:1px solid rgba(255,255,255,.07);width:100%}.pr-g{display:grid;gap:9px;justify-items:center;align-content:start}.pr-g small{font:600 11.5px Manrope,system-ui,sans-serif;color:#8e98be;letter-spacing:.02em}.pr-r{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}.pr-c{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 11px;border-radius:11px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08)}.pr-c img{display:block;height:20px;width:auto;max-width:100%}.pr-c b{font:700 12px Manrope,system-ui,sans-serif;color:#d6dbf5;white-space:nowrap}.pr-rk img{filter:brightness(1.5)}.pr-c img[alt="bKash"]{filter:brightness(1.8)}.pr-dv{width:1px;background:rgba(255,255,255,.08)}@media(max-width:1140px){.pr-dv{display:none}}@media(max-width:860px){.pr-man{gap:18px}}@media(max-width:520px){.pr-in{padding:18px 12px}.pr-c{height:38px;padding:0 11px}}
+.eps-strip { display: block; margin: 18px 0; border-radius: 16px; overflow: hidden; }
+.eps-strip img { display: block; width: 100%; height: auto; }
 .pay-wa{display:block;margin-top:8px;text-align:center}.pay-wa a{color:#fff;font-weight:700;text-decoration:underline}
 .pay-m textarea{resize:vertical;min-height:64px;line-height:1.5}.pay-m form>label{display:block;margin-top:14px}.pay-m .pay-row{margin-top:14px}
 #payEmail.is-lock{opacity:.75;cursor:not-allowed}.pay-lock{display:block;margin-top:6px;font-size:13px;line-height:1.45;color:#b4bddb}
@@ -3483,6 +3484,7 @@ nav a:hover {
 }
 .hx-title .w {
   display: inline-block;
+  filter: none; /* the generic .w rule starts words at blur(8px); the hero title fades in sharp */
   opacity: 0;
   transform: translateY(0.45em) rotateX(-40deg);
   transform-origin: 50% 100%;
@@ -4447,7 +4449,6 @@ a.mi{text-decoration:none;color:inherit}
   display: block;
   font-size: 15px;
 }
-.pnote strong { color: #fff; font-weight: 700; }
 .pnote p {
   color: #c5cce2;
   font-size: 14px;
@@ -4947,7 +4948,7 @@ a.mi{text-decoration:none;color:inherit}
 @media(prefers-reduced-motion:reduce){.nt-in,.nt-sk i{animation:none}}
 </style>
 <link rel="stylesheet" href="assets/css/bundle-rest.css?v=79299dd5" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="assets/css/bundle-rest.css?v=79299dd5"></noscript>
-<link rel="stylesheet" href="assets/css/bundle-late.css?v=20261224g" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="assets/css/bundle-late.css?v=20261224g"></noscript>
+<link rel="stylesheet" href="assets/css/bundle-late.css?v=fa50733e" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="assets/css/bundle-late.css?v=fa50733e"></noscript>
 <link rel="stylesheet" href="assets/css/base/premium-motion.css?v=20261125c">
 <link rel="stylesheet" href="assets/css/base/lite.css?v=20261218n1">
 <link rel="stylesheet" href="assets/css/base/glass.css?v=3">
@@ -5318,7 +5319,7 @@ a.mi{text-decoration:none;color:inherit}
 <script src="assets/js/features/lazy-trending.js?v=20261218n2" defer></script>
 <script src="assets/js/features/notices-teaser.js?v=20261127a" defer></script>
 <script src="/assets/js/features/chat-lazy.js?v=20261221zs" defer></script>
-<script src="/assets/js/features/sale-banner.js?v=20261221zp" defer></script><script src="/assets/js/features/gift-banner.js?v=7" defer></script><script src="/assets/js/features/warm.js?v=20261224g" defer></script><script src="/assets/js/features/instant-nav.js?v=20261224g" defer></script>
+<script src="/assets/js/features/sale-banner.js?v=20261221zp" defer></script><script src="/assets/js/features/gift-banner.js?v=9" defer></script><script src="/assets/js/features/warm.js?v=20261224g" defer></script><script src="/assets/js/features/instant-nav.js?v=20261224g" defer></script>
 <script src="assets/js/layout/premium-motion.js?v=20261125a" defer></script>
 <script src="assets/js/features/stats.js?v=20261122a" defer></script>
 <script>(function(){var r=document.getElementById("world");if(!r)return;var go=function(){var s=document.createElement("script");s.src="assets/js/features/world.js?v=14";document.body.appendChild(s)};if(!("IntersectionObserver" in window)){go();return}var io=new IntersectionObserver(function(e){if(e[0].isIntersecting){io.disconnect();go()}},{rootMargin:"900px 0px"});io.observe(r)})()</script>

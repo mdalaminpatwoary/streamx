@@ -43,6 +43,7 @@
 }
 .hx-title .w {
   display: inline-block;
+  filter: none; /* the generic .w rule starts words at blur(8px); the hero title fades in sharp */
   opacity: 0;
   transform: translateY(0.45em) rotateX(-40deg);
   transform-origin: 50% 100%;
