@@ -808,7 +808,20 @@ module.exports = async (req, res) => {
     }
     const ord = clean(req.query && req.query.order, 40).replace(/[^0-9A-Za-z]/g, "");
     if (req.method === "GET" && req.query && req.query.view === "orders")
-      return res.status(200).json({ rows: ((await db.rest("GET", "orders?select=*&paid=eq.true&order=created_at.desc&limit=200")) || []).map((od) => Object.assign({}, od, { lines: require("./_profreq").reveal(od.lines) })) });
+    {
+      const od = (await db.rest("GET", "orders?select=*&paid=eq.true&order=created_at.desc&limit=200")) || [];
+      // A renewal = the customer already had that service before this order made its purchase record (nothing extra is stored on the order, so the sheet that reads the order lines stays untouched).
+      const rn = new Set();
+      try {
+        const subs = (await db.rest("GET", `subscriptions?order_ref=in.(${od.map((o) => db.q(o.mtid)).join(",")})&select=id,email,service,order_ref&limit=1000`)) || [];
+        if (subs.length) {
+          const em = [...new Set(subs.map((x) => String(x.email || "").toLowerCase()).filter(Boolean))];
+          const all = (await db.rest("GET", `subscriptions?email=in.(${em.map((e) => db.q(e)).join(",")})&select=id,email,service&limit=5000`)) || [];
+          subs.forEach((x) => { const e = String(x.email || "").toLowerCase(); if (all.some((y) => String(y.email || "").toLowerCase() === e && y.service === x.service && y.id < x.id)) rn.add(String(x.order_ref)); });
+        }
+      } catch (e) { /* the Renewal tag is optional */ }
+      return res.status(200).json({ rows: od.map((o) => Object.assign({}, o, { lines: require("./_profreq").reveal(o.lines), renew: rn.has(String(o.mtid)) })) });
+    }
     // The purchases created by one paid order, with their login details, so access can be given right from the Paid orders list.
     if (req.method === "GET" && req.query && req.query.view === "ordersubs") {
       const mt = clean(req.query.order, 80);

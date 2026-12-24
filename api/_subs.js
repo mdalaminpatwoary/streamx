@@ -87,7 +87,7 @@ async function activateOrder(mtid) {
   const ord = o[0];
   const isRsl = await require("./_resellers").isReseller(ord.email);   // false for everyone else (and until the Resellers SQL is run)
   if (!ord.paid) { try { await rest("PATCH", `orders?mtid=eq.${q(mtid)}`, { paid: true, paid_at: new Date().toISOString() }); } catch (e) { console.error("mark paid failed", e && e.message); } }
-  let n = 0, allCarried = true, subLines = 0;
+  let n = 0, allCarried = true, subLines = 0, wasRenewal = false;
   const lines = Array.isArray(ord.lines) ? ord.lines : [];
   // "Balance top-up" lines add to the customer's balance (the ledger ignores a repeated order number, so refreshing the result page never credits twice).
   for (const l of lines) {
@@ -125,7 +125,7 @@ async function activateOrder(mtid) {
     for (let k = 0; k < (l.q || 1); k++) {
       // Renewing on time (the plan is still running, or ends today) earns 2% of the plan price back as balance.
       let onTime = false;
-      if (!gift && l.price > 0) { try { const ce = await latestEnd(ord.email, ord.phone, l.name); onTime = !!(ce && ce >= dhakaToday()); } catch (e) { /* no cashback if this cannot be checked */ } }
+      if (!gift && l.price > 0) { try { const ce = await latestEnd(ord.email, ord.phone, l.name); onTime = !!(ce && ce >= dhakaToday()); if (ce && k === 0) wasRenewal = true; } catch (e) { /* no cashback if this cannot be checked */ } }
       // A gift card is valid for 6 months from purchase and never stacks on an earlier one.
       const combo = l.name === "Entertainment Combo";   // two accounts (Netflix + Prime Video): one row each, same dates
       const row = await addSub({ email: ord.email, name: ord.name, phone: ord.phone, service: l.name, plan: combo ? l.plan + " · Netflix" : l.plan, months: gift ? 6 : l.months, nostack: gift, source: "online", order_ref: mtid, line_idx: i * 20 + k, reseller: isRsl, price: isRsl && !gift ? l.price : 0 });
@@ -166,7 +166,7 @@ async function activateOrder(mtid) {
   // One line in Admin > Activity per paid online order (n counts only newly created plans, so a refreshed result page never logs it twice).
   if (n > 0 && subLines > 0) {
     try {
-      const real = lines.filter((l) => l && !l.gift_code && l.months > 0), rn = real.some((l) => l.renew);
+      const real = lines.filter((l) => l && !l.gift_code && l.months > 0), rn = wasRenewal;
       const tot = Math.max(0, real.reduce((t, l) => t + (l.price > 0 ? Number(l.price) * (l.q || 1) : 0), 0) - (Number(ord.discount) || 0));
       await require("./_activity").log(rn ? "Online renewal" : "Online order", { email: ord.email, name: ord.name, service: real.map((l) => l.name).filter((v, i, a) => a.indexOf(v) === i).join(", "), detail: real.map((l) => l.plan + (l.q > 1 ? " x" + l.q : "")).join(", ") + " \u00b7 \u09f3" + Math.round(tot) + " " + (ord.paid_with === "balance" ? "from balance" : "online") + " \u00b7 order " + mtid });
     } catch (e) { /* activity log is optional */ }
