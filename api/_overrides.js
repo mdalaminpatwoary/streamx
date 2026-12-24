@@ -13,6 +13,7 @@ const withSale = (m) => { try { return require("./_sale").apply(m); } catch (e) 
 /* Always resolves: if the table is missing or the database is down, the catalog prices apply. */
 async function load(force) {
   if (!force && Date.now() - cache.at < TTL) return cache.map;
+  try { await require("./_custom").load(force); } catch (e) { /* optional */ }
   try {
     const rows = (await db.rest("GET", "catalog_overrides?select=key,price,off,badge&limit=2000")) || [];
     const map = {};
@@ -22,6 +23,6 @@ async function load(force) {
   return cache.map;
 }
 const current = () => cache.map;
-const bust = () => { cache.at = 0; };
+const bust = () => { cache.at = 0; try { require("./_custom").bust(); } catch (e) {} };
 
 module.exports = { load, current, bust, keyOf, k };

@@ -595,3 +595,24 @@ body:has(#panel:not([hidden])) .adm-gtop,.adm-wrap:has(#panel:not([hidden])) .ad
 @media(max-width:640px){.adm-pane .ac-btn.ac-sm,.adm-pane .adm-x,.adm-pane .adm-cp{min-height:36px;min-width:36px}}
 /* The sidebar shows it can scroll */
 @media(min-width:861px){.adm-tabs{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 28px),transparent);padding-bottom:20px}}
+
+/* Products > Add a plan */
+#aplbox{margin-bottom:18px}
+.apl-wrap{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:900px){.apl-wrap{grid-template-columns:1fr}}
+.apl-prices{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin-top:6px}
+.apl-pr{display:flex;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03)}
+.apl-pr.on{border-color:rgba(237,49,36,.55);background:rgba(237,49,36,.08)}
+.apl-pr label{display:flex;gap:6px;align-items:center;flex:1;margin:0;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.apl-pr input[type=checkbox]{accent-color:#ed3124}
+.apl-pr input[type=number]{width:84px;padding:6px 8px;min-height:34px}
+.apl-prev{position:sticky;top:12px}
+.apl-card{padding:18px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(180deg,rgba(20,25,53,.7),rgba(12,15,32,.88))}
+.apl-card h4{margin:0;font-size:17px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.apl-card h4 span{font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;background:rgba(237,49,36,.16);color:#ff8a80}
+.apl-card p{margin:8px 0 0;color:#98a1bc;font-size:13.5px;line-height:1.55}
+.apl-card ul{margin:10px 0 0;padding-left:18px;font-size:13.5px;line-height:1.6}.apl-card ul.n{color:#98a1bc;font-size:12.5px}
+.apl-card .r{display:flex;justify-content:space-between;gap:10px;margin-top:8px;padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.05);font-size:13.5px}.apl-card .r b{color:#fff}
+.apl-card .e{color:#98a1bc;font-size:13px;margin:0}
+.apl-row{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.03)}
+.apl-row small{display:block;color:#8d95b5;margin-top:3px}
+@media(max-width:560px){.apl-row{grid-template-columns:1fr}}

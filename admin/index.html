@@ -8,7 +8,7 @@
 <link rel="icon" href="/favicon.ico">
 <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/manrope-latin.woff2" crossorigin><style>@font-face{font-family:Manrope;font-style:normal;font-weight:200 800;font-display:swap;src:url(/assets/fonts/manrope-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}</style>
 <link rel="stylesheet" href="/assets/css/account.css?v=48">
-<link rel="stylesheet" href="/assets/css/admin.css?v=20261224i">
+<link rel="stylesheet" href="/assets/css/admin.css?v=20261224n">
 </head>
 <body>
 <div class="ac-top adm-gtop"><a href="/"><img src="/assets/img/brand/logo.png" alt="StreamX" width="40" height="40"></a><a class="back" href="/">Open site</a></div>
@@ -280,6 +280,31 @@
     </section>
     <section class="adm-pane adm-card" data-p="prod" hidden>
       <b class="adm-h">Products</b><span class="ac-note" style="display:block;margin:6px 0 14px">Change a price, switch a plan off (customers see "Sold out, ask on WhatsApp") or give a plan type a badge. Changes reach the website, checkout and renewals within about a minute. Leave a price empty to use the catalog price.</span>
+      <div class="adm-sec" id="aplbox">
+        <div class="adm-lab">Add a plan</div>
+        <p class="ac-note" style="margin:4px 0 14px">Add a new plan type to a service that is already on the site. It is saved as a <b>draft</b> that only you can see. Press <b>Publish</b> when it is ready, and it goes live on the website, cart, checkout and renewals within about a minute.</p>
+        <div class="apl-wrap">
+          <form id="aplf" novalidate class="apl-form">
+            <div class="adm-grid2">
+              <div><label>Service *</label><select class="ac-in" name="product" id="apls"></select></div>
+              <div><label>Plan name * <small>(cannot be changed after publishing)</small></label><input class="ac-in" name="name" maxlength="60" autocomplete="off" placeholder="e.g. Family Plan"></div>
+              <div><label>Badge <small>(optional)</small></label><input class="ac-in" name="tag" maxlength="30" autocomplete="off" placeholder="e.g. Best value"></div>
+              <div><label>One-line summary</label><input class="ac-in" name="line" maxlength="220" autocomplete="off" placeholder="What the customer gets, in one sentence"></div>
+            </div>
+            <label style="margin-top:12px;display:block">Features * <small>(one per line)</small></label>
+            <textarea class="ac-in" name="features" rows="5" maxlength="1600" placeholder="Private profile&#10;4K streaming&#10;Instant delivery"></textarea>
+            <label style="margin-top:12px;display:block">Notes <small>(optional, one per line, shown in grey)</small></label>
+            <textarea class="ac-in" name="notes" rows="2" maxlength="700" placeholder="e.g. VPN required for access"></textarea>
+            <label style="margin-top:12px;display:block">Prices * <small>(tick a duration and enter the price in ৳)</small></label>
+            <div class="apl-prices" id="aplp"></div>
+            <div class="adm-btns" style="margin-top:14px"><button class="ac-btn" type="submit" id="aplsub">Save as draft</button><button class="ac-btn ac-ghost" type="button" id="aplcancel" hidden>Cancel editing</button></div>
+            <p class="ac-msg" id="aplm" role="status"></p>
+          </form>
+          <div class="apl-prev"><div class="adm-lab">Preview</div><div id="aplv"></div></div>
+        </div>
+        <div class="adm-lab" style="margin-top:18px">Plans you added</div>
+        <div id="apllist" class="adm-rl"></div>
+      </div>
       <input class="ac-in" id="pq" placeholder="Search a product, e.g. Netflix" autocomplete="off" style="max-width:340px;margin-bottom:14px">
       <p class="ac-msg" id="pm" role="status"></p>
       <div id="plist" class="pv-list"></div>
@@ -432,8 +457,8 @@
   </div>
   <div class="adm-df"><button class="ac-btn ac-ghost" type="button" data-clickid="rdx">Cancel</button><button class="ac-btn" id="rdsave" type="button">Mark refunded</button></div></dialog>
 <div class="adm-toast" id="toast" role="status"></div>
-<script src="/assets/js/data/catalog.js?v=20261224e" defer></script>
+<script src="/assets/js/data/catalog.js?v=20261224n" defer></script>
 <script src="/assets/js/data/countries.js?v=3" defer></script>
-<script src="/assets/js/admin.js?v=20261224k" defer></script>
+<script src="/assets/js/admin.js?v=20261224p" defer></script>
 </body>
 </html>

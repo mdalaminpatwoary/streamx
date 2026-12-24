@@ -203,6 +203,67 @@ module.exports = async (req, res) => {
         ov.bust(); return res.status(200).json({ ok: true });
       }
     }
+    // Products > "Add a plan": plans added on top of the catalog file. Drafts are only visible here; Publish makes them live (GET ?cplans=1 | POST ?cplan=new | PATCH/DELETE ?cplan=<id>)
+    if (req.query && (req.query.cplans !== undefined || req.query.cplan !== undefined)) {
+      const cu = require("./_custom"), eps = require("./_eps"), ov = require("./_overrides");
+      const setup = (e) => /42P01|does not exist|schema cache|404/.test(String(e && e.message)) ? "One-time setup: run the newest SQL (custom_plans) in Supabase." : String((e && e.message) || "Could not save.").slice(0, 160);
+      const line = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
+      const list = (v, n, m) => (Array.isArray(v) ? v : String(v || "").split("\n")).map((x) => line(x, n)).filter(Boolean).slice(0, m);
+      if (req.method === "GET") {
+        try { const rows = (await db.rest("GET", "custom_plans?select=id,product,name,tag,line,features,notes,prices,status,updated_at&order=id.desc&limit=500")) || []; return res.status(200).json({ rows, durations: cu.DUR }); }
+        catch (e) { return res.status(400).json({ error: setup(e) }); }
+      }
+      const b = body;
+      /* Checks the fields and builds the row. A plan name can only be chosen while it is a draft: customers' purchases and renewals are matched by name. */
+      const parse = async (cur) => {
+        const prices = {};
+        Object.keys(b.prices || {}).forEach((m) => { const mm = Number(m), pr = Math.round(Number(b.prices[m])); if (cu.DUR[mm] && pr >= 1 && pr <= 1000000) prices[String(mm)] = pr; });
+        if (!Object.keys(prices).length) return { error: "Add a price for at least one duration." };
+        const row = { tag: line(b.tag, 30), line: line(b.line, 220), features: list(b.features, 110, 14), notes: list(b.notes, 110, 6), prices, updated_at: new Date().toISOString() };
+        if (!row.features.length) return { error: "Add at least one feature (one per line)." };
+        if (!cur || cur.status === "draft") {
+          const product = line(b.product, 60), name = line(b.name, 60), P = eps.products();
+          const p = P.find((x) => x.name === product);
+          if (!p || p.gift || p.ask || p.name === "Entertainment Combo") return { error: "Choose a service from the list." };
+          if (name.length < 2) return { error: "Give the plan a name (at least 2 letters)." };
+          if (/[|]/.test(name)) return { error: "The plan name cannot contain the | sign." };
+          const taken = p.variants.some((v) => v.n.toLowerCase() === name.toLowerCase() && !(cur && cur.product === p.name && cur.name.toLowerCase() === name.toLowerCase()));
+          if (taken) return { error: "This service already has a plan called \u201c" + name + "\u201d. Choose another name." };
+          row.product = p.name; row.name = name;
+        }
+        return { row };
+      };
+      try {
+        await cu.load(true);
+        if (req.method === "POST") {
+          const r = await parse(null); if (r.error) return res.status(400).json({ error: r.error });
+          r.row.status = "draft";
+          const made = await db.rest("POST", "custom_plans", [r.row], "return=representation");
+          ov.bust(); return res.status(200).json({ ok: true, id: made && made[0] && made[0].id });
+        }
+        const id = parseInt(req.query.cplan, 10); if (!(id > 0)) return res.status(400).json({ error: "Unknown plan." });
+        const cur = ((await db.rest("GET", `custom_plans?id=eq.${id}&select=id,product,name,status`)) || [])[0];
+        if (!cur) return res.status(404).json({ error: "This plan no longer exists." });
+        if (req.method === "DELETE") {
+          if (cur.status !== "draft") return res.status(400).json({ error: "Only a draft can be deleted. Hide a plan that was live: customers who bought it still renew at its price." });
+          await db.rest("DELETE", `custom_plans?id=eq.${id}`); ov.bust(); return res.status(200).json({ ok: true });
+        }
+        if (req.method === "PATCH") {
+          if (b.status !== undefined && !b.edit) {
+            if (!["draft", "live", "hidden"].includes(b.status)) return res.status(400).json({ error: "Unknown status." });
+            if (b.status === "draft" && cur.status !== "draft") return res.status(400).json({ error: "A plan that was live cannot go back to draft. Hide it instead." });
+            await db.rest("PATCH", `custom_plans?id=eq.${id}`, { status: b.status, updated_at: new Date().toISOString() });
+            try { await require("./_activity").log("Plan " + (b.status === "live" ? "published" : b.status === "hidden" ? "hidden" : "set to draft"), { service: cur.product, detail: cur.name }); } catch (e) {}
+            ov.bust(); return res.status(200).json({ ok: true });
+          }
+          const r = await parse(cur); if (r.error) return res.status(400).json({ error: r.error });
+          await db.rest("PATCH", `custom_plans?id=eq.${id}`, r.row); ov.bust(); return res.status(200).json({ ok: true });
+        }
+      } catch (e) {
+        return res.status(400).json({ error: /23505|duplicate key/.test(String(e && e.message)) ? "This service already has a plan with that name." : setup(e) });
+      }
+      return res.status(405).json({ error: "Method not allowed" });
+    }
     // Forwarder key + preview of who is forwarded (signed in)
     if (req.query && req.query.forwarder !== undefined) {
       const fw = require("./_forwarder");

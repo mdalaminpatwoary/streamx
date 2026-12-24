@@ -355,7 +355,8 @@ module.exports = async (req, res) => {
       res.setHeader("Content-Type", "application/javascript; charset=utf-8");
       res.setHeader("Cache-Control", "public, max-age=30, s-maxage=30, stale-while-revalidate=300");
       let sale = []; try { sale = require("./_sale").pub(); } catch (e) {}
-      return res.status(200).send("window.__OVR=" + JSON.stringify(o).replace(/</g, "\\u003c") + ";" + (sale.length ? "window.__SALE=" + JSON.stringify(sale) + ";" : ""));
+      let newp = []; try { newp = require("./_custom").live(); } catch (e) {}
+      return res.status(200).send("window.__OVR=" + JSON.stringify(o).replace(/</g, "\\u003c") + ";" + (newp.length ? "window.__NEWP=" + JSON.stringify(newp).replace(/</g, "\\u003c") + ";" : "") + (sale.length ? "window.__SALE=" + JSON.stringify(sale) + ";" : ""));
     }
     if (req.method === "POST" && req.query.a === "review") return await submitReview(req, res);
     if (req.method !== "GET") return res.status(405).json({ error: "Method not allowed" });

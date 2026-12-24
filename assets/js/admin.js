@@ -1683,7 +1683,7 @@
   function prodApply() {
     PROD.forEach(function (p) { p.variants.forEach(function (v) { v.plans.forEach(function (x) { var o = OV[pkey(p.name, v.n, x.v)]; if (x.p0 == null) x.p0 = x.p; x.p = o && o.price > 0 ? +o.price : x.p0; }); }); });
   }
-  function prodPrefetch() { api("?ovr=1").then(function (d) { OV = {}; (d.rows || []).forEach(function (r) { OV[r.key] = r; }); prodApply(); if (typeof paintHint === "function") try { paintHint(); } catch (e) {} }).catch(function () {}); }
+  function prodPrefetch() { aplLoad(); api("?ovr=1").then(function (d) { OV = {}; (d.rows || []).forEach(function (r) { OV[r.key] = r; }); prodApply(); if (typeof paintHint === "function") try { paintHint(); } catch (e) {} }).catch(function () {}); }
   function prodLoad() {
     api("?ovr=1").then(function (d) { OV = {}; (d.rows || []).forEach(function (r) { OV[r.key] = r; }); prodApply(); PLOADED = 1; prodDraw(); $("#pm").textContent = ""; })
       .catch(function (e) { $("#pm").textContent = e.message; $("#pm").className = "ac-msg err"; });
@@ -1715,6 +1715,79 @@
     if (row) { var pr = row.querySelector('input[type=number]').value.trim(), off = row.querySelector('input[type=checkbox]').checked; prodSave(row.dataset.k, pr, off, "", row); }
     else if (bk) prodSave(bk, "", false, e.target.value.trim(), null);
   });
+  /* ---------- Products > Add a plan (drafts, publish, hide) ---------- */
+  var APL = [], APLDUR = [[1, "1 Month"], [3, "3 Months"], [6, "6 Months"], [12, "1 Year"], [0.25, "1 Week"], [0.5, "14 Days"], [18, "18 Months"], [36, "3 Years"]], APLEDIT = 0;
+  var aplTaka = function (n) { return "\u09f3" + Number(n).toLocaleString("en-US"); };
+  var aplLines = function (t) { return String(t || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean); };
+  function aplInit() {
+    var f = $("#aplf"); if (!f || f.dataset.ready) return; f.dataset.ready = 1;
+    $("#aplp").innerHTML = APLDUR.map(function (d) { return '<div class="apl-pr" data-m="' + d[0] + '"><label><input type="checkbox" data-m="' + d[0] + '">' + d[1] + '</label><input class="ac-in" type="number" min="1" max="1000000" inputmode="numeric" placeholder="\u09f3" data-p="' + d[0] + '" aria-label="Price for ' + d[1] + '"></div>'; }).join("");
+    f.addEventListener("input", function (e) { var t = e.target; if (t.dataset && t.dataset.p) { var c = f.querySelector('input[type=checkbox][data-m="' + t.dataset.p + '"]'); if (c && t.value !== "") c.checked = true; } aplSync(); aplPreview(); });
+    f.addEventListener("change", function () { aplSync(); aplPreview(); });
+    f.addEventListener("submit", aplSubmit);
+    $("#aplcancel").addEventListener("click", aplReset);
+    $("#apllist").addEventListener("click", aplAct);
+  }
+  function aplSync() { document.querySelectorAll("#aplp .apl-pr").forEach(function (r) { r.classList.toggle("on", r.querySelector("input[type=checkbox]").checked); }); }
+  function aplForm() {
+    var f = $("#aplf"), prices = {};
+    document.querySelectorAll("#aplp .apl-pr").forEach(function (r) { var c = r.querySelector("input[type=checkbox]"), n = r.querySelector("input[type=number]"); if (c.checked && n.value !== "") prices[r.dataset.m] = Number(n.value); });
+    return { product: f.elements.product.value, name: f.elements.name.value.trim(), tag: f.elements.tag.value.trim(), line: f.elements.line.value.trim(), features: aplLines(f.elements.features.value), notes: aplLines(f.elements.notes.value), prices: prices };
+  }
+  function aplPreview() {
+    var d = aplForm(), rows = APLDUR.filter(function (x) { return d.prices[x[0]] > 0; }).map(function (x) { return '<div class="r"><span>' + esc(x[1]) + "</span><b>" + aplTaka(d.prices[x[0]]) + "</b></div>"; }).join("");
+    var chk = APLDUR.filter(function (x) { return d.prices[x[0]] > 0; }).sort(function (a, b) { return a[0] - b[0]; }), warn = "";
+    for (var i = 1; i < chk.length; i++) { if (d.prices[chk[i][0]] / chk[i][0] > d.prices[chk[i - 1][0]] / chk[i - 1][0] * 1.001) { warn = "Check the prices: " + chk[i][1] + " costs more per month than " + chk[i - 1][1] + ". Longer plans are usually cheaper per month."; break; } }
+    $("#aplv").innerHTML = d.name || d.features.length || rows ? '<div class="apl-card"><h4>' + esc(d.name || "Plan name") + (d.tag ? "<span>" + esc(d.tag) + "</span>" : "") + "</h4>" + (d.line ? "<p>" + esc(d.line) + "</p>" : "") + (d.features.length ? "<ul>" + d.features.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : "") + (d.notes.length ? '<ul class="n">' + d.notes.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : "") + rows + "</div>" : '<p class="e">Fill in the form and the plan card appears here, like customers will see it.</p>';
+    if (warn && d.name) $("#aplv").insertAdjacentHTML("beforeend", '<p class="ac-msg err" style="display:block;margin-top:10px">' + esc(warn) + "</p>");
+  }
+  function aplMsg(t, ok) { var m = $("#aplm"); m.textContent = t || ""; m.className = "ac-msg" + (ok ? " ok" : ""); }
+  function aplReset() { APLEDIT = 0; var f = $("#aplf"); f.reset(); f.elements.product.disabled = false; f.elements.name.disabled = false; $("#aplcancel").hidden = true; $("#aplsub").textContent = "Save as draft"; aplSync(); aplPreview(); aplMsg(""); }
+  function aplSubmit(e) {
+    e.preventDefault(); var d = aplForm(), b = $("#aplsub"); b.disabled = true; aplMsg("");
+    var body = Object.assign({}, d, APLEDIT ? { edit: true } : {});
+    api(APLEDIT ? "?cplan=" + APLEDIT : "?cplan=new", { method: APLEDIT ? "PATCH" : "POST", body: JSON.stringify(body) })
+      .then(function () { var was = APLEDIT; aplReset(); toast(was ? "Plan saved" : "Draft saved. Press Publish when it is ready."); aplLoad(); })
+      .catch(function (er) { aplMsg(er.message); }).then(function () { b.disabled = false; });
+  }
+  var APLST = { draft: ["Draft", "warn"], live: ["Live", "ok"], hidden: ["Hidden", ""] };
+  function aplDraw() {
+    $("#apllist").innerHTML = APL.length ? APL.map(function (r) {
+      var st = APLST[r.status] || APLST.draft, pr = APLDUR.filter(function (x) { return r.prices && r.prices[x[0]] > 0; }).map(function (x) { return x[1] + " " + aplTaka(r.prices[x[0]]); }).join(" \u00b7 ");
+      var acts = (r.status === "draft" ? '<button type="button" class="ac-btn ac-sm" data-apla="live" data-id="' + r.id + '">Publish</button>' : r.status === "live" ? '<button type="button" class="ac-btn ac-ghost ac-sm" data-apla="hidden" data-id="' + r.id + '">Hide</button>' : '<button type="button" class="ac-btn ac-sm" data-apla="live" data-id="' + r.id + '">Show again</button>') +
+        '<button type="button" class="ac-btn ac-ghost ac-sm" data-apla="edit" data-id="' + r.id + '">Edit</button>' + (r.status === "draft" ? '<button type="button" class="ac-btn ac-ghost ac-sm" data-apla="del" data-id="' + r.id + '">Delete</button>' : "");
+      return '<div class="apl-row"><div><b>' + esc(r.product) + " \u00b7 " + esc(r.name) + '</b> <span class="adm-pill ' + st[1] + '">' + st[0] + "</span><small>" + esc(pr) + "</small></div><div class=\"adm-btns\">" + acts + "</div></div>";
+    }).join("") : '<p class="ac-note">No plans added yet.</p>';
+  }
+  function aplAct(e) {
+    var b = e.target.closest("[data-apla]"); if (!b) return; var id = +b.dataset.id, r = APL.filter(function (x) { return x.id === id; })[0], a = b.dataset.apla; if (!r) return;
+    if (a === "edit") {
+      var f = $("#aplf"); APLEDIT = id; f.elements.product.value = r.product; f.elements.name.value = r.name; f.elements.tag.value = r.tag || ""; f.elements.line.value = r.line || ""; f.elements.features.value = (r.features || []).join("\n"); f.elements.notes.value = (r.notes || []).join("\n");
+      document.querySelectorAll("#aplp .apl-pr").forEach(function (x) { var v = r.prices && r.prices[x.dataset.m]; x.querySelector("input[type=checkbox]").checked = v > 0; x.querySelector("input[type=number]").value = v > 0 ? v : ""; });
+      var lock = r.status !== "draft"; f.elements.product.disabled = lock; f.elements.name.disabled = lock; $("#aplcancel").hidden = false; $("#aplsub").textContent = r.status === "draft" ? "Save draft" : "Save changes"; aplSync(); aplPreview(); aplMsg(lock ? "This plan has been published, so its service and name are fixed. You can change the text and prices." : "", 1); f.scrollIntoView({ behavior: "smooth", block: "start" }); return;
+    }
+    if (a === "del") { if (!confirm("Delete the draft \u201c" + r.name + "\u201d? This cannot be undone.")) return; }
+    b.disabled = true;
+    api("?cplan=" + id, a === "del" ? { method: "DELETE" } : { method: "PATCH", body: JSON.stringify({ status: a }) })
+      .then(function () { toast(a === "del" ? "Draft deleted" : a === "live" ? "Published. Live on the site within a minute." : "Hidden from the site (existing customers can still renew)."); if (APLEDIT === id) aplReset(); aplLoad(); })
+      .catch(function (er) { b.disabled = false; toast(er.message, 1); });
+  }
+  /* Live and hidden plans also show up in the Add user form and the price list below */
+  function aplMerge() {
+    PROD.forEach(function (p) { p.variants = p.variants.filter(function (v) { return !v.cu; }); });
+    APL.filter(function (r) { return r.status !== "draft"; }).forEach(function (r) {
+      var p = PROD.filter(function (x) { return x.name === r.product; })[0]; if (!p) return;
+      var dm = {}; APLDUR.forEach(function (x) { dm[x[0]] = x[1]; });
+      p.variants.push({ n: r.name, tag: r.tag || "", line: r.line || "", f: r.features || [], notes: r.notes || [], al: [], cu: 1, hid: r.status === "hidden" ? true : undefined, plans: Object.keys(r.prices || {}).map(function (m) { return { m: +m, v: dm[+m], p: +r.prices[m] }; }).filter(function (x) { return x.v && x.p > 0; }).sort(function (a, b) { return a.m - b.m; }) });
+    });
+  }
+  function aplLoad() {
+    api("?cplans=1").then(function (d) {
+      APL = d.rows || []; aplInit();
+      var sel = $("#apls"), cur = sel.value; sel.innerHTML = PROD.filter(function (p) { return !p.gift && !p.ask && p.name !== "Entertainment Combo"; }).map(function (p) { return '<option value="' + esc(p.name) + '">' + esc(p.name) + "</option>"; }).join(""); if (cur) sel.value = cur;
+      aplMerge(); aplDraw(); aplPreview(); if (typeof prodDraw === "function" && PLOADED) prodDraw();
+    }).catch(function (e) { var l = $("#apllist"); if (l) l.innerHTML = '<p class="ac-msg err" style="display:block">' + esc(e.message) + "</p>"; });
+  }
   /* ---------- Reminders ---------- */
   var RM = null, RMT = { bal: "Has enough balance but auto-renew is off (replaces the message above for them)", d7: "4 to 7 days before expiry (the automatic mail goes at 7 days)", d3: "2 to 3 days before expiry", d1: "1 day before expiry", d0: "Expires today", dm1: "After expiry (WhatsApp only, not sent automatically)" };
   function rmMsg(t, bad) { var m = $("#rmm"); m.textContent = t || ""; m.className = "ac-msg" + (bad ? "" : " ok"); }

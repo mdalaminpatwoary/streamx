@@ -560,3 +560,24 @@ alter table public.subscriptions add column if not exists plan_change_paid numer
 -- Featured reviews: the order shown in the spotlight (set by dragging in Admin > Reviews; empty = after the ordered ones)
 alter table public.reviews add column if not exists feat_order integer;
 notify pgrst, 'reload schema';
+
+-- Plans added from Admin > Products (on top of the catalog file). status: draft (admin only) | live (sold) | hidden (not sold, still priced for renewals)
+create table if not exists public.custom_plans (
+  id bigint generated always as identity primary key,
+  product text not null,
+  name text not null,
+  tag text not null default '',
+  line text not null default '',
+  features jsonb not null default '[]'::jsonb,
+  notes jsonb not null default '[]'::jsonb,
+  prices jsonb not null default '{}'::jsonb,          -- {"1": 250, "6": 1200}  months -> BDT
+  status text not null default 'draft',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint custom_plans_status check (status in ('draft','live','hidden'))
+);
+create unique index if not exists custom_plans_pn on public.custom_plans (lower(product), lower(name));
+alter table public.custom_plans enable row level security;
+revoke all on public.custom_plans from anon, authenticated;
+grant all on public.custom_plans to service_role;
+notify pgrst, 'reload schema';

@@ -64,7 +64,7 @@ async function getToken(c) {
 
 // Load the SAME catalog the website uses, so prices are always taken from the server, never from the browser.
 let _products, _gift;
-function products() {
+function baseProducts() {
   if (_products) return _products;
   const rel = path.join("assets", "js", "data", "catalog.js");
   const file = [path.join(process.cwd(), rel), path.join(__dirname, "..", rel), path.join("/var/task", rel)].find((f) => fs.existsSync(f));
@@ -76,6 +76,15 @@ function products() {
   _products.forEach((p) => { const L = out[2][p.name]; if (L && L.length) p.variants = p.variants.concat(L); });
   _gift = out[1];
   return _products;
+}
+
+/* The catalog file plus the plans added in Admin > Products (live and hidden ones; drafts are never sold). */
+function products() {
+  const P = baseProducts();
+  let C = []; try { C = require("./_custom").current().filter((r) => r.status !== "draft"); } catch (e) { C = []; }
+  if (!C.length) return P;
+  const cu = require("./_custom");
+  return P.map((p) => { const add = C.filter((r) => r.product === p.name).map(cu.variantOf); return add.length ? Object.assign({}, p, { variants: p.variants.concat(add) }) : p; });
 }
 
 const clean = (s, n) => String(s == null ? "" : s).replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, n);

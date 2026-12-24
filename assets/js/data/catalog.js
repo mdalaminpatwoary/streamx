@@ -653,6 +653,8 @@ const PACKS=[
  {n:"Pack 4",sub:"Private profile on TV, with instant delivery and priority service.",p:450,old:500,tag:"Premium",f:["Netflix: Signature private profile, customizable","Amazon Prime Video: private PIN-protected profile","Watch on mobile, tablet, web and TV","Netflix login by secure OTP","Instant delivery and priority service"]}
 ];
 PRODUCTS.forEach(p=>{if(p.variants.every(v=>v.plans.every(x=>x.ask)))p.ask=true;if(p.name==="Apple Gift Card"||p.name==="iTunes Gift Card")p.gift=true;if(p.name==="Entertainment Combo"){p.packs=PACKS;p.variants[0].plans=PACKS.map(k=>({m:1,v:k.n,p:k.p}))}});
+// Plans added in Admin > Products > "Add a plan" (window.__NEWP comes from /api/catalog?a=ovr; only plans that are live are sent). They join their service as extra plan types.
+(function(n){if(!n)return;n.forEach(x=>{const p=PRODUCTS.find(q=>q.name===x.product);if(!p||p.gift||p.ask||!x.plans||!x.plans.length)return;const v=Object.assign({},x);delete v.product;if(p.variants.some(y=>y.n===v.n))return;p.variants.push(v)})})(typeof window!=="undefined"?window.__NEWP:null);
 // Admin > Products changes (window.__OVR comes from /api/catalog?a=ovr, loaded just before this file). A switched-off plan becomes "ask on WhatsApp", which every page already knows how to show.
 (function(o){if(!o)return;const K=(a,b,c)=>[a,b,c].join("|");
 PRODUCTS.forEach(p=>p.variants.forEach(v=>{const t=o[K(p.name,v.n,"*")];if(t&&t.b)v.tag=t.b;v.plans.forEach(x=>{const k=o[K(p.name,v.n,x.v)];if(!k)return;if(k.p>0){if(x.m>1&&x.old)x.old=0;x.p=k.p}if(k.off){x.p=0;x.ask=true;x.off=true}})}));

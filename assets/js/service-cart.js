@@ -53,13 +53,15 @@
   }
 
   /* Add-to-cart button beside every plan row */
-  document.querySelectorAll(".sp-row[data-buy]").forEach(function (a) {
+  function decorate(root) { (root || document).querySelectorAll(".sp-row[data-buy]").forEach(function (a) {
+    if (a.parentNode && a.parentNode.classList && a.parentNode.classList.contains("sp-rw")) return;
     var d; try { d = JSON.parse(a.dataset.buy); } catch (e) { return; }
     if (!d.i || !d.p) return;
     var w = document.createElement("div"); w.className = "sp-rw"; a.parentNode.insertBefore(w, a); w.appendChild(a);
     var b = document.createElement("button"); b.type = "button"; b.className = "sp-add"; b.setAttribute("aria-label", "Add " + d.n + " " + d.v + " to cart"); b.title = "Add to cart"; b.innerHTML = CART;
     b.addEventListener("click", function () { add(d); }); w.appendChild(b);
-  });
+  }); }
+  decorate(document); window.spDecorate = decorate;
 
   document.addEventListener("click", function (e) {
     var t = e.target;
