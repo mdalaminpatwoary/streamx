@@ -1,16 +1,16 @@
-/* Home page: a sliding "gift a subscription" banner under the hero. Three slides (general, birthday/Eid, parents) that auto-advance
+/* Home page: a sliding "gift a subscription" banner after the Pricing and Combo sections (before Reviews). Three slides (general, birthday/Eid, parents) that auto-advance
    until the visitor touches, hovers or uses it. Each one opens /gift/ with the occasion already chosen. Built with DOM calls (no user data). */
 (function () {
   var path = location.pathname.replace(/\/+$/, "");
   if (path !== "" && path !== "/index.html") return;
-  var anchor = document.querySelector("section.marq"); if (!anchor || document.getElementById("gb")) return;
+  var anchor = document.getElementById("reviews"); if (!anchor || document.getElementById("gb")) return;
   var S = [
     { o: "gift", e: "🎁", g: ["#ed3124", "#4f6bff"], k: "New · Gift a subscription", t: "Gift Netflix, Spotify, ChatGPT and more", p: "Pick a plan, add a message, and send a private gift link on WhatsApp. They claim it in their own account." },
     { o: "birthday", e: "🎂", g: ["#ff7a18", "#ff3d81"], k: "Birthdays & Eid", t: "Make their special day unforgettable", p: "Choose the date and the gift opens on the big day, wrapped with your message and a little confetti." },
     { o: "parents", e: "💙", g: ["#2f8fe8", "#16a39a"], k: "For Ammu & Abbu", t: "Give your parents their favourite shows", p: "No setup for you, no hassle for them. Send the link and they claim it in a minute." }
   ];
   var st = document.createElement("style");
-  st.textContent = ".gb{max-width:1180px;margin:18px auto 6px;padding:0 clamp(14px,3vw,20px)}" +
+  st.textContent = ".gb{max-width:1180px;margin:34px auto 10px;padding:0 clamp(14px,3vw,20px)}" +
     ".gb-w{position:relative}.gb-l{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:26px;-webkit-overflow-scrolling:touch}.gb-l::-webkit-scrollbar{display:none}" +
     ".gb-s{flex:0 0 100%;scroll-snap-align:start;position:relative;overflow:hidden;color:#fff;padding:clamp(20px,3.2vw,34px) clamp(20px,4vw,44px);min-height:190px;display:flex;align-items:center;gap:20px;text-decoration:none;isolation:isolate}" +
     ".gb-s::before{content:\"\";position:absolute;inset:0;z-index:-1;background:radial-gradient(60% 140% at 100% 0,rgba(255,255,255,.26),transparent 62%),radial-gradient(50% 120% at 0 100%,rgba(0,0,0,.28),transparent 70%)}" +

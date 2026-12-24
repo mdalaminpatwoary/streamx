@@ -375,3 +375,16 @@ body:has(.hb-hero) .sp-nav.sp-scrolled .sp-navin{background:rgba(14,18,38,.55);b
 .sp-tellbtns .sp-btn.ok{background:linear-gradient(135deg,#16a34a,#22c55e);border-color:transparent;color:#fff}
 @media(max-width:720px){.sp-tellc{grid-template-columns:1fr;gap:16px;padding:20px 16px;border-radius:22px}.sp-tellbtns .sp-btn{flex:1 1 140px}.sp-telltxt{font-size:13px;max-height:260px}}
 @media(max-width:430px){.sp-tellbtns .sp-btn{flex:1 1 100%}}
+
+/* gift strip under the plans */
+.sp-gift{padding:0 0 8px}
+.sp-gf{display:flex;align-items:center;gap:16px;padding:16px 20px;border-radius:20px;border:1px solid rgba(255,255,255,.14);background:linear-gradient(120deg,rgba(237,49,36,.2),rgba(79,107,255,.18));color:#fff;text-decoration:none;position:relative;overflow:hidden;transition:transform .2s,border-color .2s}
+.sp-gf:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.3)}
+.sp-gf:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.sp-gf::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.12) 50%,transparent 60%);transform:translateX(-120%);animation:spgf 6s ease-in-out infinite;pointer-events:none}
+@keyframes spgf{0%,60%{transform:translateX(-120%)}90%,100%{transform:translateX(120%)}}
+.sp-gf-ic{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,.12);font-size:24px}
+.sp-gf-tx{flex:1;min-width:0}.sp-gf-tx b{display:block;font-size:16px;letter-spacing:-.01em}.sp-gf-tx span{display:block;margin-top:2px;font-size:13.5px;color:#c9d0e8;line-height:1.4}
+.sp-gf-b{flex:none;padding:11px 18px;border-radius:999px;background:#fff;color:#111;font-weight:800;font-size:14px;white-space:nowrap}
+@media(max-width:620px){.sp-gf{flex-wrap:wrap;padding:16px}.sp-gf-tx{flex:1 1 calc(100% - 64px)}.sp-gf-b{flex:1 1 100%;text-align:center}}
+@media(prefers-reduced-motion:reduce){.sp-gf::after{animation:none}}
