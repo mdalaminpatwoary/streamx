@@ -15,7 +15,7 @@ const html = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FAQ – StreamX</title>
+<title>FAQ – Orders, Payments, Delivery &amp; Refunds | StreamX</title>
 <meta name="description" content="Answers about ordering, payment, delivery, accounts and refunds for StreamX digital subscriptions in Bangladesh.">
 <link rel="canonical" href="https://streamx.bd/faq/">
 <link rel="icon" href="/favicon.ico">
@@ -37,7 +37,7 @@ ${fontLine}
 @media(max-width:520px){.fqx p{padding-left:18px}.fqx .q{font-size:15.5px}}
 </style>
 <meta name="robots" content="index,follow,max-image-preview:large">
-<meta property="og:type" content="website"><meta property="og:site_name" content="StreamX"><meta property="og:locale" content="en_BD"><meta property="og:url" content="https://streamx.bd/faq/"><meta property="og:title" content="FAQ – StreamX"><meta property="og:description" content="Answers about ordering, payment, delivery, accounts and refunds."><meta property="og:image" content="https://streamx.bd/assets/img/og/home.jpg">
+<meta property="og:type" content="website"><meta property="og:site_name" content="StreamX"><meta property="og:locale" content="en_BD"><meta property="og:url" content="https://streamx.bd/faq/"><meta property="og:title" content="FAQ – Orders, Payments, Delivery &amp; Refunds | StreamX"><meta property="og:description" content="Answers about ordering, payment, delivery, accounts and refunds."><meta property="og:image" content="https://streamx.bd/assets/img/og/home.jpg">
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
 </head>
 <body>
