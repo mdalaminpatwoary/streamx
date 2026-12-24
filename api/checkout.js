@@ -102,7 +102,7 @@ module.exports = async (req, res) => {
     const site = (process.env.SITE_URL || "https://" + (req.headers["x-forwarded-host"] || req.headers.host)).replace(/\/$/, "");
     const stamp = Date.now().toString() + Math.floor(1000 + Math.random() * 9000);
     const mtid = stamp; // unique, 10+ digits
-    const ret = (s) => `${site}/payment-result.html?s=${s}&t=${mtid}`;
+    const ret = (s) => `${site}/payment-result.html?s=${s}&t=${mtid}&k=${auth.rkey(mtid)}`;   // k lets the customer (and only them) open a receipt with their details
     const itemName = (l) => `${l.name} (${l.plan}) ×${l.q}`;
     const summary = lines.map((l) => `${l.name} (${l.plan}) x${l.q}`).join("; ") + (cp ? ` | Coupon ${cp.code} -৳${cp.discount}` : "");
     const ip = clean((req.headers["x-forwarded-for"] || "").split(",")[0], 45) || "0.0.0.0";
@@ -152,7 +152,7 @@ module.exports = async (req, res) => {
       shipmentCountry: "BD",
       valueA: comment,
       valueB: tip ? "Tip " + tip : "",
-      valueC: summary.slice(0, 250),
+      valueC: ((b.renew && !special ? "Renewal | " : "") + summary).slice(0, 250),   // "Renewal | " lets the payment result page say "renewal received" instead of "delivery in 30 minutes"
       valueD: cp ? "Coupon " + cp.code + " -" + cp.discount : "",
       shippingMethod: "NO",
       noOfItem: String(lines.reduce((s, l) => s + l.q, 0)),
@@ -187,7 +187,7 @@ module.exports = async (req, res) => {
     try {
       const mail = require("./_mail");
       if (process.env.RESEND_API_KEY) {
-        const m = mail.orderCopy(req, { ref: mtid, paid: false, amount: total, name, phone, email, items: summary, note: comment, tip: tip ? "৳" + tip : "", env: c.env, date: new Date(Date.now() + 6 * 3600000).toISOString().replace("T", " ").slice(0, 16) + " (BD time)" });
+        const m = mail.orderCopy(req, { ref: mtid, paid: false, amount: total, name, phone, email, items: (b.renew && !special ? "RENEWAL: " : "") + summary, note: comment, tip: tip ? "৳" + tip : "", env: c.env, date: new Date(Date.now() + 6 * 3600000).toISOString().replace("T", " ").slice(0, 16) + " (BD time)" });
         await mail.send({ to: process.env.ORDER_EMAIL_TO || "streamx.com.bd@gmail.com", subject: m.subject, html: m.html, text: m.text, replyTo: email, idem: "placed-" + mtid });
       }
     } catch (e) { console.error("order-placed email failed", e && e.message); }

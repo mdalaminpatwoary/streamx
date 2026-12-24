@@ -14,4 +14,9 @@ function verify(tok, type) {
   } catch (e) { return null; }
 }
 const bearer = (req) => String((req.headers && req.headers.authorization) || "").replace(/^Bearer /, "");
-module.exports = { secret, sign, verify, bearer };
+/* Receipt key: a signature of one order reference. It rides in the link the customer is sent back to after paying and in the renewal email, so only they can open
+   the receipt with their name, email and phone on it. Someone who only guesses an order number gets no personal details. */
+const rkey = (mtid) => crypto.createHmac("sha256", secret()).update("receipt|" + String(mtid)).digest("base64url").slice(0, 24);
+const rok = (mtid, k) => { try { if (!secret() || !k) return false; const e = rkey(mtid), g = String(k); return g.length === e.length && crypto.timingSafeEqual(Buffer.from(g), Buffer.from(e)); } catch (e) { return false; } };
+
+module.exports = { secret, sign, verify, bearer, rkey, rok };

@@ -3,6 +3,7 @@
 const { config, xhash, epsFetch, getToken } = require("./_eps");
 const db = require("./_db");
 const subs = require("./_subs");
+const auth = require("./_auth");
 
 const esc = (v) => String(v == null ? "" : v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -44,8 +45,40 @@ module.exports = async (req, res) => {
       await mailOrder(j, t, c.env, req);
       if (db.enabled()) { try { await subs.activateOrder(t); } catch (e) { console.error("activate failed", e && e.message); } }
     }
+    // The signed key from the customer's own return link (or renewal email) unlocks their name, email and phone for the receipt. Without it none of that is sent.
+    const paid = String(j.Status).toLowerCase() === "success", renewal = paid && /^Renewal \|/i.test(String(j.ValueC || "")), keyed = paid && auth.rok(t, req.query && req.query.k);
+    let ord = null;
+    if (keyed && db.enabled()) { try { ord = ((await db.rest("GET", `orders?mtid=eq.${db.q(t)}&select=email,name,phone&limit=1`)) || [])[0] || null; } catch (e) { /* receipt without contact details */ } }
+    // A paid renewal: what the customer earned from it (on-time cashback, streak reward), read from the balance ledger, so the result page can show it.
+    let rewards;
+    if (renewal && db.enabled() && /^\d{10,24}$/.test(t)) {
+      try {
+        const rows = (await db.rest("GET", `wallet_ledger?or=(ref.like.ontime-${t}-*,ref.like.streak-*-${t}-*)&select=amount,kind,note&order=id.asc&limit=20`)) || [];
+        rewards = rows.filter((r) => Number(r.amount) > 0).map((r) => ({ a: Number(r.amount), k: r.kind, n: String(r.note || "").slice(0, 120) }));
+      } catch (e) { /* rewards not shown */ }
+    }
+    // The new expiry date(s) of what was renewed, read back from the subscriptions this order created.
+    let until;
+    if (renewal && keyed && db.enabled()) {
+      try {
+        const sr = (await db.rest("GET", `subscriptions?order_ref=eq.${db.q(t)}&select=service,plan,end_date&order=id.asc&limit=20`)) || [];
+        until = sr.filter((x) => x.end_date).map((x) => ({ service: String(x.service || ""), plan: String(x.plan || ""), end: String(x.end_date).slice(0, 10) }));
+        if (!until.length) until = undefined;
+      } catch (e) { /* expiry line left out */ }
+    }
+    // Online renewal: email the customer a receipt (same details, "Get receipt" button). Only from the customer's own signed link, and the idempotency key keeps it to one email per order.
+    if (renewal && keyed && ord && ord.email && process.env.RESEND_API_KEY) {
+      try {
+        const mail = require("./_mail"), its = String(j.ValueC).replace(/^Renewal \|\s*/i, "").split(/\s*\|\s*Coupon/i)[0].split(/;\s*/).filter(Boolean).map((x) => { const m = /^(.*?)\s*\((.*)\)\s*x(\d+)$/.exec(x); return m ? { name: m[1], plan: m[2], q: Number(m[3]) } : { name: x, plan: "", q: 1 }; });
+        const m = mail.renewalReceipt(req, { mtid: t, key: auth.rkey(t), email: ord.email, name: ord.name, phone: ord.phone, items: its, amount: j.TotalAmount, method: j.FinancialEntity, txn: j.EpsTransactionId, date: j.TransactionDate, cashback: (rewards || []).reduce((a, r) => a + r.a, 0), rewards, until });
+        await mail.send({ to: ord.email, subject: m.subject, html: m.html, text: m.text, idem: "renewal-receipt-" + t });
+      } catch (e) { console.error("renewal receipt email error", e && e.message); }
+    }
     // Only non-personal fields go back to the browser.
     return res.status(200).json({
+      rewards,
+      renewedUntil: until,
+      customer: ord ? { name: ord.name || "", email: ord.email || "", phone: ord.phone || "" } : undefined,
       status: j.Status || "Unknown",
       amount: j.TotalAmount,
       date: j.TransactionDate,
