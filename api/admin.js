@@ -1131,7 +1131,7 @@ module.exports = async (req, res) => {
       if (full) {
         try { vaultState = (await require("./_vault").archive(full)).state; }
         catch (e) {
-          const missing = /vault_accounts|relation|42P01/i.test(String(e && e.message)), single = full.acct_email && require("./_vault").isSingle(full.plan);
+          const missing = /vault_accounts|relation|42P01/i.test(String(e && e.message)), single = full.acct_email && require("./_vault").isSlot(full.plan);
           if (!missing || single) return res.status(missing ? 409 : 500).json({ error: missing ? "Set up the account vault first (run the vault SQL in Supabase), otherwise this account's login would be lost. Nothing was deleted." : "The account could not be saved to the vault, so nothing was deleted. Try again." });
         }
       }

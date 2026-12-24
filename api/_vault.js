@@ -7,6 +7,8 @@ const { rest, q } = require("./_db");
 const cred = require("./_cred");
 
 const isSingle = (plan) => /single/i.test(String(plan || ""));
+/* A single-slot Netflix login: a "Single Slot" plan, or the Netflix half of Entertainment Combo Pack 3 (its plan name has no "single" in it). */
+const isSlot = (plan) => isSingle(plan) || /^pack\s*3\b.*netflix/i.test(String(plan || ""));
 const lc = (s) => String(s || "").trim().toLowerCase();
 const now = () => new Date().toISOString();
 
@@ -22,18 +24,18 @@ function view(r) {
 /* Called when a single-slot subscription is deleted in Admin: keep its account for the next customer.
    Skipped when the same customer still has a running row for that service (a renewal) or another row uses the same account. */
 async function archive(sub) {
-  if (!sub || !sub.acct_email || !isSingle(sub.plan)) return { state: "none" };
-  const email = lc(sub.email), svc = sub.service;
+  if (!sub || !sub.acct_email || !isSlot(sub.plan)) return { state: "none" };
+  const combo = !isSingle(sub.plan), email = lc(sub.email), svc = combo ? "Netflix" : sub.service, vplan = combo ? "Single Slot" : sub.plan;
   try {
-    const others = (await rest("GET", `subscriptions?service=eq.${q(svc)}&id=neq.${sub.id}&select=email,acct_email,end_date,plan&limit=500`)) || [];
+    const others = (await rest("GET", `subscriptions?service=in.(${q(svc)},Entertainment%20Combo)&id=neq.${sub.id}&select=email,acct_email,end_date,plan&limit=500`)) || [];
     const today = now().slice(0, 10);
     // Kept only when someone ELSE still uses this login, or the same customer has a later single-slot plan. The customer's own older (renewed) rows never block it.
-    if (others.some((o) => (lc(o.acct_email) === lc(sub.acct_email) && lc(o.email) !== email && String(o.end_date) >= today) || (lc(o.email) === email && isSingle(o.plan) && String(o.end_date) > String(sub.end_date)))) return { state: "kept" };
+    if (others.some((o) => (lc(o.acct_email) === lc(sub.acct_email) && lc(o.email) !== email && String(o.end_date) >= today) || (lc(o.email) === email && isSlot(o.plan) && String(o.end_date) > String(sub.end_date)))) return { state: "kept" };
   } catch (e) { /* if the check fails, still keep the account: better a duplicate than a lost login */ }
   const fields = { acct_pass: sub.acct_pass || "", acct_pin: sub.acct_pin || "", acct_profile: sub.acct_profile || "", status: "needs_password", prev_customer: lc(sub.email), assigned_email: null, assigned_order: null, assigned_sub: null, assigned_at: null, updated_at: now() };
   const ex = ((await rest("GET", `vault_accounts?service=eq.${q(svc)}&select=id,acct_email&limit=500`)) || []).find((v) => lc(v.acct_email) === lc(sub.acct_email));
   if (ex) await rest("PATCH", `vault_accounts?id=eq.${ex.id}`, fields);
-  else await rest("POST", "vault_accounts", [Object.assign({ service: svc, plan: sub.plan, acct_email: sub.acct_email }, fields)], "return=minimal");
+  else await rest("POST", "vault_accounts", [Object.assign({ service: svc, plan: vplan, acct_email: sub.acct_email }, fields)], "return=minimal");
   return { state: "archived" };
 }
 
@@ -192,4 +194,4 @@ async function deliverShare(accountId, subId) {
   return { ok: true, used: used + 1, slots: a.slots || 6, delivered };
 }
 
-module.exports = { isSingle, view, archive, claim, takeById, giveBack, deliver, claimByLogin, isShare, shareView, shareList, shareUsage, shareWaiting, claimShare, deliverShare };
+module.exports = { isSingle, isSlot, view, archive, claim, takeById, giveBack, deliver, claimByLogin, isShare, shareView, shareList, shareUsage, shareWaiting, claimShare, deliverShare };
