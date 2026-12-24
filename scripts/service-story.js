@@ -17,6 +17,33 @@ const tilesOf = p => {
   const pv = p.variants.some(v => v.pop) ? p.variants.filter(v => v.pop) : p.variants;
   return pv.slice(0, 5).map(v => { const pl = v.plans.filter(x => x.p > 0).sort((a, b) => a.p - b.p)[0] || v.plans[0] || { p: 0, v: "" }; return { n: v.n, p: pl.p, f: pl.v ? "for " + (/^\d/.test(pl.v) ? pl.v.toLowerCase() : pl.v) : "", tv: hasTV(v) ? 1 : 0 }; });
 };
+/* hero-card "What you get" slide: catchier line for services whose first benefit reads generic (the benefit cards further down keep the original text) */
+const HOOK = {
+  "Netflix": ["Netflix and chill", "Share, Private, Single Slot or Signature plans."],
+  "HBO Max": ["Big series", "Shared for the lowest price, or private with a PIN."],
+  "ChatGPT": ["Your AI", "Shared, personal or business plans."]
+};
+/* Bengali headline for the hero-card "What you get" slide, like the other slides (the line under it stays English) */
+const HBN = {
+  "Netflix": "Netflix and chill, নিজের মতো করে", "Amazon Prime Video": "নিজের PIN-সুরক্ষিত প্রোফাইল", "Spotify": "বিজ্ঞাপন ছাড়া গান, যত খুশি",
+  "YouTube Premium": "বিজ্ঞাপন ছাড়া, ব্যাকগ্রাউন্ডেও প্লে", "ChatGPT": "আপনার AI, আপনার বাজেটে", "Canva": "কম দামে প্রিমিয়াম টুলস",
+  "HBO Max": "বড় সিরিজ, নিজের মতো করে", "Disney+": "Disney, Pixar, Marvel আর Star Wars", "Apple One": "চারটি সার্ভিস, একটাই প্ল্যান",
+  "Apple Music": "Lossless আর Spatial Audio", "Tidal": "Lossless আর hi-res সাউন্ড", "Windows": "Home-এ নেই এমন Pro টুলস",
+  "Adobe Express": "প্রিমিয়াম টেমপ্লেট", "Adobe Lightroom": "প্রফেশনালদের মতো ছবি এডিট", "Apple Gift Card": "US-রিজিয়ন ক্রেডিট যোগ করুন",
+  "iTunes Gift Card": "US-রিজিয়ন ক্রেডিট যোগ করুন", "Gamma AI": "প্রম্পট থেকেই ডেক তৈরি", "Cartesia": "স্টুডিও-মানের ভয়েসওভার",
+  "ElevenLabs": "প্রাকৃতিক AI ভয়েস", "Muse AI": "কাজ করে দেয় এমন AI এজেন্ট", "Udemy": "হাজারো কোর্স", "Bybit Card": "ক্রিপ্টো দিয়ে অনলাইনে খরচ",
+  "PokePay": "অনলাইন পেমেন্ট ও সাবস্ক্রিপশন", "RedotPay": "বিশ্বজুড়ে অনলাইন খরচ", "Paramount+": "Paramount-এর হিট সিরিজ ও ফিল্ম",
+  "Hulu": "জনপ্রিয় সিরিজ ও অরিজিনালস", "JioHotstar": "মুভি, সিরিজ আর লাইভ স্পোর্টস", "Crunchyroll": "অ্যানিমের দুনিয়া",
+  "ZEE5": "সিরিজ, মুভি ও অরিজিনালস", "Apple TV+": "Apple Originals", "Hoichoi": "বাংলা অরিজিনালস", "SonyLIV": "হিন্দি অরিজিনালস",
+  "Chorki": "বাংলা অরিজিনালস ও ফিল্ম", "IPTV": "লাইভ টিভি স্ট্রিমিং", "NordVPN": "প্রাইভেট ব্রাউজিং", "Surfshark": "প্রাইভেট ব্রাউজিং",
+  "ExpressVPN": "প্রাইভেট ব্রাউজিং", "Claude": "ভেবেচিন্তে কাজ করা AI অ্যাসিস্ট্যান্ট", "Gemini Plus": "৪০০ GB স্টোরেজ", "Google One": "৪০০ GB স্টোরেজ",
+  "CapCut": "প্রো ভিডিও এডিটিং", "Grammarly": "পরিষ্কার, নির্ভুল লেখা", "Quetext": "প্লেজিয়ারিজম চেক", "CamScanner": "ওয়াটারমার্ক ছাড়া পরিষ্কার স্ক্যান",
+  "Truecaller": "কে ফোন করছে, জেনে নিন", "Audible": "অডিওবুক ও অরিজিনালস", "Scribd": "বই, অডিওবুক ও ডকুমেন্ট", "Microsoft 365": "পুরো Office স্যুট",
+  "Duolingo": "বিজ্ঞাপন ছাড়া", "Skillshare": "ক্রিয়েটিভ ক্লাস", "Facebook BIN": "১৫% VAT ছাড়া", "Zoom Pro": "লম্বা মিটিং",
+  "LinkedIn Premium": "কে প্রোফাইল দেখেছে, দেখুন", "Coursera": "১০,০০০+ কোর্স", "Tinder Platinum": "কে লাইক করেছে, দেখুন",
+  "Entertainment Combo": "Netflix আর Prime Video একসাথে"
+};
+["Facebook","Instagram","TikTok","YouTube","Telegram","Twitter","LinkedIn","Spotify","Discord","Kick","Pinterest","SoundCloud","Shopee","More Growth"].forEach(k => { HBN[k + " Services"] = "আপনার প্যাক বেছে নিন"; });
 module.exports.card = function card({ p, esc, taka, logo, ic, mark, why, gift }) {
   const w0 = why && why[0], one = x => { const m = String(x || "").match(/^.*?[.!?](\s|$)/); const r = (m ? m[0] : String(x || "")).trim(); return r.length > 96 ? r.slice(0, 93).replace(/\s+\S*$/, "") + "..." : r; };
   const tiles = tilesOf(p), first = tiles[0] || { n: p.name, p: 0, f: "", tv: 0 }, watch = kind(p) === "watch";
@@ -26,7 +53,7 @@ module.exports.card = function card({ p, esc, taka, logo, ic, mark, why, gift })
      <div class="nfa-s on"><small>Payment</small><h3 lang="bn">সহজ পেমেন্ট, সহজেই ${esc(p.name)}</h3><p>Pay with bKash, Nagad, Rocket or Upay.</p></div>
      <div class="nfa-s"><small>Made for Bangladesh</small><h3 lang="bn">${esc(p.name)} এখন হাতের মুঠোয়</h3><p>Local prices and a simple setup, one order away.</p></div>
      <div class="nfa-s"><small>Peace of mind</small><h3 lang="bn">রিপ্লেসমেন্ট ওয়ারেন্টি সহ</h3><p>Replacement warranty and real human support.</p></div>
-     ${w0 ? `<div class="nfa-s"><small>What you get</small><h3>${esc(w0[0])}</h3><p>${esc(one(w0[1]))}</p></div>` : ""}
+     ${w0 ? `<div class="nfa-s"><small>What you get</small><h3${HBN[p.name] ? ' lang="bn"' : ""}>${esc(HBN[p.name] || (HOOK[p.name] || w0)[0])}</h3><p>${esc(one((HOOK[p.name] || w0)[1]))}</p></div>` : ""}
      ${gift ? `<div class="nfa-s"><small>Gift a subscription</small><h3 lang="bn">প্রিয়জনকে উপহার দিন</h3><p>Send ${esc(p.name)} as a gift with a private link.</p><a class="nfa-gl" href="/gift/?s=${encodeURIComponent(p.name)}">Send as a gift <span aria-hidden="true">→</span></a></div>` : ""}
    </div><div class="nfa-art" aria-hidden="true">
      <div class="nfa-a on"><i class="nfa-chip c1"><img src="/assets/img/pay/bkash-sm.webp" alt="" width="44" height="20"></i><i class="nfa-chip c2"><img src="/assets/img/pay/nagad-sm.webp" alt="" width="46" height="20"></i><i class="nfa-chip c3"><img src="/assets/img/pay/rocket-sm.webp" alt="" width="32" height="20"></i></div>
