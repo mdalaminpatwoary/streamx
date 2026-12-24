@@ -931,7 +931,14 @@
       var t = dh(x.at), k = key(t), hh = t.getUTCHours(), tm = (hh % 12 || 12) + ":" + ("0" + t.getUTCMinutes()).slice(-2) + " " + (hh < 12 ? "am" : "pm");
       if (k !== last) { last = k; out += '<div class="act-day">' + (k === tk ? "Today" : k === yk ? "Yesterday" : D[t.getUTCDay()] + ", " + t.getUTCDate() + " " + M[t.getUTCMonth()]) + "</div>"; }
       var kind = actKind(x.action), ic = actIcon(x.action), tone = ic === "del" ? "bad" : kind === "online" || ic === "add" ? "ok" : kind === "system" ? "sys" : "warn";
-      var parts = String(x.detail || "").split(" \u00b7 ").filter(Boolean).map(function (p) { return '<span class="act-ch' + (p.indexOf("\u2192") > -1 ? " chg" : "") + '">' + esc(p) + "</span>"; }).join("");
+      var raw = String(x.detail || "").split(" \u00b7 ").filter(Boolean), segs = [];
+      raw.forEach(function (p) { if (segs.length && /^Note: /.test(segs[segs.length - 1]) && !/^[A-Z][A-Za-z ]{1,22}: /.test(p) && p !== "Login details updated") segs[segs.length - 1] += " \u00b7 " + p; else segs.push(p); });
+      var parts = segs.map(function (p) {
+        var m = /^([A-Z][A-Za-z ]{1,22}): (.*?) \u2192 (.*)$/.exec(p);
+        if (!m) return '<span class="act-ch">' + esc(p) + "</span>";
+        var lab = m[1] === "Price" ? "Total paid" : m[1], money = lab === "Total paid" || lab === "Refund", f = function (v) { return v === "empty" ? '<i class="act-nil">none</i>' : esc(money && /^\d+(\.\d+)?$/.test(v) ? "\u09f3" + v : v); };
+        return '<span class="act-ch chg' + (m[2].length + m[3].length > 44 ? " wide" : "") + '"><em>' + esc(lab) + "</em><s>" + f(m[2]) + '</s><span class="act-ar">\u2192</span><b>' + f(m[3]) + "</b></span>";
+      }).join("");
       out += '<div class="act-it ' + tone + '"><span class="act-ic"><svg viewBox="0 0 24 24" aria-hidden="true">' + ACTI[ic] + '</svg></span><div class="act-bd"><div class="act-top"><span class="adm-pill ' + (tone === "sys" ? "" : tone) + '">' + esc(x.action) + "</span>" + (x.name ? "<b>" + esc(x.name) + "</b>" : "") + (x.email ? '<span class="act-em">' + esc(x.email) + "</span>" : "") + "</div>" + (x.service ? '<div class="act-sv">' + esc(x.service) + "</div>" : "") + (parts ? '<div class="act-dt">' + parts + "</div>" : "") + '</div><time class="act-tm">' + esc(tm) + "</time></div>";
     });
     $("#actfeed").innerHTML = out || '<p class="act-empty">Nothing here yet.</p>';

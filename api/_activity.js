@@ -8,14 +8,14 @@ async function log(action, o) {
   } catch (e) { console.error("activity not logged", e && e.message); }
 }
 /* Readable list of what changed between a purchase row and the update (login details are named, never shown). */
-const LABEL = { name: "Name", email: "Email", phone: "Mobile", service: "Service", plan: "Plan", months: "Months", start_date: "Start", end_date: "Expiry", price: "Price", pay_method: "Paid with", txn_id: "Transaction ID", channel: "Sold through", notes: "Note", first_slot: "First slot", unpaid: "Unpaid", pay_due: "Pay by", source: "Source", refund_amount: "Refund" };
+const LABEL = { name: "Name", email: "Email", phone: "Mobile", service: "Service", plan: "Plan", months: "Months", start_date: "Start", end_date: "Expiry", price: "Total paid", pay_method: "Paid with", txn_id: "Transaction ID", channel: "Sold through", notes: "Note", first_slot: "First slot", unpaid: "Unpaid", pay_due: "Pay by", source: "Source", refund_amount: "Refund" };
 function diff(before, upd) {
   const out = [];
   Object.keys(LABEL).forEach((k) => {
     if (upd[k] === undefined) return;
     const a = before ? before[k] : null, b = upd[k];
     if (String(a == null ? "" : a) === String(b == null ? "" : b)) return;
-    out.push(LABEL[k] + ": " + (a == null || a === "" ? "empty" : t(a, 60)) + " → " + (b == null || b === "" ? "empty" : t(b, 60)));
+    out.push(LABEL[k] + ": " + (a == null || a === "" ? "empty" : t(a, 140)) + " → " + (b == null || b === "" ? "empty" : t(b, 140)));
   });
   if (Object.keys(upd).some((k) => /^acct_/.test(k) && k !== "acct_changed_at")) out.push("Login details updated");
   return out;

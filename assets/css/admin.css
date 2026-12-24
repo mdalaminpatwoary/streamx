@@ -640,10 +640,18 @@ body:has(#panel:not([hidden])) .adm-gtop,.adm-wrap:has(#panel:not([hidden])) .ad
 .act-sv{margin-top:6px;font-size:14px;font-weight:700;color:#e4e8f6}
 .act-dt{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .act-ch{padding:4px 10px;border-radius:9px;background:rgba(255,255,255,.06);font-size:12.5px;line-height:1.35;color:#b9c1dc;word-break:break-word}
-.act-ch.chg{background:rgba(245,158,11,.1);color:#f3d58a}
 .act-tm{flex:none;font-size:12.5px;font-weight:700;color:var(--mut);white-space:nowrap;padding-top:2px}
 .act-empty{padding:30px 0;text-align:center;color:var(--mut)}
 @media(max-width:640px){.act-it{padding:12px;gap:11px}.act-ic{width:34px;height:34px}}
 .adm-pane[data-p=act]>.ac-bar{justify-content:flex-start;gap:10px;margin-bottom:14px}
 .adm-pane[data-p=act]>.ac-bar #actq{flex:1 1 280px;max-width:none!important;min-width:0}
 .adm-pane[data-p=act]>.ac-bar select{flex:0 0 auto;width:auto!important}
+.act-ch.chg{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:6px 11px;background:rgba(245,158,11,.09);border:1px solid rgba(245,158,11,.22);color:#f3d58a}
+.act-ch.chg em{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#c9a24a}
+.act-ch.chg s{color:#8b8470;text-decoration:line-through;text-decoration-thickness:1px}
+.act-ch.chg b{color:#fff;font-weight:800}
+.act-ch.chg .act-ar{color:#c9a24a}
+.act-ch.chg.wide{flex:1 1 100%}
+.act-nil{font-style:italic;color:#8b8470}
+.act-ch.chg s .act-nil,.act-ch.chg s:has(.act-nil){text-decoration:none}
+@media(max-width:640px){.act-em{font-size:12px}}
