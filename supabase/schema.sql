@@ -556,3 +556,7 @@ grant select, insert, update, delete on public.renewal_streaks to service_role;
 alter table public.subscriptions add column if not exists plan_was text;
 alter table public.subscriptions add column if not exists plan_changed_at timestamptz;
 alter table public.subscriptions add column if not exists plan_change_paid numeric;
+
+-- Featured reviews: the order shown in the spotlight (set by dragging in Admin > Reviews; empty = after the ordered ones)
+alter table public.reviews add column if not exists feat_order integer;
+notify pgrst, 'reload schema';

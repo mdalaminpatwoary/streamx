@@ -57,7 +57,7 @@
       }
     } catch (e) {}
     /* like the home page: the reviews marked Featured, from every service (all reviews if none are marked) */
-    L = d.list.filter(function (r) { return r.popular; }); if (!L.length) L = d.list.slice();
+    L = d.list.filter(function (r) { return r.popular; }).map(function (r, i) { return [r, i]; }).sort(function (a, b) { return (a[0].fo == null ? 1e9 : a[0].fo) - (b[0].fo == null ? 1e9 : b[0].fo) || a[1] - b[1]; }).map(function (x) { return x[0]; }); if (!L.length) L = d.list.slice();
     if (!L.length) return;
     var avg = (L.reduce(function (a, r) { return a + (r.s || 5); }, 0) / L.length).toFixed(1);
     if (sub) sub.innerHTML = '<span class="sp-avg">' + avg + "</span> average from " + L.length + " featured customer review" + (L.length > 1 ? "s" : "") + ".";

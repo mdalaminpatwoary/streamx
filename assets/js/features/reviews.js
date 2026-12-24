@@ -89,7 +89,7 @@ document.addEventListener("keydown",e=>{
 
 // Reviews come from the admin page (database). If it can't be reached, the built-in list is used.
 function startReviews(){
-  POP=REVIEWS.map((r,i)=>r.popular?i:-1).filter(i=>i>-1);if(!POP.length)POP=REVIEWS.map((r,i)=>i); // reviews marked "Featured" in the admin take the spotlight; if none are marked, every review does
+  POP=REVIEWS.map((r,i)=>r.popular?i:-1).filter(i=>i>-1).sort((a,b)=>(REVIEWS[a].fo==null?1e9:REVIEWS[a].fo)-(REVIEWS[b].fo==null?1e9:REVIEWS[b].fo)||a-b);if(!POP.length)POP=REVIEWS.map((r,i)=>i); // reviews marked "Featured" in the admin take the spotlight; if none are marked, every review does
   pk=0;
   const any=REVIEWS.length>0;
   ["#pop",".rwall"].forEach(q=>{const el=document.querySelector(q);if(el)el.hidden=!any});

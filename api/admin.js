@@ -338,8 +338,11 @@ module.exports = async (req, res) => {
     if (req.query && (req.query.view === "reviews" || req.query.review)) {
       const RV = "id,name,role,company,loc,services,rating,body,photo,proof_kind,proof_url,has_img,popular,created_at,kind,institution,country,expat,has_photo";
       if (req.method === "GET") {
-        let rows; try { rows = await db.rest("GET", `reviews?select=${RV},source,approved,contact&order=created_at.desc&limit=200`); }
-        catch (e) { rows = await db.rest("GET", `reviews?select=${RV}&order=created_at.desc&limit=200`); } // new columns not added yet
+        let rows; try { rows = await db.rest("GET", `reviews?select=${RV},source,approved,contact,feat_order&order=created_at.desc&limit=200`); }
+        catch (e0) {
+          try { rows = await db.rest("GET", `reviews?select=${RV},source,approved,contact&order=created_at.desc&limit=200`); }
+          catch (e) { rows = await db.rest("GET", `reviews?select=${RV}&order=created_at.desc&limit=200`); } // new columns not added yet
+        }
         return res.status(200).json({ rows });
       }
       /* Shared by "post" and "edit": checks the fields and builds the row. photoV is a short version token so a changed photo is never served from an old cache. */
@@ -371,6 +374,14 @@ module.exports = async (req, res) => {
         const out = (await db.rest("POST", "reviews", r.row, "return=representation"))[0];
         delete out.proof_img; delete out.photo_img; return res.status(200).json({ row: out });
       }
+      if (req.method === "PATCH" && req.query.review === "order") {
+        // Featured order: the full list of featured review ids, first = shown first in the spotlight
+        const ids = (Array.isArray(body.ids) ? body.ids : []).map((x) => parseInt(x, 10)).filter((x) => x > 0).slice(0, 100);
+        if (!ids.length) return res.status(400).json({ error: "Nothing to order." });
+        try { await Promise.all(ids.map((id, i) => db.rest("PATCH", `reviews?id=eq.${id}`, { feat_order: i + 1 }))); }
+        catch (e) { return res.status(500).json({ error: /feat_order/.test(String(e && e.message)) ? "Ordering is not set up yet. Run the new SQL in Supabase first." : "Could not save the order." }); }
+        return res.status(200).json({ ok: true });
+      }
       if (req.method === "PATCH") {
         const rid = parseInt(req.query.review, 10);
         if (!(rid > 0)) return res.status(400).json({ error: "Invalid review." });
@@ -383,7 +394,7 @@ module.exports = async (req, res) => {
           await db.rest("PATCH", `reviews?id=eq.${rid}`, r.row);
           return res.status(200).json({ ok: true });
         }
-        await db.rest("PATCH", `reviews?id=eq.${rid}`, body.approved !== undefined ? { approved: !!body.approved } : { popular: !!body.popular });
+        await db.rest("PATCH", `reviews?id=eq.${rid}`, body.approved !== undefined ? { approved: !!body.approved } : { popular: !!body.popular, feat_order: null });
         return res.status(200).json({ ok: true });
       }
       if (req.method === "DELETE") {

@@ -549,9 +549,55 @@
     var b = e.target.closest("[data-rwd]"); if (!b) return; b.disabled = true;
     api("?rewards=decide", { method: "POST", body: JSON.stringify({ id: +b.dataset.rwd, approve: b.dataset.ap === "1" }) }).then(function (d) { if (d && d.error) throw new Error(d.error); toast(b.dataset.ap === "1" ? "Reward approved. Balance added." : "Claim rejected"); rwList(); }).catch(function (er) { b.disabled = false; toast(er.message || "Could not save", true); });
   });
+  // Featured reviews: the order shown in the home-page spotlight (drag, or use the arrows)
+  var FEAT = [];
+  function featOrder(rows) {
+    FEAT = rows.filter(function (v) { return v.popular && v.approved !== false; }).sort(function (a, b) {
+      var x = a.feat_order == null ? 1e9 : a.feat_order, y = b.feat_order == null ? 1e9 : b.feat_order;
+      return x - y || (a.created_at < b.created_at ? 1 : -1);
+    });
+    featDraw();
+  }
+  function featDraw() {
+    var box = $("#rfo"); if (!box) return;
+    if (FEAT.length < 2) { box.hidden = true; box.innerHTML = ""; return; }
+    box.hidden = false;
+    box.innerHTML = '<h4>Featured order</h4><p>The first review is shown first in the home-page spotlight. Drag a row, or use the arrows, to change the order.</p><ol>' + FEAT.map(function (v, i) {
+      return '<li draggable="true" data-fid="' + v.id + '"><span class="n">' + (i + 1) + '</span><span class="h" aria-hidden="true">⋮⋮</span><div class="t"><b>' + esc(v.name) + '</b><span>' + esc(v.body) + '</span></div><div class="mv"><button type="button" class="ac-btn ac-ghost ac-sm" data-fmv="-1" data-fid="' + v.id + '" aria-label="Move up"' + (i ? "" : " disabled") + '>↑</button><button type="button" class="ac-btn ac-ghost ac-sm" data-fmv="1" data-fid="' + v.id + '" aria-label="Move down"' + (i < FEAT.length - 1 ? "" : " disabled") + ">↓</button></div></li>";
+    }).join("") + "</ol>";
+  }
+  var FSAVE = 0;
+  function featSave() {
+    var ids = FEAT.map(function (v) { return v.id; }), my = ++FSAVE;
+    FEAT.forEach(function (v, i) { v.feat_order = i + 1; if (RROWS[v.id]) RROWS[v.id].feat_order = i + 1; });
+    api("?review=order", { method: "PATCH", body: JSON.stringify({ ids: ids }) })
+      .then(function () { if (my === FSAVE) toast("Featured order saved"); })
+      .catch(function (er) { toast(er.message, true); reviews(); });
+  }
+  function featMove(id, to) {
+    var i = FEAT.findIndex(function (v) { return String(v.id) === String(id); });
+    if (i < 0) return; to = Math.max(0, Math.min(FEAT.length - 1, to)); if (to === i) return;
+    FEAT.splice(to, 0, FEAT.splice(i, 1)[0]); featDraw(); featSave();
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-fmv]"); if (!b) return;
+    var i = FEAT.findIndex(function (v) { return String(v.id) === b.dataset.fid; }); featMove(b.dataset.fid, i + (+b.dataset.fmv));
+  });
+  var FDRAG = null;
+  document.addEventListener("dragstart", function (e) { var li = e.target.closest && e.target.closest("#rfo li"); if (!li) return; FDRAG = li.dataset.fid; li.classList.add("drag"); try { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", FDRAG); } catch (x) {} });
+  document.addEventListener("dragover", function (e) {
+    var li = e.target.closest && e.target.closest("#rfo li"); if (!li || !FDRAG) return; e.preventDefault();
+    document.querySelectorAll("#rfo li.over").forEach(function (x) { x.classList.remove("over"); }); if (li.dataset.fid !== FDRAG) li.classList.add("over");
+  });
+  document.addEventListener("drop", function (e) {
+    var li = e.target.closest && e.target.closest("#rfo li"); if (!li || !FDRAG) return; e.preventDefault();
+    var to = FEAT.findIndex(function (v) { return String(v.id) === li.dataset.fid; }), id = FDRAG; FDRAG = null; featMove(id, to);
+  });
+  document.addEventListener("dragend", function () { FDRAG = null; document.querySelectorAll("#rfo li.drag,#rfo li.over").forEach(function (x) { x.classList.remove("drag", "over"); }); });
   function reviews() {
     api("?view=reviews").then(function (j) {
       var r = j.rows || []; $("#tc5").textContent = r.length; RROWS = {}; r.forEach(function (v) { RROWS[v.id] = v; });
+      featOrder(r);
       $("#rlist").innerHTML = r.length ? r.map(function (v) {
         var pf = v.proof_kind === "image" && v.has_img ? "Screenshot" : v.proof_kind === "link" ? "Link" : "";
         return '<div class="adm-rr"><span class="adm-av"' + (v.has_photo ? ' style="background:url(/api/catalog?a=rvimg&amp;w=photo&amp;id=' + v.id + (v.photo ? '&amp;v=' + encodeURIComponent(v.photo) : '') + ') center/cover"' : "") + ">" + (v.has_photo ? "" : esc(String(v.name).split(" ").map(function (w) { return w[0]; }).join("").slice(0, 2).toUpperCase())) + '</span><div><b>' + esc(v.name) + '</b> <span class="adm-st">' + stars(v.rating) + "</span>" + (v.popular ? ' <span class="adm-pill feat">Featured</span>' : "") + (v.approved === false ? ' <span class="adm-pill warn">Waiting for approval</span>' : v.source === "site" ? ' <span class="adm-pill ok">From website</span>' : "") + '<p>' + esc(v.body) + "</p>" + (v.contact ? "<small>Contact (private): " + esc(v.contact) + "</small><br>" : "") + "<small>" + esc([v.role, v.kind === "student" ? v.institution : v.company].filter(Boolean).join(" · ")) + (v.country ? " · " + flagImg(v.country) + " " + esc((CTRY.filter(function (c) { return c[0] === v.country; })[0] || [0, v.country])[1]) + (v.expat ? " (expatriate)" : "") : "") + ((v.services || []).length ? " · " + esc(v.services.join(", ")) : "") + "</small>" + (pf ? '<span class="adm-pill ok">Proof: ' + pf + "</span>" : '<span class="adm-pill warn">No proof</span>') + '</div><div class="adm-ra">' + (v.approved === false ? '<button type="button" class="ac-btn ac-sm" data-rok="' + v.id + '">Approve</button>' : "") + '<button type="button" class="ac-btn ac-sm" data-redit="' + v.id + '">Edit</button><button type="button" class="ac-btn ac-ghost ac-sm" data-rfeat="' + v.id + '" data-on="' + (v.popular ? 1 : 0) + '">' + (v.popular ? "Remove from featured" : "Feature") + '</button><button type="button" class="ac-btn ac-ghost ac-sm" data-rdel="' + v.id + '">Delete</button></div></div>';

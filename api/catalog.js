@@ -366,13 +366,15 @@ module.exports = async (req, res) => {
       if (!db.enabled()) return res.status(503).json({ error: "off" });
       const base = "id,name,role,company,loc,services,rating,body,photo,proof_kind,proof_url,has_img,popular,created_at";
       let rows;
-      try { rows = (await db.rest("GET", `reviews?select=${base},kind,institution,country,expat,has_photo,source&approved=eq.true&order=created_at.desc&limit=100`)) || []; }
+      try { rows = (await db.rest("GET", `reviews?select=${base},kind,institution,country,expat,has_photo,source,feat_order&approved=eq.true&order=created_at.desc&limit=100`)) || []; }
+      catch (e00) { rows = null; }
+      if (!rows) try { rows = (await db.rest("GET", `reviews?select=${base},kind,institution,country,expat,has_photo,source&approved=eq.true&order=created_at.desc&limit=100`)) || []; }
       catch (e0) {
         try { rows = (await db.rest("GET", `reviews?select=${base},kind,institution,country,expat,has_photo&order=created_at.desc&limit=100`)) || []; }
         catch (e) { rows = (await db.rest("GET", `reviews?select=${base}&order=created_at.desc&limit=100`)) || []; } // new columns not added yet
       }
       res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=600");
-      return res.status(200).json({ list: rows.map((r) => { const cc = r.country || (BD_CITY.test(r.loc || "") ? "BD" : ""); return ({ id: r.id, src: r.source === "site" ? "site" : "", n: r.name, role: r.role, company: r.company, loc: countryName(cc), services: r.services || [], s: r.rating, t: r.body, photo: r.has_photo ? "/api/catalog?a=rvimg&w=photo&id=" + r.id + (r.photo ? "&v=" + encodeURIComponent(r.photo) : "") : r.photo, kind: r.kind || "pro", inst: r.institution || "", cc, x: !!r.expat, pk: r.proof_kind === "image" && !r.has_img ? "" : r.proof_kind, pu: r.proof_kind === "link" ? r.proof_url : "", popular: !!r.popular }); }) });
+      return res.status(200).json({ list: rows.map((r) => { const cc = r.country || (BD_CITY.test(r.loc || "") ? "BD" : ""); return ({ id: r.id, src: r.source === "site" ? "site" : "", n: r.name, role: r.role, company: r.company, loc: countryName(cc), services: r.services || [], s: r.rating, t: r.body, photo: r.has_photo ? "/api/catalog?a=rvimg&w=photo&id=" + r.id + (r.photo ? "&v=" + encodeURIComponent(r.photo) : "") : r.photo, kind: r.kind || "pro", inst: r.institution || "", cc, x: !!r.expat, pk: r.proof_kind === "image" && !r.has_img ? "" : r.proof_kind, pu: r.proof_kind === "link" ? r.proof_url : "", popular: !!r.popular, fo: r.popular && r.feat_order != null ? r.feat_order : null }); }) });
     }
     if (req.query.a === "rvimg") {
       const id = parseInt(req.query.id, 10);
