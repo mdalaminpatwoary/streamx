@@ -125,6 +125,17 @@ const activated = (req, d) => {
 
 /* Sent when the owner extends a subscription by hand. d = {email, name, service, plan, months, was, end, amount, method, txn, cashback, both}. Never contains a password or code. */
 const extended = (req, d) => {
+  const S = site(req), old = extendedPlain(req, d);
+  try {
+    const day = (iso) => { if (!iso) return ""; const m = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], x = new Date(iso + "T00:00:00Z"); return isNaN(x) ? iso : x.getUTCDate() + " " + m[x.getUTCMonth()] + " " + x.getUTCFullYear(); };
+    const mo = Number(d.months) || 0, by = mo > 0 ? String(mo) + (mo === 1 ? " month" : " months") : "";
+    const svc = d.service || "subscription", plan = d.both ? String(d.plan || "").replace(/\s·\s(Netflix|Prime Video)$/, "") + " (Netflix + Prime Video)" : (d.plan || "");
+    const r = renewalReceipt(req, { admin: true, mtid: d.mtid, rx: d.rx, rk: d.rk, email: d.email, name: d.name, phone: d.phone, items: [{ name: svc, plan, q: 1 }], amount: Number(d.amount) || 0, method: d.method, txn: d.txn, date: new Date(Date.now() + 6 * 36e5).toISOString().slice(0, 16), cashback: Number(d.cashback) || 0, cashbackWhy: "Cashback for renewing on time", until: d.end ? [{ service: svc, plan, end: d.end }] : [], by, was: d.was, dueAmt: d.dueAmt, dueBy: d.dueBy });
+    return { subject: old.subject, html: r.html, text: old.text + (d.rx && d.rk ? "\nGet your receipt: " + S + "/receipt.html?x=" + encodeURIComponent(d.rx) + "&k=" + encodeURIComponent(d.rk) + "&dl=1" : "") + (Number(d.cashback) > 0 ? "" : "\nEarn cashback on your next renewal: renew on time and pay online or from your StreamX balance to get cashback rewards.") };
+  } catch (e) { return old; }
+};
+
+const extendedPlain = (req, d) => {
   const S = site(req), first = (d.name || "").trim().split(/\s+/)[0];
   const day = (iso) => { if (!iso) return ""; const m = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], x = new Date(iso + "T00:00:00Z"); return isNaN(x) ? iso : x.getUTCDate() + " " + m[x.getUTCMonth()] + " " + x.getUTCFullYear(); };
   const mo = Number(d.months) || 0, by = mo > 0 ? (mo % 1 ? String(mo) : String(mo)) + (mo === 1 ? " month" : " months") : "";
@@ -277,27 +288,33 @@ const giftReady = (req, g, buyerName) => {
 /* Sent to the customer when an online renewal is paid: the same details as the receipt on the website, with a "Get receipt" button that opens the receipt page (a signed link:
    only this email can open it) and downloads the image. d = {mtid, key, email, name, phone, items:[{name,plan,q}], amount, method, txn, date, cashback} */
 const renewalReceipt = (req, d) => {
-  const S = site(req), first = (d.name || "").trim().split(/\s+/)[0];
-  const link = `${S}/receipt.html?t=${encodeURIComponent(d.mtid)}&k=${encodeURIComponent(d.key)}&dl=1`;
+  const S = site(req), first = (d.name || "").trim().split(/\s+/)[0], admin = !!d.admin;
+  const link = admin ? (d.rx && d.rk ? `${S}/receipt.html?x=${encodeURIComponent(d.rx)}&k=${encodeURIComponent(d.rk)}&dl=1` : "") : `${S}/receipt.html?t=${encodeURIComponent(d.mtid)}&k=${encodeURIComponent(d.key)}&dl=1`;
   const money = (n) => "৳" + (Math.round(Number(n) * 100) / 100).toLocaleString("en-US", { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 });
   const list = (d.items || []).filter(Boolean), what = list.length === 1 ? list[0].name : "subscription";
   const mo = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const when = (() => { const m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(String(d.date || "")); if (!m) return ""; const h = +m[4]; return +m[3] + " " + mo[+m[2] - 1] + " " + m[1] + ", " + (h % 12 || 12) + ":" + m[5] + " " + (h < 12 ? "AM" : "PM"); })();
   const dayTxt = (iso) => { const x = new Date(iso + "T00:00:00Z"); return isNaN(x) ? iso : x.getUTCDate() + " " + mo[x.getUTCMonth()] + " " + x.getUTCFullYear(); };
   const un = Array.isArray(d.until) ? d.until : [];
-  const rw = Array.isArray(d.rewards) ? d.rewards : [], why = rw.length === 1 ? String(rw[0].n || "") : rw.length > 1 ? "On-time cashback and streak rewards" : "";
+  const dueAmt = Number(d.dueAmt) > 0 ? Number(d.dueAmt) : 0, amtLab = Number(d.amount) > 0 ? "Amount " + (admin ? "received" : "paid") : dueAmt ? "Payment due" : "", amtVal = Number(d.amount) > 0 ? Number(d.amount) : dueAmt;
+  const rw = Array.isArray(d.rewards) ? d.rewards : [], why = rw.length === 1 ? String(rw[0].n || "") : rw.length > 1 ? "On-time cashback and streak rewards" : (d.cashbackWhy || "");
   const F = "Manrope,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif", NAVY = "#0e1129", MUT = "#6b7490";
   const dash = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-top:2px dashed #d5daea;font-size:0;line-height:0;height:1px">&nbsp;</td></tr></table>';
   const lab = (t) => `<div style="font:700 12px/16px ${F};letter-spacing:.6px;color:${MUT};text-transform:uppercase">${t}</div>`;
   const gap = (h) => `<div style="height:${h}px;line-height:${h}px;font-size:0">&nbsp;</div>`;
   const row = (k, v) => `<tr><td style="padding:11px 0;font:600 15px/20px ${F};color:${MUT}">${esc(k)}</td><td align="right" style="padding:11px 0 11px 16px;font:700 15px/20px ${F};color:${NAVY}">${esc(v)}</td></tr>`;
   const itemLines = list.map((it) => `<div style="font:700 17px/24px ${F};color:${NAVY}">${esc(it.name)}${it.plan ? " (" + esc(it.plan) + ")" : ""} x${Number(it.q) || 1}</div>`).join("");
-  const valid = un.map((u) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:14px;background:#e9f7f0;border:1.5px solid #bfe6d3;border-radius:14px"><tr><td style="padding:15px 18px;font:700 15px/20px ${F};color:#17855a">${un.length > 1 ? "Valid until &middot; " + esc(u.service) : "Valid until"}</td><td align="right" style="padding:15px 18px;font:800 17px/20px ${F};color:#17855a">${esc(dayTxt(u.end))}</td></tr></table>`).join("");
-  const payRows = row("Paid with", d.method || "") + row("Transaction ID", d.txn || "");
+  const valid = un.map((u) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:14px;background:#e9f7f0;border:1.5px solid #bfe6d3;border-radius:14px"><tr><td style="padding:15px 18px;font:700 15px/20px ${F};color:#17855a">${un.length > 1 ? "Valid until &middot; " + esc(u.service) : "Valid until"}</td><td align="right" style="padding:15px 18px;font:800 17px/20px ${F};color:#17855a">${esc(dayTxt(u.end))}</td></tr></table>`).join("") + (admin && (d.by || d.was) ? `<div style="font:600 13px/19px ${F};color:${MUT};margin-top:9px">${d.by ? "Extended by " + esc(d.by) : "Extended"}${d.was ? " &middot; previously " + esc(dayTxt(d.was)) : ""}</div>` : "");
+  const payList = (d.method ? row("Paid with", d.method) : "") + (d.txn ? row("Transaction ID", d.txn) : "");
+  const payRows = payList ? gap(20) + dash + gap(6) + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${payList}</table>` : "";
+  const dueBox = admin && dueAmt && Number(d.amount) > 0 ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:18px;background:#fdecee;border:1.5px solid #f3c1c8;border-radius:14px"><tr><td style="padding:15px 18px;font:700 15px/20px ${F};color:#b4232f">Payment due</td><td align="right" style="padding:15px 18px;font:800 17px/20px ${F};color:#b4232f">${esc(money(dueAmt))}${d.dueBy ? " by " + esc(dayTxt(d.dueBy)) : ""}</td></tr></table>` : "";
   const cash = d.cashback > 0 ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#fff6dd" style="margin-top:18px;background:#fff6dd;background-image:linear-gradient(135deg,#fff3d1,#fffaf0);border:1.5px solid #f1d68a;border-radius:18px"><tr>
       <td class="cw" width="84" style="padding:18px 0 18px 18px"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td class="cb" width="56" height="56" align="center" valign="middle" bgcolor="#e8b83c" style="width:56px;height:56px;border-radius:28px;background:#e8b83c;background-image:linear-gradient(135deg,#f7d56b,#d99a1e);font:800 30px/56px ${F};color:#7a4d00">&#2547;</td></tr></table></td>
       <td style="padding:18px 8px 18px 14px"><div style="font:800 17px/22px ${F};color:#8a5a00">Cashback earned</div>${why ? `<div style="font:600 13px/18px ${F};color:#a57a2a;margin-top:3px">${esc(why)}</div>` : ""}</td>
       <td align="right" style="padding:18px 18px 18px 6px"><div class="ca" style="font:800 26px/30px ${F};color:#8a5a00;white-space:nowrap">${esc(money(d.cashback))}</div><div style="font:700 12px/18px ${F};color:#a57a2a;margin-top:2px">&#10003; Added to your wallet</div></td></tr></table>` : "";
+  const nudge = admin && !(d.cashback > 0) ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#eaeefa" style="margin-top:18px;background:#eaeefa;border:1.5px solid #d5daea;border-radius:18px"><tr>
+      <td class="cw" width="84" style="padding:18px 0 18px 18px"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td class="cb" width="56" height="56" align="center" valign="middle" bgcolor="#c9d1ea" style="width:56px;height:56px;border-radius:28px;background:#c9d1ea;background-image:linear-gradient(135deg,#dbe1f4,#b3bde0);font:800 30px/56px ${F};color:#3a4468">&#2547;</td></tr></table></td>
+      <td style="padding:18px 20px 18px 14px"><div style="font:800 17px/22px ${F};color:${NAVY}">Earn cashback on your next renewal</div><div style="font:600 13px/19px ${F};color:${MUT};margin-top:4px">Renew on time and pay online or from your StreamX balance to get cashback rewards.</div></td></tr></table>` : "";
   const acct = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="margin-top:18px;background:#fff;border:1.5px solid #dde2f0;border-radius:20px"><tr>
       <td class="ac" style="padding:24px 8px 24px 26px"><div style="font:700 12px/16px ${F};letter-spacing:2px;color:${MUT}">YOUR ACCOUNT</div><div style="font:800 21px/27px ${F};color:${NAVY};margin-top:6px">Manage your subscription</div><div style="font:600 14px/20px ${F};color:${MUT};margin-top:4px">Renewals, wallet and cashback</div>
       <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:14px"><tr><td bgcolor="#f3f5fb" style="background:#f3f5fb;border-radius:18px;padding:9px 16px;font:700 14px/18px ${F}"><a href="${esc(S)}/account/" style="color:${NAVY};text-decoration:none">streamx.bd/account</a></td></tr></table></td>
@@ -312,29 +329,27 @@ const renewalReceipt = (req, d) => {
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
     <td class="cw" width="64" valign="middle"><img class="lg" src="${esc(S)}/assets/img/brand/logo.png" width="52" height="52" alt="StreamX" style="display:block;border-radius:12px;border:0"></td>
     <td valign="middle"><div style="font:800 24px/28px ${F};color:#ffffff">StreamX</div><div style="font:600 14px/18px ${F};color:#9aa4c7">streamx.bd</div></td>
-    <td class="hr" align="right" valign="middle" style="font:800 12px/16px ${F};letter-spacing:1px;color:#ff9a8f">RENEWAL RECEIPT</td></tr></table></td></tr>
+    <td class="hr" align="right" valign="middle" style="font:800 12px/16px ${F};letter-spacing:1px;color:#ff9a8f">${admin ? "SUBSCRIPTION EXTENDED" : "RENEWAL RECEIPT"}</td></tr></table></td></tr>
 <tr><td class="px" style="padding:30px 30px 8px">
-  <div style="font:600 16px/25px ${F};color:#3a4468">${first ? "Hi " + esc(first) + ", thank" : "Thank"} you for renewing with StreamX. Your ${esc(what)} has been extended and your login stays the same.</div>
+  <div style="font:600 16px/25px ${F};color:#3a4468">${first ? "Hi " + esc(first) + ", thank" : "Thank"} you ${admin ? "for staying" : "for renewing"} with StreamX. Your ${esc(what)} has been extended and your login stays the same.</div>
   ${gap(22)}
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
     <td valign="top" width="52%">${lab("Billed to")}<div style="font:800 19px/26px ${F};color:${NAVY};margin-top:6px">${esc(d.name || "")}</div><div style="font:600 14px/21px ${F};color:#3a4468;word-break:break-all">${esc(d.email || "")}</div><div style="font:600 14px/21px ${F};color:#3a4468">${esc(d.phone || "")}</div></td>
-    <td valign="top" align="right">${lab("Order reference")}<div style="font:700 14px/20px ${F};color:${NAVY};margin-top:6px">${esc(d.mtid)}</div><div style="height:14px;line-height:14px;font-size:0">&nbsp;</div>${lab("Date")}<div style="font:700 14px/20px ${F};color:${NAVY};margin-top:6px">${esc(when)}</div></td></tr></table>
+    <td valign="top" align="right">${d.mtid ? lab("Order reference") + `<div style="font:700 14px/20px ${F};color:${NAVY};margin-top:6px">${esc(d.mtid)}</div><div style="height:14px;line-height:14px;font-size:0">&nbsp;</div>` : ""}${lab("Date")}<div style="font:700 14px/20px ${F};color:${NAVY};margin-top:6px">${esc(when)}</div></td></tr></table>
   ${gap(22)}${dash}${gap(24)}
   <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
     <td width="44" height="44" align="center" valign="middle" bgcolor="#2cb67d" style="width:44px;height:44px;border-radius:22px;background:#2cb67d;font:800 24px/44px ${F};color:#fff">&#10003;</td>
-    <td style="padding-left:16px;font:800 26px/32px ${F};color:${NAVY}">Renewal successful</td></tr></table>
-  ${gap(22)}${lab("Amount paid")}<div style="font:800 46px/54px ${F};color:${NAVY};margin-top:4px">${esc(money(d.amount))}</div>
-  ${gap(20)}${dash}${gap(22)}
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td>${lab("Items")}</td><td align="right"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="#e3f6ee" style="background:#e3f6ee;border-radius:13px;padding:5px 12px;font:800 11px/14px ${F};letter-spacing:1px;color:#17855a">RENEWED</td></tr></table></td></tr></table>
+    <td style="padding-left:16px;font:800 26px/32px ${F};color:${NAVY}">${admin ? "Subscription extended" : "Renewal successful"}</td></tr></table>
+  ${amtLab ? gap(22) + lab(amtLab) + `<div style="font:800 46px/54px ${F};color:${NAVY};margin-top:4px">${esc(money(amtVal))}</div>${gap(20)}` : gap(24)}${dash}${gap(22)}
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td>${lab("Items")}</td><td align="right"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="#e3f6ee" style="background:#e3f6ee;border-radius:13px;padding:5px 12px;font:800 11px/14px ${F};letter-spacing:1px;color:#17855a">${admin ? "EXTENDED" : "RENEWED"}</td></tr></table></td></tr></table>
   <div style="margin-top:8px">${itemLines}</div>${valid}
-  ${gap(20)}${dash}${gap(6)}
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${payRows}</table>
-  ${cash}${acct}
-  ${gap(22)}${btn(link, "Get receipt", true)}${btn(S + "/account/", "Open my account", false)}
+  ${payRows}${dueBox}
+  ${cash}${nudge}${acct}
+  ${gap(22)}${admin && !link ? btn(S + "/account/", "Open my account", true) + btn("https://wa.me/" + WA + "?text=" + encodeURIComponent("Hi StreamX! About my extended " + what + " subscription."), "Message us on WhatsApp", false) : btn(link, "Get receipt", true) + btn(S + "/account/", "Open my account", false)}
   ${gap(26)}
   <div style="text-align:center;font:600 14px/22px ${F};color:${MUT}">Thank you for choosing StreamX<br>Questions? <a href="https://wa.me/${WA}" style="color:${MUT};text-decoration:underline">WhatsApp us at +${WA}</a></div>
   ${gap(18)}
-  <div style="text-align:center;font:500 12px/18px ${F};color:#8d95b0">Tap <b>Get receipt</b> to download this receipt as an image. Keep this email private: the link opens a receipt with your name and contact details on it.</div>
+  <div style="text-align:center;font:500 12px/18px ${F};color:#8d95b0">${admin && !link ? "Sign in with this email address (<b>" + esc(d.email || "") + "</b>) to see your expiry date and renew any time. Something not right? Reply to this email or message us and we will check it right away." : "Tap <b>Get receipt</b> to download this receipt as an image. Keep this email private: the link opens a receipt with your name and contact details on it."}</div>
   ${gap(26)}
 </td></tr></table></td></tr></table></body></html>`;
   return {

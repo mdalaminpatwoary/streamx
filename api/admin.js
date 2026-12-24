@@ -1086,8 +1086,12 @@ module.exports = async (req, res) => {
       try {
         const em = before && before.email, was = before && before.end_date, nu = out && out[0] && out[0].end_date;
         if (has("ext_months") && body.notify !== false && process.env.RESEND_API_KEY && em && was && nu && nu > was) {
-          const mail = require("./_mail"), r0 = out[0], m = mail.extended(req, { email: em, name: r0.name || before.name, service: r0.service, plan: r0.plan, months: Number(body.ext_months) || 0, was, end: nu,
-            amount: Number(String(body.ext_paid || "").replace(/[^0-9.]/g, "")) || 0, method: r0.pay_method || "", txn: r0.txn_id || "", cashback, both,
+          const r0 = out[0], paidNow = Number(String(body.ext_paid || "").replace(/[^0-9.]/g, "")) || 0;
+          // Signed receipt link for this extension (only when a payment amount was entered): the payload holds the payment details, the customer's name, email and phone are read from the database when the link is opened.
+          let rcpt = null;
+          if (paidNow > 0) { const au = require("./_auth"), x = Buffer.from(JSON.stringify({ i: Number(id), e: nu, a: paidNow, m: String(r0.pay_method || "").slice(0, 30), x: String(r0.txn_id || "").slice(0, 60), d: new Date(Date.now() + 6 * 36e5).toISOString().slice(0, 16), c: Number(cashback) || 0 })).toString("base64url"); rcpt = { x, k: au.rkey("x|" + x) }; }
+          const mail = require("./_mail"), m = mail.extended(req, { email: em, name: r0.name || before.name, phone: r0.phone || before.phone || "", service: r0.service, plan: r0.plan, months: Number(body.ext_months) || 0, was, end: nu,
+            amount: Number(String(body.ext_paid || "").replace(/[^0-9.]/g, "")) || 0, method: r0.pay_method || "", txn: r0.txn_id || "", cashback, both, mtid: "EXT-" + id, rx: rcpt && rcpt.x, rk: rcpt && rcpt.k,
             dueAmt: out[0].unpaid ? (Number(out[0].due_amount) > 0 ? Number(out[0].due_amount) : 0) : 0, dueBy: out[0].unpaid ? out[0].pay_due : "" });
           await mail.send({ to: em, subject: m.subject, html: m.html, text: m.text, idem: "ext-" + id + "-" + nu });
           mailed = true;

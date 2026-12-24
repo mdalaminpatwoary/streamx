@@ -67,18 +67,18 @@ h1{margin:0 0 8px;font-size:26px}p{margin:0 0 6px;color:var(--mut);line-height:1
 <script src="/assets/js/receipt.js?v=20261224x"></script>
 <script>
 (function(){
-  var q=new URLSearchParams(location.search),t=q.get("t")||"",K=q.get("k")||"",DL=q.get("dl")==="1",WA="8801312850241";
+  var q=new URLSearchParams(location.search),t=q.get("t")||"",X=q.get("x")||"",K=q.get("k")||"",DL=q.get("dl")==="1",WA="8801312850241";
   var box=document.getElementById("box"),ic=document.getElementById("ic"),h=document.getElementById("h"),p=document.getElementById("p"),ref=document.getElementById("ref"),acts=document.getElementById("acts");
   function show(kind,icon,title,text){box.className="box "+kind;ic.textContent=icon;h.textContent=title;p.textContent=text}
   function row(k,v){return v?'<div><span>'+k+'</span><b>'+String(v).replace(/[<>&]/g,"")+'</b></div>':""}
-  if(!/^\d{10,24}$/.test(t)||!K){show("bad","!","Receipt link not valid","Open the link from your payment page or your receipt email.");return}
-  fetch("/api/verify?t="+encodeURIComponent(t)+"&k="+encodeURIComponent(K),{cache:"no-store"}).then(function(r){return r.json()}).then(function(d){
+  if(!(/^\d{10,24}$/.test(t)||X)||!K){show("bad","!","Receipt link not valid","Open the link from your payment page or your receipt email.");return}
+  fetch((X?"/api/verify?x="+encodeURIComponent(X):"/api/verify?t="+encodeURIComponent(t))+"&k="+encodeURIComponent(K),{cache:"no-store"}).then(function(r){return r.json()}).then(function(d){
     if(String(d.status||"").toLowerCase()!=="success"||!d.customer){show("bad","!","Receipt not available","We could not open this receipt. Check the link, or message us on WhatsApp and we will send it.");acts.innerHTML='<a class="btn" target="_blank" rel="noopener" href="https://wa.me/'+WA+'">Chat on WhatsApp</a>';return}
     show("ok","\u2713","Your receipt is ready","Tap the button to save it as an image.");
     ref.hidden=false;ref.innerHTML=row("Order reference",d.reference||t)+row("Amount","\u09F3"+(d.amount||""))+row("Paid with",d.method)+row("Transaction ID",d.epsTransactionId);
     acts.innerHTML='<a class="btn" href="#" id="rc">Download receipt</a><a class="btn alt" href="/account/">Open my account</a>';
-    var b=document.getElementById("rc");b.addEventListener("click",function(e){e.preventDefault();sxReceipt.make(d,t,WA,b)});
-    if(DL)setTimeout(function(){try{sxReceipt.make(d,t,WA,b)}catch(e){}},500);
+    var b=document.getElementById("rc");b.addEventListener("click",function(e){e.preventDefault();sxReceipt.make(d,t||d.reference,WA,b)});
+    if(DL)setTimeout(function(){try{sxReceipt.make(d,t||d.reference,WA,b)}catch(e){}},500);
   }).catch(function(){show("bad","!","Could not load","Please check your connection and try again.")});
 })();
 </script>

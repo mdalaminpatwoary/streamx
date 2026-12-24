@@ -20,6 +20,20 @@ async function mailOrder(j, mtid, env, req) {
 
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
+  // Receipt for an extension made in Admin: the signed payload carries the payment details, the customer's contact details come from the database.
+  if (req.query && req.query.x) {
+    try {
+      const x = String(req.query.x).slice(0, 600);
+      if (!auth.rok("x|" + x, req.query.k)) return res.status(403).json({ status: "Unknown" });
+      const p = JSON.parse(Buffer.from(x, "base64url").toString("utf8"));
+      const sub = db.enabled() ? (((await db.rest("GET", `subscriptions?id=eq.${db.q(Number(p.i))}&select=name,email,phone,service,plan&limit=1`)) || [])[0] || null) : null;
+      if (!sub) return res.status(200).json({ status: "Unknown" });
+      const nm = String(sub.service || "Subscription"), pl = String(sub.plan || "");
+      return res.status(200).json({ status: "Success", amount: Number(p.a) || 0, date: String(p.d || ""), method: String(p.m || ""), epsTransactionId: String(p.x || ""), reference: "EXT-" + Number(p.i),
+        items: "Renewal | " + nm + (pl ? " (" + pl + ")" : "") + " x1", rewards: Number(p.c) > 0 ? [{ a: Number(p.c), k: "cashback", n: "Cashback for renewing on time" }] : [],
+        renewedUntil: p.e ? [{ service: nm, plan: pl, end: String(p.e).slice(0, 10) }] : undefined, customer: { name: sub.name || "", email: sub.email || "", phone: sub.phone || "" } });
+    } catch (e) { return res.status(200).json({ status: "Unknown" }); }
+  }
   const t = String((req.query && req.query.t) || "");
   if (!/^\d{10,24}$/.test(t)) return res.status(400).json({ error: "Invalid reference." });
   try {
