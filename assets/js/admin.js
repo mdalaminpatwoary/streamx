@@ -907,20 +907,47 @@
     api("?view=mail&id=" + encodeURIComponent(row.dataset.mid)).then(function (d) { box.innerHTML = mailThread(d.messages); box.dataset.done = "1"; })
       .catch(function (er) { box.innerHTML = '<p class="ac-msg err" style="display:block">' + esc(er.message) + "</p>"; });
   });
-  /* ---------- Activity log ---------- */
+  /* ---------- Activity log: a day-by-day feed ---------- */
+  var ACT = [], ACTC = "all";
+  var ACTI = {
+    online: '<path d="M3 7h18v10H3z"/><path d="M3 11h18"/><path d="M7 15h3"/>',
+    add: '<path d="M12 5v14M5 12h14"/>',
+    del: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+    edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+    system: '<path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0"/>'
+  };
+  function actKind(a) {
+    if (/^Online|Balance top-up|Gift paid|Gift claimed/.test(a)) return "online";
+    if (/Auto reminders|Payment due|Code forwarded|Code not forwarded/.test(a)) return "system";
+    return "change";
+  }
+  function actIcon(a) { return /Deleted|Refund|cancelled|shortened/.test(a) ? "del" : /^Added|^Online|Top-up|paid/.test(a) ? (/^Added/.test(a) ? "add" : "online") : actKind(a) === "system" ? "system" : "edit"; }
+  function drawAct() {
+    var M = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], D = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    var dh = function (iso) { return new Date(Date.parse(iso) + 6 * 3600000); }, key = function (t) { return t.getUTCFullYear() + "-" + t.getUTCMonth() + "-" + t.getUTCDate(); };
+    var now = dh(new Date().toISOString()), tk = key(now), yk = key(new Date(now.getTime() - 864e5));
+    var rows = ACT.filter(function (x) { return ACTC === "all" || actKind(x.action) === ACTC; }), out = "", last = "";
+    rows.forEach(function (x) {
+      var t = dh(x.at), k = key(t), hh = t.getUTCHours(), tm = (hh % 12 || 12) + ":" + ("0" + t.getUTCMinutes()).slice(-2) + " " + (hh < 12 ? "am" : "pm");
+      if (k !== last) { last = k; out += '<div class="act-day">' + (k === tk ? "Today" : k === yk ? "Yesterday" : D[t.getUTCDay()] + ", " + t.getUTCDate() + " " + M[t.getUTCMonth()]) + "</div>"; }
+      var kind = actKind(x.action), ic = actIcon(x.action), tone = ic === "del" ? "bad" : kind === "online" || ic === "add" ? "ok" : kind === "system" ? "sys" : "warn";
+      var parts = String(x.detail || "").split(" \u00b7 ").filter(Boolean).map(function (p) { return '<span class="act-ch' + (p.indexOf("\u2192") > -1 ? " chg" : "") + '">' + esc(p) + "</span>"; }).join("");
+      out += '<div class="act-it ' + tone + '"><span class="act-ic"><svg viewBox="0 0 24 24" aria-hidden="true">' + ACTI[ic] + '</svg></span><div class="act-bd"><div class="act-top"><span class="adm-pill ' + (tone === "sys" ? "" : tone) + '">' + esc(x.action) + "</span>" + (x.name ? "<b>" + esc(x.name) + "</b>" : "") + (x.email ? '<span class="act-em">' + esc(x.email) + "</span>" : "") + "</div>" + (x.service ? '<div class="act-sv">' + esc(x.service) + "</div>" : "") + (parts ? '<div class="act-dt">' + parts + "</div>" : "") + '</div><time class="act-tm">' + esc(tm) + "</time></div>";
+    });
+    $("#actfeed").innerHTML = out || '<p class="act-empty">Nothing here yet.</p>';
+    $("#actn").textContent = rows.length ? rows.length + " shown (latest 300, kept for 90 days). Times are Bangladesh time." : (ACT.length ? "Nothing in this view. Try \u201cEverything\u201d." : "No activity yet. Online orders and changes made from this panel will appear here.");
+  }
   function actList() {
     var q = $("#actq").value.trim(), ty = $("#actt").value;
     api("?activity=1&q=" + encodeURIComponent(q) + "&type=" + encodeURIComponent(ty)).then(function (d) {
-      var r = d.rows || [], M = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-      if (d.setup) { $("#actrows").innerHTML = ""; $("#actn").textContent = "The activity log is not set up yet. Run the new SQL at the bottom of supabase/schema.sql in Supabase first."; return; }
-      $("#actrows").innerHTML = r.map(function (x) {
-        var t = new Date(Date.parse(x.at) + 6 * 3600000), hh = t.getUTCHours(), tm = (hh % 12 || 12) + ":" + ("0" + t.getUTCMinutes()).slice(-2) + (hh < 12 ? " am" : " pm");
-        var tone = /Deleted|Refund|shortened/.test(x.action) ? "bad" : /Added|paid|extended|Top-up|Code forwarded/.test(x.action) ? "ok" : "warn";
-        return '<tr><td data-l="When"><b>' + t.getUTCDate() + " " + M[t.getUTCMonth()] + "</b><br><small>" + esc(tm) + '</small></td><td data-l="Action"><span class="adm-pill ' + tone + '">' + esc(x.action) + '</span></td><td data-l="Customer"><div><b>' + esc(x.name || "") + "</b><br>" + esc(x.email || "") + '</div></td><td data-l="Service">' + esc(x.service || "") + '</td><td data-l="Details"><small>' + esc(x.detail || "") + "</small></td></tr>";
-      }).join("");
-      $("#actn").textContent = r.length ? r.length + " shown (latest 300, kept for 90 days). Times are Bangladesh time." : "No activity yet. Changes made from this panel from now on will appear here.";
+      if (d.setup) { ACT = []; $("#actfeed").innerHTML = ""; $("#actn").textContent = "The activity log is not set up yet. Run the new SQL at the bottom of supabase/schema.sql in Supabase first."; return; }
+      ACT = d.rows || []; drawAct();
     }).catch(function (e) { $("#actn").textContent = e.message || "Could not load."; });
   }
+  $("#actchips").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-c]"); if (!b) return; ACTC = b.dataset.c;
+    this.querySelectorAll(".act-chip").forEach(function (c) { c.classList.toggle("on", c === b); }); drawAct();
+  });
   var actT; $("#actq").addEventListener("input", function () { clearTimeout(actT); actT = setTimeout(actList, 300); });
   $("#actt").addEventListener("change", actList); $("#actr").addEventListener("click", actList);
   document.querySelectorAll('.adm-tab[data-t="act"]').forEach(function (b) { b.addEventListener("click", actList); });
@@ -964,15 +991,16 @@
     api("?view=orders").then(function (d) { ORD = d.rows; drawOrders(); stats(); todayPaint(); }).catch(function (e) { $("#ocnt").textContent = e.message; });
   }
   function drawOrders() {
-    var f = $("#of").value, rows = ORD.filter(function (o) { return f === "all" || (o.delivery || "pending") === f; });
+    var f = $("#of").value, ty = $("#ot").value, isRn = function (o) { return (o.lines || []).some(function (l) { return l && l.renew; }); }, rows = ORD.filter(function (o) { return (f === "all" || (o.delivery || "pending") === f) && (ty === "all" || (ty === "renew") === isRn(o)); });
     $("#orows").innerHTML = rows.map(function (o) {
       var dn = o.delivery === "delivered", rf = o.delivery === "refunded", t = new Date(Date.parse(o.paid_at || o.created_at) + 6 * 3600e3).toISOString().slice(0, 16).replace("T", " ");
-      var items = (o.lines || []).map(function (l) { return esc(l.name) + " · " + esc(l.plan) + (l.q > 1 ? " ×" + l.q : "") + (l.prof && l.prof.n ? '<br><small class="adm-who">Profile: <b>' + esc(l.prof.n) + "</b>" + (l.prof.pin ? " \u00b7 PIN: <b>" + esc(l.prof.pin) + "</b>" : "") + "</small>" : ""); }).join("<br>");
+      var items = (o.lines || []).map(function (l) { return (l.renew ? '<span class="adm-pill ok" style="margin-right:6px">Renewal</span>' : "") + esc(l.name) + " · " + esc(l.plan) + (l.q > 1 ? " ×" + l.q : "") + (l.prof && l.prof.n ? '<br><small class="adm-who">Profile: <b>' + esc(l.prof.n) + "</b>" + (l.prof.pin ? " \u00b7 PIN: <b>" + esc(l.prof.pin) + "</b>" : "") + "</small>" : ""); }).join("<br>");
       return '<tr><td data-l="Paid">' + esc(t) + '</td><td data-l="Customer"><div><b>' + esc(o.name || "") + "</b><br>" + esc(o.email) + "<br>" + phoneCp(o.phone) + '</div></td><td data-l="Bought"><div>' + items + '</div></td><td data-l="Order ID" class="adm-id">' + esc(o.mtid) + '</td><td data-l="Delivery"><div class="adm-btns">' + (rf ? "" : '<button class="ac-btn ac-sm' + (dn ? " ac-ghost" : "") + '" data-giv="' + esc(o.mtid) + '">' + (dn ? "Edit access" : "Give access") + "</button>") + (rf ? '<span class="adm-pill warn">Refunded</span><button class="ac-btn ac-sm ac-ghost" data-dv="' + esc(o.mtid) + '" data-to="pending">Undo</button>' : '<button class="ac-btn ac-sm' + (dn ? " ac-ghost" : "") + '" data-dv="' + esc(o.mtid) + '" data-to="' + (dn ? "pending" : "delivered") + '">' + (dn ? "Delivered ✓ (undo)" : "Mark delivered") + '</button><button class="ac-btn ac-sm ac-ghost" data-dv="' + esc(o.mtid) + '" data-to="refunded">Refunded</button>') + "</div></td></tr>";
     }).join("");
     $("#ocnt").textContent = rows.length + " order" + (rows.length === 1 ? "" : "s") + ". Only paid orders appear here.";
   }
   $("#of").addEventListener("change", drawOrders);
+  $("#ot").addEventListener("change", function () { if (this.value === "renew") $("#of").value = "all"; drawOrders(); });
   var rdlg = $("#rdlg"), rcur = null;
   function openRefund(id) {
     var o = ORD.filter(function (x) { return x.mtid === id; })[0]; if (!o) return; rcur = o;

@@ -163,6 +163,14 @@ async function activateOrder(mtid) {
   if (n > 0 && subLines > 0 && allCarried && (ord.delivery || "pending") === "pending") {
     try { await rest("PATCH", `orders?mtid=eq.${q(mtid)}`, { delivery: "delivered", delivered_at: new Date().toISOString() }); } catch (e) { console.error("auto-delivery not saved", e && e.message); }
   }
+  // One line in Admin > Activity per paid online order (n counts only newly created plans, so a refreshed result page never logs it twice).
+  if (n > 0 && subLines > 0) {
+    try {
+      const real = lines.filter((l) => l && !l.gift_code && l.months > 0), rn = real.some((l) => l.renew);
+      const tot = Math.max(0, real.reduce((t, l) => t + (l.price > 0 ? Number(l.price) * (l.q || 1) : 0), 0) - (Number(ord.discount) || 0));
+      await require("./_activity").log(rn ? "Online renewal" : "Online order", { email: ord.email, name: ord.name, service: real.map((l) => l.name).filter((v, i, a) => a.indexOf(v) === i).join(", "), detail: real.map((l) => l.plan + (l.q > 1 ? " x" + l.q : "")).join(", ") + " \u00b7 \u09f3" + Math.round(tot) + " " + (ord.paid_with === "balance" ? "from balance" : "online") + " \u00b7 order " + mtid });
+    } catch (e) { /* activity log is optional */ }
+  }
   return n;
 }
 module.exports = { dhakaToday, addMonths, endFor, validDate, normEmail, addSub, activateOrder, latestEnd };

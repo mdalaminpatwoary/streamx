@@ -78,7 +78,7 @@ module.exports = async (req, res) => {
       try { sp = await wallet.post(email, -total, "spend", wm, wsum.slice(0, 120)); }
       catch (e) { console.error("wallet spend failed", e && e.message); return res.status(503).json({ error: "Balance is not available right now. Please pay another way." }); }
       if (!sp.ok) return res.status(402).json({ error: "Your balance is ৳" + sp.balance + ", and this order is ৳" + total + ". Add balance or pay another way.", balance: sp.balance });
-      const wrow = { mtid: wm, email: email.toLowerCase(), name, phone, lines: profreq.attach(lines.map((l) => (l.subs ? { name: l.name, plan: l.plan, months: l.months, q: l.q, price: l.price, subs: l.subs } : { name: l.name, plan: l.plan, months: l.months, q: l.q, price: l.price, ...(l.gift_code ? { gift_code: l.gift_code } : {}) })), prof), paid: true, paid_at: new Date().toISOString(), paid_with: "balance" };
+      const wrow = { mtid: wm, email: email.toLowerCase(), name, phone, lines: profreq.attach(lines.map((l) => (l.subs ? { name: l.name, plan: l.plan, months: l.months, q: l.q, price: l.price, subs: l.subs } : { name: l.name, plan: l.plan, months: l.months, q: l.q, price: l.price, ...(l.gift_code ? { gift_code: l.gift_code } : {}), ...(b.renew && !special ? { renew: true } : {}) })), prof), paid: true, paid_at: new Date().toISOString(), paid_with: "balance" };
       try { await db.rest("POST", "orders?on_conflict=mtid", [cp ? { ...wrow, coupon: cp.code, discount: cp.discount } : wrow], "resolution=ignore-duplicates"); }
       catch (e) {
         console.error("wallet order save failed, refunding", e && e.message);
@@ -109,7 +109,7 @@ module.exports = async (req, res) => {
 
     // Remember what was ordered so a confirmed payment can create the customer's subscription records. Never blocks checkout.
     if (db.enabled()) {
-      const row = { mtid, email: email.toLowerCase(), name, phone, lines: profreq.attach(lines.map((l) => (l.subs ? { name: l.name, plan: l.plan, months: l.months, q: l.q, price: l.price, subs: l.subs } : { name: l.name, plan: l.plan, months: l.months, q: l.q, price: l.price, ...(l.gift_code ? { gift_code: l.gift_code } : {}) })), prof) };
+      const row = { mtid, email: email.toLowerCase(), name, phone, lines: profreq.attach(lines.map((l) => (l.subs ? { name: l.name, plan: l.plan, months: l.months, q: l.q, price: l.price, subs: l.subs } : { name: l.name, plan: l.plan, months: l.months, q: l.q, price: l.price, ...(l.gift_code ? { gift_code: l.gift_code } : {}), ...(b.renew && !special ? { renew: true } : {}) })), prof) };
       try { await db.rest("POST", "orders?on_conflict=mtid", [cp ? { ...row, coupon: cp.code, discount: cp.discount } : row], "resolution=ignore-duplicates"); }
       catch (e) {
         console.error("order save failed", e && e.message);
