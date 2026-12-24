@@ -928,3 +928,8 @@ html.nfs-lock{overflow:hidden}
 /* Rocket's purple needs a lift on dark glass */
 .nfa-chip.c3{background:linear-gradient(160deg,rgba(255,255,255,.2),rgba(255,255,255,.08))}
 .nfa-chip.c3 img{filter:brightness(1.55) saturate(1.15) drop-shadow(0 0 8px rgba(255,255,255,.22))}
+
+/* gift slide in the hero card */
+.nfa-gl{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:7px 13px;border-radius:999px;background:#fff;color:#111;font-weight:800;font-size:12.5px;text-decoration:none;position:relative;z-index:3}
+.nfa-gl:hover{transform:translateY(-1px)}.nfa-gl:focus-visible{outline:2px solid #fff;outline-offset:3px}
+@media(max-width:430px){.nfa-gl{margin-top:8px;padding:6px 11px;font-size:12px}}
