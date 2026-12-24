@@ -62,6 +62,13 @@ h1{margin:0 0 8px;font-size:26px}p{margin:0 0 6px;color:var(--mut);line-height:1
     if(st==="success"){
       try{localStorage.removeItem("sx_cart")}catch(e){}
       show("ok","✓","Payment received","Thank you! Your order is confirmed. Keep the reference below.");done(d);var e=document.getElementById("eta");e.hidden=false;document.getElementById("etaC").href=wa("Hi StreamX! I want to cancel my order. Order ref: "+(d.reference||t)+(d.epsTransactionId?", Transaction ID: "+d.epsTransactionId:"")+".");acts.innerHTML+=' <a class="btn" href="/account/" style="background:transparent;border:1px solid rgba(255,255,255,.2)">My subscriptions</a>';
+      /* A gift: swap the message for the gift link (the buyer is signed in; only their own gifts come back) */
+      try{var tk=localStorage.getItem("sx_session");if(tk)fetch("/api/account?a=gmine",{headers:{Authorization:"Bearer "+tk},cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){
+        var g=j&&(j.gifts||[]).filter(function(x){return x.order_ref===t})[0];if(!g)return;
+        var u=location.origin+"/gift/?c="+g.code;e.hidden=true;
+        show("ok","🎁","Your gift is ready","Send this link to "+(g.to_name||"them")+". "+(g.send_on?"It opens on "+g.send_on+".":"They can claim it right away in their own StreamX account."));
+        acts.innerHTML='<a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent("I got you a gift on StreamX 🎁 Open it here: "+u)+'">Share on WhatsApp</a> <a class="btn alt" href="/gift/">My gifts</a>';
+      }).catch(function(){})}catch(x){}
     }else if(st==="pending"||st==="processing"||st==="initiated"){
       show("wait","…","Payment is processing","Your bank is still confirming. If money was deducted, send us the reference on WhatsApp.");done(d);
     }else{

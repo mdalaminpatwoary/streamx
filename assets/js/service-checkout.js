@@ -42,11 +42,11 @@
   function nameBox() { var kn = knownName(), el = $("#co-n"); if (kn) el.value = kn; el.closest("label").style.display = kn ? "none" : ""; }
   /* Private profile plans: profile name + 4-digit PIN chosen here (features/profile-req.js, loaded only when needed) */
   var PQ = null;
-  function maybeProf() { return !!cur && !cur.topup && cur.items.some(function (x) { return /private|signature|crunchyroll|sonyliv|prime video|chorki|entertainment combo/i.test(x.name + " " + (x.vr || "")); }); }
+  function maybeProf() { return !!cur && !window.spGift && !cur.topup && cur.items.some(function (x) { return /private|signature|crunchyroll|sonyliv|prime video|chorki|entertainment combo/i.test(x.name + " " + (x.vr || "")); }); }
   function ensureProf(cb) { if (window.ProfReq) return cb(); var s = document.querySelector('script[src*="profile-req.js"]'); if (!s) { s = document.createElement("script"); s.src = "/assets/js/features/profile-req.js?v=20261217d"; document.head.appendChild(s); } s.addEventListener("load", cb); }
   function paintProf() { if (!maybeProf()) { if (PQ) PQ.show([]); return; } ensureProf(function () { if (!PQ) PQ = window.ProfReq.mount($("#co-prof", m)); PQ.show(cur.items); }); }
   function profErr() { return !maybeProf() ? null : !PQ ? "One moment, the form is still loading. Please try again." : PQ.check(); }
-  function close() { m.hidden = true; m.classList.remove("is-top"); $("#co-amt").hidden = true; $("#co-t").textContent = "Pay online"; f.hidden = false; document.documentElement.style.overflow = ""; }
+  function close() { window.spGift = null; m.hidden = true; m.classList.remove("is-top"); $("#co-amt").hidden = true; $("#co-t").textContent = "Pay online"; f.hidden = false; document.documentElement.style.overflow = ""; }
 function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "";var o=JSON.parse(atob(t.split(".")[0].replace(/-/g,"+").replace(/_/g,"/")));return o&&o.t==="sess"&&o.exp>Date.now()&&o.e?String(o.e):""}catch(e){return ""}}
   function lockEmail() {
     var el = $("#co-e"), se = sessEmail(), h = $("#co-lock");
@@ -102,7 +102,7 @@ function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "
       (d ? '<div class="co-disc"><span>Coupon ' + esc(cp.code) + '</span><b>−' + esc(cur.pre + fmt(d)) + '</b></div>' : "") +
       '<div class="co-tot"><span>Total</span><b>' + esc(tot) + "</b></div>";
     go.textContent = "Pay " + tot + " securely";
-    var okM = cur.pre === "\u09F3"; $("#co-pm", m).hidden = !okM; pmSet(okM ? pmSaved() : "online");
+    var okM = cur.pre === "\u09F3" && !window.spGift;   /* a gift is paid online only: the link is created when the payment is confirmed */ $("#co-pm", m).hidden = !okM; pmSet(okM ? pmSaved() : "online");
     balUi();
     var gb = $(".co-cpgo", m), gi = $("#co-cpi"); gi.readOnly = !!cp; gb.textContent = cp ? "Remove" : "Apply"; gb.classList.toggle("on", !!cp);
   }
@@ -201,7 +201,7 @@ function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "
     var pe = profErr(); if (pe) { er.textContent = pe; return; }
     er.textContent = ""; b.disabled = true; var old = b.textContent; b.textContent = "Paying…";
     try { localStorage.setItem(KEY, JSON.stringify({ n: name, p: phone, e: "" })); } catch (x) {}
-    fetch("/api/checkout", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + localStorage.getItem("sx_session") }, body: JSON.stringify({ name: name, phone: phone, email: email, tip: 0, coupon: cp ? cp.code : "", comment: "", wallet: true, items: cur.items, profile: PQ ? PQ.read() : undefined }) })
+    fetch("/api/checkout", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + localStorage.getItem("sx_session") }, body: JSON.stringify({ name: name, phone: phone, email: email, tip: 0, coupon: cp ? cp.code : "", comment: "", wallet: true, items: cur.items, gift: window.spGift || undefined, profile: PQ && !window.spGift ? PQ.read() : undefined }) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.redirectUrl) { if (typeof j.balance === "number") { BAL = j.balance; } throw new Error(j.error || "Could not pay with balance. Please try again."); } location.href = j.redirectUrl; }); })
       .catch(function (x) { er.textContent = x.message; b.disabled = false; b.textContent = old; balUi(); });
   });
@@ -216,7 +216,7 @@ function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "
     var pe = profErr(); if (pe) { er.textContent = pe; return; }
     er.textContent = ""; go.disabled = true; go.textContent = "Opening secure payment…";
     try { localStorage.setItem(KEY, JSON.stringify({ n: name, p: phone, e: se ? "" : email })); } catch (x) {}
-    fetch("/api/checkout", { method: "POST", headers: se ? { "Content-Type": "application/json", Authorization: "Bearer " + localStorage.getItem("sx_session") } : { "Content-Type": "application/json" }, body: JSON.stringify({ name: name, phone: phone, email: email, tip: 0, coupon: cp ? cp.code : "", comment: "", items: cur.items, topup: cur.topup ? cur.base : undefined, profile: PQ ? PQ.read() : undefined }) })
+    fetch("/api/checkout", { method: "POST", headers: se ? { "Content-Type": "application/json", Authorization: "Bearer " + localStorage.getItem("sx_session") } : { "Content-Type": "application/json" }, body: JSON.stringify({ name: name, phone: phone, email: email, tip: 0, coupon: cp ? cp.code : "", comment: "", items: cur.items, topup: cur.topup ? cur.base : undefined, gift: window.spGift || undefined, profile: PQ && !window.spGift ? PQ.read() : undefined }) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.redirectUrl) throw new Error(j.error || "Online payment is unavailable right now. Please order on WhatsApp."); location.href = j.redirectUrl; }); })
       .catch(function (x) { er.textContent = x.message; go.disabled = false; go.textContent = "Pay " + cur.price + " securely"; });
   });

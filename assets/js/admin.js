@@ -2102,6 +2102,19 @@
     var L = $("#rslist"); if (!L) return;
     L.innerHTML = RSL.length ? RSL.map(function (r, i) { return '<div class="adm-rhr" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between"><div><b>' + esc(r.name || r.email) + "</b> <small>" + esc(r.email) + (r.phone ? " · " + esc(r.phone) : "") + (r.wa_name ? " · WhatsApp: " + esc(r.wa_name) : "") + " · " + r.active + " active, " + r.total + ' sold</small></div><div class="adm-btns"><button class="ac-btn ac-sm ac-ghost" type="button" data-rsp="' + i + '">Their prices</button><button class="ac-btn ac-sm ac-ghost" type="button" data-rsx="' + i + '">Remove</button></div></div>'; }).join("") : '<p class="ac-note">No resellers yet. Add one above.</p>';
   }
+  /* Gifts: bought by customers (public/gift page); claimed ones become the recipient's subscription */
+  function gfLoad() {
+    var box = $("#gftlist"); if (!box) return;
+    api("?gifts=1").then(function (d) {
+      var g = d.rows || [];
+      if (!g.length) { box.innerHTML = '<p class="ac-note">No gifts yet.</p>'; return; }
+      box.innerHTML = g.map(function (r) {
+        var st = r.status === "claimed" ? "Claimed by " + esc(r.claimed_by) : r.status === "ready" ? (r.send_on ? "Opens " + esc(r.send_on) : "Waiting to be claimed") : esc(r.status);
+        return '<div class="adm-rhr"><b>' + esc(r.service) + " · " + esc(r.plan) + '</b><br><small>From ' + esc(r.buyer_name || r.buyer_email) + " (" + esc(r.buyer_email) + ")" + (r.to_name ? " to " + esc(r.to_name) : "") + " · " + esc(r.occasion) + " · ৳" + esc(r.price) + " · " + st + " · " + esc(String(r.created_at).slice(0, 10)) + "</small></div>";
+      }).join("");
+    }).catch(function () { box.innerHTML = '<p class="ac-note">Could not load gifts.</p>'; });
+  }
+  document.querySelectorAll('.adm-tab[data-t="gft"]').forEach(function (b) { b.addEventListener("click", gfLoad); });
   function rsLoad() { return api("?resellers=1").then(function (d) { if (d.needSql) { var m = $("#rsm"); if (m) { m.className = "ac-msg"; m.textContent = "Run the latest SQL in Supabase first (Resellers block)."; } } RSL = d.rows || []; rsFill(); }).catch(function () {}); }
   function rpPaint() {
     var q = ($("#rpq").value || "").toLowerCase(), who = $("#rpwho").value, last = "";

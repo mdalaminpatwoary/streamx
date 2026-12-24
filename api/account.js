@@ -8,6 +8,9 @@
    GET  /api/account?a=wallet            -> the customer's balance, recent history and manual top-up requests
    POST /api/account?a=autorenew {id,on} -> turns auto-renew from balance on/off for one subscription (on needs the balance to cover the renewal price)
    POST /api/account?a=topup {amount,method,trx,from} -> a manual top-up request ("I paid you"); it waits for approval in Admin, no balance is added yet
+   GET  /api/account?a=gview&c=CODE      -> public preview of a gift link (no emails)
+   POST /api/account?a=gclaim {c}        -> signed in: claims the gift into this account
+   GET  /api/account?a=gmine             -> signed in: gifts this customer bought, with their codes
    POST /api/account?a=profile {name,picture} -> saves the customer's display name and profile photo (picture: small image data URL, or "" to remove) */
 const crypto = require("crypto");
 const db = require("./_db");
@@ -50,6 +53,32 @@ module.exports = async (req, res) => {
     const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
 
     if (a.indexOf("rw-") === 0) { const o = verify(bearer(req), "sess"); if (!o) return res.status(401).json({ error: "Please sign in again." }); return require("./_rewards").handle(a, res, body, normEmail(o.e)); }   // rewards: review links, referral code
+    // Gifts: gview (public preview of a gift link), gclaim (signed in: adds the gift to this account), gmine (signed in: gifts this customer bought)
+    if (a === "gview" || a === "gclaim" || a === "gmine") {
+      const G = require("./_gift");
+      try {
+        if (a === "gview") {
+          const th = require("./_throttle"), wait = await th.hit("gview:" + th.ipOf(req), 60, 600000);
+          if (wait) { res.setHeader("Retry-After", String(wait)); return res.status(429).json({ error: "Too many tries. Please wait a few minutes." }); }
+          const g = await G.view(String(req.query.c || "").toUpperCase());
+          return g ? res.status(200).json({ gift: g }) : res.status(404).json({ error: "This gift link isn't valid." });
+        }
+        const o = verify(bearer(req), "sess");
+        if (!o) return res.status(401).json({ error: "Please sign in again." });
+        if (a === "gmine") return res.status(200).json({ gifts: await G.mine(normEmail(o.e)) });
+        if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+        const th = require("./_throttle"), wait = await th.hit("gclaim:" + th.ipOf(req), 20, 3600000);
+        if (wait) { res.setHeader("Retry-After", String(wait)); return res.status(429).json({ error: "Too many tries. Please wait a few minutes." }); }
+        const code = String(body.c || "").toUpperCase();
+        if (!G.CODE.test(code)) return res.status(404).json({ error: "This gift link isn't valid." });
+        const r = await G.claim(code, normEmail(o.e), String(body.name || ""));
+        return res.status(200).json({ ok: true, service: r.service, plan: r.plan });
+      } catch (e) {
+        if (e && e.status) return res.status(e.status).json({ error: e.message });
+        console.error("gift error", e && e.message);
+        return res.status(500).json({ error: "Something went wrong. Please try again." });
+      }
+    }
     if (a.indexOf("pk-") === 0) return require("./_custpasskey").handle(a, req, res, body, logLogin);   // fingerprint / Face ID sign-in
     if ((a === "login" || a === "code" || a === "topup") && req.method === "POST") {
       const th = require("./_throttle"), ip = th.ipOf(req);

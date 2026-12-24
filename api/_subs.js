@@ -118,6 +118,8 @@ async function activateOrder(mtid) {
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i];
     if (!l) continue;
+    // A subscription bought as a gift: the buyer gets no subscription here. The gift becomes claimable now, and the recipient's account gets it when they claim it (api/_gift.js).
+    if (l.gift_code) { try { await require("./_gift").paid(l.gift_code, mtid); } catch (e) { console.error("gift not marked paid", e && e.message); } continue; }
     const gift = /gift card$/i.test(String(l.name || ""));
     if (!gift && !(l.months > 0)) continue;
     for (let k = 0; k < (l.q || 1); k++) {

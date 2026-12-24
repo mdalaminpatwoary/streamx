@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gift a Subscription | StreamX</title>
+<meta name="description" content="Gift Netflix, Spotify, ChatGPT and more to a friend, a parent or someone special. Pick a plan, add a message, and share a private gift link on WhatsApp.">
+<link rel="canonical" href="https://streamx.bd/gift/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="StreamX"><meta property="og:locale" content="en_BD">
+<meta property="og:url" content="https://streamx.bd/gift/"><meta property="og:title" content="Gift a Subscription | StreamX"><meta property="og:description" content="Pick a plan, add a message, share a private gift link on WhatsApp.">
+<meta property="og:image" content="https://streamx.bd/assets/img/og/home.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico">
+<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/manrope-latin.woff2" crossorigin><style>@font-face{font-family:Manrope;font-style:normal;font-weight:200 800;font-display:swap;src:url(/assets/fonts/manrope-latin.woff2) format("woff2")}
+/* ---- celebration polish ---- */
+.gp h1 .gr{background:linear-gradient(90deg,#ff7a5c,#ff4f8b 45%,#8f7bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.g-hero{position:relative}
+.g-hero .spk{position:absolute;pointer-events:none;opacity:.8;animation:gfl 6s ease-in-out infinite}
+.g-hero .spk:nth-child(1){right:6%;top:6px;font-size:26px}
+.g-hero .spk:nth-child(2){right:18%;top:70px;font-size:16px;animation-delay:-2s}
+.g-hero .spk:nth-child(3){right:2%;top:96px;font-size:20px;animation-delay:-4s}
+@keyframes gfl{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-10px) rotate(12deg)}}
+.g-box{backdrop-filter:blur(6px);transition:border-color .2s,box-shadow .2s}
+.g-box:focus-within{border-color:rgba(255,79,63,.45);box-shadow:0 0 0 4px rgba(237,49,36,.08)}
+.g-svc,.g-plan,.g-occ button{transition:transform .15s,border-color .15s,background .15s}
+.g-svc:hover,.g-plan:hover,.g-occ button:hover{transform:translateY(-1px);border-color:rgba(255,255,255,.28)}
+.g-card{transition:background .5s;isolation:isolate}
+.g-card::after{content:attr(data-e);position:absolute;right:-8px;top:-14px;font-size:120px;opacity:.16;transform:rotate(14deg);pointer-events:none;line-height:1}
+.g-card .shine{position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.28) 50%,transparent 65%);transform:translateX(-120%);animation:gsh 5.5s ease-in-out infinite;pointer-events:none}
+@keyframes gsh{0%,55%{transform:translateX(-120%)}85%,100%{transform:translateX(120%)}}
+.g-card .gs{border:1px solid rgba(255,255,255,.18)}
+.g-pop{animation:gpop .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes gpop{0%{transform:scale(.94);opacity:.4}100%{transform:scale(1);opacity:1}}
+.g-go{position:relative;overflow:hidden;box-shadow:0 10px 30px rgba(237,49,36,.35);transition:transform .15s,box-shadow .15s}
+.g-go:not(:disabled):hover{transform:translateY(-1px);box-shadow:0 14px 36px rgba(237,49,36,.45)}
+.g-cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:99999}
+/* unwrap */
+.g-un{display:grid;justify-items:center;gap:18px;padding:30px 0 10px;text-align:center}
+.g-un p{margin:0;color:#c5cce2;font-size:15px}
+.g-un h1{margin:0;font-size:clamp(26px,6vw,34px)}
+.g-gb{position:relative;width:190px;height:190px;border:0;background:none;cursor:pointer;padding:0;animation:gbob 2.4s ease-in-out infinite}
+.g-gb:focus-visible{outline:2px solid #fff;outline-offset:8px;border-radius:20px}
+@keyframes gbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.g-gb .bx,.g-gb .lid{position:absolute;left:10px;right:10px;border-radius:14px;background:var(--g1)}
+.g-gb .bx{bottom:0;height:120px;background:linear-gradient(160deg,var(--g1),var(--g2));box-shadow:0 24px 50px rgba(0,0,0,.45)}
+.g-gb .lid{top:22px;height:52px;left:0;right:0;background:linear-gradient(160deg,var(--g2),var(--g1));box-shadow:0 8px 18px rgba(0,0,0,.3);transition:transform .7s cubic-bezier(.3,1.3,.5,1),opacity .6s}
+.g-gb .rb{position:absolute;left:50%;width:30px;margin-left:-15px;background:rgba(255,255,255,.9);top:22px;bottom:0;border-radius:3px;z-index:2}
+.g-gb .bow{position:absolute;left:50%;top:-6px;margin-left:-34px;width:68px;height:40px;z-index:3;font-size:46px;line-height:40px;text-align:center;transition:transform .7s cubic-bezier(.3,1.3,.5,1),opacity .6s}
+.g-gb.open{animation:none}
+.g-gb.open .lid,.g-gb.open .bow{transform:translateY(-130px) rotate(-14deg);opacity:0}
+.g-gb.open .bx{transform:scale(.7);opacity:0;transition:transform .6s .25s,opacity .5s .3s}
+.g-gb.open .rb{opacity:0;transition:opacity .3s}
+.g-tap{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);font:700 14px Manrope,sans-serif;color:#fff}
+.g-rev{animation:grev .8s cubic-bezier(.2,1.2,.3,1)}
+@keyframes grev{0%{transform:scale(.7) translateY(30px);opacity:0}100%{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="/assets/css/account.css?v=48">
+<link rel="stylesheet" href="/assets/css/checkout-modal.css?v=1">
+<link rel="stylesheet" href="/assets/css/components/pay-methods.css?v=6">
+<style>
+.gp{width:min(980px,100% - 32px);margin:0 auto;padding:6px 0 80px}
+.gp h1{margin:8px 0 8px;font-size:clamp(28px,6vw,42px);line-height:1.1;letter-spacing:-.02em}
+.gp .lead{margin:0 0 22px;color:var(--mut);font-size:15.5px;max-width:560px}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font:800 12px Manrope,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#ff4f3f}
+.eyebrow::before{content:"";width:22px;height:2px;background:#ed3124}
+.g-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:22px;align-items:start}
+.g-box{padding:20px;border:1px solid var(--line);border-radius:22px;background:rgba(14,18,38,.7);margin-bottom:16px}
+.g-box h2{margin:0 0 12px;font-size:16px;display:flex;align-items:center;gap:10px}
+.g-box h2 i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#ed3124;color:#fff;font:800 12px Manrope,sans-serif;font-style:normal}
+.g-occ{display:flex;flex-wrap:wrap;gap:8px}
+.g-occ button,.g-chip{min-height:42px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.03);color:#dfe4f5;font:700 14px Manrope,sans-serif;cursor:pointer}
+.g-occ button[aria-pressed=true],.g-chip[aria-pressed=true]{border-color:#ff4f3f;background:rgba(237,49,36,.16);color:#fff}
+.g-occ button:focus-visible,.g-chip:focus-visible,.g-svc:focus-visible,.g-plan:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.g-search{width:100%;min-height:46px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:#0b0f22;color:#fff;font:600 15px Manrope,sans-serif;margin-bottom:12px}
+.g-svcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;max-height:340px;overflow:auto;padding:2px}
+.g-svc{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 6px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.025);color:#dfe4f5;font:700 12.5px Manrope,sans-serif;text-align:center;cursor:pointer}
+.g-svc[aria-pressed=true]{border-color:#ff4f3f;background:rgba(237,49,36,.14)}
+.g-lg{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;font:800 18px Manrope,sans-serif;color:#fff}
+.g-lg svg{width:26px;height:26px;fill:currentColor}
+.g-plans{display:grid;gap:8px}
+.g-vh{margin:10px 0 2px;font:800 12px Manrope,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#98a1bc}
+.g-plan{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.025);color:#dfe4f5;font:700 14.5px Manrope,sans-serif;cursor:pointer;text-align:left;width:100%}
+.g-plan[aria-pressed=true]{border-color:#ff4f3f;background:rgba(237,49,36,.14);color:#fff}
+.g-plan b{font-size:15px;color:#fff}
+.g-f{display:block;margin:0 0 12px}
+.g-f>span{display:block;margin-bottom:6px;font:700 13px Manrope,sans-serif;color:#c5cce2}
+.g-f input,.g-f textarea{width:100%;min-height:46px;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:#0b0f22;color:#fff;font:600 15px Manrope,sans-serif}
+.g-f textarea{min-height:92px;resize:vertical}
+.g-f small{display:block;margin-top:4px;color:#7f88a6;font-size:12px;text-align:right}
+.g-row{display:flex;gap:8px;flex-wrap:wrap}
+.g-prev{position:sticky;top:12px}
+.g-card{position:relative;overflow:hidden;border-radius:22px;padding:24px 22px;color:#fff;min-height:290px;display:flex;flex-direction:column;box-shadow:0 18px 50px rgba(0,0,0,.4)}
+.g-card::before{content:"";position:absolute;inset:0;background:radial-gradient(260px 200px at 90% 0,rgba(255,255,255,.28),transparent 70%),radial-gradient(220px 200px at 0 100%,rgba(0,0,0,.28),transparent 70%)}
+.g-card>*{position:relative}
+.g-card .gk{font:800 11.5px Manrope,sans-serif;letter-spacing:.16em;text-transform:uppercase;opacity:.85}
+.g-card .gt{margin:8px 0 10px;font:800 28px/1.1 Manrope,sans-serif;letter-spacing:-.02em}
+.g-card .gm{flex:1;margin:0 0 16px;font:500 15.5px/1.5 Manrope,sans-serif;white-space:pre-wrap;word-break:break-word;opacity:.96}
+.g-card .gs{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:rgba(0,0,0,.28);backdrop-filter:blur(6px)}
+.g-card .gs b{display:block;font-size:15px}.g-card .gs span{font-size:13px;opacity:.85}
+.g-card .gf{margin-top:12px;font-size:13px;opacity:.9}
+.g-sum{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 10px;padding:14px 16px;border-radius:14px;border:1px solid rgba(237,49,36,.4);background:linear-gradient(135deg,rgba(237,49,36,.16),rgba(79,107,255,.1))}
+.g-sum span{font-size:13px;color:#c3cae3}.g-sum b{font-size:22px;color:#fff}
+.g-go{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;border:0;border-radius:14px;background:var(--g);color:#fff;font:800 16px Manrope,sans-serif;cursor:pointer}
+.g-go:disabled{opacity:.5;cursor:not-allowed}
+.g-er{min-height:18px;margin:8px 0 0;color:#ff8b80;font-size:13.5px}
+.g-note{margin:8px 0 0;color:#7f88a6;font-size:12.5px;text-align:center}
+.g-login{display:grid;gap:10px}
+.g-login[hidden],[hidden]{display:none!important}
+.g-sent{display:grid;gap:10px}
+.g-s{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.025)}
+.g-s b{display:block;font-size:14.5px}.g-s span{font-size:12.5px;color:var(--mut)}
+.g-btn{min-height:40px;padding:0 14px;border:1px solid rgba(255,255,255,.16);border-radius:11px;background:transparent;color:#dfe4f5;font:700 13.5px Manrope,sans-serif;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.g-btn.wa{background:#1fa855;border-color:#1fa855;color:#fff}
+.g-rc{max-width:520px;margin:0 auto}
+.g-rc .g-card{min-height:340px}
+.g-ok{padding:18px;border-radius:18px;border:1px solid rgba(80,200,130,.4);background:rgba(40,160,100,.12);text-align:center}
+@media(max-width:820px){.g-grid{grid-template-columns:minmax(0,1fr)}.g-prev{position:static}}
+</style>
+</head>
+<body>
+<div class="ac-top"><a href="/"><img src="/assets/img/brand/logo.png" alt="StreamX" width="40" height="40" decoding="async"></a><a class="back" href="/">← Visit StreamX</a></div>
+
+<main class="gp" id="build">
+  <div class="g-hero"><span class="spk" aria-hidden="true">✨</span><span class="spk" aria-hidden="true">🎉</span><span class="spk" aria-hidden="true">🎁</span>
+  <span class="eyebrow">Gift a subscription</span>
+  <h1>Give someone their <span class="gr">favourite thing</span></h1></div>
+  <p class="lead">Pick a plan, add a message, and we make a private gift card. Send the link on WhatsApp and they claim it in their own StreamX account.</p>
+  <div class="g-grid">
+    <div>
+      <section class="g-box"><h2><i>1</i>What's the occasion?</h2><div class="g-occ" id="occ"></div></section>
+      <section class="g-box"><h2><i>2</i>Choose a service</h2><input class="g-search" id="q" type="search" placeholder="Search Netflix, Spotify, ChatGPT…" aria-label="Search services" autocomplete="off"><div class="g-svcs" id="svcs" role="group" aria-label="Services"></div></section>
+      <section class="g-box" id="planBox" hidden><h2><i>3</i>Choose a plan</h2><div class="g-plans" id="plans"></div></section>
+      <section class="g-box"><h2><i>4</i>Make it personal</h2>
+        <label class="g-f"><span>Who is it for? <em style="font-weight:500;color:#7f88a6">(optional)</em></span><input id="to" maxlength="40" placeholder="e.g. Ammu, Rafi, Sara" autocomplete="off"></label>
+        <label class="g-f"><span>Your message <em style="font-weight:500;color:#7f88a6">(optional)</em></span><textarea id="msg" maxlength="300" placeholder="Write something from the heart…"></textarea><small id="mc">0 / 300</small></label>
+        <div class="g-f"><span>When should it open?</span><div class="g-row"><button type="button" class="g-chip" id="now" aria-pressed="true">Right away</button><button type="button" class="g-chip" id="later" aria-pressed="false">Pick a date</button></div><input type="date" id="dt" hidden style="margin-top:10px;max-width:220px"><small style="text-align:left" id="dtn" hidden>They can open the link from this day. Perfect for a birthday or Eid.</small></div>
+      </section>
+    </div>
+    <aside class="g-prev">
+      <div class="g-card" id="card" aria-live="polite"></div>
+      <div class="g-sum"><span>Gift total</span><b id="tot">৳0</b></div>
+      <div class="g-login" id="login" hidden>
+        <p style="margin:0;font-size:14px;color:#c5cce2">Sign in so we can save your gift link. We email you a 6-digit code.</p>
+        <input class="g-search" id="le" type="email" placeholder="you@example.com" autocomplete="email" style="margin:0" aria-label="Your email">
+        <input class="g-search" id="lc" inputmode="numeric" maxlength="6" placeholder="6-digit code" autocomplete="one-time-code" style="margin:0" hidden aria-label="Code from your email">
+        <button class="g-go" id="lgo" type="button">Email me a code</button>
+      </div>
+      <button class="g-go" id="pay" type="button" disabled>Choose a plan to continue</button>
+      <p class="g-er" id="er" role="alert"></p>
+      <p class="g-note">Paid online. You get the gift link right after payment.</p>
+    </aside>
+  </div>
+  <section class="g-box" id="sentBox" style="margin-top:22px" hidden><h2>Gifts you've sent</h2><div class="g-sent" id="sent"></div></section>
+</main>
+
+<main class="gp" id="recv" hidden>
+  <div class="g-rc">
+    <div class="g-card" id="rcard"></div>
+    <div style="margin-top:16px" id="ract"></div>
+  </div>
+</main>
+
+<script src="/assets/js/data/config.js"></script>
+<script>
+(function(){
+  "use strict";
+  var $=function(s){return document.querySelector(s)};
+  var SK="sx_session";
+  var OCC={
+    gift:{n:"A gift",t:"A gift for you",g:["#ed3124","#4f6bff"],e:"🎁"},
+    birthday:{n:"Birthday",t:"Happy Birthday!",g:["#ff7a18","#ff3d81"],e:"🎂"},
+    eid:{n:"Eid",t:"Eid Mubarak!",g:["#0f9d6b","#1c5fd6"],e:"🌙"},
+    anniversary:{n:"Anniversary",t:"Happy Anniversary",g:["#b4237f","#ed3124"],e:"💍"},
+    thanks:{n:"Thank you",t:"Thank you!",g:["#f5a524","#e0622b"],e:"🙏"},
+    parents:{n:"For parents",t:"For you, with love",g:["#2f8fe8","#16a39a"],e:"💙"},
+    congrats:{n:"Congratulations",t:"Congratulations!",g:["#7c4dff","#22b8cf"],e:"🎉"},
+    love:{n:"With love",t:"Thinking of you",g:["#e5195f","#8a1fa0"],e:"❤️"}
+  };
+  var st={occ:"gift",svc:null,vr:null,plan:null,when:"now"};
+  var tk=function(n){return "৳"+Number(n).toLocaleString("en-US")};
+  function tok(){try{return localStorage.getItem(SK)||""}catch(e){return ""}}
+  function sessEmail(){try{var t=tok();if(!t)return "";var o=JSON.parse(atob(t.split(".")[0].replace(/-/g,"+").replace(/_/g,"/")));return o&&o.t==="sess"&&o.exp>Date.now()&&o.e?String(o.e):""}catch(e){return ""}}
+  function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+  function grad(o){return "linear-gradient(135deg,"+o.g[0]+","+o.g[1]+")"}
+  function logo(n){
+    var L=typeof LOGOS!=="undefined"&&typeof LOGO_OF!=="undefined"?LOGOS[LOGO_OF[n]]:null,s=el("span","g-lg");
+    if(L&&L.p){s.style.background=L.bg;s.style.color=L.fg||"#fff";var NS="http://www.w3.org/2000/svg",v=document.createElementNS(NS,"svg");v.setAttribute("viewBox",L.vb);var p=document.createElementNS(NS,"path");p.setAttribute("d",L.p);v.appendChild(p);s.appendChild(v)}
+    else{s.style.background="#1d2347";s.textContent=(n||"?").charAt(0)}
+    return s;
+  }
+  /* The card (live preview for the buyer, and the real thing for the recipient) */
+  function paintCard(box,o){
+    var th=OCC[o.occasion]||OCC.gift;box.textContent="";box.style.background=grad(th);box.dataset.e=th.e;box.appendChild(el("span","shine"));
+    box.appendChild(el("div","gk",th.e+"  "+(o.to?"For "+o.to:th.n)));
+    box.appendChild(el("div","gt",th.t));
+    box.appendChild(el("p","gm",o.message||"Pick a plan and write a message. It will appear here."));
+    var s=el("div","gs");s.appendChild(logo(o.service||"?"));
+    var d=el("div");d.appendChild(el("b",null,o.service?o.service:"Your gift"));d.appendChild(el("span",null,o.plan||"Choose a service and plan"));s.appendChild(d);box.appendChild(s);
+    if(o.from)box.appendChild(el("div","gf","From "+o.from));
+  }
+
+  /* ---------- confetti (off for reduced motion) ---------- */
+  function confetti(cols){
+    if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+    var cv=document.createElement("canvas");cv.className="g-cf";cv.width=innerWidth;cv.height=innerHeight;document.body.appendChild(cv);
+    var x=cv.getContext("2d"),C=(cols||[]).concat(["#ffd166","#ffffff","#ff4f8b","#4f6bff"]),P=[];
+    for(var i=0;i<110;i++)P.push({x:innerWidth/2+(Math.random()-.5)*80,y:innerHeight*.55,vx:(Math.random()-.5)*16,vy:-8-Math.random()*12,w:6+Math.random()*7,h:4+Math.random()*6,r:Math.random()*6,vr:(Math.random()-.5)*.4,c:C[i%C.length]});
+    var t0=performance.now();
+    (function f(t){var dt=t-t0;x.clearRect(0,0,cv.width,cv.height);
+      P.forEach(function(p){p.vy+=.35;p.vx*=.992;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.globalAlpha=Math.max(0,1-dt/2800);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2,p.w,p.h);x.restore()});
+      if(dt<2800)requestAnimationFrame(f);else cv.remove()})(t0);
+  }
+  /* ---------- catalog ---------- */
+  var BAD=/^(Gift Cards|Virtual Cards|Facebook|Social Media|Dating|18\+|Bundle)$/;
+  function eligible(){
+    return PRODUCTS.map(function(p){
+      if(p.gift||p.ask||p.packs||p.smm||BAD.test(p.cat||""))return null;
+      var vs=p.variants.map(function(v){return {n:v.n,plans:v.plans.filter(function(x){return x.m>0&&x.p>0&&!x.ask&&!x.off})}}).filter(function(v){return v.plans.length});
+      return vs.length?{name:p.name,cat:p.cat,variants:vs}:null;
+    }).filter(Boolean);
+  }
+  var EL=[];
+  function drawSvcs(){
+    var q=($("#q").value||"").trim().toLowerCase(),box=$("#svcs");box.textContent="";
+    EL.filter(function(p){return !q||p.name.toLowerCase().indexOf(q)>-1}).forEach(function(p){
+      var b=el("button","g-svc");b.type="button";b.setAttribute("aria-pressed",st.svc===p.name?"true":"false");b.appendChild(logo(p.name));b.appendChild(el("span",null,p.name));
+      b.addEventListener("click",function(){st.svc=p.name;st.vr=null;st.plan=null;drawSvcs();drawPlans();paint()});box.appendChild(b);
+    });
+  }
+  function cur(){return EL.filter(function(p){return p.name===st.svc})[0]}
+  function drawPlans(){
+    var p=cur(),box=$("#plans");box.textContent="";$("#planBox").hidden=!p;if(!p)return;
+    p.variants.forEach(function(v){
+      if(p.variants.length>1)box.appendChild(el("div","g-vh",v.n));
+      v.plans.forEach(function(x){
+        var b=el("button","g-plan");b.type="button";var on=st.vr===v.n&&st.plan===x.v;b.setAttribute("aria-pressed",on?"true":"false");
+        b.appendChild(el("span",null,x.v));b.appendChild(el("b",null,tk(x.p)));
+        b.addEventListener("click",function(){var first=!st.plan;st.vr=v.n;st.plan=x.v;st.price=x.p;drawPlans();paint();if(first)confetti(OCC[st.occ].g);var d=$("#to");try{d.scrollIntoView({block:"center",behavior:"smooth"})}catch(e){}});box.appendChild(b);
+      });
+    });
+  }
+  function details(){
+    var p=cur(),multi=p&&p.variants.length>1;
+    return {occasion:st.occ,to:$("#to").value.trim(),message:$("#msg").value.trim(),service:st.svc||"",plan:st.plan?((multi?st.vr+" · ":"")+st.plan):"",from:""};
+  }
+  function paint(){
+    paintCard($("#card"),details());
+    $("#tot").textContent=st.plan?tk(st.price):"৳0";
+    var b=$("#pay"),need=!sessEmail();
+    $("#login").hidden=!need||!st.plan;
+    if(!st.plan){b.disabled=true;b.textContent="Choose a plan to continue"}
+    else if(st.when==="date"&&!$("#dt").value){b.disabled=true;b.textContent="Pick the delivery date"}
+    else if(need){b.disabled=true;b.textContent="Sign in to pay"}
+    else{b.disabled=false;b.textContent="Pay "+tk(st.price)+" and get the gift link"}
+  }
+  function drawOcc(){
+    var box=$("#occ");box.textContent="";
+    Object.keys(OCC).forEach(function(k){var b=el("button",null,OCC[k].e+" "+OCC[k].n);b.type="button";b.setAttribute("aria-pressed",st.occ===k?"true":"false");b.addEventListener("click",function(){st.occ=k;drawOcc();paint();var c=$("#card");c.classList.remove("g-pop");void c.offsetWidth;c.classList.add("g-pop")});box.appendChild(b)});
+  }
+  function today(){var d=new Date(Date.now()+6*3600e3);return d.toISOString().slice(0,10)}
+  function loadScript(s){return new Promise(function(ok){var e=document.createElement("script");e.src=s;e.onload=e.onerror=ok;document.head.appendChild(e)})}
+  function ensureCatalog(){return (typeof LOGOS!=="undefined"?Promise.resolve():loadScript("/assets/js/data/logos.js?v=20261221zm")).then(function(){return typeof PRODUCTS!=="undefined"?0:loadScript("/api/catalog?a=ovr").then(function(){return loadScript("/assets/js/data/catalog.js?v=20261224n")})})}
+  function api(path,opt){opt=opt||{};opt.cache="no-store";opt.headers=Object.assign({"Content-Type":"application/json"},tok()?{Authorization:"Bearer "+tok()}:{},opt.headers||{});
+    return fetch(path,opt).then(function(r){return r.json().catch(function(){return {}}).then(function(j){if(!r.ok)throw Object.assign(new Error(j.error||"Something went wrong. Please try again."),{status:r.status});return j})})}
+  /* ---------- sign in (email code) ---------- */
+  function loginInit(onDone){
+    var go=$("#lgo"),stage=0;
+    go.onclick=function(){
+      var em=$("#le").value.trim(),er=$("#er");er.textContent="";
+      if(stage===0){
+        if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)){er.textContent="Enter a valid email address.";return}
+        go.disabled=true;go.textContent="Sending…";
+        api("/api/account?a=login",{method:"POST",body:JSON.stringify({email:em})}).then(function(){stage=1;$("#lc").hidden=false;$("#lc").focus();go.textContent="Verify code";er.textContent="We emailed you a 6-digit code.";er.style.color="#8fdcaa"}).catch(function(x){er.style.color="";er.textContent=x.message;go.textContent="Email me a code"}).then(function(){go.disabled=false});
+      }else{
+        var c=$("#lc").value.replace(/\D/g,"");if(c.length!==6){er.style.color="";er.textContent="Enter the 6-digit code.";return}
+        go.disabled=true;go.textContent="Checking…";
+        api("/api/account?a=code",{method:"POST",body:JSON.stringify({email:em,code:c})}).then(function(j){try{localStorage.setItem(SK,j.session)}catch(e){}er.textContent="";er.style.color="";onDone()}).catch(function(x){er.style.color="";er.textContent=x.message;go.textContent="Verify code"}).then(function(){go.disabled=false});
+      }
+    };
+  }
+  /* ---------- sent gifts ---------- */
+  function link(code){return location.origin+"/gift/?c="+code}
+  function loadSent(){
+    if(!sessEmail())return;
+    api("/api/account?a=gmine").then(function(j){
+      var g=j.gifts||[],box=$("#sent");box.textContent="";$("#sentBox").hidden=!g.length;
+      g.forEach(function(x){
+        var r=el("div","g-s"),d=el("div");d.appendChild(el("b",null,x.service+" · "+x.plan));
+        d.appendChild(el("span",null,(x.to_name?"For "+x.to_name+" · ":"")+(x.status==="claimed"?"Claimed":x.send_on&&x.send_on>today()?"Opens "+x.send_on:"Ready to share")));r.appendChild(d);
+        if(x.status!=="claimed"){
+          var a=el("a","g-btn wa","Share on WhatsApp");a.target="_blank";a.rel="noopener";a.href="https://wa.me/?text="+encodeURIComponent("I got you a gift on StreamX 🎁 Open it here: "+link(x.code));r.appendChild(a);
+          var c=el("button","g-btn","Copy link");c.type="button";c.onclick=function(){try{navigator.clipboard.writeText(link(x.code));c.textContent="Copied"}catch(e){c.textContent=link(x.code)}};r.appendChild(c);
+        }
+        box.appendChild(r);
+      });
+    }).catch(function(){});
+  }
+  /* ---------- buyer page ---------- */
+  function initBuild(){
+    document.title="Gift a Subscription | StreamX";
+    ensureCatalog().then(function(){
+      EL=eligible();drawOcc();drawSvcs();paint();loadSent();
+      var pre=new URLSearchParams(location.search).get("s");
+      if(pre){var p=EL.filter(function(x){return x.name.toLowerCase()===pre.toLowerCase()})[0];if(p){st.svc=p.name;drawSvcs();drawPlans();paint()}}
+    });
+    $("#q").addEventListener("input",drawSvcs);
+    $("#to").addEventListener("input",paint);
+    $("#msg").addEventListener("input",function(){$("#mc").textContent=this.value.length+" / 300";paint()});
+    var dt=$("#dt");dt.min=today();var mx=new Date(Date.now()+6*3600e3+365*864e5);dt.max=mx.toISOString().slice(0,10);
+    $("#now").onclick=function(){st.when="now";this.setAttribute("aria-pressed","true");$("#later").setAttribute("aria-pressed","false");dt.hidden=true;$("#dtn").hidden=true;paint()};
+    $("#later").onclick=function(){st.when="date";this.setAttribute("aria-pressed","true");$("#now").setAttribute("aria-pressed","false");dt.hidden=false;$("#dtn").hidden=false;if(!dt.value){var t=new Date(Date.now()+6*3600e3+864e5);dt.value=t.toISOString().slice(0,10)}paint()};
+    dt.addEventListener("input",paint);
+    loginInit(function(){paint();loadSent()});
+    $("#pay").addEventListener("click",function(){
+      var er=$("#er");er.textContent="";er.style.color="";
+      if(!st.plan||!sessEmail())return;
+      var sendOn=st.when==="date"?$("#dt").value:"";
+      if(sendOn&&sendOn<today()){er.textContent="The delivery date can't be in the past.";return}
+      if(typeof window.spCheckout!=="function"){er.textContent="One moment, checkout is still loading. Try again.";return}
+      var d=details();
+      window.spGift={occasion:st.occ,message:d.message,to:d.to,sendOn:sendOn||undefined};
+      var multi=cur().variants.length>1;
+      window.spCheckout([{name:st.svc,vr:st.vr,v:st.plan,q:1,label:"Gift · "+st.svc+" · "+d.plan,priceTxt:tk(st.price)}],tk(st.price),"Gift · "+st.svc+" · "+d.plan);
+    });
+  }
+  /* ---------- recipient page ---------- */
+  function initRecv(code){
+    $("#build").remove();$("#recv").hidden=false;document.title="You've got a gift | StreamX";
+    var m=document.createElement("meta");m.name="robots";m.content="noindex,nofollow";document.head.appendChild(m);
+    var rc=$("#rcard"),act=$("#ract"),wrap=document.querySelector(".g-rc");
+    ensureCatalog().then(function(){return api("/api/account?a=gview&c="+encodeURIComponent(code))}).then(function(j){
+      var g=j.gift;paintCard(rc,{occasion:g.occasion,to:g.to,message:g.message,service:g.service,plan:g.plan,from:g.from});
+      var th=OCC[g.occasion]||OCC.gift;
+      if(g.status!=="claimed"){
+        // wrapped gift: tap to open, then the card and the claim button appear
+        rc.hidden=true;act.hidden=true;
+        var un=el("div","g-un");un.style.setProperty("--g1",th.g[0]);un.style.setProperty("--g2",th.g[1]);
+        un.appendChild(el("span","eyebrow","A gift for you"));
+        un.appendChild(el("h1",null,(g.from?g.from+" sent you a gift":"Someone sent you a gift")));
+        var gb=el("button","g-gb");gb.type="button";gb.setAttribute("aria-label","Open your gift");
+        gb.innerHTML='<span class="bx"></span><span class="rb"></span><span class="lid"></span><span class="bow" aria-hidden="true">🎀</span>';
+        un.appendChild(gb);un.appendChild(el("span","g-tap","Tap to open"));
+        wrap.insertBefore(un,rc);
+        gb.onclick=function(){gb.classList.add("open");confetti(th.g);setTimeout(function(){un.remove();rc.hidden=false;act.hidden=false;rc.classList.add("g-rev");act.classList.add("g-rev")},850)};
+      }
+      if(g.status==="claimed"){act.appendChild(el("div","g-ok","This gift has already been claimed."));return}
+      if(g.locked){var o=el("div","g-ok");o.appendChild(el("b",null,"Your gift opens on "+g.sendOn));o.appendChild(el("p",null,"Come back to this link on that day to claim it."));act.appendChild(o);return}
+      var btn=el("button","g-go","Claim my gift");btn.type="button";act.appendChild(btn);
+      var er=el("p","g-er");er.setAttribute("role","alert");act.appendChild(er);
+      var lg=el("div","g-login");lg.hidden=true;
+      lg.innerHTML='<p style="margin:0;font-size:14px;color:#c5cce2">Sign in (or create your free account) to claim it. We email you a 6-digit code.</p><input class="g-search" id="le" type="email" placeholder="you@example.com" autocomplete="email" style="margin:0" aria-label="Your email"><input class="g-search" id="lc" inputmode="numeric" maxlength="6" placeholder="6-digit code" autocomplete="one-time-code" style="margin:0" hidden aria-label="Code from your email"><button class="g-go" id="lgo" type="button">Email me a code</button>';
+      act.insertBefore(lg,er);
+      // the login helper writes errors to #er: use this page's error line
+      er.id="er";
+      var claim=function(){
+        btn.disabled=true;btn.textContent="Claiming…";er.textContent="";
+        api("/api/account?a=gclaim",{method:"POST",body:JSON.stringify({c:code})}).then(function(){
+          confetti(th.g);act.textContent="";var o=el("div","g-ok");o.appendChild(el("b",null,"It's yours!"));o.appendChild(el("p",null,"We're setting up your "+g.service+" now. You'll find it in My account, and we'll deliver it on WhatsApp or email shortly."));var a=el("a","g-btn","Open My account");a.href="/account/";o.appendChild(a);act.appendChild(o);
+        }).catch(function(x){er.textContent=x.message;btn.disabled=false;btn.textContent="Claim my gift";if(x.status===401){try{localStorage.removeItem(SK)}catch(e){}lg.hidden=false;btn.hidden=true}});
+      };
+      btn.onclick=function(){if(sessEmail())claim();else{lg.hidden=false;btn.hidden=true;loginInit(function(){lg.hidden=true;btn.hidden=false;claim()})}};
+    }).catch(function(x){rc.style.background="#1a2040";rc.textContent="";rc.appendChild(el("div","gt",x.status===404?"This gift link isn't valid":"Couldn't open this gift"));rc.appendChild(el("p","gm",x.status===404?"Check the link you were sent, or ask the sender to share it again.":x.message))});
+  }
+  var c=(new URLSearchParams(location.search).get("c")||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+  if(c)initRecv(c);else initBuild();
+})();
+</script>
+<script src="/assets/js/service-checkout.js?v=20261224gift" defer></script>
+</body>
+</html>

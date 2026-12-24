@@ -42,8 +42,16 @@ module.exports = async (req, res) => {
     }
     const special = !!(topup || dueLine);
     let lines = dueLine ? [dueLine] : topup ? [{ name: "Balance top-up", plan: "৳" + topup, price: topup, q: 1, months: null }] : (await require("./_overrides").load(), priceCart(b.items));
+    // Gift: one plan bought for someone else. The recipient claims it later with a private link (api/_gift.js); the buyer gets no subscription from this order.
+    let gift = null;
+    if (b.gift && !b.check) {
+      if (!sess) return res.status(401).json({ error: "Please sign in to send a gift, so your gift link is saved to your account." });
+      if (special || b.renew) return res.status(400).json({ error: "A gift can't be combined with this kind of payment." });
+      try { gift = require("./_gift").parse(b.gift, lines); } catch (e) { return res.status(400).json({ error: e.message }); }
+      lines[0].gift_code = require("./_gift").newCode();
+    }
     // A reseller pays the price each plan was sold to them at, or the reseller list (never the server's catalog price). Everyone else is unchanged.
-    if (!special && EMAIL.test(email)) { try { lines = await require("./_resellers").applyPrices(email, lines); } catch (e) { console.error("reseller prices skipped", e && e.message); } }
+    if (!special && !b.gift && EMAIL.test(email)) { try { lines = await require("./_resellers").applyPrices(email, lines); } catch (e) { console.error("reseller prices skipped", e && e.message); } }
     // Coupon: re-checked here every time. {check:true} only previews the discount (no order is created).
     let cp = null;
     if (b.coupon && !special) {
@@ -70,13 +78,14 @@ module.exports = async (req, res) => {
       try { sp = await wallet.post(email, -total, "spend", wm, wsum.slice(0, 120)); }
       catch (e) { console.error("wallet spend failed", e && e.message); return res.status(503).json({ error: "Balance is not available right now. Please pay another way." }); }
       if (!sp.ok) return res.status(402).json({ error: "Your balance is ৳" + sp.balance + ", and this order is ৳" + total + ". Add balance or pay another way.", balance: sp.balance });
-      const wrow = { mtid: wm, email: email.toLowerCase(), name, phone, lines: profreq.attach(lines.map((l) => (l.subs ? { name: l.name, plan: l.plan, months: l.months, q: l.q, price: l.price, subs: l.subs } : { name: l.name, plan: l.plan, months: l.months, q: l.q, price: l.price })), prof), paid: true, paid_at: new Date().toISOString(), paid_with: "balance" };
+      const wrow = { mtid: wm, email: email.toLowerCase(), name, phone, lines: profreq.attach(lines.map((l) => (l.subs ? { name: l.name, plan: l.plan, months: l.months, q: l.q, price: l.price, subs: l.subs } : { name: l.name, plan: l.plan, months: l.months, q: l.q, price: l.price, ...(l.gift_code ? { gift_code: l.gift_code } : {}) })), prof), paid: true, paid_at: new Date().toISOString(), paid_with: "balance" };
       try { await db.rest("POST", "orders?on_conflict=mtid", [cp ? { ...wrow, coupon: cp.code, discount: cp.discount } : wrow], "resolution=ignore-duplicates"); }
       catch (e) {
         console.error("wallet order save failed, refunding", e && e.message);
         try { await wallet.post(email, total, "refund", wm, "Order could not be saved"); } catch (e2) { console.error("refund failed", e2 && e2.message); }
         return res.status(500).json({ error: "Something went wrong and nothing was charged. Please try again." });
       }
+      if (gift) { try { await require("./_gift").create(gift, lines[0], { mtid: wm, email, name }); } catch (e) { console.error("gift save failed, refunding", e && e.message); try { await wallet.post(email, total, "refund", wm, "Gift could not be saved"); } catch (e2) { console.error("refund failed", e2 && e2.message); } return res.status(500).json({ error: "Something went wrong and nothing was charged. Please try again." }); } }
       try { await subs.activateOrder(wm); } catch (e) { console.error("activate failed (retried on the result page)", e && e.message); }
       try {
         const mail = require("./_mail");
@@ -100,13 +109,15 @@ module.exports = async (req, res) => {
 
     // Remember what was ordered so a confirmed payment can create the customer's subscription records. Never blocks checkout.
     if (db.enabled()) {
-      const row = { mtid, email: email.toLowerCase(), name, phone, lines: profreq.attach(lines.map((l) => (l.subs ? { name: l.name, plan: l.plan, months: l.months, q: l.q, price: l.price, subs: l.subs } : { name: l.name, plan: l.plan, months: l.months, q: l.q, price: l.price })), prof) };
+      const row = { mtid, email: email.toLowerCase(), name, phone, lines: profreq.attach(lines.map((l) => (l.subs ? { name: l.name, plan: l.plan, months: l.months, q: l.q, price: l.price, subs: l.subs } : { name: l.name, plan: l.plan, months: l.months, q: l.q, price: l.price, ...(l.gift_code ? { gift_code: l.gift_code } : {}) })), prof) };
       try { await db.rest("POST", "orders?on_conflict=mtid", [cp ? { ...row, coupon: cp.code, discount: cp.discount } : row], "resolution=ignore-duplicates"); }
       catch (e) {
         console.error("order save failed", e && e.message);
         if (cp) { try { await db.rest("POST", "orders?on_conflict=mtid", [row], "resolution=ignore-duplicates"); } catch (e2) { console.error("order save retry failed", e2 && e2.message); } }
       }
     }
+
+    if (gift) { try { await require("./_gift").create(gift, lines[0], { mtid, email, name }); } catch (e) { console.error("gift save failed", e && e.message); return res.status(500).json({ error: "Something went wrong and nothing was charged. Please try again." }); } }
 
     const token = await getToken(c);
     const body = (txnType) => ({

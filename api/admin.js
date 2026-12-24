@@ -307,6 +307,11 @@ module.exports = async (req, res) => {
         return res.status(200).json({ ok: true, removed: had.length });
       } catch (e) { return res.status(424).json({ error: "Fingerprint sign-in is not set up yet (run the passkeys SQL)." }); }
     }
+    // Gifts bought by customers: GET ?gifts=1 (newest first). Read only; paid ones only.
+    if (req.query && req.query.gifts !== undefined && req.method === "GET") {
+      const rows = (await db.rest("GET", "gifts?status=in.(ready,claimed)&select=code,buyer_email,buyer_name,service,plan,price,occasion,to_name,send_on,status,claimed_by,created_at&order=created_at.desc&limit=200")) || [];
+      return res.status(200).json({ rows: rows.map((r) => { const o = Object.assign({}, r); delete o.code; return o; }) });   // the claim code stays private to the buyer and the recipient
+    }
     // Resellers: GET ?resellers=1 lists them, ?resellers=prices[&email=] is the price editor, ?resellers=map&email= is the merged price map for the Add form.
     //            POST ?resellers=add {email,name,phone} | remove {email} | prices {email,rows:[{service,plan,price}]}
     if (req.query && req.query.resellers !== undefined) {
@@ -827,6 +832,11 @@ module.exports = async (req, res) => {
         }
       } else if (row && dv === "delivered") mailNote = "Customer was already emailed earlier.";
       if (row && dv === "refunded" && !(before && before.delivery === "refunded")) {
+        // A refunded gift order: the link stops working if it is not claimed yet (a claimed one is a delivered subscription: handle it in Subscriptions).
+        try {
+          const gc = (await db.rest("PATCH", `gifts?order_ref=eq.${db.q(ord)}&status=in.(pending,ready)`, { status: "cancelled" }, "return=representation")) || [];
+          if (gc.length) await require("./_activity").log("Gift cancelled", { email: gc[0].buyer_email, name: gc[0].buyer_name, service: gc[0].service, detail: "Order refunded, the gift link no longer works" });
+        } catch (e) { console.error("gift not cancelled", e && e.message); }
         const rf = body.refund && typeof body.refund === "object" ? body.refund : {};
         if (rf.notify === false) mailNote = "Customer was not emailed (you turned it off).";
         else if (!row.email) mailNote = "No email address on this order, so no email was sent.";

@@ -581,3 +581,32 @@ alter table public.custom_plans enable row level security;
 revoke all on public.custom_plans from anon, authenticated;
 grant all on public.custom_plans to service_role;
 notify pgrst, 'reload schema';
+
+-- Gifts: a customer pays for a plan, gets a private link, and the person they send it to claims it in their own account.
+-- status: pending (waiting for payment) | ready (paid, share the link) | claimed | cancelled
+create table if not exists public.gifts (
+  code text primary key,                               -- unguessable, shown in the link /gift/?c=CODE
+  order_ref text not null,                             -- orders.mtid of the buyer's payment
+  buyer_email text not null,
+  buyer_name text not null default '',
+  service text not null,
+  plan text not null,
+  months int not null default 1,
+  price numeric not null default 0,
+  occasion text not null default 'gift',
+  message text not null default '',
+  to_name text not null default '',
+  send_on date,                                        -- claimable from this day (Dhaka); null = right away
+  status text not null default 'pending',
+  claimed_by text,
+  claimed_at timestamptz,
+  sub_id bigint,
+  created_at timestamptz not null default now(),
+  constraint gifts_status check (status in ('pending','ready','claimed','cancelled'))
+);
+create index if not exists gifts_buyer on public.gifts (lower(buyer_email));
+create index if not exists gifts_order on public.gifts (order_ref);
+alter table public.gifts enable row level security;
+revoke all on public.gifts from anon, authenticated;
+grant all on public.gifts to service_role;
+notify pgrst, 'reload schema';
