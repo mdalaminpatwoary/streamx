@@ -4,53 +4,7 @@ const fs = require("fs"), path = require("path");
 /* Streaming pages keep the profile / PIN / "watch" story; every other category gets neutral wording. */
 const kind = p => (p.cat === "Streaming" || p.cat === "Bundle" ? "watch" : "use");
 const hasTV = v => /\bTV\b/.test(v.f.join(" ")) && !/no TV/i.test(v.f.join(" "));
-const END = { "Music & Audio": ["Start listening", "Listen"], "Learning": ["Start learning", "Learn"], "Gift Cards": ["Redeem your code", "Redeem"], "Virtual Cards": ["Start spending", "Spend"] };
-module.exports = function story({ p, qp, esc, taka, logo, ic }) {
-  const name = esc(p.name), tile = logo(p), watch = kind(p) === "watch", e6 = END[p.cat] || ["Start using it", "Use"];
-  const steps = [
-    ["Pick your plan", `Choose the plan type and how long you want ${name}. Every price is fixed in BDT.`],
-    ["Pay the way you like", "bKash, Nagad, Rocket, Upay or a card on a secure payment page. Or just order on WhatsApp."],
-    ["We confirm it", "Your payment is checked and your order is locked in, usually within moments."],
-    watch ? ["Your profile is prepared", "A profile on the plan you picked is set up for you, with a PIN where the plan includes one."] : ["Your order is prepared", "We set up the plan you picked and check it before it reaches you."],
-    ["Delivered to you", p.gift ? "Your redeem code reaches you on WhatsApp or email. Many orders are delivered within minutes." : "Your details reach you on WhatsApp or email. Many plans are delivered within minutes."],
-    watch ? ["Start watching", "Sign in on your phone, tablet or web. Replacement warranty and live WhatsApp support if anything goes wrong."] : [e6[0], "Replacement warranty and live WhatsApp support are there if anything goes wrong."]
-  ];
-  const labels = ["Choose", "Pay", "Confirm", "Prepare", "Deliver", watch ? "Watch" : e6[1]];
-  const tiles = (qp || []).slice(0, 4);
-  const first = tiles[0] || [p.name, 0];
-  const price = first[1] > 0 ? taka(first[1]) : "";
-  const S = [
-    /* 1 choose */
-    `<div class="hd"><i>1</i>Choose</div><div class="pl">${tiles.map((t, i) => `<div class="tl${i ? "" : " sel"}"><span>${esc(t[0])}</span><b>${t[1] > 0 ? taka(t[1]) : ""}</b></div>`).join("")}</div>
-     <div class="dr"><span class="du on">1 Month</span><span class="du">6 Months</span><span class="du">1 Year</span><b class="pp">${price}</b></div>`,
-    /* 2 pay */
-    `<div class="hd"><i>2</i>Pay</div><div class="am"><small>Total</small><b>${price}</b></div>
-     <div class="mt"><span class="m1"><u></u>bKash</span><span class="m2"><u></u>Nagad</span><span class="m3"><u></u>Rocket</span><span class="m4"><u></u>Upay</span></div>
-     <div class="pw"><span class="pay">Pay ${price}</span><span class="dn"><svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg>Payment sent</span></div>`,
-    /* 3 confirm */
-    `<div class="hd"><i>3</i>Confirm</div><div class="cf"><div class="rg"><span>${ic("shield")}</span></div>
-     <ul><li style="--k:0"><svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg>Payment received</li><li style="--k:1"><svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg>Order verified</li><li style="--k:2"><svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg>Plan reserved</li></ul></div>`,
-    /* 4 prepare */
-    !watch ? `<div class="hd"><i>4</i>Prepare</div><ul class="ck"><li style="--k:0"><svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg>Plan matched to your order</li><li style="--k:1"><svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg>Everything checked</li><li style="--k:2"><svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg>Ready to deliver</li></ul>` :
-    `<div class="hd"><i>4</i>Prepare</div><div class="pf2"><div class="av2"><i class="al a1"></i><i class="al a2"></i><i class="al a3"></i><i class="al a4"></i><span class="fc"></span><u class="pe"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/></svg></u></div>
-     <div class="tx2"><small>Profile name</small><div class="nm"><span class="ty">StreamX</span><i class="cr"></i></div><span class="pl">${esc(first[0])} · ${name}</span></div></div>
-     <div class="cl"><small>Avatar</small><i class="c c1"></i><i class="c c2"></i><i class="c c3"></i><i class="c c4"></i></div>
-     <div class="pn"><span>PIN</span><i style="--k:0"></i><i style="--k:1"></i><i style="--k:2"></i><i style="--k:3"></i><em>Ready</em></div>`,
-    /* 5 deliver */
-    `<div class="hd"><i>5</i>Deliver</div><div class="em"><div class="emm"><img src="/assets/img/brand/logo-128.png" alt="" width="64" height="64"><span><b>StreamX</b><small>no-reply@streamx.bd</small></span><time>Just now</time></div>
-     <div class="emc"><i class="emg"></i><div class="emi"><span class="eme">Order delivered</span><b class="emh">Your ${name} is ready</b>
-      <div class="emr">${p.gift ? `<div><small>Redeem code</small><b>XXXX-XXXX-XXXX</b></div>` : `<div><small>Login email</small><b>name@example.com</b></div><div><small>Password</small><b>••••••••••</b></div>`}<div><small>Plan</small><b>${esc(first[0])}</b></div></div>
-      <span class="emb">View my subscriptions</span></div></div></div>`,
-    /* 6 watch */
-    `<div class="hd"><i>6</i>${esc(labels[5])}</div><div class="tv"><div class="sp1">${tile}</div><div class="ps"><i></i><i></i><i></i><i></i></div></div>
-     <div class="bd"><span><svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg>Replacement warranty</span><span><svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg>Live WhatsApp support</span></div>`
-  ];
-  return `<section class="nj${watch ? "" : " nj-plain"}" id="journey" aria-labelledby="njT"><div class="nj-pin"><div class="sp-wrap nj-in">
- <div class="nj-hd"><span class="sp-eyebrow">How it works</span><h2 id="njT">From tap to ${name}, step by step</h2></div>
- <div class="nj-grid"><ol class="nj-copy">${steps.map((s, i) => `<li data-i="${i}"><b>${i + 1}</b><div><h3>${s[0]}</h3><p>${s[1]}</p></div></li>`).join("")}</ol>
- <div class="nj-stage" aria-hidden="true"><div class="nj-track">${S.map((h, i) => `<div class="ns s${i + 1}" style="--i:${i}"><div class="sc">${h}</div><i class="nd"></i><span class="lb">${labels[i]}</span></div>`).join("")}</div><i class="nj-orb"></i></div></div>
- </div></div></section>`;
-};
+module.exports = {};
 
 module.exports.kind = kind;
 /* Hero card tiles: one per plan type (or per amount, pack or duration), each with its starting price. */
@@ -74,7 +28,7 @@ module.exports.card = function card({ p, esc, taka, logo, ic, mark, why }) {
      <div class="nfa-s"><small>Peace of mind</small><h3 lang="bn">রিপ্লেসমেন্ট ওয়ারেন্টি সহ</h3><p>Replacement warranty and real human support.</p></div>
      ${w0 ? `<div class="nfa-s"><small>What you get</small><h3>${esc(w0[0])}</h3><p>${esc(one(w0[1]))}</p></div>` : ""}
    </div><div class="nfa-art" aria-hidden="true">
-     <div class="nfa-a on"><i class="nfa-chip c1"><img src="/assets/img/pay/bkash.png" alt="" height="20"></i><i class="nfa-chip c2"><img src="/assets/img/pay/nagad.png" alt="" height="20"></i><i class="nfa-chip c3"><img src="/assets/img/pay/rocket.png" alt="" height="20"></i></div>
+     <div class="nfa-a on"><i class="nfa-chip c1"><img src="/assets/img/pay/bkash-sm.webp" alt="" width="44" height="20"></i><i class="nfa-chip c2"><img src="/assets/img/pay/nagad-sm.webp" alt="" width="46" height="20"></i><i class="nfa-chip c3"><img src="/assets/img/pay/rocket-sm.webp" alt="" width="32" height="20"></i></div>
      <div class="nfa-a"><svg viewBox="0 0 260 260"><defs><linearGradient id="nfo" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".55" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity=".08"/></linearGradient></defs><g class="nfa-w" fill="none" stroke="url(#nfo)" stroke-width="1.1"><path d="M-10 168C40 118 82 214 132 160S214 104 272 146"/><path d="M-10 190C42 140 84 236 134 182S216 126 272 168"/><path d="M-10 146C38 96 80 192 130 138S212 82 272 124"/><path d="M-10 212C44 162 86 258 136 204S218 148 272 190" stroke-opacity=".55"/><path d="M-10 124C36 74 78 170 128 116S210 60 272 102" stroke-opacity=".55"/></g><g class="nfa-dot"><circle cx="86" cy="150" r="3"/><circle cx="206" cy="112" r="4"/><circle cx="168" cy="196" r="2.5"/></g></svg></div>
      <div class="nfa-a"><svg viewBox="0 0 260 260"><defs><linearGradient id="nfs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity=".03"/></linearGradient></defs><path d="M130 20l84 30v68c0 54-36 94-84 112-48-18-84-58-84-112V50z" fill="rgba(255,255,255,.03)" stroke="url(#nfs)" stroke-width="1.2"/><path d="M130 44l62 22v52c0 40-27 70-62 84-35-14-62-44-62-84V66z" fill="none" stroke="url(#nfs)" stroke-width="1" stroke-dasharray="2 5"/><g class="nfa-dot"><circle cx="44" cy="60" r="3"/><circle cx="226" cy="150" r="4"/><circle cx="196" cy="236" r="2.5"/></g></svg></div>
      ${w0 ? `<div class="nfa-a"><svg viewBox="0 0 260 260"><defs><linearGradient id="nfg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity=".02"/></linearGradient></defs><g class="nfa-sq"><rect x="40" y="52" width="104" height="104" rx="26" transform="rotate(-14 92 104)" fill="url(#nfg)" stroke="rgba(255,255,255,.28)"/><rect x="64" y="100" width="104" height="104" rx="26" transform="rotate(9 116 152)" fill="url(#nfg)" stroke="rgba(255,255,255,.2)"/></g><g class="nfa-sp"><path d="M58 40l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/><path d="M214 188l2.4 7 7 2.4-7 2.4-2.4 7-2.4-7-7-2.4 7-2.4z"/><path d="M206 52l1.8 5 5 1.8-5 1.8-1.8 5-1.8-5-5-1.8 5-1.8z"/></g></svg></div>` : ""}
@@ -223,5 +177,5 @@ module.exports.end = function end({ p, esc, taka, from, plan, chat }) {
 /* Slim payment-and-trust strip under the hero */
 module.exports.pay = function pay() {
   const lg = (f, n, w) => `<span class="nfy-c"><img src="/assets/img/pay/${f}" alt="${n}" width="${w}" height="26" loading="lazy" decoding="async"></span>`;
-  return `<div class="nfy"><div class="sp-wrap nfy-in"><span class="nfy-l">Pay the way you like</span><div class="nfy-logos">${lg("bkash.png", "bKash", 57)}${lg("nagad.png", "Nagad", 60)}${lg("rocket.png", "Rocket", 41)}${lg("upay.png", "Upay", 19)}${lg("visa.svg", "Visa", 71)}${lg("mastercard.svg", "Mastercard", 42)}</div><span class="nfy-w"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.4 2.9 8.2 7 10 4.1-1.8 7-5.6 7-10V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg>Replacement warranty</span></div></div>`;
+  return `<div class="nfy"><div class="sp-wrap nfy-in"><span class="nfy-l">Pay the way you like</span><div class="nfy-logos">${lg("bkash-sm.webp", "bKash", 57)}${lg("nagad-sm.webp", "Nagad", 60)}${lg("rocket-sm.webp", "Rocket", 41)}${lg("upay-sm.webp", "Upay", 19)}${lg("visa.svg", "Visa", 71)}${lg("mastercard.svg", "Mastercard", 42)}</div><span class="nfy-w"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.4 2.9 8.2 7 10 4.1-1.8 7-5.6 7-10V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg>Replacement warranty</span></div></div>`;
 };

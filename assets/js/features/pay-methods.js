@@ -4,7 +4,7 @@
 (function () {
   const WA = (typeof WA_NUMBER !== "undefined" && WA_NUMBER) || "8801312850241";
   const RECHARGE_FEE = 0.05;
-  const LOGO = { bkash: "bkash.png", nagad: "nagad.png", rocket: "rocket.png", upay: "upay.png", tap: "tap.png", binance: "binance.svg?v=1", gp: "gp.png?v=2", city: "bank-city.png", brac: "bank-brac.png", ific: "bank-ific.png", prime: "bank-prime.png" };
+  const LOGO = { bkash: "bkash.webp", nagad: "nagad.webp", rocket: "rocket.webp", upay: "upay.webp", tap: "tap.webp", binance: "binance.svg?v=1", gp: "gp.webp", city: "bank-city.webp", brac: "bank-brac.webp", ific: "bank-ific.webp", prime: "bank-prime.webp" };
   const USDT_RATE = 120, usdt = (v) => (Math.ceil(v / USDT_RATE * 100) / 100).toFixed(2);
   const N1 = "01309009329", N2 = "01312850241", N3 = "01956476739";
   const BANKS = [
