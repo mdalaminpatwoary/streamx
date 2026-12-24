@@ -965,7 +965,7 @@ html.nfs-lock{overflow:hidden}
 @media(max-width:520px){.nfv-stage{aspect-ratio:1/.62;max-height:250px}.nfv-logo{width:96px}.nfv-foot{flex-direction:column;align-items:stretch;gap:14px}.nfv .nfc-go{justify-content:center}}
 @media(prefers-reduced-motion:reduce){.nfv *{animation:none!important}}
 html.lite .nfv-ring.r2,html.lite .nfv-glow,html.lite .nfv-sp{animation:none}
-.nfb-sec{padding:6px 0 14px}
+.nfb-sec{padding:clamp(16px,2.4vw,26px) 0 clamp(26px,4vw,52px)}
 .nfb-sec .nfc-ban{margin:0}
 
 /* ---- Highlights banner: dark glass like the rest of the site, built for the full width ---- */
