@@ -410,3 +410,21 @@ header.ac-id .ac-pi{padding-right:100px}
 .ac-login .ac-sb{min-height:46px;font-size:14px}
 .ac-login .ac-sbr{gap:10px}
 @media(max-width:860px){.ac-login{padding:26px 20px 22px}.ac-login .ac-lt{font-size:22px;margin-bottom:18px}}
+/* Code step: match the compact sizing */
+.ac-login #cd.ac-code{min-height:60px;font-size:24px;padding:12px 10px 12px 24px!important;border-radius:13px}
+.ac-login #cf .ac-rq{margin:18px 0 8px}
+.ac-login #cf .ac-rbtn{min-height:46px}
+#lb~#pwgo{margin-top:12px}
+/* Finishing touches: subtitle, softer button glow, links underline only on hover */
+.ac-login .ac-lt{margin-bottom:6px}
+.ac-login .ac-lsub{margin:0 0 22px;color:var(--mut);font-size:14px;line-height:1.45}
+.ac-login:has(#cf:not([hidden])) .ac-lsub{display:none}
+.ac-login:has(#cf:not([hidden])) .ac-lt{margin-bottom:18px}
+.ac-login .ac-btn:not(.ac-ghost){box-shadow:0 10px 24px -14px rgba(237,49,36,.55)}
+.ac-login .ac-btn:not(.ac-ghost):hover{box-shadow:0 14px 28px -14px rgba(237,49,36,.6)}
+.ac-login .ac-lnk{text-decoration:none}
+.ac-login .ac-lnk:hover,.ac-login .ac-lnk:focus-visible{text-decoration:underline;text-underline-offset:3px}
+.ac-login .ac-note a{text-decoration:none;border-bottom:1px solid rgba(255,255,255,.25);transition:border-color .2s}
+.ac-login .ac-note a:hover{border-bottom-color:#fff}
+@media(max-width:860px){.ac-login .ac-lt{margin-bottom:6px}.ac-login .ac-lsub{margin-bottom:18px}}
+.ac-login .ac-lsub{margin-bottom:26px}@media(max-width:860px){.ac-login .ac-lsub{margin-bottom:24px}}
