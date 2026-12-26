@@ -850,7 +850,7 @@
   fetch("/api/oauth?a=config").then(function (r) { return r.json(); }).then(function (c) {
     var on = ["google", "microsoft"].filter(function (k) { return c[k]; });
     if (!on.length) return;
-    $("#soc").innerHTML = on.map(function (k) { return '<a class="ac-sb" href="/api/oauth?a=start&p=' + k + '">' + ICO[k] + "Continue with " + NM[k] + "</a>"; }).join("") + '<div class="ac-or">or use email</div>';
+    $("#soc").innerHTML = '<div class="ac-or">or continue with</div><div class="ac-sbr">' + on.map(function (k) { return '<a class="ac-sb" aria-label="Continue with ' + NM[k] + '" href="/api/oauth?a=start&p=' + k + '">' + ICO[k] + "<span>" + NM[k] + "</span></a>"; }).join("") + "</div>";
     $("#soc").hidden = false;
   }).catch(function () {});
 

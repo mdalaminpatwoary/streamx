@@ -371,3 +371,17 @@ header.ac-id .ac-pi{padding-right:100px}
 .ac-login .ac-btn.ac-ghost:hover{background:rgba(255,255,255,.08);border-color:rgba(255,138,124,.55);box-shadow:none}
 .ac-login .ac-btn.ac-ghost:active{transform:scale(.985)}
 .ac-login .ac-btn.ac-ghost svg{opacity:.85;flex:none}
+/* Google / Microsoft: one compact row under the sign-in options, same outlined family as the email-code button */
+.ac-login .ac-soc{display:block;margin:0}
+.ac-login .ac-soc .ac-or{margin:20px 0 16px}
+.ac-login .ac-sbr{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ac-login .ac-sbr:has(>:only-child){grid-template-columns:1fr}
+.ac-login .ac-sb{min-height:50px;padding:0 14px;font-size:14.5px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.04);transition:background .2s,border-color .2s,transform .15s}
+.ac-login .ac-sb:hover{background:rgba(255,255,255,.08);border-color:rgba(255,138,124,.55);transform:none}
+.ac-login .ac-sb:active{transform:scale(.985)}
+.ac-login .ac-sb svg{width:19px;height:19px}
+#cf:not([hidden])~#soc{display:none}
+@media(max-width:380px){.ac-login .ac-sb{font-size:13.5px;gap:8px;padding:0 8px}}
+.ac-login .ac-soc .ac-or::before,.ac-login .ac-soc .ac-or::after{background:rgba(255,255,255,.1)}
+.ac-login .ac-soc .ac-or{font-size:12px;letter-spacing:.12em}
+#pwb+#pwx{margin-top:14px}
