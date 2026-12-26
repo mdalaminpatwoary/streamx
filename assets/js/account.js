@@ -563,7 +563,6 @@
     if (on) { var e = $("#em").value.trim(); if (e && !$("#pwem").value) $("#pwem").value = e; $("#pwm").textContent = ""; }
   }
   $("#pwgo").addEventListener("click", function () { setMode("pw"); pwMode(true); setTimeout(function () { $($("#pwem").value ? "#pwpw" : "#pwem").focus(); }, 30); });
-  $("#pwx").addEventListener("click", function () { setMode("code"); var e = $("#pwem").value.trim(); if (e) $("#em").value = e; pwMode(false); $("#em").focus(); });
   $("#pwsh").addEventListener("click", function () { var i = $("#pwpw"), show = i.type === "password"; i.type = show ? "text" : "password"; this.textContent = show ? "Hide" : "Show"; this.setAttribute("aria-label", show ? "Hide password" : "Show password"); });
   $("#pwf").addEventListener("submit", function (e) {
     e.preventDefault();
@@ -577,6 +576,7 @@
       .catch(function (er) { m.textContent = er.message; $("#pwpw").select(); })
       .then(function () { b.disabled = false; b.textContent = "Sign in"; });
   });
+  $("#pwx").addEventListener("click", function () { setMode("code"); var e = $("#pwem").value.trim(); if (e) $("#em").value = e; pwMode(false); $("#em").focus(); });
   $("#pwfg").addEventListener("click", function () {
     var em = $("#pwem").value.trim(), m = $("#pwm"); m.className = "ac-msg";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) { m.textContent = "Enter your email above first, then tap this again."; $("#pwem").focus(); return; }
