@@ -610,3 +610,13 @@ alter table public.gifts enable row level security;
 revoke all on public.gifts from anon, authenticated;
 grant all on public.gifts to service_role;
 notify pgrst, 'reload schema';
+
+-- Optional password sign-in for customers (the email code, passkey, Google and Microsoft keep working). Only a salted scrypt hash is stored, never the password.
+create table if not exists public.customer_passwords (
+  email       text primary key,
+  pw_hash     text not null,
+  updated_at  timestamptz not null default now()
+);
+alter table public.customer_passwords enable row level security; -- no policies: only the server (service key) can read or write
+grant select, insert, update, delete on public.customer_passwords to service_role;
+notify pgrst, 'reload schema';

@@ -308,3 +308,11 @@ header.ac-id .ac-pi{padding-right:100px}
 .ac-rhint a{color:#ffb3aa;font-weight:700}
 .ac-rhint[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){.ac-rbtn.ac-busy::before{animation-duration:1.6s}}
+/* Optional password sign-in */
+.ac-pwr{position:relative}.ac-pwr .ac-in{padding-right:70px}
+.ac-pws{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:#ffb3aa;font:700 13px Manrope,system-ui,sans-serif;padding:8px 12px;cursor:pointer;border-radius:10px}
+.ac-pws:hover{background:rgba(255,255,255,.06)}
+.pf-pw{margin-top:12px}
+.pw-box{margin-top:12px;display:grid;gap:8px}.pw-box label{margin:6px 0 0}.pw-box small{color:var(--mut);font-weight:600}
+.pw-box .ac-btn{margin-top:6px}.pw-rm{justify-self:center;margin-top:10px;color:var(--mut)}
+.pw-box[hidden]{display:none!important}

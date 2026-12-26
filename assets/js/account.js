@@ -12,7 +12,7 @@
   var fmt = function (iso) { var d = new Date(iso + "T00:00:00Z"); return d.getUTCDate() + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getUTCMonth()] + " " + d.getUTCFullYear(); };
   var days = function (a, b) { return Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 86400000); };
 
-  function showLogin(msg) { try { localStorage.removeItem("sx_av"); } catch (e) {} var ld = $("#ldr"); if (ld) ld.hidden = true; document.documentElement.classList.remove("hs"); try { sessionStorage.removeItem("sx_acc_pre"); } catch (e) {} $("#app").hidden = true; $("#login").hidden = false; $("#cf").hidden = true; $("#lf").hidden = false; $("#sub").textContent = "See what is active, when it ends, and renew in one tap."; if (msg) { var m = $("#lm"); m.textContent = msg; m.className = "ac-msg"; } }
+  function showLogin(msg) { try { localStorage.removeItem("sx_av"); } catch (e) {} var ld = $("#ldr"); if (ld) ld.hidden = true; document.documentElement.classList.remove("hs"); try { sessionStorage.removeItem("sx_acc_pre"); } catch (e) {} $("#app").hidden = true; $("#login").hidden = false; $("#cf").hidden = true; pwMode(lastMode() === "pw"); $("#sub").textContent = "See what is active, when it ends, and renew in one tap."; if (msg) { var m = $("#lm"); m.textContent = msg; m.className = "ac-msg"; var m2 = $("#pwm"); if (m2) { m2.textContent = msg; m2.className = "ac-msg"; } } }
 
   function renewLink(s) {
     var p = PROD.filter(function (x) { return x.name === s.service; })[0];
@@ -523,7 +523,7 @@
     else { resends = 0; $("#crh").hidden = true; }
     return post("login", { email: em }).then(function (j) {
       var wait = j && j.wait > 0 ? Math.ceil(j.wait) : 0;
-      curEmail = em; $("#lf").hidden = true; $("#cf").hidden = false; $("#cd").value = ""; if (!quiet) $("#cm").textContent = "";
+      curEmail = em; $("#lf").hidden = true; $("#pwf").hidden = true; $("#cf").hidden = false; $("#cd").value = ""; if (!quiet) $("#cm").textContent = "";
       $("#cs").textContent = wait ? "We sent a code to " + em + " a moment ago. Please use that one, or request a new one in " + wait + " seconds. Check spam too." : "A 6-digit code is on its way to " + em + ". Check spam too.";
       if (wait) { $("#cm").className = "ac-msg"; $("#cm").textContent = quiet ? "A code was sent just now. Please wait " + wait + " seconds before asking for another." : ""; resendLock(wait); setTimeout(function () { $("#cd").focus(); }, 50); return; }
       if (quiet) { resends++; $("#crh").hidden = false; $("#crw").href = "https://wa.me/" + WA + "?text=" + encodeURIComponent("Hi StreamX, I can't get my sign-in code for " + em + "."); }
@@ -555,6 +555,35 @@
   $("#out").addEventListener("click", function () { set(null); showLogin(); });
 
 
+  /* Password sign-in (optional): shown instead of the email-code form; the last way used on this device is remembered. */
+  function lastMode() { try { return localStorage.getItem("sx_lm") || ""; } catch (e) { return ""; } }
+  function setMode(v) { try { localStorage.setItem("sx_lm", v); } catch (e) {} }
+  function pwMode(on) {
+    $("#lf").hidden = !!on; $("#pwf").hidden = !on;
+    if (on) { var e = $("#em").value.trim(); if (e && !$("#pwem").value) $("#pwem").value = e; $("#pwm").textContent = ""; }
+  }
+  $("#pwgo").addEventListener("click", function () { setMode("pw"); pwMode(true); setTimeout(function () { $($("#pwem").value ? "#pwpw" : "#pwem").focus(); }, 30); });
+  $("#pwx").addEventListener("click", function () { setMode("code"); var e = $("#pwem").value.trim(); if (e) $("#em").value = e; pwMode(false); $("#em").focus(); });
+  $("#pwsh").addEventListener("click", function () { var i = $("#pwpw"), show = i.type === "password"; i.type = show ? "text" : "password"; this.textContent = show ? "Hide" : "Show"; this.setAttribute("aria-label", show ? "Hide password" : "Show password"); });
+  $("#pwf").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var em = $("#pwem").value.trim(), pw = $("#pwpw").value, m = $("#pwm"), b = $("#pwb");
+    m.className = "ac-msg";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) { m.textContent = "Please enter a valid email address."; $("#pwem").focus(); return; }
+    if (!pw) { m.textContent = "Please enter your password."; $("#pwpw").focus(); return; }
+    b.disabled = true; b.textContent = "Signing in\u2026"; m.textContent = "";
+    post("pw-login", { email: em, password: pw })
+      .then(function (j) { setMode("pw"); $("#pwpw").value = ""; set(j.session); load(); })
+      .catch(function (er) { m.textContent = er.message; $("#pwpw").select(); })
+      .then(function () { b.disabled = false; b.textContent = "Sign in"; });
+  });
+  $("#pwfg").addEventListener("click", function () {
+    var em = $("#pwem").value.trim(), m = $("#pwm"); m.className = "ac-msg";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) { m.textContent = "Enter your email above first, then tap this again."; $("#pwem").focus(); return; }
+    $("#em").value = em; $("#lm").textContent = "";
+    sendCode(em, false).then(function () { if ($("#cf").hidden) m.textContent = $("#lm").textContent; else { $("#cs").textContent += " After you sign in, open Edit profile to set a new password."; } });
+  });
+
   /* Edit profile: display name and a small profile photo, saved to the customer's account. */
   var pm = $("#pm"), pPic = null, setup = false, phoneMode = false, needName = false; // pPic: undefined = keep, "" = remove, data URL = new photo
   function paint(el, pic, nm) { el.innerHTML = ""; if (pic) { var im = new Image(); im.alt = ""; im.referrerPolicy = "no-referrer"; im.src = pic; el.appendChild(im); } else el.textContent = ((nm || (DATA && DATA.email) || "?")[0] || "?").toUpperCase(); }
@@ -582,7 +611,7 @@
   var chSel = "";
   function chPick(v) { chSel = v || ""; document.querySelectorAll("#pch [data-c]").forEach(function (b) { var on = b.dataset.c === chSel; b.classList.toggle("on", on); b.setAttribute("aria-checked", on ? "true" : "false"); }); }
   document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("#pch [data-c]"); if (b) chPick(chSel === b.dataset.c ? "" : b.dataset.c); });
-  function openProfile(force) { if (!DATA) return; var pf = DATA.profile || {}; setup = force === true; pPic = undefined; $("#pname").value = pf.name || ""; $("#pwa").value = pf.wa_name || ""; var cc = DATA.chat || {}; $("#pfb").value = cc.fb || ""; $("#pig").value = cc.ig || ""; chPick(cc.pref || ""); $("#pgender").value = pf.gender || ""; $("#pbirth").value = pf.birth_date || ""; $("#pbirth").max = new Date().toISOString().slice(0, 10); ppFill(pf.phone); ppOpen(false); pkPaint(); $("#ppm").hidden = true; $("#pemail").textContent = DATA.email; $("#pe").textContent = ""; paint($("#pav"), pf.picture, pf.name); $("#prm").hidden = !pf.picture; phoneMode = setup && (!pf.phone || !pf.name || (!pf.wa_name && !waAsked())); needName = phoneMode && !pf.name; pm.classList.toggle("needname", needName); pm.classList.toggle("setup", setup); pm.classList.toggle("phone", phoneMode); $("#plead").hidden = !setup || phoneMode; $("#ptr").hidden = !phoneMode; $("#phero").hidden = !setup; $("#pskip").hidden = !setup; $("#pskip").textContent = phoneMode ? "Remind me later" : "Skip for now"; $("#peb").textContent = phoneMode ? "One quick step" : setup ? "Welcome to StreamX" : "Your profile"; $("#pmt").textContent = phoneMode ? "Complete your contact details" : setup ? "Let\u2019s get you set up" : "Edit profile"; $("#psave").textContent = phoneMode ? "Save details" : setup ? "Save" : "Save changes"; pm.hidden = false; document.documentElement.style.overflow = "hidden"; setTimeout(function () { $((phoneMode || (DATA.profile && DATA.profile.name) ? "#pphone" : "#pname")).focus(); }, 380); }
+  function openProfile(force) { if (!DATA) return; var pf = DATA.profile || {}; setup = force === true; pPic = undefined; $("#pname").value = pf.name || ""; $("#pwa").value = pf.wa_name || ""; var cc = DATA.chat || {}; $("#pfb").value = cc.fb || ""; $("#pig").value = cc.ig || ""; chPick(cc.pref || ""); $("#pgender").value = pf.gender || ""; $("#pbirth").value = pf.birth_date || ""; $("#pbirth").max = new Date().toISOString().slice(0, 10); ppFill(pf.phone); ppOpen(false); pkPaint(); pwPaint(); $("#ppm").hidden = true; $("#pemail").textContent = DATA.email; $("#pe").textContent = ""; paint($("#pav"), pf.picture, pf.name); $("#prm").hidden = !pf.picture; phoneMode = setup && (!pf.phone || !pf.name || (!pf.wa_name && !waAsked())); needName = phoneMode && !pf.name; pm.classList.toggle("needname", needName); pm.classList.toggle("setup", setup); pm.classList.toggle("phone", phoneMode); $("#plead").hidden = !setup || phoneMode; $("#ptr").hidden = !phoneMode; $("#phero").hidden = !setup; $("#pskip").hidden = !setup; $("#pskip").textContent = phoneMode ? "Remind me later" : "Skip for now"; $("#peb").textContent = phoneMode ? "One quick step" : setup ? "Welcome to StreamX" : "Your profile"; $("#pmt").textContent = phoneMode ? "Complete your contact details" : setup ? "Let\u2019s get you set up" : "Edit profile"; $("#psave").textContent = phoneMode ? "Save details" : setup ? "Save" : "Save changes"; pm.hidden = false; document.documentElement.style.overflow = "hidden"; setTimeout(function () { $((phoneMode || (DATA.profile && DATA.profile.name) ? "#pphone" : "#pname")).focus(); }, 380); }
   function closeProfile() { if (setup) snooze(); pm.hidden = true; document.documentElement.style.overflow = ""; }
   document.addEventListener("click", function (e) { var g = e.target.closest("[data-gobal]"); if (!g) return; var t = $("#tabBal"); if (t && !t.hidden) { t.click(); window.scrollTo({ top: 0, behavior: "smooth" }); } });
   if ($("#pedit")) $("#pedit").addEventListener("click", function () { openProfile(); }); $("#pedit2").addEventListener("click", function () { openProfile(); }); $("#pskip").addEventListener("click", closeProfile);
@@ -761,6 +790,47 @@
     if (ok) { ok.disabled = true; pkEnable().then(function () { var o = $("#pko"); if (o) o.remove(); flash("Passkey sign-in is on"); }).catch(function (x) { var o = $("#pko"); if (o) o.remove(); if (x && x.name !== "NotAllowedError") flash(pkMsg(x)); }); }
     if (no) { try { localStorage.setItem(PKN, String(Date.now())); } catch (x) {} var o2 = $("#pko"); if (o2) o2.remove(); }
   });
+  /* Profile: set, change or remove the optional password */
+  var PWI = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 15v2"/></svg>';
+  var pwIsSet = false;
+  function pwAuth(a, o) { o = o || {}; o.headers = Object.assign({ "Content-Type": "application/json", Authorization: "Bearer " + (get() || "") }, o.headers || {}); return api(a, o); }
+  function pwPaint() {
+    var w = $("#pfpw"); if (!w) return;
+    pwAuth("pw-state").then(function (j) {
+      if (!j.available) { w.hidden = true; return; }
+      pwIsSet = !!j.set; w.hidden = false;
+      w.innerHTML = '<div class="pk-h">' + PWI + '<div><b>Password</b><small>' + (pwIsSet ? "Password sign-in is on. You can still use an email code any time." : "Optional. Sign in with your email and a password instead of waiting for an email code.") + '</small></div></div>' +
+        '<button type="button" class="pk-on" id="pwopen">' + (pwIsSet ? "Change password" : "Set a password") + '</button>' +
+        '<div class="pw-box" id="pwbox" hidden>' +
+          '<label for="pwn1">New password <small>(at least 8 characters)</small></label>' +
+          '<input class="ac-in" id="pwn1" type="password" autocomplete="new-password" maxlength="128">' +
+          '<label for="pwn2">Type it again</label>' +
+          '<input class="ac-in" id="pwn2" type="password" autocomplete="new-password" maxlength="128">' +
+          '<p class="ac-msg" id="pwsm" role="alert"></p>' +
+          '<button type="button" class="ac-btn rn-go" id="pwsave">Save password</button>' +
+          (pwIsSet ? '<button type="button" class="ac-lnk pw-rm" id="pwdel">Remove my password</button>' : "") +
+        "</div>";
+    }).catch(function () { w.hidden = true; });
+  }
+  document.addEventListener("click", function (e) {
+    var op = e.target.closest("#pwopen"), sv = e.target.closest("#pwsave"), dl = e.target.closest("#pwdel");
+    if (op) { var bx = $("#pwbox"); bx.hidden = !bx.hidden; if (!bx.hidden) setTimeout(function () { $("#pwn1").focus(); }, 30); }
+    if (sv) {
+      var a = $("#pwn1").value, b2 = $("#pwn2").value, m = $("#pwsm"); m.className = "ac-msg";
+      if (a.length < 8) { m.textContent = "Your password needs at least 8 characters."; return; }
+      if (a !== b2) { m.textContent = "The two passwords do not match."; return; }
+      sv.disabled = true; sv.textContent = "Saving\u2026"; m.textContent = "";
+      pwAuth("pw-set", { method: "POST", body: JSON.stringify({ password: a }) })
+        .then(function () { setMode("pw"); flash(pwIsSet ? "Password changed" : "Password saved. You can now sign in with it."); pwPaint(); })
+        .catch(function (x) { m.textContent = x.message; sv.disabled = false; sv.textContent = "Save password"; });
+    }
+    if (dl) {
+      if (!dl.getAttribute("data-sure")) { dl.setAttribute("data-sure", "1"); dl.textContent = "Tap again to remove your password"; return; }
+      dl.disabled = true;
+      pwAuth("pw-del", { method: "POST", body: "{}" }).then(function () { setMode("code"); flash("Password removed"); pwPaint(); }).catch(function (x) { var m3 = $("#pwsm"); if (m3) { m3.className = "ac-msg"; m3.textContent = x.message; } dl.disabled = false; });
+    }
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target && (e.target.id === "pwn1" || e.target.id === "pwn2")) { e.preventDefault(); var s = $("#pwsave"); if (s) s.click(); } });
   /* One friendly offer after signing in, once every 60 days at most */
   function offerPk() {
     if (!pkOk || !get() || $("#pko")) return;

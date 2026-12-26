@@ -180,8 +180,7 @@ module.exports = async (req, res) => {
     if (!(r.json && r.json.RedirectURL)) r = await send(c.txnType === 1 ? 10 : 1);
     if (!(r.json && r.json.RedirectURL)) {
       console.error("EPS initialize failed", r.status, r.text && r.text.slice(0, 400));
-      const d = process.env.EPS_DEBUG ? " [INIT HTTP " + r.status + ": " + String(r.text || "").slice(0, 200) + "]" : " (code: INIT)";
-      return res.status(424).json({ error: "The payment page could not be opened. Please try again or order on WhatsApp." + d });
+      return res.status(424).json({ error: "The payment page could not be opened. Please try again or order on WhatsApp." });   // the technical detail stays in the server log, never on the customer's screen
     }
     // Copy of the order to the shop mailbox right away (payment still pending). Never blocks the customer.
     try {
@@ -196,8 +195,6 @@ module.exports = async (req, res) => {
     const msg = (e && e.message) || "";
     console.error("checkout error", (e && e.stage) || "", msg);
     if (/Your cart|no longer available|not configured/.test(msg)) return res.status(/not configured/.test(msg) ? 424 : 400).json({ error: msg });
-    const code = (e && e.stage) || "SERVER";
-    const detail = process.env.EPS_DEBUG ? " [" + code + ": " + msg.slice(0, 220) + "]" : " (code: " + code + ")";
-    return res.status(424).json({ error: "Something went wrong. Please try again or order on WhatsApp." + detail });
+    return res.status(424).json({ error: "Something went wrong. Please try again or order on WhatsApp." });   // the technical detail is in the server log above, never on the customer's screen
   }
 };

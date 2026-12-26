@@ -203,6 +203,20 @@ const profileChanged = (req, d) => {
   };
 };
 
+/* Security notice after a customer sets, changes or removes their password. d = {email, what: "set" | "changed" | "removed"} */
+const passwordChanged = (req, d) => {
+  const S = site(req), verb = d.what === "removed" ? "removed" : d.what === "changed" ? "changed" : "set";
+  return {
+    subject: "Your StreamX password was " + verb,
+    html: layout({ req, preheader: "A password was " + verb + " on your StreamX account.", eyebrow: "Security", title: "Your password was " + verb,
+      intro: verb === "removed" ? "The password on your StreamX account was removed. You can still sign in with an email code, a passkey, or your Google or Microsoft account." : "A password was " + verb + " on your StreamX account. You can now sign in with your email and this password, or keep using an email code.",
+      cta: [S + "/account/", "Open my account"],
+      cta2: ["https://wa.me/" + WA + "?text=" + encodeURIComponent("Hi StreamX! I did not change my password."), "This was not me? Message us"],
+      note: "Account: <b style=\"color:#0e1129\">" + esc(d.email || "") + "</b>. If you did not do this, message us on WhatsApp straight away and we will secure your account." }),
+    text: "A password was " + verb + " on your StreamX account (" + (d.email || "") + ").\nNot you? WhatsApp: https://wa.me/" + WA + "\n" + S + "/account/",
+  };
+};
+
 /* Monthly top top-up prize. d = {email, name, month, place, prize, amount} */
 const topPrize = (req, d) => {
   const S = site(req), first = (d.name || "").trim().split(/\s+/)[0], ord = d.place === 1 ? "1st" : d.place === 2 ? "2nd" : "3rd";
@@ -355,4 +369,4 @@ const renewalReceipt = (req, d) => {
   };
 };
 
-module.exports = { renewalReceipt, giftReady, accessEnded, payDueReminder, send, layout, signIn, delivered, activated, extended, refunded, profileChanged, topPrize, emailChanged, orderCopy, esc, site };
+module.exports = { renewalReceipt, giftReady, accessEnded, payDueReminder, send, layout, signIn, delivered, activated, extended, refunded, profileChanged, passwordChanged, topPrize, emailChanged, orderCopy, esc, site };

@@ -1,4 +1,4 @@
-/* Customer account API (passwordless).
+/* Customer account API (email code, passkey, Google/Microsoft, and an optional password).
    POST /api/account?a=login    {email}  -> emails a sign-in link to any valid email, so first-time visitors can create an account (rate limited to one per minute per email)
    POST /api/account?a=code     {email,code} -> exchanges the 6-digit emailed code for a session token (5 tries, 10 minutes, single use)
    POST /api/account?a=session  {token}  -> exchanges the link token for a 30-day session token
@@ -79,6 +79,7 @@ module.exports = async (req, res) => {
         return res.status(500).json({ error: "Something went wrong. Please try again." });
       }
     }
+    if (a.indexOf("pw-") === 0) return require("./_custpw").handle(a, req, res, body, logLogin);   // optional password sign-in
     if (a.indexOf("pk-") === 0) return require("./_custpasskey").handle(a, req, res, body, logLogin);   // fingerprint / Face ID sign-in
     if ((a === "login" || a === "code" || a === "topup") && req.method === "POST") {
       const th = require("./_throttle"), ip = th.ipOf(req);
