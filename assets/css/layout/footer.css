@@ -765,3 +765,28 @@ footer {
 }
 @media(max-width:700px){footer .fl{padding-top:9px;padding-bottom:9px}}
 footer .ftrust{padding-top:56px!important}
+
+/* Footer: payment methods panel */
+.fpeps{padding:6px 20px 22px}
+.payacc{max-width:1160px;margin:0 auto}
+.pr-in{display:grid;gap:16px;justify-items:center;padding:20px 14px 22px;border-radius:20px;border:1px solid rgba(255,255,255,.08);background:radial-gradient(120% 140% at 50% 0,rgba(255,255,255,.06),rgba(255,255,255,.012))}
+.pr-t{font:700 11px Manrope,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#9aa3c7}
+.pr-top{display:flex;justify-content:center}
+.pr-man{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;align-items:stretch;padding-top:16px;border-top:1px solid rgba(255,255,255,.07);width:100%}
+.pr-g{display:grid;gap:9px;justify-items:center;align-content:start}
+.pr-g small{font:600 11.5px Manrope,system-ui,sans-serif;color:#8e98be;letter-spacing:.02em}
+.pr-r{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.pr-c{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 11px;border-radius:11px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08)}
+.pr-c img{display:block;height:20px;width:auto;max-width:100%}
+.pr-c b{font:700 12px Manrope,system-ui,sans-serif;color:#d6dbf5;white-space:nowrap}
+.pr-rk img{filter:brightness(1.5)}
+.pr-c img[alt="bKash"]{filter:brightness(1.8)}
+.pr-dv{width:1px;background:rgba(255,255,255,.08)}
+@media(max-width:1140px){.pr-dv{display:none}
+}
+@media(max-width:860px){.pr-man{gap:18px}
+}
+@media(max-width:520px){.pr-in{padding:18px 12px}
+.pr-c{height:38px;padding:0 11px}
+}
+
