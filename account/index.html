@@ -17,7 +17,7 @@
 <script>try{var _t=localStorage.getItem("sx_session");if(_t){document.documentElement.classList.add("hs");
 /* Ask for the account data right away, while the scripts below are still downloading. account.js picks this answer up (unless the home page already prepared one). */
 if(!sessionStorage.getItem("sx_acc_pre"))window.__acc={t:_t,p:fetch("/api/account?a=me",{headers:{Authorization:"Bearer "+_t}}).then(function(r){return r.json().then(function(j){return{ok:r.ok,status:r.status,j:j}})}).catch(function(){return null})}}}catch(e){}</script>
-<link rel="stylesheet" href="/assets/css/account-bundle.css?v=fd32091c">
+<link rel="stylesheet" href="/assets/css/account-bundle.css?v=8f74f2a9">
 </head>
 <body>
 <div class="ac-top"><a href="/"><img src="/assets/img/brand/logo.png" alt="StreamX" width="40" height="40"></a><a class="back" href="/">← Back to StreamX</a></div>

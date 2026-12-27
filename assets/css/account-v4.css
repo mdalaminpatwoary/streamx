@@ -611,3 +611,10 @@ body::before,.ac-grid2::before{display:none!important}
   header.ac-id .ac-meta>*{max-width:100%;min-width:0}
   header.ac-id .ac-meta .ac-chipm,header.ac-id .ac-meta>span{overflow:hidden;text-overflow:ellipsis}
 }
+
+/* gift amount row: chips and the "other amount" field share one height and baseline */
+.bl-gift .bg-amt{align-items:stretch}
+.bl-gift .bg-amt .bl-chips{margin:0!important;align-items:stretch}
+.bl-gift .bg-amt .bl-chip{height:52px;padding:0 20px;display:inline-flex;align-items:center;justify-content:center;font-size:16px;font-weight:600}
+.bl-gift .bg-amt .ac-in{height:52px;margin:0!important;padding-top:0;padding-bottom:0}
+.bl-gift .bg-amt .bl-chip{border-radius:14px}
