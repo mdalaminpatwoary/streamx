@@ -673,6 +673,36 @@
   $("#cr").addEventListener("click", function () { sendCode(curEmail, true).then(function () { var m = $("#cm"); if (!m.textContent) { m.className = "ac-msg ok"; m.textContent = "A new code was sent to " + curEmail + ". The old one no longer works."; } }); });
   $("#cx").addEventListener("click", function () { $("#cf").hidden = true; $("#lf").hidden = false; $("#em").focus(); });
   $("#out").addEventListener("click", function () { set(null); showLogin(); });
+  /* Account menu (3 dots in the header): edit profile, billing, family, gift, help, sign out */
+  (function () {
+    var ub = $("#acm"), um = $("#umenu"); if (!ub || !um) return;
+    var help = $("#umHelp"); if (help && typeof WA !== "undefined") help.href = "https://wa.me/" + WA + "?text=" + encodeURIComponent("Hi StreamX, I need help with my account.");
+    function items() { return [].slice.call(um.querySelectorAll("[role=menuitem]")).filter(function (x) { return !x.hidden && x.getClientRects().length; }); }
+    function close(refocus) { if (um.hidden) return; um.hidden = true; ub.setAttribute("aria-expanded", "false"); if (refocus) ub.focus(); }
+    function open() {
+      um.querySelectorAll("[data-go]").forEach(function (x) { var t = document.querySelector('#tabs [data-tab="' + x.dataset.go + '"]'); x.hidden = !t || t.hidden; });
+      um.hidden = false; ub.setAttribute("aria-expanded", "true");
+      var r = ub.getBoundingClientRect(), w = um.offsetWidth;
+      um.style.top = Math.round(r.bottom + 8) + "px"; um.style.left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, r.right - w))) + "px";
+      var f = items()[0]; if (f) f.focus();
+    }
+    ub.addEventListener("click", function (e) { e.stopPropagation(); if (um.hidden) open(); else close(); });
+    um.addEventListener("click", function (e) {
+      var it = e.target.closest("[role=menuitem]"); if (!it) return;
+      var g = it.dataset.go; close();
+      if (g) { var t = document.querySelector('#tabs [data-tab="' + g + '"]'); if (t) { t.click(); try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (x) {} } }
+    });
+    document.addEventListener("click", function (e) { if (!um.hidden && !um.contains(e.target) && e.target !== ub && !ub.contains(e.target)) close(); });
+    addEventListener("resize", function () { close(); }); addEventListener("scroll", function () { close(); }, { passive: true });
+    document.addEventListener("keydown", function (e) {
+      if (um.hidden) return;
+      if (e.key === "Escape") { e.preventDefault(); close(true); return; }
+      if (e.key === "Tab") { close(); return; }
+      var k = e.key; if (k !== "ArrowDown" && k !== "ArrowUp" && k !== "Home" && k !== "End") return;
+      var its = items(), i = its.indexOf(document.activeElement); e.preventDefault();
+      its[k === "Home" ? 0 : k === "End" ? its.length - 1 : (i + (k === "ArrowDown" ? 1 : -1) + its.length) % its.length].focus();
+    });
+  })();
 
 
   /* Password sign-in (optional): shown instead of the email-code form; the last way used on this device is remembered. */

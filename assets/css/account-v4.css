@@ -479,3 +479,20 @@ body::before,.ac-grid2::before{display:none!important}
   #app .ac-stats .ac-stat b{font-size:22px!important}
   #app .ac-stats .ac-stat span{font-size:11px!important;letter-spacing:0;white-space:nowrap}
 }
+
+/* Account menu (header 3-dots): floating glass panel */
+.ac-acm svg{width:18px;height:18px}
+.ac-umenu{position:fixed;z-index:60;width:252px;max-width:calc(100vw - 16px);padding:6px;border-radius:18px;border:1px solid rgba(255,255,255,.13);background:linear-gradient(180deg,rgba(26,32,62,.97),rgba(14,18,40,.98));-webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%);box-shadow:0 24px 60px -12px rgba(0,0,0,.7),0 0 0 1px rgba(0,0,0,.25);animation:umIn .16s ease-out}
+.ac-umenu[hidden]{display:none!important}
+@keyframes umIn{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
+.ac-umenu .um-who{padding:10px 12px 12px;margin-bottom:4px;border-bottom:1px solid rgba(255,255,255,.09)}
+.ac-umenu .um-who small{display:block;color:var(--mut);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.ac-umenu .um-who b{display:block;margin-top:3px;font-size:13px;font-weight:600;color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ac-umenu [role=menuitem]{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:none;color:var(--tx);font:600 14px/1 Manrope,sans-serif;text-align:left;text-decoration:none;cursor:pointer;transition:background .15s}
+.ac-umenu [role=menuitem][hidden]{display:none!important}
+.ac-umenu [role=menuitem] svg{width:18px;height:18px;flex:none;color:var(--mut)}
+.ac-umenu [role=menuitem]:hover,.ac-umenu [role=menuitem]:focus-visible{background:rgba(255,255,255,.08);outline:0}
+.ac-umenu [role=menuitem]:hover svg,.ac-umenu [role=menuitem]:focus-visible svg{color:var(--tx)}
+.ac-umenu .um-sep{height:1px;margin:6px 8px;background:rgba(255,255,255,.09)}
+.ac-umenu .um-out,.ac-umenu .um-out svg{color:#ff7a6e}
+.ac-umenu .um-out:hover{background:rgba(229,57,45,.14)}
