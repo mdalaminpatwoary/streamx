@@ -45,6 +45,12 @@ const { cleanPhone } = require("./_phone");
 
 
 const USDT_BDT = 120; /* 1 USDT = 120 BDT */
+/* A renewal is its own record that starts the day the earlier one ends. The customer sees one plan (the latest period), so the old period is never counted or listed as a second plan (same rule as the admin). */
+function collapseRenewed(all) {
+  const d10 = (v) => String(v || "").slice(0, 10);
+  return all.filter((r) => !all.some((o) => o !== r && o.service === r.service && d10(o.start_date) && d10(o.start_date) === d10(r.end_date) && d10(o.end_date) > d10(r.end_date)));
+}
+
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   const a = String((req.query && req.query.a) || "");
@@ -392,7 +398,7 @@ module.exports = async (req, res) => {
       return res.status(200).json({
         reseller: isRsl, level, ov, notices, replacements, email: o.e, today: dhakaToday(), geo: String(req.headers["x-vercel-ip-country"] || "").toLowerCase().slice(0, 2), contact: { name: c.name || "", phone: c.phone || "" },
         chat, profile: { name: (custom && custom.name) || o.n || c.name || "", phone: (custom && custom.phone) || c.phone || "", wa_name: (custom && custom.wa_name) || "", gender: (custom && custom.gender) || "", birth_date: (custom && custom.birth_date) || "", picture: custom && custom.picture !== null && custom.picture !== undefined ? custom.picture : (o.pic || ""), provider: o.pv || "", editable, custom: !!(custom && custom.picture) },
-        subscriptions: (rows || []).map((r) => ({ id: r.id, service: r.service, plan: r.plan, plan_change: planBy[r.id] ? { was: planBy[r.id].plan_was, at: planBy[r.id].plan_changed_at, paid: Number(planBy[r.id].plan_change_paid) > 0 ? Number(planBy[r.id].plan_change_paid) : 0 } : null, months: r.months, start_date: r.start_date, end_date: r.end_date, order_ref: r.order_ref || null, due: r.unpaid ? { amount: Number(r.due_amount) > 0 ? Number(r.due_amount) : (Number(r.price) || 0), by: r.pay_due || null } : null, login: access.fromRow(r) })),
+        subscriptions: collapseRenewed(rows || []).map((r) => ({ id: r.id, service: r.service, plan: r.plan, plan_change: planBy[r.id] ? { was: planBy[r.id].plan_was, at: planBy[r.id].plan_changed_at, paid: Number(planBy[r.id].plan_change_paid) > 0 ? Number(planBy[r.id].plan_change_paid) : 0 } : null, months: r.months, start_date: r.start_date, end_date: r.end_date, order_ref: r.order_ref || null, due: r.unpaid ? { amount: Number(r.due_amount) > 0 ? Number(r.due_amount) : (Number(r.price) || 0), by: r.pay_due || null } : null, login: access.fromRow(r) })),
         plan_changes: planChanges.map((x) => ({ at: x.at, service: x.service, from: x.from, to: x.to, paid: x.paid })),
         orders: orders.map((r) => ({ id: r.mtid, date: r.paid_at || r.created_at, kind: "online", delivery: r.delivery || "pending", delivered_at: r.delivered_at || null, pay_method: r.paid_with === "balance" || r.paid_with === "autorenew" || r.paid_with === "prepaid" ? "StreamX balance" : (r.pay_method || ""), txn_id: r.eps_txn || "", valid_from: r.valid_from || "", valid_to: r.valid_to || "", lines: Array.isArray(r.lines) ? r.lines : [] })).concat(offline).sort((a, b) => Date.parse(b.date) - Date.parse(a.date)),
       });

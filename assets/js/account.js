@@ -399,6 +399,11 @@
     $("#gr").textContent = greet(); $("#hi").textContent = nm || d.email.split("@")[0];
     var pe = $("#pedit"), pe2 = $("#pedit2"); if (pe) pe.hidden = pf.editable === false; if (pe2) pe2.hidden = pf.editable === false; var pvEl = $("#pv"); pvEl.hidden = !pf.provider; pvEl.textContent = ""; if (pf.provider) pvEl.textContent = "Signed in with " + (NM[pf.provider] || pf.provider);
     try { localStorage.setItem("sx_me", JSON.stringify({ n: pf.name || "", e: d.email, today: d.today, subs: (d.subscriptions || []).map(function (x) { return x.end_date; }) })); } catch (e) {}
+    /* A renewal is its own record that starts the day the earlier one ends: show one plan (the latest period), like the admin does, so the old period is never counted or listed as a second plan. */
+    (function () {
+      var all = d.subscriptions || [], d10 = function (v) { return String(v || "").slice(0, 10); };
+      d.subscriptions = all.filter(function (r) { return !all.some(function (o) { return o !== r && o.service === r.service && d10(o.start_date) && d10(o.start_date) === d10(r.end_date) && d10(o.end_date) > d10(r.end_date); }); });
+    })();
     DATA = d; var today = d.today, rows = d.subscriptions.map(function (s) { s._left = days(today, s.end_date); return s; });
     var live = groupRows(rows.filter(function (s) { return s._left >= 0; }).sort(function (a, b) { return a._left - b._left; }));
     var GRACE = 7; /* expired plans stay renewable for 7 days, then move to the history archive */
