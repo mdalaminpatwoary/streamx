@@ -67,7 +67,7 @@ h1{margin:0 0 8px;font-size:26px}p{margin:0 0 6px;color:var(--mut);line-height:1
   <div id="acts"></div>
 </main>
 <script src="/assets/js/qr.js?v=20261224s" defer></script>
-<script src="/assets/js/receipt.js?v=20261224x" defer></script>
+<script src="/assets/js/receipt.js?v=20261227m2" defer></script>
 <script>
 (function(){
   var q=new URLSearchParams(location.search),t=q.get("t")||"",s=q.get("s")||"",K=q.get("k")||"",WA="8801312850241";
@@ -106,7 +106,7 @@ h1{margin:0 0 8px;font-size:26px}p{margin:0 0 6px;color:var(--mut);line-height:1
       show("ok","✓","Balance added","৳"+(d.amount||"")+" is now in your StreamX balance. You can use it on your next order.");done(d);acts.innerHTML='<a class="btn" href="/account/">Open my account</a>';return}
     if(st==="success"&&/Payment due/i.test(String(d.items||""))){
       show("ok","✓","Payment received","Thank you! ৳"+(d.amount||"")+" has been paid and your payment due is cleared. It can take a few seconds to show in your account.");done(d);acts.innerHTML='<a class="btn" href="/account/">Open my account</a>';return}
-    if(st==="success"&&/^Renewal \|/i.test(String(d.items||""))){
+    if(st==="success"&&(/^Renewal \|/i.test(String(d.items||""))||d.renewed)){
       try{localStorage.removeItem("sx_cart")}catch(e){}
       var svc=(String(d.items).replace(/^Renewal \|\s*/i,"").split(" (")[0]||"").trim();
       var ru=(d.renewedUntil||[]),dT=function(iso){var m=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],x=new Date(iso+"T00:00:00Z");return isNaN(x)?iso:x.getUTCDate()+" "+m[x.getUTCMonth()]+" "+x.getUTCFullYear()};

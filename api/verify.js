@@ -18,6 +18,21 @@ async function mailOrder(j, mtid, env, req) {
   } catch (e) { console.error("order email error", e && e.message); }
 }
 
+/* True when every plan this paid order created continues one the customer already had (they bought the same service again on the site, which is a renewal). The result page then says "Renewed" instead of showing the new-order delivery notice. */
+async function renewedOrder(t) {
+  if (!db.enabled()) return { renewed: false };
+  try {
+    const rows = (await db.rest("GET", `subscriptions?order_ref=eq.${db.q(t)}&select=id,email,service,plan,end_date&order=id.asc&limit=20`)) || [];
+    if (!rows.length) return { renewed: false };
+    const flags = await Promise.all(rows.map(async (r) => {
+      if (!r.email || !r.service) return false;
+      const prev = (await db.rest("GET", `subscriptions?email=eq.${db.q(r.email)}&service=eq.${db.q(r.service)}&id=lt.${Number(r.id)}&select=id&limit=1`).catch(() => [])) || [];
+      return prev.length > 0;
+    }));
+    return { renewed: flags.every(Boolean), rows };
+  } catch (e) { return { renewed: false }; }
+}
+
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   // Receipt for an extension made in Admin: the signed payload carries the payment details, the customer's contact details come from the database.
@@ -44,7 +59,8 @@ module.exports = async (req, res) => {
         try { await subs.activateOrder(t); } catch (e) { console.error("activate failed", e && e.message); }
         let amt = 0; try { const lg = await db.rest("GET", `wallet_ledger?kind=eq.spend&ref=eq.${db.q(t)}&select=amount`); amt = lg && lg[0] ? -lg[0].amount : 0; } catch (e) { /* ignore */ }
         const L = Array.isArray(wo[0].lines) ? wo[0].lines : [];
-        return res.status(200).json({ status: "Success", amount: amt, date: wo[0].paid_at, method: "StreamX balance", epsTransactionId: "", reference: t, items: L.map((l) => `${l.name} (${l.plan}) x${l.q}`).join("; ") });
+        const rn0 = await renewedOrder(t);
+        return res.status(200).json({ status: "Success", renewed: rn0.renewed || undefined, amount: amt, date: wo[0].paid_at, method: "StreamX balance", epsTransactionId: "", reference: t, items: L.map((l) => `${l.name} (${l.plan}) x${l.q}`).join("; ") });
       }
     }
     const c = config();
@@ -61,11 +77,12 @@ module.exports = async (req, res) => {
     }
     // The signed key from the customer's own return link (or renewal email) unlocks their name, email and phone for the receipt. Without it none of that is sent.
     const paid = String(j.Status).toLowerCase() === "success", renewal = paid && /^Renewal \|/i.test(String(j.ValueC || "")), keyed = paid && auth.rok(t, req.query && req.query.k);
+    const renewedSite = paid && !renewal ? (await renewedOrder(t)).renewed : false, rn = renewal || renewedSite;
     let ord = null;
     if (keyed && db.enabled()) { try { ord = ((await db.rest("GET", `orders?mtid=eq.${db.q(t)}&select=email,name,phone&limit=1`)) || [])[0] || null; } catch (e) { /* receipt without contact details */ } }
     // A paid renewal: what the customer earned from it (on-time cashback, streak reward), read from the balance ledger, so the result page can show it.
     let rewards;
-    if (renewal && db.enabled() && /^\d{10,24}$/.test(t)) {
+    if (rn && db.enabled() && /^\d{10,24}$/.test(t)) {
       try {
         const rows = (await db.rest("GET", `wallet_ledger?or=(ref.like.ontime-${t}-*,ref.like.streak-*-${t}-*)&select=amount,kind,note&order=id.asc&limit=20`)) || [];
         rewards = rows.filter((r) => Number(r.amount) > 0).map((r) => ({ a: Number(r.amount), k: r.kind, n: String(r.note || "").slice(0, 120) }));
@@ -73,7 +90,7 @@ module.exports = async (req, res) => {
     }
     // The new expiry date(s) of what was renewed, read back from the subscriptions this order created.
     let until;
-    if (renewal && keyed && db.enabled()) {
+    if (rn && keyed && db.enabled()) {
       try {
         const sr = (await db.rest("GET", `subscriptions?order_ref=eq.${db.q(t)}&select=service,plan,end_date&order=id.asc&limit=20`)) || [];
         until = sr.filter((x) => x.end_date).map((x) => ({ service: String(x.service || ""), plan: String(x.plan || ""), end: String(x.end_date).slice(0, 10) }));
@@ -91,6 +108,7 @@ module.exports = async (req, res) => {
     // Only non-personal fields go back to the browser.
     return res.status(200).json({
       rewards,
+      renewed: renewedSite || undefined,
       renewedUntil: until,
       customer: ord ? { name: ord.name || "", email: ord.email || "", phone: ord.phone || "" } : undefined,
       status: j.Status || "Unknown",

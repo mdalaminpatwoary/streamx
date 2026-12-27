@@ -4,7 +4,7 @@
   function nice(v){var m=/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(String(v||""));if(!m){var n=new Date(Date.now()+6*36e5).toISOString();m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(n)}var mo=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],h=+m[4];return (+m[3])+" "+mo[+m[2]-1]+" "+m[1]+", "+(h%12||12)+":"+m[5]+" "+(h<12?"AM":"PM")}
   function make(d,t,WA,btn){
     var txt=btn.innerHTML;btn.textContent="Preparing…";
-    var items=String(d.items||"").replace(/^Renewal \|\s*/i,"").split(/\s*\|\s*Coupon/i)[0].split(/;\s*/).filter(Boolean),renew=/^Renewal \|/i.test(String(d.items||"")),topup=/Balance top-up/i.test(String(d.items||"")),due=/Payment due/i.test(String(d.items||""));
+    var items=String(d.items||"").replace(/^Renewal \|\s*/i,"").split(/\s*\|\s*Coupon/i)[0].split(/;\s*/).filter(Boolean),renew=/^Renewal \|/i.test(String(d.items||""))||!!d.renewed,topup=/Balance top-up/i.test(String(d.items||"")),due=/Payment due/i.test(String(d.items||""));
     var title=topup?"Balance top-up":due?"Payment received":renew?"Renewal receipt":"Payment receipt";
     var ref=d.reference||t,when=nice(d.date);
     var rows=[["Order reference",d.reference||t],["Date",when],["Paid with",d.method||""],["Transaction ID",d.epsTransactionId||""]].filter(function(r){return r[1]});
