@@ -6,13 +6,14 @@
   var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   var taka = function (n) { return "BDT " + Number(n).toLocaleString("en-US"); };
   var dBD = function (iso) { var d = new Date(Date.parse(iso) + 6 * 3600000); return d.getUTCDate() + " " + MON[d.getUTCMonth()] + " " + d.getUTCFullYear(); };
+  var dTime = function (iso) { var d = new Date(Date.parse(iso) + 6 * 3600000), h = d.getUTCHours(), m = d.getUTCMinutes(); return d.getUTCDate() + " " + MON[d.getUTCMonth()] + " " + d.getUTCFullYear() + ", " + (h % 12 || 12) + ":" + (m < 10 ? "0" : "") + m + " " + (h < 12 ? "AM" : "PM"); };
   var dDay = function (iso) { var d = new Date(iso + "T00:00:00Z"); return d.getUTCDate() + " " + MON[d.getUTCMonth()] + " " + d.getUTCFullYear(); };
 
   function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
   function fit(c, t, max) { t = String(t); if (c.measureText(t).width <= max) return t; while (t.length > 2 && c.measureText(t + "…").width > max) t = t.slice(0, -1); return t.replace(/\s+$/, "") + "…"; }
   function txt(c, t, x, y, o) { o = o || {}; c.font = (o.w || 500) + " " + (o.s || 26) + "px " + FONT; c.fillStyle = o.c || INK; c.textAlign = o.a || "left"; c.textBaseline = "alphabetic"; c.fillText(o.m ? fit(c, t, o.m) : t, x, y); }
 
-  function draw(o, who, logo) {
+  function draw(o, who, logo, qr) {
     var cv = document.createElement("canvas"); cv.width = W; cv.height = H; var c = cv.getContext("2d");
     c.fillStyle = "#fff"; c.fillRect(0, 0, W, H);
     // header band
@@ -45,15 +46,15 @@
     if (who.phone) txt(c, who.phone, 80, line, { s: 26, c: MUT });
     // payment box
     var pay = [];
-    if (off) { pay.push(["Payment method", o.pay_method || "—"]); if (o.txn_id) pay.push(["Transaction ID", o.txn_id]); }
+    if (off) { pay.push(["Method", o.pay_method || "—"]); if (o.txn_id) pay.push(["Transaction ID", o.txn_id]); if (o.end) pay.push(["Valid until", dDay(o.end)]); }
     else {
       var rn = (window.sxOrders || []).some(function (x) { return x !== o && (Date.parse(x.date) || 0) < (Date.parse(o.date) || 0) && (x.lines || []).some(function (l) { return (o.lines || []).some(function (m) { return m.name === l.name; }); }); });   /* an earlier purchase of the same service: this one is a renewal */
-      pay.push(["Payment", "Paid online"]); pay.push([rn ? "Renewal" : "Delivery", ok ? (rn ? "Plan extended" : "Delivered") + (o.delivered_at ? " · " + dBD(o.delivered_at) : "") : "Processing"]);
+      pay.push(["Method", o.pay_method || "Online payment"]); if (o.txn_id) pay.push(["Transaction ID", o.txn_id]); pay.push(["Paid on", dTime(o.date)]); var vf = o.valid_from ? dDay(o.valid_from) : "", vt = o.valid_to ? dDay(o.valid_to) : "";
+      if (ok && rn && vf && vt) pay.push(["Plan extended", vf.replace(/ \d{4}$/, "") + " \u2192 " + vt]);
+      else { pay.push([rn ? "Renewal" : "Delivery", ok ? (rn ? "Plan extended" : "Delivered") : "Processing"]); if (ok && vt) pay.push(["Valid until", vt]); }
     }
-    pay.forEach(function (p, i) { var yy = y + i * 76; txt(c, p[0].toUpperCase(), 680, yy, { w: 700, s: 20, c: MUT }); txt(c, p[1], 680, yy + 36, { w: 700, s: 28, m: 480 }); });
-
     // table
-    var ty = 740;
+    var ty = 680;
     rr(c, 80, ty, W - 160, 64, 14); c.fillStyle = BG; c.fill();
     txt(c, "ITEM", 108, ty + 41, { w: 800, s: 20, c: MUT }); txt(c, "QTY", 800, ty + 41, { w: 800, s: 20, c: MUT, a: "center" }); txt(c, "AMOUNT", W - 108, ty + 41, { w: 800, s: 20, c: MUT, a: "right" });
     var ry = ty + 64, total = 0, priced = o.lines.length > 0;
@@ -65,22 +66,44 @@
       txt(c, amt ? taka(amt) : "—", W - 108, ry + 50, { w: 800, s: 28, a: "right" });
       c.fillStyle = LINE; c.fillRect(108, ry + 112, W - 216, 2); ry += 124;
     });
-    // total
+    // payment details (left) beside the total (right): a quiet two-column grid, same label-above-value style as the top of the page
     ry += 20;
-    if (priced && total) {
-      rr(c, W - 80 - 460, ry, 460, 96, 18); var tg = c.createLinearGradient(W - 540, ry, W - 80, ry + 96); tg.addColorStop(0, "#ed3124"); tg.addColorStop(1, "#b81d14"); c.fillStyle = tg; c.fill();
-      txt(c, "TOTAL PAID", W - 80 - 430, ry + 58, { w: 800, s: 22, c: "#ffd9d5" }); txt(c, taka(total), W - 80 - 30, ry + 61, { w: 800, s: 38, c: "#fff", a: "right" });
-      ry += 96;
+    var cx = 80, cw = 610, cy = ry, prow = Math.ceil(pay.length / 2), ch = Math.max(132, 28 + prow * 84);
+    rr(c, cx, cy, cw, ch, 18); c.fillStyle = "#fff"; c.fill(); c.strokeStyle = LINE; c.lineWidth = 2; c.stroke();
+    c.save(); rr(c, cx, cy, cw, ch, 18); c.clip(); c.fillStyle = RED; c.fillRect(cx, cy, 7, ch); c.restore();
+    pay.forEach(function (p, i) {
+      var col = i % 2, row = Math.floor(i / 2), px = cx + 40 + col * 280, py = cy + 18 + row * 84;
+      txt(c, p[0].toUpperCase(), px, py + 28, { w: 700, s: 18, c: MUT });
+      txt(c, p[1], px, py + 62, { w: 700, s: 24 });
+    });
+    var cardEnd = cy + ch;
+    if (priced && total) {   // the total: a sibling of the details card (white, thin border), amount in brand red
+      var tx = W - 80 - 430, th = ch;
+      rr(c, tx, ry, 430, th, 18); c.fillStyle = "#fff6f5"; c.fill(); c.strokeStyle = "#f5d2ce"; c.lineWidth = 2; c.stroke();
+      txt(c, "TOTAL PAID", tx + 34, ry + 46, { w: 700, s: 18, c: MUT });
+      txt(c, taka(total), tx + 34, ry + th - 34, { w: 800, s: th > 150 ? 56 : 48, c: RED });
+      ry += th;
     } else { txt(c, "Amount not recorded for this purchase.", W - 80, ry + 30, { s: 23, c: MUT, a: "right" }); ry += 30; }
-    if (off && o.end) { ry += 70; txt(c, "VALID UNTIL", 80, ry, { w: 700, s: 20, c: MUT }); txt(c, dDay(o.end), 80, ry + 40, { w: 800, s: 30 }); }
+    ry = Math.max(ry, cardEnd);
 
     // footer
-    var fy = H - 250;
+    var fy = H - 300;
     c.fillStyle = LINE; c.fillRect(80, fy, W - 160, 2);
     txt(c, "Thank you for choosing StreamX.", 80, fy + 62, { w: 800, s: 32 });
-    txt(c, "Need help with this order? Message us on WhatsApp +880 1312-850241 or visit streamx.bd.", 80, fy + 106, { s: 24, c: MUT });
-    txt(c, "This is a computer-generated receipt and does not need a signature. It is proof of purchase, not a tax invoice.", 80, fy + 150, { s: 21, c: MUT });
-    txt(c, "Generated " + dBD(new Date().toISOString()), 80, fy + 188, { s: 20, c: "#9aa1bd" });
+    txt(c, "Need help with this order? Message us on WhatsApp +880 1312-850241.", 80, fy + 106, { s: 24, c: MUT });
+    txt(c, "See your plans and receipts anytime at streamx.bd/account", 80, fy + 142, { s: 24, c: MUT });
+    txt(c, "This is a computer-generated receipt and does not need a signature. It is proof of purchase, not a tax invoice.", 80, fy + 210, { s: 21, c: MUT });
+    txt(c, "Generated " + dBD(new Date().toISOString()), 80, fy + 244, { s: 20, c: "#9aa1bd" });
+    if (qr) {   // scan to message support on WhatsApp, with this receipt number filled in
+      try {
+        var q = qr(0, "H"); q.addData("https://wa.me/8801312850241?text=" + encodeURIComponent("Hi StreamX, I need help with receipt " + no)); q.make();
+        var n = q.getModuleCount(), cell = Math.floor(150 / (n + 2)), size = cell * (n + 2), qx = W - 80 - size, qy = fy + 24;
+        rr(c, qx - 6, qy - 6, size + 12, size + 12, 14); c.fillStyle = "#fff"; c.fill(); c.strokeStyle = LINE; c.lineWidth = 2; c.stroke();
+        c.fillStyle = INK; for (var r0 = 0; r0 < n; r0++) for (var c0 = 0; c0 < n; c0++) if (q.isDark(r0, c0)) c.fillRect(qx + (c0 + 1) * cell, qy + (r0 + 1) * cell, cell, cell);
+        if (logo) { var ls = Math.round(size * 0.22), lx = qx + (size - ls) / 2, ly = qy + (size - ls) / 2; rr(c, lx - 6, ly - 6, ls + 12, ls + 12, 12); c.fillStyle = "#fff"; c.fill(); c.save(); rr(c, lx, ly, ls, ls, 9); c.clip(); c.drawImage(logo, lx, ly, ls, ls); c.restore(); }   /* StreamX logo in the middle: the highest error-correction level keeps it scannable */
+        txt(c, "Scan for support", qx + size / 2, qy + size + 36, { w: 700, s: 18, c: MUT, a: "center" });
+      } catch (e) { /* no QR */ }
+    }
     c.fillStyle = RED; c.fillRect(0, H - 14, W, 14);
     return cv;
   }
@@ -107,11 +130,14 @@
 
   function loadLogo() { return new Promise(function (res) { var i = new Image(); i.onload = function () { res(i); }; i.onerror = function () { res(null); }; i.src = "/assets/img/brand/logo.png"; }); }
 
+  /* The small QR library loads only when a receipt is drawn; without it the receipt simply has no QR. */
+  function loadQr() { return new Promise(function (res) { if (window.qrcode) return res(window.qrcode); var sc = document.createElement("script"); sc.src = "/assets/js/features/qr.js?v=20261227q1"; sc.onload = function () { res(window.qrcode || null); }; sc.onerror = function () { res(null); }; document.head.appendChild(sc); }); }
+
   /* Draw the receipt for order number idx; resolves with { cv, o }. */
   function build(idx) {
     var o = (window.sxOrders || [])[+idx], who = window.sxWho || {}; if (!o) return Promise.reject();
     var fontsReady = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
-    return Promise.all([loadLogo(), fontsReady]).then(function (r) { return { cv: draw(o, who, r[0]), o: o }; });
+    return Promise.all([loadQr(), loadLogo(), fontsReady]).then(function (r) { return { cv: draw(o, who, r[1], r[0]), o: o }; });
   }
   function save(x) {
     var a = document.createElement("a");

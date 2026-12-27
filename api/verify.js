@@ -57,7 +57,7 @@ module.exports = async (req, res) => {
     if (!j.MerchantTransactionId && !j.Status) return res.status(200).json({ status: "Unknown" });
     if (String(j.Status).toLowerCase() === "success") {
       await mailOrder(j, t, c.env, req);
-      if (db.enabled()) { try { await subs.activateOrder(t); } catch (e) { console.error("activate failed", e && e.message); } }
+      if (db.enabled()) { try { await subs.activateOrder(t, { method: j.FinancialEntity, txn: j.EpsTransactionId }); } catch (e) { console.error("activate failed", e && e.message); } }
     }
     // The signed key from the customer's own return link (or renewal email) unlocks their name, email and phone for the receipt. Without it none of that is sent.
     const paid = String(j.Status).toLowerCase() === "success", renewal = paid && /^Renewal \|/i.test(String(j.ValueC || "")), keyed = paid && auth.rok(t, req.query && req.query.k);

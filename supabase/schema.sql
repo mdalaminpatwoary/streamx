@@ -620,3 +620,7 @@ create table if not exists public.customer_passwords (
 alter table public.customer_passwords enable row level security; -- no policies: only the server (service key) can read or write
 grant select, insert, update, delete on public.customer_passwords to service_role;
 notify pgrst, 'reload schema';
+
+-- Online receipts: payment method and EPS transaction id, saved when the payment is confirmed
+alter table public.orders add column if not exists pay_method text;
+alter table public.orders add column if not exists eps_txn text;

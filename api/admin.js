@@ -93,7 +93,7 @@ async function reconcile(req, days, cap) {
       const j = r.json || {};
       if (String(j.Status).toLowerCase() === "success") {
         try { await verify.mailOrder(j, o.mtid, c.env, req); } catch (e) { /* the copy email is optional */ }
-        const n = await subs.activateOrder(o.mtid);
+        const n = await subs.activateOrder(o.mtid, { method: j.FinancialEntity, txn: j.EpsTransactionId });
         found.push({ mtid: o.mtid, email: o.email, name: o.name, amount: j.TotalAmount, subs: n });
       }
     } catch (e) { console.error("reconcile skipped", o.mtid, e && e.message); }

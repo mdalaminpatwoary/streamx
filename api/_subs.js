@@ -81,11 +81,12 @@ async function carryAccount(row, email, phone) {
 }
 
 /* Called when EPS confirms a payment: turns the saved order into subscription records (safe to call many times). */
-async function activateOrder(mtid) {
+async function activateOrder(mtid, info) {
   const o = await rest("GET", `orders?mtid=eq.${q(mtid)}&select=*`);
   if (!o || !o[0]) return 0;
   const ord = o[0];
   const isRsl = await require("./_resellers").isReseller(ord.email);   // false for everyone else (and until the Resellers SQL is run)
+  if (info && !ord.eps_txn && (info.txn || info.method)) { try { await rest("PATCH", `orders?mtid=eq.${q(mtid)}`, { pay_method: String(info.method || "").slice(0, 60), eps_txn: String(info.txn || "").slice(0, 60) }); } catch (e) { /* receipt shows "Paid online" without them */ } }   // what EPS reports for this payment (shown on the receipt)
   if (!ord.paid) { try { await rest("PATCH", `orders?mtid=eq.${q(mtid)}`, { paid: true, paid_at: new Date().toISOString() }); } catch (e) { console.error("mark paid failed", e && e.message); } }
   let n = 0, allCarried = true, subLines = 0, wasRenewal = false;
   const lines = Array.isArray(ord.lines) ? ord.lines : [];

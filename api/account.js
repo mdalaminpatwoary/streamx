@@ -230,7 +230,7 @@ module.exports = async (req, res) => {
               await Promise.all(pend.map(async (r) => {
                 try {
                   const x = await eps.epsFetch(`${c.base}/EPSEngine/CheckMerchantTransactionStatus?merchantTransactionId=${encodeURIComponent(r.mtid)}`, { method: "GET", headers: { Authorization: "Bearer " + token, "x-hash": eps.xhash(c.hashKey, r.mtid) } });
-                  if (String((x.json || {}).Status).toLowerCase() === "success") await subs.activateOrder(r.mtid);   // safe to repeat: the ledger adds an order's top-up once
+                  if (String((x.json || {}).Status).toLowerCase() === "success") await subs.activateOrder(r.mtid, { method: (x.json || {}).FinancialEntity, txn: (x.json || {}).EpsTransactionId });   // safe to repeat: the ledger adds an order's top-up once
                 } catch (e) { /* the next check tries again */ }
               }));
             }
@@ -312,7 +312,17 @@ module.exports = async (req, res) => {
       const pOrders = (async () => {
       let orders = [];
       try {
-        orders = (await db.rest("GET", `orders?email=eq.${db.q(o.e)}&paid=eq.true&select=mtid,lines,paid_at,created_at,delivery,delivered_at&order=created_at.desc&limit=50`) || []).map((od) => Object.assign({}, od, { lines: require("./_profreq").strip(od.lines) }));
+        const oq = (cols) => db.rest("GET", `orders?email=eq.${db.q(o.e)}&paid=eq.true&select=${cols}&order=created_at.desc&limit=50`);
+        let raw; try { raw = await oq("mtid,lines,paid_at,created_at,delivery,delivered_at,pay_method,eps_txn,paid_with"); } catch (e0) { raw = await oq("mtid,lines,paid_at,created_at,delivery,delivered_at"); }   // the receipt columns may not exist yet
+        orders = (raw || []).map((od) => Object.assign({}, od, { lines: require("./_profreq").strip(od.lines) }));
+        // When each order's plan starts and ends (shown on the receipt).
+        try {
+          if (orders.length) {
+            const sb = (await db.rest("GET", `subscriptions?order_ref=in.(${orders.map((x) => db.q(x.mtid)).join(",")})&select=order_ref,start_date,end_date`)) || [], by = {};
+            sb.forEach((x) => { const b = by[x.order_ref] || (by[x.order_ref] = { from: x.start_date, to: x.end_date, ends: {} }); if (x.start_date && String(x.start_date) < String(b.from)) b.from = x.start_date; if (x.end_date && String(x.end_date) > String(b.to)) b.to = x.end_date; if (x.end_date) b.ends[x.end_date] = 1; });
+            orders.forEach((x) => { const b = by[x.mtid]; if (b && b.to && Object.keys(b.ends).length === 1) { x.valid_from = String(b.from).slice(0, 10); x.valid_to = String(b.to).slice(0, 10); } });   // one date only: orders whose plans end on different days show none
+          }
+        } catch (e1) { /* receipt without validity dates */ }
       } catch (e) { console.error("orders history", e && e.message); }
       return orders;
       })();
@@ -384,7 +394,7 @@ module.exports = async (req, res) => {
         chat, profile: { name: (custom && custom.name) || o.n || c.name || "", phone: (custom && custom.phone) || c.phone || "", wa_name: (custom && custom.wa_name) || "", gender: (custom && custom.gender) || "", birth_date: (custom && custom.birth_date) || "", picture: custom && custom.picture !== null && custom.picture !== undefined ? custom.picture : (o.pic || ""), provider: o.pv || "", editable, custom: !!(custom && custom.picture) },
         subscriptions: (rows || []).map((r) => ({ id: r.id, service: r.service, plan: r.plan, plan_change: planBy[r.id] ? { was: planBy[r.id].plan_was, at: planBy[r.id].plan_changed_at, paid: Number(planBy[r.id].plan_change_paid) > 0 ? Number(planBy[r.id].plan_change_paid) : 0 } : null, months: r.months, start_date: r.start_date, end_date: r.end_date, order_ref: r.order_ref || null, due: r.unpaid ? { amount: Number(r.due_amount) > 0 ? Number(r.due_amount) : (Number(r.price) || 0), by: r.pay_due || null } : null, login: access.fromRow(r) })),
         plan_changes: planChanges.map((x) => ({ at: x.at, service: x.service, from: x.from, to: x.to, paid: x.paid })),
-        orders: orders.map((r) => ({ id: r.mtid, date: r.paid_at || r.created_at, kind: "online", delivery: r.delivery || "pending", delivered_at: r.delivered_at || null, lines: Array.isArray(r.lines) ? r.lines : [] })).concat(offline).sort((a, b) => Date.parse(b.date) - Date.parse(a.date)),
+        orders: orders.map((r) => ({ id: r.mtid, date: r.paid_at || r.created_at, kind: "online", delivery: r.delivery || "pending", delivered_at: r.delivered_at || null, pay_method: r.paid_with === "balance" || r.paid_with === "autorenew" || r.paid_with === "prepaid" ? "StreamX balance" : (r.pay_method || ""), txn_id: r.eps_txn || "", valid_from: r.valid_from || "", valid_to: r.valid_to || "", lines: Array.isArray(r.lines) ? r.lines : [] })).concat(offline).sort((a, b) => Date.parse(b.date) - Date.parse(a.date)),
       });
     }
     return res.status(404).json({ error: "Not found" });
