@@ -1522,6 +1522,10 @@ nav a:hover {
 }
 @media(min-width:961px) and (max-width:1320px){.hero-text .hx-title{font-size:clamp(34px,4.2vw,56px)}}
 @media(min-width:1180px){html .sp-phone{right:10px}}
+/* hero headline: two clean lines on wide screens ("Your favourite apps," / "priced for Bangladesh.") */
+@media(min-width:1321px){html .hero-text .hx-title{font-size:50px}}
+/* the gradient only paints inside the word box, so give descenders (the g in "Bangladesh") room */
+html .hx-title .grad .w{padding-bottom:.18em;margin-bottom:-.18em}
 
 /* components/buttons.css */
 .btn {
@@ -5026,7 +5030,7 @@ a.mi{text-decoration:none;color:inherit}
   <div class="hx-bg" aria-hidden="true"></div>
   <div class="hero-text">
     <span class="hx-tag"><svg class="hx-flag" viewBox="0 0 30 20" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="30" height="20" fill="#006a4e"/><circle class="hx-sun" cx="13.5" cy="10" r="6" fill="#f42a41"/></svg><span class="hx-tt"><small>Made for Bangladesh</small><span data-bn="bKash, Nagad বা কার্ডে পেমেন্ট">Pay with bKash, Nagad or card</span></span><svg class="hx-chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v6c0 4.3 3 7.4 7 9 4-1.6 7-4.7 7-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span>
-    <h1 class="hx-title" id="h1" data-bn="প্রিমিয়াম স্ট্রিমিং, <span class='grad'>টাকায় সত্যিকারের দামে।</span>">Premium streaming at <span class="grad">real prices in taka.</span></h1>
+    <h1 class="hx-title" id="h1" data-bn="আপনার প্রিয় অ্যাপ, <span class='grad'>বাংলাদেশের দামে।</span>">Your favourite apps, <span class="grad">priced for Bangladesh.</span></h1>
     <p class="hx-lead" data-bn="একটি সার্ভিস বেছে নিন, bKash বা Nagad-এ পেমেন্ট করুন, আর My account-এ প্রতিটি লগইন, মেয়াদ ও রিনিউয়াল এক জায়গায় সামলান।">Pick a service, pay with bKash or Nagad, and manage every login, expiry date and renewal in My account.</p>
     <div class="hx-act">
     <div class="cta">
