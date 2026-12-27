@@ -1454,6 +1454,16 @@ nav a:hover {
 @media(max-width:960px){.hero-text>.hx-act{order:6;align-self:stretch;width:auto}}
 @media(min-width:641px) and (max-width:960px){.hero-text>.hx-act{align-self:flex-start;width:fit-content}}
 
+/* search field sits above the buttons, 460px wide */
+.hx-act .hx-find{order:-1}
+@media(min-width:961px){.hx-act{width:min(100%,460px)}}
+@media(min-width:641px) and (max-width:960px){.hero-text>.hx-act{width:min(100%,460px)}}
+.hx-act .cta{margin-top:0!important}
+@media(min-width:641px){.hero-text .hx-act{margin-top:26px}}
+
+.hx-find:hover,.hx-find:focus-visible{border-color:rgba(255,90,70,.5);box-shadow:0 0 0 4px rgba(255,90,70,.1),0 10px 30px -12px rgba(255,70,50,.45)}
+@media(min-width:961px){.hx-act{margin-top:22px}.hx-act .cta{margin-top:0}.hx-pay{margin-top:22px}}
+
 /* components/buttons.css */
 .btn {
   display: inline-block;
