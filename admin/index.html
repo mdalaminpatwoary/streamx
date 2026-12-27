@@ -8,7 +8,7 @@
 <link rel="icon" href="/favicon.ico">
 <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/manrope-latin.woff2" crossorigin><style>@font-face{font-family:Manrope;font-style:normal;font-weight:200 800;font-display:swap;src:url(/assets/fonts/manrope-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}</style>
 <link rel="stylesheet" href="/assets/css/account.css?v=48">
-<link rel="stylesheet" href="/assets/css/admin.css?v=20261224act5">
+<link rel="stylesheet" href="/assets/css/admin.css?v=20261227ex2">
 </head>
 <body>
 <div class="ac-top adm-gtop"><a href="/"><img src="/assets/img/brand/logo.png" alt="StreamX" width="40" height="40"></a><a class="back" href="/">Open site</a></div>
@@ -353,6 +353,10 @@
   <p class="ac-note" id="xprev" style="margin:12px 0 0"></p>
   <p class="ac-note" id="xerr" style="margin:8px 0 0;color:#f87171" hidden></p></div></div>
   <div class="adm-df"><button class="ac-btn ac-ghost" id="xno" type="button">Cancel</button><button class="ac-btn" id="xgo" type="button">Extend</button></div></dialog>
+<dialog id="mdlg" class="adm-dlg" style="width:min(480px,calc(100% - 24px))"><div class="adm-dh"><div><b>Message for the customer</b><span id="msub"></span></div><button class="adm-x" id="mdx" type="button" aria-label="Close">✕</button></div>
+  <div class="adm-cb"><div class="adm-sec"><label for="mtxt">Edit if you like, then copy it or send it on WhatsApp</label><textarea class="ac-in" id="mtxt" rows="10" style="min-height:240px;resize:vertical;line-height:1.5"></textarea>
+  <p class="ac-note" id="mhint" style="margin:10px 0 0" hidden>No phone number is saved for this customer. WhatsApp will ask you to pick a contact.</p></div></div>
+  <div class="adm-df"><button class="ac-btn ac-ghost" id="mcp" type="button">Copy message</button><a class="ac-btn" id="mwa" href="https://wa.me/" target="_blank" rel="noopener">Send on WhatsApp</a></div></dialog>
 <dialog id="pdlg" class="adm-dlg" style="width:min(460px,calc(100% - 24px))"><div class="adm-dh"><div><b>Mark as paid</b><span id="psub"></span></div><button class="adm-x" id="pdx" type="button" aria-label="Close">✕</button></div>
   <div class="adm-cb"><div class="adm-sec"><div class="adm-grid adm-grid2">
     <div><label for="pamt">Amount received (৳)</label><input class="ac-in" id="pamt" inputmode="decimal" placeholder="e.g. 450"><small class="adm-hint" id="phint2">If you received less than the amount due, the rest stays as due.</small></div>
@@ -464,6 +468,6 @@
 <div class="adm-toast" id="toast" role="status"></div>
 <script src="/assets/js/data/catalog.js?v=20261224n" defer></script>
 <script src="/assets/js/data/countries.js?v=3" defer></script>
-<script src="/assets/js/admin.js?v=20261224cp2" defer></script>
+<script src="/assets/js/admin.js?v=20261227ex2" defer></script>
 </body>
 </html>

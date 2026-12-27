@@ -132,6 +132,14 @@
     + '<div class="hd-sc hd-b"><i class="hd-ln hd-s"></i><b class="hd-bt hd-g">Email me a code</b><b class="hd-bt hd-rd hd-tp">Use password instead</b></div>'
     + '<div class="hd-sc hd-c"><span class="hd-ib">Password</span><div class="hd-ml hd-pw"><span class="hd-dots">\u2022 \u2022 \u2022 \u2022 \u2022 \u2022 \u2022 \u2022</span><em>OK</em></div><b class="hd-bt hd-rd">Sign In</b></div>'
     + "</div></div>";
+  /* HBO Max, accounts that sign in with a one-time code: Sign In, then the email, then Get One-Time Code. Shows the real account email. */
+  function hboDemo(email) {
+    return '<div class="ac-hd" aria-hidden="true"><div class="hd-ph"><span class="hd-nt"></span>'
+      + '<div class="hd-sc hd-a"><span class="hd-ib">HBO Max</span><i class="hd-ln"></i><i class="hd-ln hd-s"></i><b class="hd-bt hd-rd hd-tp">Sign In</b><span class="hd-so">Sign Up Now</span></div>'
+      + '<div class="hd-sc hd-b"><span class="hd-ib">Email address</span><div class="hd-ml hd-pw"><span class="hd-em">' + esc(email || "name@email.com") + '</span></div><b class="hd-bt hd-rd hd-tp">Continue</b></div>'
+      + '<div class="hd-sc hd-c"><b class="hd-bt hd-g">Sign In</b><span class="hd-so">OR</span><b class="hd-bt hd-rd hd-tp">Get One-Time Code</b></div>'
+      + "</div></div>";
+  }
   function howTo(title, steps, demo) {
     return '<details class="ac-how' + (demo ? " ac-how-sync" : "") + '"><summary class="ac-how-h"><span class="ac-how-t"><em>Tip</em>' + title + '</span><svg class="ac-how-c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="ac-how-b">' + (demo || "") + "<ol>" + steps.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ol></div></details>";
   }
@@ -158,6 +166,7 @@
     if (lg.family) { any = true; h += lrow(/spotify/i.test(s.service) ? "Account mail" : "Family mail", esc(lg.family), cp("m", s)) + '<p class="ac-lbn ac-hint">Your plan is activated from this mail.</p>'; }
     if (vp.required) { any = true; h += lrow("VPN", '<span class="ac-vpn"><b>Required</b>' + (vp.country ? flagImg(vp.country) + " " + esc(countryName(vp.country)) : "") + "</span>") + '<p class="ac-lbn ac-hint">Connect to a server in ' + (vp.country ? esc(countryName(vp.country)) : "the required country") + " before you sign in.</p>"; }
     var dv = devBlock(lg); if (dv) { any = true; h += '<div class="ac-dsep"></div>' + dv; }
+    if (mode === "email_otp" && /hbo/i.test(s.service || "")) tipH = howTo("How to sign in to HBO Max", ["Open HBO Max and tap <b>Sign In</b>.", "Enter the email shown above and tap <b>Continue</b>.", "Tap <b>Get One-Time Code</b>, then " + sup + " for the code."], hboDemo(lg.email));
     h += tipH;   /* the how-to tip sits below the signed-in devices */
     if (!any) return h + '<p class="ac-lbn">Your login details will appear here once your account is ready. Need them now? Please ' + sup + ".</p>" + replHist(s) + "</div>";
     return h + replHist(s) + "</div>";
@@ -293,8 +302,8 @@
   function render(d) { renderCore(d); var pq = d.profile || {}; if (pq.editable !== false && (!pq.phone || !pq.name) && !snoozed()) setTimeout(function () { openProfile(true); }, 350); setTimeout(function () { var m = /renew=(\d+)/.exec(location.hash), b = m && document.querySelector('[data-renew="' + m[1] + '"]'); if (b) { try { history.replaceState(null, "", location.pathname); } catch (e) {} b.click(); } }, 0); }
   function greet() { var h = new Date().getHours(); return h >= 5 && h < 12 ? "Good morning" : h >= 12 && h < 17 ? "Good afternoon" : "Good evening"; }
   var ARW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
-  /* Renew several at once: renewable plans that share the same expiry date. The two accounts of a combo count as one plan. */
-  function renewGroups() {
+  /* Renew several at once: any renewable plans, whatever their end dates. The two accounts of a combo count as one plan. Soonest ending first. */
+  function renewItems() {
     if (!DATA) return [];
     var items = [], seen = {};
     DATA.subscriptions.forEach(function (s) {
@@ -304,15 +313,13 @@
       if (seen[k]) { seen[k].members.push(s); return; }
       seen[k] = { s: s, pl: pl, members: [s] }; items.push(seen[k]);
     });
-    var by = {}; items.forEach(function (it) { (by[it.s.end_date] = by[it.s.end_date] || []).push(it); });
-    return Object.keys(by).sort().map(function (d) { return { date: d, items: by[d] }; }).filter(function (g) { return g.items.length >= 2; });
+    return items.sort(function (x, y) { return x.s.end_date < y.s.end_date ? -1 : x.s.end_date > y.s.end_date ? 1 : 0; });
   }
   function groupBanner() {
-    return renewGroups().slice(0, 3).map(function (g) {
-      var total = g.items.reduce(function (a, it) { return a + it.pl.price; }, 0), L = g.items[0].s._left;
-      return '<div class="ac-rg"><div class="ac-rgi"><span class="ac-rgt">Renew together</span><b>' + g.items.length + ' plans end on ' + fmt(g.date) + '</b><small>' + g.items.map(function (it) { return esc(it.s.service); }).join(" · ") + ' · ' + taka(total) + ' in one payment' + (L < 0 ? ' · renewal closes soon' : "") + '</small></div>' +
-        '<button type="button" class="ac-rp" data-renew-all="' + g.date + '"><span>Renew all</span>' + ARW + '</button></div>';
-    }).join("");
+    var its = renewItems(); if (its.length < 2) return "";
+    var due = its.filter(function (it) { return it.s._left <= 7; }).length;
+    return '<div class="ac-rg"><div class="ac-rgi"><span class="ac-rgt">Renew together</span><b>Renew more than one plan at once</b><small>' + its.length + ' plans can be renewed in one payment, even with different end dates' + (due ? " \u00b7 " + due + " ending soon" : "") + '</small></div>' +
+      '<button type="button" class="ac-rp" data-renew-all="*"><span>Choose plans</span>' + ARW + '</button></div>';
   }
   /* Renew bar: what renewing costs and how long the offer lasts, one main action and a quiet WhatsApp option. */
   /* On-time renewal: cashback goes back to the balance. The rate is the customer's level (Starter 2%, Pro 3%, Elite 5%); 2% when the level is not known. */
@@ -679,20 +686,22 @@
   $("#rdur").addEventListener("click", function (e) { var b = e.target.closest("[data-dm]"); if (!b || !cur) return; selM = +b.dataset.dm; paintDur(); });
   var multi = null; /* {items:[{s,pl,members,on}]} while the "renew together" list is open */
   function paintMulti() {
-    var on = multi.items.filter(function (x) { return x.on; }), total = on.reduce(function (a, x) { return a + x.pl.price; }, 0), box = $("#rmulti");
-    box.innerHTML = multi.items.map(function (x, i) {
-      var base = x.s.end_date, end = endAfter(x.s.service, base, x.s.months);
-      return '<label class="rm-row' + (x.on ? " on" : "") + '"><input type="checkbox" data-mi="' + i + '"' + (x.on ? " checked" : "") + '><span class="rm-tile">' + tile(x.s) + '</span><span class="rm-t"><b>' + esc(x.s.service) + '</b><small>' + esc(x.pl.v) + ' · until about ' + fmt(end.toISOString().slice(0, 10)) + '</small></span><span class="rm-p">' + taka(x.pl.price) + '</span></label>';
+    var on = multi.items.filter(function (x) { return x.on; }), total = on.reduce(function (a, x) { return a + x.pl.price; }, 0), box = $("#rmulti"), all = on.length === multi.items.length;
+    var rows = multi.items.map(function (x, i) {
+      var base = x.s.end_date, end = endAfter(x.s.service, base, x.s.months), L = x.s._left;
+      var st = L < 0 ? "Expired " + (-L) + (-L === 1 ? " day" : " days") + " ago" : L === 0 ? "Ends today" : "Ends in " + L + (L === 1 ? " day" : " days");
+      return '<label class="rm-row' + (x.on ? " on" : "") + '"><input type="checkbox" data-mi="' + i + '"' + (x.on ? " checked" : "") + '><span class="rm-tile">' + tile(x.s) + '</span><span class="rm-t"><b>' + esc(x.s.service) + '</b><small class="rm-st' + (L < 0 ? " late" : L <= 7 ? " soon" : "") + '">' + esc(x.pl.v) + ' \u00b7 ' + st + '</small><small>' + fmt(base).replace(/ \d{4}$/, "") + ' \u2192 about ' + fmt(end.toISOString().slice(0, 10)) + '</small></span><span class="rm-p">' + taka(x.pl.price) + '</span></label>';
     }).join("");
+    box.innerHTML = '<div class="rm-sel"><span>' + on.length + ' of ' + multi.items.length + ' selected</span><button type="button" data-msel="' + (all ? "none" : "all") + '">' + (all ? "Clear all" : "Select all") + '</button></div>' + rows;
     $("#rgo").disabled = !on.length; $("#rgo").textContent = on.length ? "Pay " + taka(total) + " securely" : "Select a plan to renew"; rpmRefresh();
   }
   $("#list").addEventListener("click", function (e) {
     var all = e.target.closest("[data-renew-all]");
     if (all && DATA) {
-      var g = renewGroups().filter(function (x) { return x.date === all.dataset.renewAll; })[0]; if (!g) return;
-      multi = { items: g.items.map(function (it) { return { s: it.s, pl: it.pl, on: true }; }) }; cur = null;
-      $("#rm").classList.add("multi"); $("#rmulti").hidden = false; $("#rdur").hidden = true; $("#rmeye").textContent = "Renew together";
-      $("#rnn").textContent = "Each plan is added after its current expiry, so no days are lost. One payment covers all selected plans.";
+      var its = renewItems(); if (its.length < 2) return;
+      multi = { items: its.map(function (it) { return { s: it.s, pl: it.pl, on: it.s._left <= 7 }; }) }; cur = null;
+      $("#rm").classList.add("multi"); $("#rmulti").hidden = false; $("#rdur").hidden = true; $("#rmeye").textContent = "Renew several plans";
+      $("#rnn").textContent = "Plans can have different end dates. Each one is added after its own current expiry, so no days are lost. One payment covers everything you select.";
       $("#remail").value = DATA.email || ""; $("#rname").value = (DATA.contact && DATA.contact.name) || ""; $("#rphone").value = (DATA.contact && DATA.contact.phone) || "";
       $("#re").textContent = ""; paintMulti(); rpmInit(); rm.hidden = false; document.documentElement.style.overflow = "hidden"; return;
     }
@@ -704,6 +713,7 @@
     $("#re").textContent = ""; $("#rgo").disabled = false;
     rpmInit(); rm.hidden = false; document.documentElement.style.overflow = "hidden";
   });
+  $("#rmulti").addEventListener("click", function (e) { var b = e.target.closest("[data-msel]"); if (!b || !multi) return; var v = b.dataset.msel === "all"; multi.items.forEach(function (x) { x.on = v; }); paintMulti(); });
   $("#rmulti").addEventListener("change", function (e) { var c = e.target.closest("[data-mi]"); if (!c || !multi) return; multi.items[+c.dataset.mi].on = c.checked; paintMulti(); });
   rm.addEventListener("click", function (e) { if (e.target === rm || e.target.closest("[data-close]")) closeRenew(); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeRenew(); });

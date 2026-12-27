@@ -428,3 +428,16 @@ header.ac-id .ac-pi{padding-right:100px}
 .ac-login .ac-note a:hover{border-bottom-color:#fff}
 @media(max-width:860px){.ac-login .ac-lt{margin-bottom:6px}.ac-login .ac-lsub{margin-bottom:18px}}
 .ac-login .ac-lsub{margin-bottom:26px}@media(max-width:860px){.ac-login .ac-lsub{margin-bottom:24px}}
+/* HBO Max tip demo: Sign In, email + Continue, then Get One-Time Code (third tap) */
+.hd-em{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px;color:#fff}
+.hd-a .hd-rd.hd-tp,.hd-c .hd-bt{margin-top:0}
+.hd-a .hd-ib{margin-bottom:1px}
+.hd-c .hd-so{font-size:10.5px;letter-spacing:.1em}
+.hd-c .hd-tp::after{animation:hdTap 9s linear 3 forwards;animation-name:hdTapC}
+@keyframes hdTapC{0%,78%{opacity:0;transform:scale(.4)}84%{opacity:1;transform:scale(1)}92%,100%{opacity:0;transform:scale(1.25)}}
+/* Renew several plans: header with select all, each row shows its own end date */
+.rm-sel{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 2px 8px;font-size:12.5px;color:#98a1bc}
+.rm-sel button{background:none;border:0;padding:4px 2px;color:#ffb3aa;font:700 12.5px inherit;cursor:pointer}
+.rm-sel button:hover{color:#fff}
+#rm .rm-list .rm-row small.rm-st.soon{color:#fbbf24}
+#rm .rm-list .rm-row small.rm-st.late{color:#ff8a7c}

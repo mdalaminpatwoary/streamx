@@ -1487,8 +1487,30 @@
       body.unpaid = true; body.pay_due = xdue; body.due_amount = String(Math.round(((xs.unpaid ? dueOf(xs) : 0) + add) * 100) / 100);
     } else if (add > 0) { body.price = String(Math.round(((Number(xs.price) || 0) + add) * 100) / 100); body.ext_paid = String(add); }
     $("#xerr").hidden = true; b.disabled = true; b.textContent = "Extending\u2026"; b.classList.add("adm-busy"); $("#xno").disabled = true; $("#xx").disabled = true;
-    api("?id=" + xs.id, { method: "PATCH", body: JSON.stringify(body) }).then(function (j) { closeX(); toast("Extended until " + body.end_date + (later ? ". Payment of \u09f3" + body.due_amount + " is due by " + xdue + " (see Reminders)" : "") + (j && j.both ? " (Netflix and Prime Video both updated)." : ".") + (j && j.cashback ? " 2% cashback (\u09f3" + j.cashback + ") added to the customer's balance." : "") + (j && j.mailed ? " Email sent to the customer." : "")); list(); })
+    var xsn = xs, xinfo = { n: n, end: body.end_date, later: later, paid: add, due: body.due_amount, dueBy: xdue };
+    api("?id=" + xs.id, { method: "PATCH", body: JSON.stringify(body) }).then(function (j) { closeX(); showXMsg(xsn, xinfo); toast("Extended until " + body.end_date + (later ? ". Payment of \u09f3" + body.due_amount + " is due by " + xdue + " (see Reminders)" : "") + (j && j.both ? " (Netflix and Prime Video both updated)." : ".") + (j && j.cashback ? " 2% cashback (\u09f3" + j.cashback + ") added to the customer's balance." : "") + (j && j.mailed ? " Email sent to the customer." : "")); list(); })
       .catch(function (er) { $("#xerr").textContent = er.message; $("#xerr").hidden = false; }).then(function () { b.disabled = false; b.classList.remove("adm-busy"); $("#xno").disabled = false; $("#xx").disabled = false; xLater(); });
+  });
+  /* After a manual extension: a ready message to copy or send on WhatsApp. */
+  var mdlg = $("#mdlg"), closeM = function () { if (mdlg.close) mdlg.close(); else mdlg.removeAttribute("open"); };
+  var fmtD = function (iso) { var d = new Date(String(iso).slice(0, 10) + "T00:00:00Z"); return isNaN(d) ? String(iso) : d.getUTCDate() + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getUTCMonth()] + " " + d.getUTCFullYear(); };
+  var extText = function (s, o) {
+    var first = String(s.name || "").trim().split(/\s+/)[0], pl = String(s.plan || "").indexOf(" \u00b7 ") > -1 ? String(s.plan).split(" \u00b7 ")[0] : "";
+    var L = ["Hi" + (first ? " " + first : "") + ",", "", "Your " + s.service + (pl ? " (" + pl + ")" : "") + " has been extended by " + o.n + " month" + (o.n > 1 ? "s" : "") + ".", "New expiry date: " + fmtD(o.end) + "."];
+    if (o.later) L.push("Payment of \u09f3" + o.due + " is due by " + fmtD(o.dueBy) + ".");
+    else if (o.paid > 0) L.push("We received \u09f3" + o.paid + ". Thank you!");
+    L.push("", "You can see your plan anytime at https://streamx.bd/account/", "Thank you for choosing StreamX!");
+    return L.join("\n");
+  };
+  var mWa = function () { var d = String(mdlg._ph || "").replace(/\D/g, ""); if (/^0\d{10}$/.test(d)) d = "88" + d; $("#mwa").href = "https://wa.me/" + (d.length >= 8 ? d : "") + "?text=" + encodeURIComponent($("#mtxt").value); $("#mhint").hidden = d.length >= 8; };
+  var showXMsg = function (s, o) {
+    mdlg._ph = s.phone || ""; $("#msub").textContent = (s.name ? s.name + " \u00b7 " : "") + s.email; $("#mtxt").value = extText(s, o); $("#mcp").textContent = "Copy message"; mWa();
+    if (!mdlg.open) { if (mdlg.show) mdlg.show(); else mdlg.setAttribute("open", ""); }   /* non-modal: stays beside the page until closed */
+  };
+  $("#mtxt").addEventListener("input", mWa); $("#mdx").addEventListener("click", closeM);
+  $("#mcp").addEventListener("click", function () {
+    var t = $("#mtxt").value, b = $("#mcp"), ok = function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy message"; }, 1600); }, fb = function () { $("#mtxt").focus(); $("#mtxt").select(); try { document.execCommand("copy") ? ok() : toast("Press Ctrl+C to copy", true); } catch (x) { toast("Press Ctrl+C to copy", true); } };
+    try { navigator.clipboard.writeText(t).then(ok, fb); } catch (x) { fb(); }
   });
   /* Change plan (upgrade / downgrade): picks one of the service's real plans, keeps the expiry date, adds any amount received, and the server re-sends the row to the Google Sheets. */
   var cdlg = $("#cdlg"), cs = null, CP = [], closeC = function () { cs = null; if (cdlg.close) cdlg.close(); else cdlg.removeAttribute("open"); };
