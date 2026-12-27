@@ -659,3 +659,7 @@ body:has(#panel:not([hidden])) .adm-gtop,.adm-wrap:has(#panel:not([hidden])) .ad
 /* Customer message: docked side panel (non-modal), the admin stays usable behind it */
 #mdlg{position:fixed;inset:16px 16px auto auto;margin:0;width:min(380px,calc(100% - 32px));max-height:calc(100dvh - 32px);z-index:60;box-shadow:0 24px 70px rgba(0,0,0,.55)}
 @media (max-width:640px){#mdlg{inset:auto 8px 8px 8px;width:auto;max-height:80dvh}}
+.adm-mgr{display:grid;gap:2px;margin:0 0 8px;padding:10px 12px;border:1px solid rgba(255,255,255,.12);border-radius:14px;background:rgba(255,255,255,.04);font-size:13px}
+.adm-mgr b{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#9aa3c7}
+.adm-mgr span:nth-of-type(2){color:#b7bfdc}
+#emmg[hidden]{display:none}

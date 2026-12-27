@@ -715,14 +715,49 @@ module.exports = async (req, res) => {
           // a permanent change: the admin password (or fingerprint) is checked again here, not just at sign-in
           const fpOk2 = !!req.headers["x-admin-confirm-token"] && pk.confirmOk(req.headers["x-admin-confirm-token"]);
           if (!fpOk2 && !crypto.timingSafeEqual(h(req.headers["x-admin-confirm"] || ""), h(k))) return res.status(403).json({ error: "Wrong admin password. The email was not changed." });
+          let clash = false;
           for (const t of ["profiles", "subscriptions", "orders"]) {
             let hit = []; try { hit = (await db.rest("GET", `${t}?email=eq.${db.q(ne)}&select=email&limit=1`)) || []; } catch (e) { /* table missing */ }
-            if (hit.length) return res.status(409).json({ error: ne + " already belongs to another customer. Pick a different email." });
+            if (hit.length) clash = true;
           }
-          const failed = [];
+          const wallet0 = require("./_wallet");
+          const sumOf = async (e) => {
+            const g = async (t) => { try { return (await db.rest("GET", `${t}?email=eq.${db.q(e)}&select=email&limit=500`)) || []; } catch (x) { return []; } };
+            let name = "", bal = 0;
+            try { const p0 = ((await db.rest("GET", `profiles?email=eq.${db.q(e)}&select=name&limit=1`)) || [])[0]; name = (p0 && p0.name) || ""; } catch (x) { /* no profile */ }
+            const subs = await g("subscriptions");
+            if (!name) { try { const s0 = ((await db.rest("GET", `subscriptions?email=eq.${db.q(e)}&select=name&order=created_at.desc&limit=1`)) || [])[0]; name = (s0 && s0.name) || ""; } catch (x) { /* none */ } }
+            try { bal = Number(await wallet0.balance(e)) || 0; } catch (x) { /* balance unavailable */ }
+            return { email: e, name, subs: subs.length, orders: (await g("orders")).length, balance: bal };
+          };
+          if (clash && body.merge !== true) {   // the new address is already a customer: show what is there and let the admin choose to merge
+            return res.status(409).json({ error: ne + " already belongs to another customer.", exists: true, existing: await sumOf(ne), mine: await sumOf(email) });
+          }
+          const merging = clash;
+          const failed = [], left = [];
           try { await db.rest("PATCH", `subscriptions?email=eq.${db.q(email)}`, { email: ne }); }
           catch (e) { console.error("email change failed", e && e.message); return res.status(424).json({ error: "Could not change the email. Nothing was changed." }); }
-          for (const t of ["orders", "profiles", "watchlist", "wallet_ledger", "wallet_requests", "replacements"]) {
+          if (merging) {
+            // two customers become one: the new address keeps its own sign-in and profile, and the old one's records join it
+            for (const t of ["orders", "wallet_ledger", "wallet_requests", "replacements", "renewal_streaks", "reward_claims"]) {
+              try { await db.rest("PATCH", `${t}?email=eq.${db.q(email)}`, { email: ne }); } catch (e) { if (!/renewal_streaks|reward_claims/.test(t)) failed.push(t); else left.push(t); console.error("merge " + t, e && e.message); }
+            }
+            try {   // watchlist is one row per title: drop the old rows the new address already has, move the rest
+              const have = new Set(((await db.rest("GET", `watchlist?email=eq.${db.q(ne)}&select=kind,tmdb_id&limit=2000`)) || []).map((r) => r.kind + ":" + r.tmdb_id));
+              for (const r of (await db.rest("GET", `watchlist?email=eq.${db.q(email)}&select=kind,tmdb_id&limit=2000`)) || []) {
+                const q = `watchlist?email=eq.${db.q(email)}&kind=eq.${r.kind}&tmdb_id=eq.${r.tmdb_id}`;
+                if (have.has(r.kind + ":" + r.tmdb_id)) await db.rest("DELETE", q); else await db.rest("PATCH", q, { email: ne });
+              }
+            } catch (e) { failed.push("watchlist"); console.error("merge watchlist", e && e.message); }
+            try {   // profile: keep the new address's details, fill any blanks from the old one, then retire the old profile row
+              const po = ((await db.rest("GET", `profiles?email=eq.${db.q(email)}&select=*&limit=1`)) || [])[0], pn = ((await db.rest("GET", `profiles?email=eq.${db.q(ne)}&select=*&limit=1`)) || [])[0];
+              if (po) {
+                const fill = {};
+                if (pn) { for (const c of ["name", "phone", "wa_name", "fb_name", "ig_name", "chat_pref", "picture", "admin_flag", "admin_note"]) if (po[c] && !pn[c]) fill[c] = po[c]; if (Object.keys(fill).length) await db.rest("PATCH", `profiles?email=eq.${db.q(ne)}`, fill); await db.rest("DELETE", `profiles?email=eq.${db.q(email)}`); }
+                else await db.rest("PATCH", `profiles?email=eq.${db.q(email)}`, { email: ne });
+              }
+            } catch (e) { failed.push("profiles"); console.error("merge profile", e && e.message); }
+          } else for (const t of ["orders", "profiles", "watchlist", "wallet_ledger", "wallet_requests", "replacements"]) {
             try { await db.rest("PATCH", `${t}?email=eq.${db.q(email)}`, { email: ne }); } catch (e) { failed.push(t); console.error("email change " + t, e && e.message); }
           }
           try {   // reminder history is keyed by email|end date|stage: move it too so reminders are not sent twice
@@ -732,12 +767,14 @@ module.exports = async (req, res) => {
             }
           } catch (e) { failed.push("reminder_log"); }
           try { for (const x of (await db.rest("GET", `subscriptions?email=eq.${db.q(ne)}&select=id&order=id.desc&limit=60`)) || []) await sheet.syncSub(x.id); } catch (e) { console.error("sheet resync after email change", e && e.message); }
-          let mailedOld = false, warn2 = failed.length ? "Email changed, but these could not be moved: " + failed.join(", ") : "";
+          let mailedOld = false, warn2 = failed.length ? (merging ? "Merged, but these could not be moved: " : "Email changed, but these could not be moved: ") + failed.join(", ") : "";
+          if (left.length) warn2 = (warn2 ? warn2 + ". " : "") + "Not moved (streaks or reward claims, likely a clash with the new email's own): " + left.join(", ");
+          try { await activity.log(merging ? "Customers merged" : "Email changed", { email: ne, detail: email + " \u2192 " + ne }); } catch (e) { /* log is best effort */ }
           if (process.env.RESEND_API_KEY) {   // tell the previous address what happened
             try { const mail = require("./_mail"), m = mail.emailChanged(req, { oldEmail: email, newEmail: ne }); await mail.send({ to: email, subject: m.subject, html: m.html, text: m.text, idem: "emailchg-" + email + "-" + Date.now() }); mailedOld = true; }
             catch (e) { console.error("email-change notice failed", e && e.message); warn2 = (warn2 ? warn2 + ". " : "") + "The notice to the old email could not be sent."; }
           } else warn2 = (warn2 ? warn2 + ". " : "") + "No notice was sent to the old email (mail is not set up).";
-          return res.status(200).json({ ok: true, email: ne, mailedOld, warn: warn2 });
+          return res.status(200).json({ ok: true, email: ne, mailedOld, merged: merging, warn: warn2 });
         }
         const name = clean(body.name, 60).replace(/[<>]/g, "").replace(/\s+/g, " ").trim();
         if (name && name.length < 2) return res.status(400).json({ error: "The name needs at least 2 letters." });

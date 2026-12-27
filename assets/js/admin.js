@@ -5,7 +5,7 @@
   var $ = function (s) { return document.querySelector(s); };
   var esc = function (t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   var key = "", tok = ""; /* the admin key is only held while signing in; after that the page keeps a signed token that expires */ try { tok = sessionStorage.getItem("sx_tok") || ""; sessionStorage.removeItem("sx_admin"); } catch (e) {}
-  var api = function (qs, opt) { opt = opt || {}; opt.headers = Object.assign({ "x-admin-key": key, "x-admin-token": tok, "Content-Type": "application/json" }, opt.headers || {}); return fetch("/api/admin" + (qs || ""), opt).then(function (r) { return r.json().catch(function () { return { error: r.ok ? "The server sent an unexpected reply (HTTP " + r.status + "). Your change may or may not have been saved: check Active Users before trying again." : "Server answered " + r.status + ". The API may not be deployed yet.", _bad: 1 }; }).then(function (j) { if (!r.ok || j._bad) { var e = new Error(j.error || "Error"); e.status = r.status; throw e; } return j; }); }); };
+  var api = function (qs, opt) { opt = opt || {}; opt.headers = Object.assign({ "x-admin-key": key, "x-admin-token": tok, "Content-Type": "application/json" }, opt.headers || {}); return fetch("/api/admin" + (qs || ""), opt).then(function (r) { return r.json().catch(function () { return { error: r.ok ? "The server sent an unexpected reply (HTTP " + r.status + "). Your change may or may not have been saved: check Active Users before trying again." : "Server answered " + r.status + ". The API may not be deployed yet.", _bad: 1 }; }).then(function (j) { if (!r.ok || j._bad) { var e = new Error(j.error || "Error"); e.status = r.status; e.data = j; throw e; } return j; }); }); };
   var today = new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10);
   var days = function (a, b) { return Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 86400000); };
   var isPrime = function (n) { return /prime video/i.test(n || ""); }, isSpot = function (n) { return /^spotify$/i.test(String(n || "").trim()); }, hasFs = function (n) { return isPrime(n) || isSpot(n); };
@@ -1660,20 +1660,28 @@
   var closeCE = function () { if (cedlg.close) cedlg.close(); else cedlg.removeAttribute("open"); };
   $("#cdx").addEventListener("click", closeCE);
   /* permanent email change: asks for the admin password (or a fingerprint) again, the server checks it too */
-  var emdlg = $("#emdlg"), emNew = "", closeEm = function () { if (emdlg.close) emdlg.close(); else emdlg.removeAttribute("open"); };
+  var emdlg = $("#emdlg"), emNew = "", emMerge = false, closeEm = function () { if (emdlg.close) emdlg.close(); else emdlg.removeAttribute("open"); };
   function openEm(ne) {
-    emNew = ne; $("#emsub").textContent = ccur.email + "  \u2192  " + ne; $("#empw").value = ""; $("#emerr").hidden = true; $("#emfp").hidden = !pkOk;
+    emNew = ne; emMerge = false; emMgPaint(null); $("#emsub").textContent = ccur.email + "  \u2192  " + ne; $("#empw").value = ""; $("#emerr").hidden = true; $("#emfp").hidden = !pkOk;
     if (emdlg.showModal) emdlg.showModal(); else emdlg.setAttribute("open", ""); setTimeout(function () { $("#empw").focus(); }, 50);
+  }
+  function emMgPaint(d) {   /* the new email already belongs to a customer: show both sides and switch the dialog to "merge" */
+    var box = $("#emmg"), on = !!d; box.hidden = !on; $("#emtt").textContent = on ? "Merge these two customers?" : "Change email for good?";
+    $("#emwarn").hidden = on; $("#emgo").textContent = on ? "Merge customers" : "Change email";
+    if (!on) return;
+    var row = function (lbl, c) { return "<div class=\"adm-mgr\"><b>" + lbl + "</b><span>" + esc(c.email) + "</span><span>" + (c.name ? esc(c.name) + " · " : "") + c.subs + " plan" + (c.subs === 1 ? "" : "s") + " · " + c.orders + " order" + (c.orders === 1 ? "" : "s") + " · \u09f3" + Number(c.balance || 0).toLocaleString("en-US") + " balance</span></div>"; };
+    box.innerHTML = "<p class=\"ac-note\" style=\"margin:0 0 10px;color:#fbbf24\">" + esc(d.existing.email) + " is already a customer.</p>" + row("Keeps its account", d.existing) + row("Moves in", d.mine) +
+      "<p class=\"ac-note\" style=\"margin:10px 0 0\">Plans, orders, balance, reminders and watchlist from " + esc(d.mine.email) + " join " + esc(d.existing.email) + ". Its profile and sign-in stay; blanks are filled from the old one. The old address is emailed. This cannot be undone.</p>";
   }
   function runEm(headers) {
     var go = $("#emgo"), fp = $("#emfp"), er = $("#emerr"); go.disabled = true; fp.disabled = true; er.hidden = true;
     var other = $("#cnm").value.trim() !== String(ccur.name || "") || $("#cph").value.trim() !== String(ccur.phone || "") || $("#cwa").value.trim() !== String(ccur.wa_name || "") || chCh() || stCh() || $("#crp").checked, notify = $("#cnt").checked, f = { name: $("#cnm").value, phone: $("#cph").value, wa_name: $("#cwa").value, fb_name: $("#cfb").value, ig_name: $("#cig").value, chat_pref: $("#cpr").value, admin_flag: $("#cfl").value, admin_note: $("#cnote").value, remove_photo: $("#crp").checked };
-    return api("?customer=" + encodeURIComponent(ccur.email), { method: "PATCH", headers: headers, body: JSON.stringify({ new_email: emNew }) }).then(function (d) {
+    return api("?customer=" + encodeURIComponent(ccur.email), { method: "PATCH", headers: headers, body: JSON.stringify({ new_email: emNew, merge: emMerge }) }).then(function (d) {
       ccur.email = d.email; closeEm();
-      var msg = d.warn || ("Email changed. " + (d.mailedOld ? "The old address was emailed. " : "") + "The customer signs in with " + d.email + " now.");
+      var msg = d.warn || (d.merged ? "Merged into " + d.email + ". " + (d.mailedOld ? "The old address was emailed." : "") : "Email changed. " + (d.mailedOld ? "The old address was emailed. " : "") + "The customer signs in with " + d.email + " now.");
       if (!other) { closeCE(); custs(); list(); toast(msg, !!d.warn); return; }
       return api("?customer=" + encodeURIComponent(d.email), { method: "PATCH", body: JSON.stringify(Object.assign(f, { notify: notify })) }).then(function (d2) { closeCE(); custs(); list(); toast(d.warn || d2.warn || msg, !!(d.warn || d2.warn)); });
-    }).catch(function (e) { er.textContent = e.message; er.hidden = false; }).then(function () { go.disabled = false; fp.disabled = false; cPaint(); });
+    }).catch(function (e) { if (e.data && e.data.exists && !emMerge) { emMerge = true; emMgPaint(e.data); er.hidden = true; } else { er.textContent = e.message; er.hidden = false; } }).then(function () { go.disabled = false; fp.disabled = false; cPaint(); });
   }
   $("#emx").addEventListener("click", closeEm); $("#emno").addEventListener("click", closeEm);
   $("#emgo").addEventListener("click", function () { var pw = $("#empw").value; if (!pw) { $("#emerr").textContent = "Enter your admin password."; $("#emerr").hidden = false; return; } runEm({ "x-admin-confirm": pw }); });
