@@ -458,3 +458,14 @@
 .num .frt {
   min-width: 0;
 }
+
+/* phone: 2x2 grid, numbers and labels only */
+@media(max-width:560px){
+  #stats .nums{display:grid;grid-template-columns:1fr 1fr;gap:0}
+  #stats .num.stat{padding:22px 14px;border-bottom:1px solid rgba(255,255,255,.07)}
+  #stats .num.stat:nth-child(odd){border-right:1px solid rgba(255,255,255,.07)}
+  #stats .num.stat:nth-child(n+3){border-bottom:0}
+  #stats .num b{font-size:clamp(34px,11vw,44px)}
+  #stats .num .nd,#stats .num .faces,#stats .num .nv{display:none}
+  #stats .num .nl{font-size:11px}
+}

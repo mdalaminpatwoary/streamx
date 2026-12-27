@@ -394,7 +394,7 @@ section[id] {
   filter: none;
 }
 .sec {
-  padding: 84px 20px;
+  padding: 68px 20px;
 }
 .sec::before,
 .sec.seen::before {
