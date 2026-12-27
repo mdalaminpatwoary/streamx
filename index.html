@@ -1514,6 +1514,16 @@ nav a:hover {
 .hx-find:hover,.hx-find:focus-visible{border-color:rgba(255,90,70,.5);box-shadow:0 0 0 4px rgba(255,90,70,.1),0 10px 30px -12px rgba(255,70,50,.45)}
 @media(min-width:961px){.hx-act{margin-top:22px}.hx-act .cta{margin-top:0}.hx-pay{margin-top:22px}}
 
+/* ===== Hero polish (laptop widths) ===== */
+@media(min-width:961px){
+  .hero-text .hx-trust{gap:10px 22px;flex-wrap:nowrap}
+  .hero-text .hx-trust li{white-space:nowrap}
+  .hero-text .hx-trust:has(#hxRate) li:nth-child(2){display:none}
+}
+@media(min-width:961px) and (max-width:1320px){.hero-text .hx-title{font-size:clamp(34px,4.2vw,56px)}}
+@media(min-width:1180px){html .sp-phone{width:206px;height:372px;right:22px;top:10px}}
+@media(min-width:1180px){html .sp-phone{height:420px}}
+
 /* components/buttons.css */
 .btn {
   display: inline-block;
@@ -3901,6 +3911,9 @@ html:not(.lite) .hero-text .hx-trust li,.hero-text .hx-trust li{background:none;
 @keyframes sp-sway-m{0%,100%{transform:rotate(8deg) scale(.74) translateY(0)}50%{transform:rotate(6.5deg) scale(.74) translateY(-12px)}}
 @media(prefers-reduced-motion:reduce){.sp-phone{animation:none!important}}
 
+/* iPhone home indicator */
+.sp-ph-in::after{content:"";position:absolute;left:50%;bottom:8px;width:84px;height:4px;margin-left:-42px;border-radius:4px;background:rgba(255,255,255,.7)}
+
 /* sections/marquee.css */
 .marq {
   padding: 30px 0 6px;
@@ -5358,7 +5371,7 @@ a.mi{text-decoration:none;color:inherit}
 <script src="assets/js/layout/scroll-motion.js?v=20261119zz" defer></script>
 <script src="assets/js/layout/page-effects.js?v=20261119zz" defer></script>
 <script src="assets/js/features/front-logos.js?v=20261217x" defer></script>
-<script src="assets/js/features/hero-motion.js?v=20261227s1" defer></script>
+<script src="assets/js/features/hero-motion.js?v=20261228h2" defer></script>
 <script src="assets/js/features/swipe-close.js?v=1" defer></script>
 <script src="assets/js/features/lazy-trending.js?v=20261218n2" defer></script>
 <script src="assets/js/features/notices-teaser.js?v=20261127a" defer></script>
