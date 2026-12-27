@@ -15,7 +15,7 @@ button.ac-stat:hover{background:rgba(255,255,255,.07);transform:none}
 @media(max-width:700px){.ac-stat:nth-child(odd){border-left:0}.ac-stat:nth-child(n+3){border-top:1px solid rgba(255,255,255,.08)}}
 /* tabs: floating glass pill like the site's bottom bar */
 .ac-tabs{top:10px;padding:5px;border-radius:99px;background:rgba(14,18,40,.6);-webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%);box-shadow:0 14px 34px -16px #000,inset 0 0 0 1px rgba(255,255,255,.1)}
-.ac-tabs button{border-radius:99px;padding:11px 8px;font-size:13.5px}
+.ac-tabs button{border-radius:99px;padding:11px 8px;font-size:14px}
 .ac-tabs button.on{background:rgba(255,255,255,.1);color:#ff6a5c;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
 .ac-tabs button.on svg{color:#ff6a5c}
 /* cards */
@@ -33,14 +33,14 @@ button.ac-stat:hover{background:rgba(255,255,255,.07);transform:none}
   .ac-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
   .ac-stat{padding:11px 8px;text-align:center;align-items:center;border-top:0!important;border-left:1px solid rgba(255,255,255,.08)!important}
   .ac-stat:first-child{border-left:0!important}
-  .ac-stat b{font-size:20px}.ac-stat span{font-size:10.5px;letter-spacing:0;white-space:nowrap}
+  .ac-stat b{font-size:20px}.ac-stat span{font-size:11px;letter-spacing:0;white-space:nowrap}
 }
 
 /* Balance panel: compact single row, same tone as the stats strip */
 .ac-bal{gap:12px;padding:11px 12px 11px 14px;border-radius:18px;border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.04);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
 .ac-bal::before{right:-30px;top:-50px;width:150px;height:150px;background:radial-gradient(circle,rgba(237,49,36,.16),transparent 70%)}
 .ac-bal-i{width:36px;height:36px;background:rgba(237,49,36,.1);border-color:rgba(237,49,36,.26)}.ac-bal-i svg{width:18px;height:18px}
-.ac-bal-t small{font-size:10.5px;letter-spacing:.12em;white-space:nowrap}
+.ac-bal-t small{font-size:11px;letter-spacing:.12em;white-space:nowrap}
 .ac-bal-t b{margin-top:1px;font-size:22px}
 .ac-bal-t b.mask{filter:blur(4px);opacity:.7}
 .ac-bal-eye{width:34px;height:34px;background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.1)}.ac-bal-eye svg{width:17px;height:17px}
@@ -52,10 +52,10 @@ button.ac-stat:hover{background:rgba(255,255,255,.07);transform:none}
 
 /* tidy-ups */
 .ac-grid2:has(#login[hidden]){margin:0}.ac-grid2:has(#login[hidden]) .ac-intro{display:none}
-#subl{display:block;margin:0 2px 12px;color:#98a1bc;font-size:13.5px}#subl:empty{display:none}
+#subl{display:block;margin:0 2px 12px;color:#98a1bc;font-size:14px}#subl:empty{display:none}
 .ac-rg{padding:13px 16px;margin-bottom:12px}
 #rwTease .rw-tz{margin:16px 0 0;padding:10px 14px;gap:12px;border-radius:16px}#rwTease .rw-tz .rw-i{width:34px;height:34px}#rwTease .rw-tz b{font-size:14px}#rwTease .rw-tz small{font-size:12px}#rwTease .rw-tz em{font-size:22px}
-.ac-bal-h{display:block;margin-top:3px;color:#98a1bc;font-size:12.5px;line-height:1.35}
+.ac-bal-h{display:block;margin-top:3px;color:#98a1bc;font-size:13px;line-height:1.35}
 .ac-bal-h[hidden]{display:none}
 .ac-empty-s{display:inline-block;margin-top:6px;color:#8a93b0;font-size:14px}
 @media(min-width:900px){
@@ -79,13 +79,13 @@ button.ac-stat:hover{background:rgba(255,255,255,.07);transform:none}
   .ac-bal-t b{font-size:19px;margin-top:0}
   .ac-bal-h{display:none!important}
   .ac-bal-eye{width:30px;height:30px}.ac-bal-eye svg{width:15px;height:15px}
-  .ac-bal-add{padding:8px 13px;font-size:12.5px}
+  .ac-bal-add{padding:8px 13px;font-size:13px}
 }
 
 @media(max-width:700px){
   .ac-prof{gap:10px 12px}
   .ac-prof .ac-av{width:50px;height:50px;font-size:20px}
-  .ac-prof .ac-hi{font-size:17.5px;letter-spacing:-.02em}
+  .ac-prof .ac-hi{font-size:18px;letter-spacing:-.02em}
   .ac-prof .ac-bell{top:6px;right:8px;width:30px;height:30px}
   .ac-pi{flex:1 1 calc(100% - 70px);padding-right:0}
 }
@@ -105,7 +105,7 @@ header.ac-id .ac-gr{padding-right:0}
 header.ac-id .ac-acts .ac-bell{position:absolute;top:16px;right:16px;width:40px;height:40px;z-index:2}
 header.ac-id{min-height:112px}
 header.ac-id .ac-acts{align-self:flex-end}
-.ac-acts .ac-out{padding:10px 16px;font-size:13.5px;background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14)}
+.ac-acts .ac-out{padding:10px 16px;font-size:14px;background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14)}
 .ac-acts .ac-fedit:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.35)}
 .ac-acts [hidden]{display:none}
 .ac-num{display:flex;flex-wrap:wrap;gap:14px;padding:16px;margin-bottom:22px;border-radius:26px}
@@ -126,9 +126,9 @@ header.ac-id .ac-acts{align-self:flex-end}
 }
 
 /* Auto-renew shortcut on each active subscription (only when the balance feature is on) */
-.ac-arl{display:none;width:100%;align-items:center;gap:10px;margin:10px 0 0;padding:11px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.1);background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.02));color:#e8eaf3;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;text-align:left}
+.ac-arl{display:none;width:100%;align-items:center;gap:10px;margin:10px 0 0;padding:11px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.1);background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.02));color:#e8eaf3;font:inherit;font-size:14px;font-weight:600;cursor:pointer;text-align:left}
 .has-bal .ac-arl{display:flex}
-.ac-arl em{margin-left:auto;font-style:normal;font-weight:500;font-size:12.5px;color:rgba(232,234,243,.6)}
+.ac-arl em{margin-left:auto;font-style:normal;font-weight:500;font-size:13px;color:rgba(232,234,243,.6)}
 .ac-arl svg{width:14px;height:14px;flex:none;opacity:.7}
 @media(hover:hover){.ac-arl:hover{border-color:rgba(255,255,255,.2);background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.035))}}
 
@@ -165,7 +165,7 @@ header.ac-id .ac-pi{padding-right:100px}
 .pmx{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:4px;margin:14px 0 16px;border-radius:16px;background:rgba(8,11,24,.55);border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 6px rgba(0,0,0,.35)}
 .pmx-th{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:12px;background:linear-gradient(135deg,#ff5a48,#ed3124);box-shadow:0 8px 20px -8px rgba(237,49,36,.85),inset 0 1px 0 rgba(255,255,255,.25);transition:transform .38s cubic-bezier(.3,1.25,.4,1),background .3s,box-shadow .3s}
 .pmx[data-m="manual"] .pmx-th{transform:translateX(100%);background:linear-gradient(135deg,#7f8fff,#4f5fe0);box-shadow:0 8px 20px -8px rgba(99,115,255,.85),inset 0 1px 0 rgba(255,255,255,.28)}
-.pmx button{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 8px;border:0;background:none;border-radius:12px;color:#9aa4c7;font:700 13.5px Manrope,system-ui,sans-serif;cursor:pointer;transition:color .25s}
+.pmx button{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 8px;border:0;background:none;border-radius:12px;color:#9aa4c7;font:700 14px Manrope,system-ui,sans-serif;cursor:pointer;transition:color .25s}
 .pmx button svg{flex:none}.pmx button[aria-selected="true"]{color:#fff}
 .pmx button:focus-visible{outline:2px solid #fff;outline-offset:-3px}
 @media (prefers-reduced-motion:reduce){.pmx-th{transition:none}}
@@ -176,9 +176,9 @@ header.ac-id .ac-pi{padding-right:100px}
 .ac-ldr{display:flex;flex-direction:column;align-items:center;gap:8px;padding:34px 16px 10px;text-align:center;opacity:0;animation:acLd .3s .2s forwards}
 .ac-ldr[hidden]{display:none}
 .ac-ldr .sp{width:36px;height:36px;border-radius:50%;border:3px solid rgba(255,255,255,.14);border-top-color:#E11D2E;animation:acSpin .8s linear infinite;margin-bottom:4px}
-.ac-ldr b{font:700 15.5px Manrope,system-ui,sans-serif;color:#fff}
-.ac-ldr small{font-size:12.5px;color:#9aa3c2}
-.ac-ldr .slow{max-width:300px;font-size:12.5px;line-height:1.5;color:#ffb86b;opacity:0;max-height:0;overflow:hidden;animation:acSlow .3s 10s forwards}
+.ac-ldr b{font:700 16px Manrope,system-ui,sans-serif;color:#fff}
+.ac-ldr small{font-size:13px;color:#9aa3c2}
+.ac-ldr .slow{max-width:300px;font-size:13px;line-height:1.5;color:#ffb86b;opacity:0;max-height:0;overflow:hidden;animation:acSlow .3s 10s forwards}
 .ac-ldr .slow a{color:#fff;font-weight:700;text-decoration:underline}
 .ac-wrap:has(#login:not([hidden])) .ac-ldr,.ac-wrap:has(#app:not([hidden])) .ac-ldr{display:none}
 .ac-sk{background-image:linear-gradient(100deg,rgba(255,255,255,.08) 30%,rgba(255,255,255,.18) 50%,rgba(255,255,255,.08) 70%)}
@@ -189,7 +189,7 @@ header.ac-id .ac-pi{padding-right:100px}
 
 /* Preferred chat channel pills (profile form) */
 .pf-ch{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
-.pf-ch button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 8px;border-radius:12px;border:1px solid var(--line,#1f2542);background:rgba(255,255,255,.04);color:var(--mut,#98a1bc);font:600 13.5px/1 inherit;font-family:inherit;cursor:pointer;transition:border-color .15s,background .15s,color .15s}
+.pf-ch button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 8px;border-radius:12px;border:1px solid var(--line,#1f2542);background:rgba(255,255,255,.04);color:var(--mut,#98a1bc);font:600 14px/1 inherit;font-family:inherit;cursor:pointer;transition:border-color .15s,background .15s,color .15s}
 .pf-ch .ci{width:18px;height:18px;flex:none;opacity:.75;transition:color .15s,opacity .15s}
 .pf-ch button:hover{border-color:rgba(255,255,255,.25)}
 .pf-ch button:hover .ci{opacity:1}
@@ -208,16 +208,16 @@ header.ac-id .ac-pi{padding-right:100px}
 .pf-ct{margin-top:20px;padding:4px 16px 18px;border:1px solid var(--line,#1f2542);border-radius:16px;background:rgba(255,255,255,.025)}
 .pf-ct-h{display:flex;flex-direction:column;gap:3px;padding-top:14px}
 .pf-ct-h b{font-size:12px;font-weight:800;line-height:1.2;letter-spacing:.09em;text-transform:uppercase;color:#fff}
-.pf-ct-h small{color:var(--mut,#98a1bc);font-size:12.5px;line-height:1.4}
+.pf-ct-h small{color:var(--mut,#98a1bc);font-size:13px;line-height:1.4}
 #pm.phone .pf-ct{padding-bottom:4px}
 #psave{position:sticky;bottom:10px;z-index:4;box-shadow:0 0 0 10px rgba(16,20,42,.92),0 10px 26px rgba(237,49,36,.28)}
 
 /* How-to tip inside the login box: numbered steps, same dark card look as the rest of My account. */
 .ac-how{margin:12px 0 2px;padding:0;border:1px solid var(--line,#232a4d);border-left:3px solid var(--ac,#ED3124);border-radius:14px;background:rgba(237,49,36,.06)}
-.ac-how-h{display:flex;align-items:center;gap:10px;margin:0;padding:10px 12px;font-size:13.5px;line-height:1.35;color:var(--tx,#f4f6fb);cursor:pointer;list-style:none;-webkit-tap-highlight-color:transparent}
+.ac-how-h{display:flex;align-items:center;gap:10px;margin:0;padding:10px 12px;font-size:14px;line-height:1.35;color:var(--tx,#f4f6fb);cursor:pointer;list-style:none;-webkit-tap-highlight-color:transparent}
 .ac-how-h::-webkit-details-marker{display:none}
 .ac-how-t{flex:1;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:600}
-.ac-how-t em{display:inline-block;margin-right:8px;padding:1px 7px;border-radius:99px;background:rgba(237,49,36,.18);color:#ffb3aa;font-style:normal;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;vertical-align:1px}
+.ac-how-t em{display:inline-block;margin-right:8px;padding:1px 7px;border-radius:99px;background:rgba(237,49,36,.18);color:#ffb3aa;font-style:normal;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;vertical-align:1px}
 .ac-how-c{flex:none;width:18px;height:18px;color:#9aa3c2;transition:transform .25s}
 .ac-how[open] .ac-how-c{transform:rotate(180deg)}
 .ac-how[open] .ac-how-t{-webkit-line-clamp:unset;display:block}
@@ -226,8 +226,8 @@ header.ac-id .ac-pi{padding-right:100px}
 .ac-how-i{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:rgba(237,49,36,.16);color:#ffb3aa}
 .ac-how-i svg{width:15px;height:15px}
 .ac-how ol{list-style:none;counter-reset:t;margin:0;padding:0;display:grid;gap:8px}
-.ac-how li{counter-increment:t;position:relative;padding-left:30px;font-size:13.5px;line-height:1.5;color:#c5cce2}
-.ac-how li::before{content:counter(t);position:absolute;left:0;top:1px;display:grid;place-items:center;width:20px;height:20px;border-radius:99px;background:#1b2144;border:1px solid #2d3563;color:#fff;font-size:11.5px;font-weight:800}
+.ac-how li{counter-increment:t;position:relative;padding-left:30px;font-size:14px;line-height:1.5;color:#c5cce2}
+.ac-how li::before{content:counter(t);position:absolute;left:0;top:1px;display:grid;place-items:center;width:20px;height:20px;border-radius:99px;background:#1b2144;border:1px solid #2d3563;color:#fff;font-size:12px;font-weight:800}
 .ac-how li b{color:var(--tx,#f4f6fb)}
 
 /* Little animated phone: shows the three taps (Watch Temporarily, Send Mail, then the mail arriving). Runs 3 times, then rests on the last picture. Only transform and opacity animate. */
@@ -244,12 +244,12 @@ header.ac-id .ac-pi{padding-right:100px}
 .hd-tp::after{content:"";position:absolute;right:5%;top:50%;width:22px;height:22px;margin:-11px 0 0;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 0 0 6px rgba(255,255,255,.22);opacity:0;transform:scale(.4)}
 .hd-a .hd-tp::after{animation:hdTap 9s linear 3 forwards;animation-name:hdTapA}
 .hd-b .hd-tp::after{animation:hdTap 9s linear 3 forwards;animation-name:hdTapB}
-.hd-so{text-align:center;font-size:11.5px;font-weight:700;color:#98a1bc}
+.hd-so{text-align:center;font-size:12px;font-weight:700;color:#98a1bc}
 .hd-ib{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#98a1bc}
 .hd-ml{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:10px;background:#161b36;border:1px solid #2d3563}
 .hd-ml svg{flex:none;width:18px;height:18px;color:#ffb3aa}
 .hd-ml>span{flex:1;display:grid;gap:5px}
-.hd-ml em{font-style:normal;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:99px;background:#0e2a1d;border:1px solid #1d6b43;color:#4ade80}
+.hd-ml em{font-style:normal;font-size:11px;font-weight:800;padding:2px 7px;border-radius:99px;background:#0e2a1d;border:1px solid #1d6b43;color:#4ade80}
 .hd-sp{font-size:11px;color:#98a1bc;text-align:center}
 @keyframes hdA{0%,31%{opacity:1}34%,100%{opacity:0}}
 @keyframes hdB{0%,31%{opacity:0}34%,64%{opacity:1}67%,100%{opacity:0}}
@@ -279,17 +279,17 @@ header.ac-id .ac-pi{padding-right:100px}
 .ac-due .du-h em{font-style:normal;font-weight:700;font-size:20px;color:#fde68a;white-space:nowrap}
 .ac-due .du-r{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-top:1px solid rgba(255,255,255,.09)}
 .ac-due .du-r b{display:block;font-size:14px;color:#fff;overflow-wrap:anywhere}
-.ac-due .du-r i{display:block;margin-top:2px;font-style:normal;font-size:12.5px;color:#c3cae3}
+.ac-due .du-r i{display:block;margin-top:2px;font-style:normal;font-size:13px;color:#c3cae3}
 .ac-due .du-r i.late{color:#fca5a5;font-weight:600}.ac-due .du-r i.soon{color:#fde68a;font-weight:600}
 .ac-due .du-r strong{font-size:15px;color:#fff;white-space:nowrap}
 .ac-due .du-f{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:6px;padding-top:12px;border-top:1px solid rgba(255,255,255,.09)}
-.ac-due .du-f span{flex:1 1 200px;font-size:12.5px;line-height:1.45;color:#aab2d0}
-.ac-due .du-p{margin:10px 0 0}.ac-due .du-p label{display:block;margin:0 0 6px;font-size:12.5px;color:#c3cae3}
+.ac-due .du-f span{flex:1 1 200px;font-size:13px;line-height:1.45;color:#aab2d0}
+.ac-due .du-p{margin:10px 0 0}.ac-due .du-p label{display:block;margin:0 0 6px;font-size:13px;color:#c3cae3}
 .ac-due .ac-msg{margin:10px 0 0;min-height:0}.ac-due .ac-msg:empty{display:none}
 .ac-due .du-o{display:grid;gap:8px;margin-top:12px}
 .ac-due .du-o>*{display:block;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#fff;text-decoration:none;cursor:pointer;font:inherit}
 .ac-due .du-o>*:hover{border-color:rgba(251,191,36,.55);background:rgba(251,191,36,.07)}
-.ac-due .du-o b{display:block;font-size:14px}.ac-due .du-o small{display:block;margin-top:3px;font-size:12.5px;line-height:1.45;color:#aab2d0}
+.ac-due .du-o b{display:block;font-size:14px}.ac-due .du-o small{display:block;margin-top:3px;font-size:13px;line-height:1.45;color:#aab2d0}
 .ac-due .du-o [hidden]{display:none}.ac-due .du-o>button[hidden]{display:none}
 .ac-due .du-o[hidden]{display:none}
 
@@ -355,14 +355,14 @@ header.ac-id .ac-pi{padding-right:100px}
 .ac-login .ac-fl{position:relative}
 .ac-login .ac-fl .ac-in{min-height:60px;padding:25px 18px 8px}
 .ac-login .ac-fl.ac-pwr .ac-in{padding-right:78px}
-.ac-login .ac-fl label{position:absolute;left:19px;top:50%;margin:0;max-width:calc(100% - 96px);transform:translateY(-50%);pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15.5px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--mut);transition:top .22s cubic-bezier(.2,0,0,1),transform .22s cubic-bezier(.2,0,0,1),font-size .22s cubic-bezier(.2,0,0,1),color .2s,letter-spacing .2s}
-.ac-login .ac-fl .ac-in:focus+label,.ac-login .ac-fl .ac-in:not(:placeholder-shown)+label,.ac-login .ac-fl .ac-in:-webkit-autofill+label{top:10px;transform:none;font-size:11.5px;font-weight:700;letter-spacing:.03em}
+.ac-login .ac-fl label{position:absolute;left:19px;top:50%;margin:0;max-width:calc(100% - 96px);transform:translateY(-50%);pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:16px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--mut);transition:top .22s cubic-bezier(.2,0,0,1),transform .22s cubic-bezier(.2,0,0,1),font-size .22s cubic-bezier(.2,0,0,1),color .2s,letter-spacing .2s}
+.ac-login .ac-fl .ac-in:focus+label,.ac-login .ac-fl .ac-in:not(:placeholder-shown)+label,.ac-login .ac-fl .ac-in:-webkit-autofill+label{top:10px;transform:none;font-size:12px;font-weight:700;letter-spacing:.03em}
 .ac-login .ac-fl .ac-in:focus+label{color:#ff8a7c}
 .ac-login .ac-fl .ac-in::placeholder{color:transparent}
 @media(prefers-reduced-motion:reduce){.ac-login .ac-fl label{transition:none}}
 /* "Forgot password?" sits right under the password box, aligned to its right edge */
 .ac-login .ac-fgr{margin:8px 2px 0;text-align:right;line-height:1}
-.ac-login .ac-fgr .ac-lnk{padding:6px 2px;font-size:13.5px}
+.ac-login .ac-fgr .ac-lnk{padding:6px 2px;font-size:14px}
 .ac-login .ac-fgr+.ac-msg{margin-top:10px}
 /* Secondary "email code" button under the password Sign in */
 .ac-login .ac-or2{display:flex;align-items:center;gap:14px;margin:18px 0;color:var(--mut);font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
@@ -376,12 +376,12 @@ header.ac-id .ac-pi{padding-right:100px}
 .ac-login .ac-soc .ac-or{margin:20px 0 16px}
 .ac-login .ac-sbr{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .ac-login .ac-sbr:has(>:only-child){grid-template-columns:1fr}
-.ac-login .ac-sb{min-height:50px;padding:0 14px;font-size:14.5px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.04);transition:background .2s,border-color .2s,transform .15s}
+.ac-login .ac-sb{min-height:50px;padding:0 14px;font-size:15px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.04);transition:background .2s,border-color .2s,transform .15s}
 .ac-login .ac-sb:hover{background:rgba(255,255,255,.08);border-color:rgba(255,138,124,.55);transform:none}
 .ac-login .ac-sb:active{transform:scale(.985)}
 .ac-login .ac-sb svg{width:19px;height:19px}
 #cf:not([hidden])~#soc{display:none}
-@media(max-width:380px){.ac-login .ac-sb{font-size:13.5px;gap:8px;padding:0 8px}}
+@media(max-width:380px){.ac-login .ac-sb{font-size:14px;gap:8px;padding:0 8px}}
 .ac-login .ac-soc .ac-or::before,.ac-login .ac-soc .ac-or::after{background:rgba(255,255,255,.1)}
 .ac-login .ac-soc .ac-or{font-size:12px;letter-spacing:.12em}
 #pwb+#pwx{margin-top:14px}
@@ -399,14 +399,14 @@ header.ac-id .ac-pi{padding-right:100px}
 .ac-login .ac-lt{font-size:23px;margin-bottom:22px}
 .ac-login .ac-fl .ac-in{min-height:52px;padding:14px 16px;font-size:15px;border-radius:13px}
 .ac-login .ac-fl.ac-pwr .ac-in{padding-right:70px}
-.ac-login .ac-fl label{left:17px;font-size:14.5px}
-.ac-login .ac-fl .ac-in:focus+label,.ac-login .ac-fl .ac-in:not(:placeholder-shown)+label,.ac-login .ac-fl .ac-in:-webkit-autofill+label{left:12px;font-size:11.5px}
+.ac-login .ac-fl label{left:17px;font-size:15px}
+.ac-login .ac-fl .ac-in:focus+label,.ac-login .ac-fl .ac-in:not(:placeholder-shown)+label,.ac-login .ac-fl .ac-in:-webkit-autofill+label{left:12px;font-size:12px}
 .ac-login .ac-fl+.ac-fl{margin-top:20px}
 .ac-login .ac-fgr{margin-top:6px}.ac-login .ac-fgr .ac-lnk{font-size:13px}
-.ac-login .ac-full{padding:0 20px;min-height:48px;font-size:14.5px;margin-top:20px}
+.ac-login .ac-full{padding:0 20px;min-height:48px;font-size:15px;margin-top:20px}
 .ac-login .ac-btn.ac-ghost{margin-top:12px;min-height:46px}
 #pwb+#pwx{margin-top:12px}
-.ac-login .ac-soc .ac-or{margin:18px 0 14px;font-size:11.5px}
+.ac-login .ac-soc .ac-or{margin:18px 0 14px;font-size:12px}
 .ac-login .ac-sb{min-height:46px;font-size:14px}
 .ac-login .ac-sbr{gap:10px}
 @media(max-width:860px){.ac-login{padding:26px 20px 22px}.ac-login .ac-lt{font-size:22px;margin-bottom:18px}}
@@ -429,15 +429,15 @@ header.ac-id .ac-pi{padding-right:100px}
 @media(max-width:860px){.ac-login .ac-lt{margin-bottom:6px}.ac-login .ac-lsub{margin-bottom:18px}}
 .ac-login .ac-lsub{margin-bottom:26px}@media(max-width:860px){.ac-login .ac-lsub{margin-bottom:24px}}
 /* HBO Max tip demo: Sign In, email + Continue, then Get One-Time Code (third tap) */
-.hd-em{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px;color:#fff}
+.hd-em{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:#fff}
 .hd-a .hd-rd.hd-tp,.hd-c .hd-bt{margin-top:0}
 .hd-a .hd-ib{margin-bottom:1px}
-.hd-c .hd-so{font-size:10.5px;letter-spacing:.1em}
+.hd-c .hd-so{font-size:11px;letter-spacing:.1em}
 .hd-c .hd-tp::after{animation:hdTap 9s linear 3 forwards;animation-name:hdTapC}
 @keyframes hdTapC{0%,78%{opacity:0;transform:scale(.4)}84%{opacity:1;transform:scale(1)}92%,100%{opacity:0;transform:scale(1.25)}}
 /* Renew several plans: header with select all, each row shows its own end date */
-.rm-sel{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 2px 8px;font-size:12.5px;color:#98a1bc}
-.rm-sel button{background:none;border:0;padding:4px 2px;color:#ffb3aa;font:700 12.5px inherit;cursor:pointer}
+.rm-sel{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 2px 8px;font-size:13px;color:#98a1bc}
+.rm-sel button{background:none;border:0;padding:4px 2px;color:#ffb3aa;font:700 13px inherit;cursor:pointer}
 .rm-sel button:hover{color:#fff}
 #rm .rm-list .rm-row small.rm-st.soon{color:#fbbf24}
 #rm .rm-list .rm-row small.rm-st.late{color:#ff8a7c}

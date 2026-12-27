@@ -624,3 +624,27 @@ notify pgrst, 'reload schema';
 -- Online receipts: payment method and EPS transaction id, saved when the payment is confirmed
 alter table public.orders add column if not exists pay_method text;
 alter table public.orders add column if not exists eps_txn text;
+
+-- A customer can hide an active plan from their own list (a JSON list of "service|plan" keys). Cosmetic only. Run once.
+alter table public.profiles add column if not exists hidden_plans text;
+
+-- Family: one person (payer) can pay renewals for another (member). Either side invites, the other accepts, either side can remove it.
+-- The member chooses which plans the payer can see (profiles.hidden_plans above is now "hidden from family").
+create table if not exists public.family_links (
+  id           bigserial primary key,
+  payer_email  text not null,
+  member_email text not null,
+  invited_by   text not null,
+  status       text not null default 'pending',
+  created_at   timestamptz not null default now(),
+  accepted_at  timestamptz,
+  constraint family_links_pair unique (payer_email, member_email),
+  constraint family_links_status check (status in ('pending','active')),
+  constraint family_links_self check (payer_email <> member_email)
+);
+create index if not exists family_links_member on public.family_links (member_email);
+alter table public.family_links enable row level security;
+revoke all on public.family_links from anon, authenticated;
+grant all on public.family_links to service_role;
+grant usage, select on sequence public.family_links_id_seq to service_role;
+notify pgrst, 'reload schema';

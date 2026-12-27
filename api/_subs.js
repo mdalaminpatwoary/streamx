@@ -169,7 +169,8 @@ async function activateOrder(mtid, info) {
     try {
       const real = lines.filter((l) => l && !l.gift_code && l.months > 0), rn = wasRenewal;
       const tot = Math.max(0, real.reduce((t, l) => t + (l.price > 0 ? Number(l.price) * (l.q || 1) : 0), 0) - (Number(ord.discount) || 0));
-      await require("./_activity").log(rn ? "Online renewal" : "Online order", { email: ord.email, name: ord.name, service: real.map((l) => l.name).filter((v, i, a) => a.indexOf(v) === i).join(", "), detail: real.map((l) => l.plan + (l.q > 1 ? " x" + l.q : "")).join(", ") + " \u00b7 \u09f3" + Math.round(tot) + " " + (ord.paid_with === "balance" ? "from balance" : "online") + " \u00b7 order " + mtid });
+      const paidBy = ((lines.find((l) => l && l.paid_by) || {}).paid_by) || "";   // a family payer paid this renewal for the account owner
+      await require("./_activity").log(paidBy ? "Family renewal" : rn ? "Online renewal" : "Online order", { email: ord.email, name: ord.name, service: real.map((l) => l.name).filter((v, i, a) => a.indexOf(v) === i).join(", "), detail: real.map((l) => l.plan + (l.q > 1 ? " x" + l.q : "")).join(", ") + " \u00b7 \u09f3" + Math.round(tot) + " " + (ord.paid_with === "balance" ? "from balance" : "online") + (paidBy ? " \u00b7 paid by " + paidBy : "") + " \u00b7 order " + mtid });
     } catch (e) { /* activity log is optional */ }
   }
   return n;

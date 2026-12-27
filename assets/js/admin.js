@@ -1653,7 +1653,25 @@
   $("#crows").addEventListener("click", function (e) {
     var b = e.target.closest("[data-cedit]"); if (!b) return; ccur = CUS[+b.dataset.cedit];
     $("#cds").textContent = ccur.email; $("#cem").value = ccur.email; $("#cnm").value = ccur.name || ""; $("#cph").value = ccur.phone || ""; $("#cwa").value = ccur.wa_name || ""; $("#cfb").value = ccur.fb || ""; $("#cig").value = ccur.ig || ""; $("#cpr").value = ccur.pref || ""; $("#cfl").value = ccur.flag || ""; $("#cnote").value = ccur.note || ""; $("#crp").checked = false; $("#cnt").checked = true; $("#cpkm").textContent = ""; cPaint();
+    cFam();
     if (cedlg.showModal) cedlg.showModal(); else cedlg.setAttribute("open", "");
+  });
+  /* Family links of the customer being edited (who pays for them, who they pay for), with a remove button for support */
+  function cFam() {
+    var box = $("#cfam"); if (!box || !ccur) return; box.innerHTML = ""; var em = ccur.email;
+    api("?family=" + encodeURIComponent(em)).then(function (d) {
+      var rows = (d && d.rows) || []; if (d && d.setup) return;
+      var h = '<div class="adm-who" style="margin:0 0 6px"><b>Family</b></div>';
+      if (!rows.length) { box.innerHTML = h + '<p class="adm-who" style="margin:0">No family links.</p>'; return; }
+      box.innerHTML = h + rows.map(function (r) {
+        var iPay = r.payer_email === em, other = iPay ? r.member_email : r.payer_email;
+        return '<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid rgba(255,255,255,.08)"><span style="flex:1;min-width:0;overflow-wrap:anywhere;font-size:13px">' + (iPay ? "Pays for " : "Paid for by ") + "<b>" + esc(other) + "</b> <small>" + (r.status === "active" ? "active" : "waiting to accept") + '</small></span><button class="ac-btn ac-ghost ac-sm" type="button" data-famdel="' + r.id + '">Remove</button></div>';
+      }).join("");
+    }).catch(function () {});
+  }
+  $("#cfam").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-famdel]"); if (!b) return; b.disabled = true;
+    api("?family_del=" + encodeURIComponent(b.dataset.famdel), { method: "DELETE" }).then(function () { toast("Family link removed"); cFam(); }).catch(function (x) { b.disabled = false; toast((x && x.message) || "Could not remove it"); });
   });
   $("#cpkr").addEventListener("click", function () { if (!ccur) return; var b = this, m = $("#cpkm"); b.disabled = true; m.textContent = ""; api("?cpk=reset", { method: "POST", body: JSON.stringify({ email: ccur.email }) }).then(function (d) { m.textContent = d.removed ? d.removed + " device(s) removed. They can turn it on again after signing in with an email code." : "This customer had no devices saved."; }).catch(function (e) { m.textContent = e.message; }).then(function () { b.disabled = false; }); });
   ["#cem", "#cnm", "#cph", "#cwa", "#cfb", "#cig", "#cnote"].forEach(function (s) { $(s).addEventListener("input", cPaint); }); ["#crp", "#cnt", "#cpr", "#cfl"].forEach(function (s) { $(s).addEventListener("change", cPaint); });

@@ -683,6 +683,23 @@ module.exports = async (req, res) => {
       }
     }
     // Customers: look one up and correct their name or mobile number (never the email). The customer is told in My account and by email.
+    // Family links of one customer: GET ?family=<email> lists them, DELETE ?family_del=<id> removes one (support).
+    if (req.query && (req.query.family || req.query.family_del)) {
+      try {
+        if (req.method === "DELETE" && req.query.family_del) {
+          const id = parseInt(req.query.family_del, 10) || 0; if (!(id > 0)) return res.status(400).json({ error: "Invalid link." });
+          await db.rest("DELETE", `family_links?id=eq.${id}`, undefined, "return=minimal");
+          try { await require("./_activity").log("Family link removed", { email: "", name: "", service: "Family", detail: "Link " + id + " removed by admin" }); } catch (e) { /* optional */ }
+          return res.status(200).json({ ok: true });
+        }
+        const em = normEmail(req.query.family);
+        if (req.method === "GET" && em) {
+          const rows = (await db.rest("GET", `family_links?or=(payer_email.eq.${db.q(em)},member_email.eq.${db.q(em)})&select=id,payer_email,member_email,invited_by,status,created_at&order=id.asc&limit=40`)) || [];
+          return res.status(200).json({ rows });
+        }
+      } catch (e) { return res.status(200).json({ rows: [], setup: true }); }   // table not created yet
+      return res.status(400).json({ error: "Bad request." });
+    }
     if (req.query && (req.query.view === "customers" || req.query.customer)) {
       if (req.method === "GET") {
         const t = clean(req.query.q, 60).replace(/[(),*%]/g, "");
@@ -766,6 +783,13 @@ module.exports = async (req, res) => {
               await db.rest("PATCH", `reminder_log?key=eq.${db.q(r.key)}&channel=eq.${db.q(r.channel)}`, { email: ne, key: nk });
             }
           } catch (e) { failed.push("reminder_log"); }
+          for (const col of ["payer_email", "member_email"]) {   // family links follow the customer; a link that would clash with an existing one (or point at itself) is dropped
+            try { for (const r of (await db.rest("GET", `family_links?${col}=eq.${db.q(email)}&select=id,payer_email,member_email,invited_by`)) || []) {
+              const np = r.payer_email === email ? ne : r.payer_email, nm = r.member_email === email ? ne : r.member_email;
+              if (np === nm) { await db.rest("DELETE", `family_links?id=eq.${r.id}`, undefined, "return=minimal"); continue; }
+              try { await db.rest("PATCH", `family_links?id=eq.${r.id}`, { payer_email: np, member_email: nm, invited_by: r.invited_by === email ? ne : r.invited_by }, "return=minimal"); } catch (e2) { await db.rest("DELETE", `family_links?id=eq.${r.id}`, undefined, "return=minimal"); }
+            } } catch (e) { /* family table not created yet */ }
+          }
           try { for (const x of (await db.rest("GET", `subscriptions?email=eq.${db.q(ne)}&select=id&order=id.desc&limit=60`)) || []) await sheet.syncSub(x.id); } catch (e) { console.error("sheet resync after email change", e && e.message); }
           let mailedOld = false, warn2 = failed.length ? (merging ? "Merged, but these could not be moved: " : "Email changed, but these could not be moved: ") + failed.join(", ") : "";
           if (left.length) warn2 = (warn2 ? warn2 + ". " : "") + "Not moved (streaks or reward claims, likely a clash with the new email's own): " + left.join(", ");

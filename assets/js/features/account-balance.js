@@ -9,7 +9,7 @@
   var H = function () { return { "Content-Type": "application/json", Authorization: "Bearer " + tok() }; };
   var N1 = "01309009329", N3 = "01956476739";
   var WAYS = [["bkash", "bKash", "#e2136e", N1, "Send Money"], ["nagad", "Nagad", "#f6602b", N3, "Send Money"], ["rocket", "Rocket", "#8c3494", N3, "Send Money"], ["upay", "Upay", "#f5b800", N3, "Send Money"], ["tap", "Tap", "#2e9b4f", N3, "Send Money or Cash In"]];
-  var KIND = { topup: "Balance added", spend: "Paid an order", refund: "Refunded", adjust: "Adjusted by StreamX", cashback: "On-time renewal bonus", reward: "Reward" };
+  var KIND = { topup: "Balance added", spend: "Paid an order", refund: "Refunded", adjust: "Adjusted by StreamX", cashback: "On-time renewal bonus", reward: "Reward", "gift-out": "Gift sent", "gift-in": "Gift received" };
   var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   function addM(iso, n) { var a = String(iso).split("-").map(Number), t = new Date(Date.UTC(a[0], a[1] - 1 + n, 1)), last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate(); t.setUTCDate(Math.min(a[2], last)); return t.toISOString().slice(0, 10); }
   function fd(iso) { var a = String(iso).split("-"); return +a[2] + " " + MON[+a[1] - 1] + " " + a[0]; }
@@ -42,7 +42,7 @@
       if (!o.ok || o.j.enabled === false) return;
       var t = $("#tabBal"); if (t) t.hidden = false; document.documentElement.classList.add("has-bal");
       state.balance = o.j.balance || 0; var ba = $("#blAmt"); if (ba) ba.textContent = tk(state.balance);
-      chip();
+      chip(); if (gf.step !== "review" && !gf.busy) gift();
       try { localStorage.setItem("sx_bal", String(state.balance)); } catch (e) {}
       $("#blHist").innerHTML = (o.j.ledger || []).length ? o.j.ledger.map(function (r) {
         return '<div class="ac-card bl-row"><div><b>' + esc(KIND[r.kind] || "Balance") + "</b><small>" + esc(r.note || "") + (r.note ? " · " : "") + esc(String(r.created_at).slice(0, 10)) + '</small></div><span class="' + (r.amount < 0 ? "bl-out" : "bl-in") + '">' + (r.amount < 0 ? "−" : "+") + tk(Math.abs(r.amount)) + "</span></div>";
@@ -83,6 +83,27 @@
           '<label class="bl-l">Number you paid from</label><input class="ac-in" id="blF" type="tel" inputmode="tel" autocomplete="off" placeholder="01XXXXXXXXX">' +
           '<p class="ac-msg" id="blM" role="alert"></p><button class="ac-btn ac-full" id="blSend" type="button">I have paid, send for approval</button>');
   }
+  /* Send balance as a gift: details -> review (who it is) -> sent. The server re-checks everything. */
+  var gf = { step: "form", to: "", amt: 0, note: "", msg: "", bad: false, who: null, busy: false };
+  function gift() {
+    var b = $("#blGift"); if (!b) return;
+    var inner;
+    if (gf.step === "done") inner = '<div class="bg-done"><span class="bg-ok" aria-hidden="true">\u2713</span><b>Gift sent</b><p>' + tk(gf.amt) + ' is on its way to ' + esc(gf.who.name) + ' (' + esc(gf.who.email) + '). We emailed you both.</p><button type="button" class="ac-btn ac-ghost ac-sm" data-gf="again">Send another</button></div>';
+    else if (gf.step === "review") inner = '<div class="bg-rev"><small>You are sending</small><b>' + tk(gf.amt) + '</b><span>to ' + esc(gf.who.name) + ' \u00b7 ' + esc(gf.who.email) + '</span>' + (gf.note ? '<em>&ldquo;' + esc(gf.note) + '&rdquo;</em>' : "") + '<p class="ac-note" style="margin:10px 0 0">Gifts are final. The amount leaves your balance now (' + tk(state.balance) + ').</p></div><p class="ac-msg ' + (gf.bad ? "err" : "") + '" role="alert">' + esc(gf.msg) + '</p><div class="bg-btns"><button type="button" class="ac-btn ac-ghost" data-gf="back">Back</button><button type="button" class="ac-btn" data-gf="send"' + (gf.busy ? " disabled" : "") + '>' + (gf.busy ? "Sending\u2026" : "Send " + tk(gf.amt)) + '</button></div>';
+    else inner = '<label class="bl-l" for="bgTo">Their email</label><input class="ac-in" id="bgTo" type="email" inputmode="email" autocomplete="off" placeholder="friend@example.com" maxlength="100" value="' + esc(gf.to) + '">' +
+      '<label class="bl-l">Amount (\u09f3)</label><div class="bl-chips">' + [100, 200, 500, 1000].map(function (n) { return '<button type="button" class="bl-chip' + (gf.amt === n ? " on" : "") + '" data-gamt="' + n + '">' + tk(n) + '</button>'; }).join("") + '</div>' +
+      '<input class="ac-in" id="bgA" type="number" inputmode="numeric" min="20" max="5000" placeholder="Other amount, \u09f320 to \u09f35,000" value="' + (gf.amt && [100, 200, 500, 1000].indexOf(gf.amt) < 0 ? gf.amt : "") + '">' +
+      '<label class="bl-l" for="bgN">Message (optional)</label><input class="ac-in" id="bgN" maxlength="80" placeholder="Happy birthday!" value="' + esc(gf.note) + '">' +
+      '<p class="ac-msg ' + (gf.bad ? "err" : "") + '" role="alert">' + esc(gf.msg) + '</p><button type="button" class="ac-btn ac-full" data-gf="review"' + (gf.busy ? " disabled" : "") + '>' + (gf.busy ? "Checking\u2026" : "Continue") + '</button>';
+    b.innerHTML = '<div class="ac-card bl-gift"><h3 class="bl-h">Send balance as a gift</h3><p class="ac-note" style="margin:0 0 10px">Give store credit to another StreamX customer. They can use it for any plan or renewal. Your balance: <b>' + tk(state.balance) + '</b>.</p>' + inner + '<a class="bg-sub" href="/gift/"><span aria-hidden="true">\ud83c\udf81</span><span>Want to gift a subscription instead?<small>Pick a plan and send a private link. They claim it in their own account.</small></span><span aria-hidden="true">\u2192</span></a>' + '</div>';
+  }
+  function gpost(preview) {
+    gf.busy = true; gf.msg = ""; gift();
+    return fetch("/api/account?a=sendbal", { method: "POST", headers: H(), body: JSON.stringify({ to: gf.to, amount: gf.amt, note: gf.note, preview: preview || undefined }) })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .catch(function () { return { ok: false, j: { error: "Could not reach the server. Please try again." } }; })
+      .then(function (o) { gf.busy = false; return o; });
+  }
   function msg(t, ok) { var m = $("#blM"); if (m) { m.textContent = t; m.className = "ac-msg" + (ok ? " ok" : " err"); } }
   var amt = function () { var v = parseInt(($("#blA") || {}).value, 10); return v > 0 ? v : 0; };
 
@@ -92,6 +113,21 @@
     if (t.closest("#acBalGo")) { if (window.spTopup) { window.spTopup(); return; } var tb = document.querySelector('#tabs [data-tab="bal"]'); if (tb) tb.click(); setTimeout(function () { var f = $("#blForm"), ad = $("#blAdd"); if (f && f.hidden && ad) ad.click(); }, 60); return; }
     if (t.closest("#blAdd") && window.spTopup) { window.spTopup(); return; }
     if (t.closest("#blAdd")) { var f = $("#blForm"); if (f.hidden) { form(); f.hidden = false; f.scrollIntoView({ behavior: "smooth", block: "nearest" }); } else f.hidden = true; return; }
+    var ga = t.closest("[data-gamt]"); if (ga) { var tv = $("#bgTo"); if (tv) gf.to = tv.value; var nv = $("#bgN"); if (nv) gf.note = nv.value; gf.amt = +ga.dataset.gamt; gf.msg = ""; gift(); return; }
+    var gb = t.closest("[data-gf]");
+    if (gb) {
+      var act = gb.dataset.gf;
+      if (act === "again") { gf = { step: "form", to: "", amt: 0, note: "", msg: "", bad: false, who: null, busy: false }; gift(); return; }
+      if (act === "back") { gf.step = "form"; gf.msg = ""; gift(); return; }
+      if (act === "review") {
+        gf.to = ($("#bgTo").value || "").trim(); gf.note = ($("#bgN").value || "").trim(); var oa = parseInt(($("#bgA").value || ""), 10); if (oa > 0) gf.amt = oa;
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(gf.to)) { gf.msg = "Enter their email address."; gf.bad = true; gift(); return; }
+        if (!(gf.amt >= 20 && gf.amt <= 5000)) { gf.msg = "Choose an amount between \u09f320 and \u09f35,000."; gf.bad = true; gift(); return; }
+        if (gf.amt > state.balance) { gf.msg = "Your balance is " + tk(state.balance) + ". Add balance first, or choose a smaller amount."; gf.bad = true; gift(); return; }
+        gpost(true).then(function (o) { if (o.ok) { gf.who = o.j.to; gf.step = "review"; gf.bad = false; gf.msg = ""; } else { gf.msg = o.j.error || "Could not check that email."; gf.bad = true; } gift(); }); return;
+      }
+      if (act === "send" && !gf.busy) { gpost(false).then(function (o) { if (o.ok) { gf.step = "done"; gf.who = o.j.to; if (o.j.balance != null) state.balance = o.j.balance; load(); } else { gf.msg = o.j.error || "The gift could not be sent."; gf.bad = true; } gift(); }); return; }
+    }
     var c = t.closest(".bl-chip"); if (c) { $("#blA").value = c.dataset.amt; document.querySelectorAll(".bl-chip").forEach(function (x) { x.classList.toggle("on", x === c); }); return; }
     var m = t.closest("[data-mode]"); if (m && m.closest("#blForm")) { var keep = $("#blA") ? $("#blA").value : ""; state.mode = m.dataset.mode; form(); $("#blA").value = keep; return; }
     var w = t.closest("[data-way]"); if (w) { var k = $("#blA").value; state.way = w.dataset.way; form(); $("#blA").value = k; return; }

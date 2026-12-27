@@ -390,6 +390,103 @@
       .then(function (o) { if (o.ok && o.j.redirectUrl) { location.href = o.j.redirectUrl; return; } all.forEach(function (x) { x.disabled = false; }); bt.innerHTML = old; say(o.j.error || "Could not start the payment. Please try again.", 1); })
       .catch(function () { all.forEach(function (x) { x.disabled = false; }); bt.innerHTML = old; say("Could not reach the server. Please try again.", 1); });
   });
+  /* Family: a payer renews plans for members who accepted the link. The member decides which plans the payer can see ("hidden from family"); the owner's own list always shows everything. */
+  var HID = [], HIDSRV = false, FAM = null, famAs = "member", famMsg = "", famMsgBad = false;
+  function hkey(s) { return s.service + "|" + s.plan + (isGift(s) ? "|" + (s.order_ref || s.id) : ""); }
+  function hidLocal() { try { var l = JSON.parse(localStorage.getItem("sx_hid") || "[]"); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
+  function hidSaveLocal() { try { localStorage.setItem("sx_hid", JSON.stringify(HID.slice(-40))); } catch (e) {} }
+  function hidSave(k, on) {
+    var t = get(); hidSaveLocal();
+    if (!HIDSRV || !t) return;
+    api("hide", { method: "POST", headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" }, body: JSON.stringify({ key: k, hide: on }) }).catch(function () { HIDSRV = false; });
+  }
+  var EYE = '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', EYEOFF = '<path d="M3 3l18 18M10.6 6.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.7A17 17 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 4.3-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/>';
+  function famHasPayer() { return !!(FAM && FAM.payers && FAM.payers.some(function (x) { return x.status === "active"; })); }
+  /* the "Shared with family / Hidden from family" switch on each plan card (only shown once someone is linked to pay for this account) */
+  function hidSync() {
+    var list = $("#list"); if (!list) return;
+    list.classList.toggle("ac-famon", famHasPayer());
+    list.querySelectorAll(".ac-sub-card[data-hk]").forEach(function (c) {
+      var b = c.querySelector("[data-hide]"); if (!b) return;
+      var h = HID.indexOf(c.getAttribute("data-hk")) >= 0;
+      b.classList.toggle("is-hid", h); b.setAttribute("aria-pressed", String(!h));
+      b.querySelector("svg").innerHTML = h ? EYEOFF : EYE; b.querySelector("span").textContent = h ? "Hidden from family" : "Shared with family";
+    });
+  }
+  function famPost(body) {
+    var t = get(); if (!t) return Promise.reject(new Error("Please sign in again."));
+    return api("fam", { method: "POST", headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(function (j) { if (j && j.family) { FAM = j.family; if (DATA) DATA.family = j.family; } return j; });
+  }
+  var LEFT = function (n) { return n < 0 ? "Expired " + (-n) + (-n === 1 ? " day" : " days") + " ago" : n === 0 ? "Ends today" : n + (n === 1 ? " day" : " days") + " left"; };
+  var DOTS = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg>';
+  function kebab(id, kind, email) { return '<span class="ac-fk"><button type="button" class="ac-fkb" data-fmenu="' + id + '" data-kind="' + kind + '" data-email="' + esc(email) + '" aria-haspopup="menu" aria-expanded="false" aria-label="More options">' + DOTS + "</button></span>"; }
+  function famMenuClose() { document.querySelectorAll(".ac-fmenu").forEach(function (m) { var b = m.parentNode.querySelector("[data-fmenu]"); if (b) b.setAttribute("aria-expanded", "false"); m.remove(); }); }
+  function famMenuOpen(b) {
+    var was = b.getAttribute("aria-expanded") === "true"; famMenuClose(); if (was) return;
+    var id = b.dataset.fmenu, kind = b.dataset.kind, it = [];
+    if (kind === "member") it.push('<a role="menuitem" class="ac-fma" href="/gift/">Gift them a subscription</a>');
+    if (kind === "payer") it.push('<button type="button" role="menuitem" data-fact="shared">Choose which plans they see</button>');
+    if (kind === "pending") it.push('<button type="button" role="menuitem" data-fam="resend" data-id="' + id + '">Resend invite</button>');
+    it.push('<button type="button" role="menuitem" data-fact="copy" data-email="' + esc(b.dataset.email) + '">Copy email</button>');
+    it.push('<button type="button" role="menuitem" class="bad" data-fam="remove" data-id="' + id + '" data-confirm="1">' + (kind === "pending" ? "Cancel invite" : kind === "payer" ? "Remove their access" : "Remove link") + "</button>");
+    var m = document.createElement("div"); m.className = "ac-fmenu"; m.setAttribute("role", "menu"); m.innerHTML = it.join(""); b.parentNode.appendChild(m); b.setAttribute("aria-expanded", "true");
+    var f0 = m.querySelector("[role=menuitem]"); if (f0) f0.focus();   // keyboard users land on the first item
+  }
+  function famPaint() {
+    var box = $("#famBox"); if (!box) return;
+    if (!FAM) { box.innerHTML = ""; return; }
+    var today = (DATA && DATA.today) || "", hi = "", hm = "", hp = "";
+    FAM.incoming.forEach(function (x) {
+      hi += '<div class="ac-fr ac-finv"><span class="ac-fav2">' + esc((x.name || "?").charAt(0).toUpperCase()) + '</span><div class="ac-fw"><b>' + esc(x.name) + '</b><small>' + esc(x.email) + '</small><p>' + (x.role === "payer" ? "wants to pay renewals for your plans. They will only see plan names and days left, never your logins. You choose which plans they see." : "offered to let you pay renewals for their plans.") + '</p></div><div class="ac-fb"><button type="button" class="ac-fbtn pri" data-fam="accept" data-id="' + x.id + '">Accept</button><button type="button" class="ac-fbtn" data-fam="remove" data-id="' + x.id + '">Decline</button></div></div>';
+    });
+    FAM.members.forEach(function (m) {
+      if (m.status === "pending") { hm += '<div class="ac-fr"><span class="ac-fav2">' + esc((m.name || "?").charAt(0).toUpperCase()) + '</span><div class="ac-fw"><b>' + esc(m.name) + '</b><small>' + esc(m.email) + ' \u00b7 waiting for them to accept</small></div>' + kebab(m.id, "pending", m.email) + '</div>'; return; }
+      hm += '<div class="ac-fm"><div class="ac-fmh"><span class="ac-fav2">' + esc((m.name || "?").charAt(0).toUpperCase()) + '</span><div class="ac-fw"><b>' + esc(m.name) + '</b><small>You can renew their plans \u00b7 ' + esc(m.email) + '</small></div>' + kebab(m.id, "member", m.email) + '</div>';
+      if (!m.plans.length) hm += '<p class="ac-fnone">No plans are shared with you right now.</p>';
+      m.plans.forEach(function (p) {
+        var L = days(today, p.end_date), due = L <= 7;
+        hm += '<div class="ac-fp"><span class="ac-fpt">' + tile(p) + '</span><div class="ac-fw"><b>' + esc(p.service) + '</b><small>' + esc(p.plan) + '</small></div><div class="ac-fpr"><span class="ac-fst' + (L < 0 ? " late" : L <= 7 ? " soon" : "") + '">' + LEFT(L) + '</span>' + '<button type="button" class="ac-fbtn' + (due ? ' pri' : '') + '" data-frenew="' + m.id + ':' + p.id + '">Renew</button>' + '</div></div>';
+      });
+      hm += "</div>";
+    });
+    FAM.payers.forEach(function (x) {
+      hp += '<div class="ac-fr"><span class="ac-fav2">' + esc((x.name || "?").charAt(0).toUpperCase()) + '</span><div class="ac-fw"><b>' + esc(x.name) + '</b><small>' + esc(x.email) + ' \u00b7 ' + (x.status === "pending" ? "waiting for them to accept" : "can renew your plans") + '</small></div>' + kebab(x.id, x.status === "pending" ? "pending" : "payer", x.email) + '</div>';
+    });
+    var HD = function (t) { return '<h3 class="ac-fh">' + t + "</h3>"; }, h = (hi ? HD("Invites for you") + hi : "") + (hm ? HD("People you pay for") + hm : "") + (hp ? HD("Who can pay for you") + hp : "");
+    var open = box.querySelector("details") && box.querySelector("details").open;
+    box.innerHTML = '<section class="ac-fam"><div class="ac-famh"><span class="ac-famic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.4"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M15.5 14.2c2.6-.3 5.5 1.3 5.5 4.3"/></svg></span><div><b>Family</b><small>Pay renewals for someone you care about, or let them pay yours.</small></div></div>' + h +
+      '<details class="ac-fadd"' + (open || (!h) ? " open" : "") + '><summary><span>Add a family member</span></summary><div class="ac-fform"><div class="ac-fseg" role="group" aria-label="Who pays"><button type="button" data-as="member" class="' + (famAs === "member" ? "on" : "") + '">I pay for them</button><button type="button" data-as="payer" class="' + (famAs === "payer" ? "on" : "") + '">They pay for me</button></div><div class="ac-frow"><input id="famEm" type="email" inputmode="email" autocomplete="off" placeholder="Their email address" maxlength="100"><button type="button" class="ac-fbtn pri" id="famGo">Send invite</button></div><p class="ac-fmsg' + (famMsgBad ? " bad" : "") + '" id="famMsg" role="status">' + esc(famMsg) + '</p><p class="ac-fnote">They must accept first. Payers only ever see plan names and days left, and each person can hide any plan or remove the link at any time.</p></div></details></section>';
+  }
+  var famBusy = false;
+  document.addEventListener("keydown", function (e) {
+    var open = document.querySelector(".ac-fmenu"); if (!open) return;
+    if (e.key === "Escape") { var tb = open.parentNode.querySelector("[data-fmenu]"); famMenuClose(); if (tb) tb.focus(); return; }   // focus goes back to the 3-dot button
+    var k = e.key; if (k !== "ArrowDown" && k !== "ArrowUp" && k !== "Home" && k !== "End") return;
+    var its = [].slice.call(open.querySelectorAll("[role=menuitem]")), i = its.indexOf(document.activeElement);
+    e.preventDefault(); its[k === "Home" ? 0 : k === "End" ? its.length - 1 : (i + (k === "ArrowDown" ? 1 : -1) + its.length) % its.length].focus();
+  });
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-hide]");
+    if (b) { var c = b.closest(".ac-sub-card"), k = c && c.getAttribute("data-hk"); if (!k) return; var i = HID.indexOf(k), on = i < 0; if (on) HID.push(k); else HID.splice(i, 1); hidSave(k, on); hidSync(); return; }
+    var as = e.target.closest(".ac-fseg [data-as]"); if (as) { famAs = as.dataset.as; var em0 = $("#famEm"), v0 = em0 ? em0.value : ""; famPaint(); var em1 = $("#famEm"); if (em1) em1.value = v0; return; }
+    var go = e.target.closest("#famGo");
+    if (go && !famBusy) {
+      var em = $("#famEm"), val = em ? em.value.trim() : ""; if (!val) { famMsg = "Enter their email address."; famMsgBad = true; var m0 = $("#famMsg"); if (m0) { m0.textContent = famMsg; m0.className = "ac-fmsg bad"; } return; }
+      famBusy = true; go.disabled = true; go.textContent = "Sending\u2026";
+      famPost({ op: "invite", email: val, as: famAs }).then(function () { famMsg = "Invite sent to " + val + "."; famMsgBad = false; }).catch(function (x) { famMsg = (x && x.message) || "Could not send the invite."; famMsgBad = true; }).then(function () { famBusy = false; famPaint(); hidSync(); });
+      return;
+    }
+    var km = e.target.closest("[data-fmenu]"); if (km) { famMenuOpen(km); return; }
+    var fa = e.target.closest("[data-fact]");
+    if (fa) {
+      if (fa.dataset.fact === "copy") { var tx = fa.dataset.email || ""; try { navigator.clipboard.writeText(tx).then(function () { fa.textContent = "Copied"; setTimeout(famMenuClose, 700); }, function () { famMenuClose(); }); } catch (x2) { famMenuClose(); } return; }
+      if (fa.dataset.fact === "shared") { famMenuClose(); var l = $("#list"); if (l) { l.scrollIntoView({ behavior: "smooth", block: "start" }); l.querySelectorAll(".ac-hide").forEach(function (h2) { h2.classList.add("ac-pulse"); setTimeout(function () { h2.classList.remove("ac-pulse"); }, 2200); }); } return; }
+    }
+    var f = e.target.closest("[data-fam]");
+    if (f && f.dataset.confirm && f.dataset.armed !== "1") { f.dataset.armed = "1"; f.textContent = "Tap again to confirm"; return; }
+    if (!f && !e.target.closest(".ac-fmenu")) famMenuClose();
+    if (f && !famBusy) { famBusy = true; f.disabled = true; famMenuClose(); famPost({ op: f.dataset.fam, id: +f.dataset.id }).then(function () { famMsg = f.dataset.fam === "resend" ? "Invite sent again." : ""; famMsgBad = false; }).catch(function (x) { famMsg = (x && x.message) || "Something went wrong."; famMsgBad = true; }).then(function () { famBusy = false; famPaint(); hidSync(); }); return; }
+  });
   function renderCore(d) {
     if (!renderCore.pk) { renderCore.pk = 1; setTimeout(offerPk, 3500); }
     var ld2 = $("#ldr"); if (ld2) ld2.hidden = true;
@@ -404,6 +501,7 @@
       var all = d.subscriptions || [], d10 = function (v) { return String(v || "").slice(0, 10); };
       d.subscriptions = all.filter(function (r) { return !all.some(function (o) { return o !== r && o.service === r.service && d10(o.start_date) && d10(o.start_date) === d10(r.end_date) && d10(o.end_date) > d10(r.end_date); }); });
     })();
+    HIDSRV = d.hidden_ok === true; HID = HIDSRV ? (d.hidden || []).slice() : hidLocal(); FAM = d.family || null;
     DATA = d; var today = d.today, rows = d.subscriptions.map(function (s) { s._left = days(today, s.end_date); return s; });
     var live = groupRows(rows.filter(function (s) { return s._left >= 0; }).sort(function (a, b) { return a._left - b._left; }));
     var GRACE = 7; /* expired plans stay renewable for 7 days, then move to the history archive */
@@ -430,11 +528,11 @@
       var ring = '<div class="ac-ring"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="bg" cx="32" cy="32" r="27"/><circle class="fg" cx="32" cy="32" r="27" data-p="' + left + '"/></svg><div class="ac-left"><b' + (L > 0 ? ' data-n="' + L + '"' : "") + ">" + esc(big) + "</b><small>" + esc(small) + "</small></div></div>";
       var calmRn = s._left > 7 && !isGift(s);
       var ref = s.order_ref ? "#" + esc(String(s.order_ref).slice(-8).toUpperCase()) : "#" + s.id;
-      return pre + '<article class="ac-sub-card ac-v3' + (s._left < 0 ? " is-off" : "") + '" style="--st:' + st[1] + ';--i:' + (idx++) + '"><div class="ac-hd">' + tile(s) +
+      return pre + '<article class="ac-sub-card ac-v3' + (s._left < 0 ? " is-off" : "") + '" data-hk="' + esc(hkey(s)) + '" style="--st:' + st[1] + ';--i:' + (idx++) + '"><div class="ac-hd">' + tile(s) +
         '<div class="ac-id"><div class="ac-name">' + esc(s.service) + '<span class="ac-chip">' + st[0] + '</span></div><div class="ac-plan">' + esc(s.plan) + '</div>' + '</div>' + ring + '</div>' +
         (calmRn ? "" : renewBar(s, msg)) +
         '<div class="ac-m3"><span>Started<b>' + fmt(s.start_date) + '</b></span><span>Expires<b>' + fmt(s.end_date) + '</b></span><span>Order<b>' + ref + '</b></span></div>' +
-        (s._left >= 0 ? loginBox(s) + (calmRn ? renewBar(s, msg) : "") + helpBox(s) : "") + '</article>';
+        (s._left >= 0 ? loginBox(s) + (calmRn ? renewBar(s, msg) : "") + helpBox(s) : "") + (s._left >= 0 && !isGift(s) ? '<button type="button" class="ac-hide" data-hide="1" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+EYE+'</svg><span>Shared with family</span></button>' : "") + '</article>';
     }).join("");
     if (rows.length) html = groupBanner() + html;
     if (arch.length) html = (html || "") + '<details class="ac-arch"><summary><span class="ac-archi">' + ic('<path d="M4 7h16M5 7v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7M9 11h6M6 4h12l1 3H5z"/>') + '</span><span class="ac-archt"><b>Subscription history</b><small>Past plans, kept for your records</small></span><em>' + arch.length + '</em><svg class="ac-archc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><ul class="ac-archl">' +
@@ -443,7 +541,7 @@
         return '<li>' + tile(s) + '<div class="ac-archn"><b>' + esc(s.service) + '</b><small>' + esc(s.plan) + (ref ? " · " + ref : "") + '</small></div><div class="ac-archd"><span>Ended ' + fmt(s.end_date) + '</span><small>' + (ag >= 60 ? Math.floor(ag / 30) + " months ago" : ag + " days ago") + "</small></div></li>";
       }).join("") + "</ul></details>";
     if (!html) html = '<div class="ac-card ac-empty">Welcome to StreamX. You have no subscriptions yet.<br><small class="ac-empty-s">Netflix, Spotify, YouTube Premium, ChatGPT and more, at fixed prices in BDT.</small><br><a class="ac-btn ac-sm" style="margin-top:14px" href="/#pricing">Browse plans</a></div>';
-    var paint = function () { renderOrders(d.orders || [], d.plan_changes || []); $("#list").innerHTML = html; renderDue(d); animateIn(); };
+    var paint = function () { renderOrders(d.orders || [], d.plan_changes || []); $("#list").innerHTML = html; hidSync(); famPaint(); renderDue(d); animateIn(); };
     setBell();
     if (PENDING.length) { $("#list").innerHTML = ""; $("#hist").hidden = true; paintLater = paint; openNotice(); } else paint();
   }
@@ -671,9 +769,14 @@
   }
   var monthsText = function (m) { return m === 0.25 ? "1 week" : m === 0.5 ? "14 days" : m === 12 ? "1 year" : m + (m === 1 ? " month" : " months"); };
   /* Renew: confirm the contact details, then open the EPS payment page. Expiry is extended automatically once payment is confirmed. */
-  var rm = $("#rm"), cur = null;
+  var rm = $("#rm"), cur = null, famFor = null; /* famFor = {email, name} while a family member's plan is being renewed */
   function rpmInit() { var m = "online"; try { if (localStorage.getItem("sx_pm") === "manual") m = "manual"; } catch (x) {} if ($("#rpm")) rpmSet(m); }
-  function closeRenew() { rm.hidden = true; document.documentElement.style.overflow = ""; }
+  function closeRenew() { rm.hidden = true; document.documentElement.style.overflow = ""; if (famFor) { famFor = null; $("#rpm").style.display = ""; } $("#rgoBal").hidden = true; }
+  function rnMail() { var l = document.querySelector('label[for="remail"]'), n = $("#remailn"); if (!n) return; if (!n.dataset.d) { n.dataset.d = n.textContent; l.dataset.d = l.textContent; } l.textContent = famFor ? "Your email (payer)" : l.dataset.d; n.textContent = famFor ? "Your payment confirmation is sent here. The renewal is added to " + famFor.name + "'s account." : n.dataset.d; }
+  /* family renewal: pay from the payer's own balance when it covers the price */
+  var famBal = 0, famWallet = false;
+  function famBalPaint() { var b = $("#rgoBal"); if (!b) return; var pl = famFor && cur && (planOf(cur, selM) || planOf(cur)); if (pl && famBal >= pl.price) { b.hidden = false; b.textContent = "Pay " + taka(pl.price) + " from my balance (" + taka(famBal) + ")"; } else b.hidden = true; }
+  var esc0 = function (v) { return String(v == null ? "" : v); }; /* textContent only, no escaping needed */
   var selM = 0; /* months chosen in the single renew popup */
   function paintDur() {
     var pl = planOf(cur, selM) || planOf(cur), opts = durOpts(cur), box = $("#rdur"); if (!pl) return;
@@ -686,8 +789,8 @@
     }).join("");
     var lab = pl.vr ? pl.vr + " · " : "";
     $("#rn").textContent = lab + pl.v; $("#rp").textContent = taka(pl.price);
-    $("#rnn").textContent = "Your plan will run until about " + fmt(end.toISOString().slice(0, 10)) + ". It is added after your current expiry, so no days are lost." + (cur._left >= 0 && bonusOf(pl.price) ? " Paying online or from your balance on time gives you " + lvPct() + "% cashback." : "");
-    $("#rgo").textContent = "Pay " + taka(pl.price) + " securely"; rpmRefresh();
+    $("#rnn").textContent = famFor ? esc0(famFor.name) + "'s plan will run until about " + fmt(end.toISOString().slice(0, 10)) + ". It is added after their current expiry, so no days are lost. The renewal is added to their account and they are told you paid." : "Your plan will run until about " + fmt(end.toISOString().slice(0, 10)) + ". It is added after your current expiry, so no days are lost." + (cur._left >= 0 && bonusOf(pl.price) ? " Paying online or from your balance on time gives you " + lvPct() + "% cashback." : "");
+    $("#rgo").textContent = "Pay " + taka(pl.price) + " securely"; rpmRefresh(); famBalPaint();
   }
   $("#rdur").addEventListener("click", function (e) { var b = e.target.closest("[data-dm]"); if (!b || !cur) return; selM = +b.dataset.dm; paintDur(); });
   var multi = null; /* {items:[{s,pl,members,on}]} while the "renew together" list is open */
@@ -705,24 +808,50 @@
     var all = e.target.closest("[data-renew-all]");
     if (all && DATA) {
       var its = renewItems(); if (its.length < 2) return;
-      multi = { items: its.map(function (it) { return { s: it.s, pl: it.pl, on: it.s._left <= 7 }; }) }; cur = null;
+      famFor = null; $("#rgoBal").hidden = true; $("#rpm").style.display = ""; multi = { items: its.map(function (it) { return { s: it.s, pl: it.pl, on: it.s._left <= 7 }; }) }; cur = null;
       $("#rm").classList.add("multi"); $("#rmulti").hidden = false; $("#rdur").hidden = true; $("#rmeye").textContent = "Renew several plans";
       $("#rnn").textContent = "Plans can have different end dates. Each one is added after its own current expiry, so no days are lost. One payment covers everything you select.";
       $("#remail").value = DATA.email || ""; $("#rname").value = (DATA.contact && DATA.contact.name) || ""; $("#rphone").value = (DATA.contact && DATA.contact.phone) || "";
-      $("#re").textContent = ""; paintMulti(); rpmInit(); rm.hidden = false; document.documentElement.style.overflow = "hidden"; return;
+      $("#re").textContent = ""; paintMulti(); rpmInit(); rnMail(); rm.hidden = false; document.documentElement.style.overflow = "hidden"; return;
     }
     var b = e.target.closest("[data-renew]"); if (!b || !DATA) return;
-    multi = null; $("#rm").classList.remove("multi"); $("#rmulti").hidden = true; $("#rmeye").textContent = "Renew subscription";
+    famFor = null; $("#rpm").style.display = ""; multi = null; $("#rm").classList.remove("multi"); $("#rmulti").hidden = true; $("#rmeye").textContent = "Renew subscription";
     cur = DATA.subscriptions.filter(function (x) { return String(x.id) === b.dataset.renew; })[0]; var pl = cur && planOf(cur); if (!pl) return;
     $("#rtile").innerHTML = tile(cur); $("#rt").textContent = cur.service; selM = cur.months; paintDur();
     $("#remail").value = DATA.email || ""; $("#rname").value = (DATA.contact && DATA.contact.name) || ""; $("#rphone").value = (DATA.contact && DATA.contact.phone) || "";
     $("#re").textContent = ""; $("#rgo").disabled = false;
-    rpmInit(); rm.hidden = false; document.documentElement.style.overflow = "hidden";
+    rpmInit(); rnMail(); rm.hidden = false; document.documentElement.style.overflow = "hidden";
   });
+  /* A payer renews a family member's plan: same popup, online payment only, the plan extends on the member's account. */
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-frenew]"); if (!b || !DATA || !FAM) return;
+    var ids = b.dataset.frenew.split(":"), m = FAM.members.filter(function (x) { return String(x.id) === ids[0]; })[0], p = m && m.plans.filter(function (x) { return String(x.id) === ids[1]; })[0];
+    if (!p) return;
+    var c = Object.assign({}, p); c._left = days(DATA.today, p.end_date); var pl = planOf(c); if (!pl) { famMsg = "This plan can't be renewed here yet. Please ask StreamX on WhatsApp."; famMsgBad = true; famPaint(); return; }
+    cur = c; famFor = { email: m.email, name: m.name }; multi = null; $("#rm").classList.remove("multi"); $("#rmulti").hidden = true; $("#rmeye").textContent = "Renew for " + m.name;
+    $("#rtile").innerHTML = tile(cur); $("#rt").textContent = cur.service; selM = cur.months; paintDur();
+    $("#remail").value = DATA.email || ""; $("#rname").value = (DATA.contact && DATA.contact.name) || ""; $("#rphone").value = (DATA.contact && DATA.contact.phone) || "";
+    $("#re").textContent = ""; $("#rgo").disabled = false; $("#rpm").style.display = "none"; rpmSet("online");
+    famBal = 0; famBalPaint(); try { fetch("/api/account?a=wallet", { headers: { Authorization: "Bearer " + get() }, cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (w) { if (w && w.enabled && famFor) { famBal = Number(w.balance) || 0; famBalPaint(); } }).catch(function () {}); } catch (x) {}
+    rnMail(); rm.hidden = false; document.documentElement.style.overflow = "hidden";
+  });
+  $("#rgoBal").addEventListener("click", function () { famWallet = true; $("#rf").requestSubmit(); });
   $("#rmulti").addEventListener("click", function (e) { var b = e.target.closest("[data-msel]"); if (!b || !multi) return; var v = b.dataset.msel === "all"; multi.items.forEach(function (x) { x.on = v; }); paintMulti(); });
   $("#rmulti").addEventListener("change", function (e) { var c = e.target.closest("[data-mi]"); if (!c || !multi) return; multi.items[+c.dataset.mi].on = c.checked; paintMulti(); });
   rm.addEventListener("click", function (e) { if (e.target === rm || e.target.closest("[data-close]")) closeRenew(); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeRenew(); });
+  /* Keyboard focus stays inside whichever popup is open (renew, profile, receipts...) instead of wandering to the page behind it. */
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Tab") return;
+    var dlg = [].slice.call(document.querySelectorAll("[role=dialog]")).filter(function (d) { return !d.hidden && d.getClientRects().length > 0; }).pop();
+    if (!dlg) return;
+    var f = [].slice.call(dlg.querySelectorAll("a[href],button,input,select,textarea,[tabindex]")).filter(function (x) { return !x.disabled && x.tabIndex >= 0 && x.getClientRects().length > 0 && getComputedStyle(x).visibility !== "hidden"; });
+    if (!f.length) return;
+    var a = document.activeElement, first = f[0], last = f[f.length - 1];
+    if (!dlg.contains(a)) { e.preventDefault(); first.focus(); }
+    else if (e.shiftKey && a === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && a === last) { e.preventDefault(); first.focus(); }
+  });
   /* Pay online / Pay manually: manual opens the /pay page with the amount and what it is for */
   function rpmSet(m) { var f = $("#rf"), s = $("#rpm"); f.dataset.pm = m; if (m === "manual") rpmMount(); s.dataset.m = m; s.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.m === m); }); try { localStorage.setItem("sx_pm", m); } catch (x) {} }
   $("#rpm").addEventListener("click", function (e) { var b = e.target.closest("button[data-m]"); if (b) rpmSet(b.dataset.m); });
@@ -749,10 +878,10 @@
     if (multi ? !mi.length : !pl) return;
     if (name.length < 2) { er.textContent = "Please enter your name."; return; }
     if (!/^(?:(?:\+?88)?01[3-9]\d{8}|\+[1-9]\d{7,14})$/.test(phone)) { er.textContent = "Enter a valid mobile number: 01712345678, or with country code, e.g. +358442354993."; return; }
-    er.textContent = ""; go.disabled = true; go.textContent = "Opening secure payment…";
-    fetch("/api/checkout", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + get() }, body: JSON.stringify({ renew: true, name: name, phone: phone, items: multi ? mi.map(function (x) { return { name: x.pl.name, vr: x.pl.vr, v: x.pl.v, q: 1 }; }) : [{ name: pl.name, vr: pl.vr, v: pl.v, q: 1 }] }) })
+    var usedWallet = famWallet && !!famFor; famWallet = false; er.textContent = ""; go.disabled = true; $("#rgoBal").disabled = true; go.textContent = usedWallet ? "Paying from your balance…" : "Opening secure payment…";
+    fetch("/api/checkout", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + get() }, body: JSON.stringify({ renew: true, for: famFor ? famFor.email : undefined, wallet: usedWallet || undefined, name: name, phone: phone, items: multi ? mi.map(function (x) { return { name: x.pl.name, vr: x.pl.vr, v: x.pl.v, q: 1 }; }) : [{ name: pl.name, vr: pl.vr, v: pl.v, q: 1 }] }) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (r.status === 401) { set(null); closeRenew(); showLogin("Your session ended. Please sign in again."); throw new Error("signed out"); } if (!r.ok || !j.redirectUrl) throw new Error(j.error || "Online payment is unavailable right now. Please renew on WhatsApp."); location.href = j.redirectUrl; }); })
-      .catch(function (x) { if (x.message === "signed out") return; er.textContent = /failed to fetch|load failed|networkerror|network request failed/i.test(x.message || "") ? "Connection problem. Please check your internet and try again, or renew on WhatsApp." : x.message; go.disabled = false; go.textContent = label; });
+      .catch(function (x) { if (x.message === "signed out") return; er.textContent = /failed to fetch|load failed|networkerror|network request failed/i.test(x.message || "") ? "Connection problem. Please check your internet and try again, or renew on WhatsApp." : x.message; go.disabled = false; $("#rgoBal").disabled = false; go.textContent = label; });
   });
 
   /* Passkeys: fingerprint / Face ID sign-in. Needs a device that supports it; email code and Google/Microsoft stay as the fallback. */

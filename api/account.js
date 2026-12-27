@@ -135,6 +135,36 @@ module.exports = async (req, res) => {
       await logLogin(o.e, o.pv || "email-link", o.n);
       return res.status(200).json({ session: sign({ t: "sess", e: o.e, n: o.n || "", pic: o.pic || "", pv: o.pv || "", exp: Date.now() + 30 * 86400000 }), email: o.e });
     }
+    if (a === "sendbal" && req.method === "POST") { // send balance as a gift to another customer (see _sendbal.js)
+      const o = verify(bearer(req), "sess");
+      if (!o) return res.status(401).json({ error: "Please sign in again." });
+      let r; try { r = await require("./_sendbal").handle(normEmail(o.e), body, req); } catch (e) { console.error("sendbal", e && e.message); return res.status(424).json({ error: "Balance gifts are not available right now." }); }
+      if (r && r.error) return res.status(r.status || 400).json({ error: r.error });
+      return res.status(200).json(r);
+    }
+    if (a === "fam" && req.method === "POST") { // family links: invite / accept / remove (see _family.js)
+      const o = verify(bearer(req), "sess");
+      if (!o) return res.status(401).json({ error: "Please sign in again." });
+      const F = require("./_family"), me = normEmail(o.e);
+      let r; try { r = await F.handle(me, body, req); } catch (e) { console.error("family op", e && e.message); return res.status(424).json({ error: "Family is not available right now." }); }
+      if (r && r.error) return res.status(r.status || 400).json({ error: r.error });
+      return res.status(200).json({ ok: true, family: await F.overview(me) });
+    }
+    if (a === "hide" && req.method === "POST") { // the member hides (or shows again) a plan from their family payers; the owner's own list always shows everything
+      const o = verify(bearer(req), "sess");
+      if (!o) return res.status(401).json({ error: "Please sign in again." });
+      const key = String(body.key || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 90);
+      if (!key) return res.status(400).json({ error: "Nothing to hide." });
+      const em = normEmail(o.e);
+      let cur = [];
+      try { const r0 = ((await db.rest("GET", `profiles?email=eq.${db.q(em)}&select=hidden_plans&limit=1`)) || [])[0]; cur = JSON.parse((r0 && r0.hidden_plans) || "[]"); if (!Array.isArray(cur)) cur = []; }
+      catch (e) { return res.status(424).json({ error: "Saved on this device only.", local: true }); }
+      cur = cur.filter((k) => k !== key); if (body.hide !== false) cur.push(key);
+      cur = cur.slice(-40);
+      try { await db.rest("POST", "profiles?on_conflict=email", [{ email: em, hidden_plans: JSON.stringify(cur), updated_at: new Date().toISOString() }], "resolution=merge-duplicates,return=minimal"); }
+      catch (e) { return res.status(424).json({ error: "Saved on this device only.", local: true }); }
+      return res.status(200).json({ ok: true, hidden: cur });
+    }
     if (a === "seen" && req.method === "POST") { // the customer has read the "your login details changed" notice
       const o = verify(bearer(req), "sess");
       if (!o) return res.status(401).json({ error: "Please sign in again." });
@@ -366,6 +396,8 @@ module.exports = async (req, res) => {
       try { const cr = ((await db.rest("GET", `profiles?email=eq.${db.q(normEmail(o.e))}&select=fb_name,ig_name,chat_pref&limit=1`)) || [])[0]; if (cr) chat = { fb: cr.fb_name || "", ig: cr.ig_name || "", pref: cr.chat_pref || "" }; } catch (e) { /* chat columns not added yet */ }
       return chat;
       })();
+      const pHid = (async () => { try { const r0 = ((await db.rest("GET", `profiles?email=eq.${db.q(normEmail(o.e))}&select=hidden_plans&limit=1`)) || [])[0]; const l = JSON.parse((r0 && r0.hidden_plans) || "[]"); return { ok: true, list: Array.isArray(l) ? l : [] }; } catch (e) { return { ok: false, list: [] }; } })();   // the column may not exist yet: the page then keeps the choice on the device
+      const pFam = require("./_family").overview(normEmail(o.e)).catch(() => null);
       const pRepl = require("./_replace").forCustomer(o.e).catch(() => []);
       const pLevel = require("./_level").of(o.e).catch(() => null);   // Starter / Pro / Elite and the on-time cashback rate
       const pBell = pRows.then((r0) => require("./_reminders").bellFor(o.e, r0 || [], dhakaToday())).catch(() => []); // reminder tables may not exist yet
@@ -379,7 +411,7 @@ module.exports = async (req, res) => {
       // Plans StreamX moved the customer to (shown on the card and in the bell for a while). Empty if the columns are not added yet.
       const pPlan = db.rest("GET", `subscriptions?email=eq.${db.q(o.e)}&plan_changed_at=not.is.null&select=id,service,plan,plan_was,plan_changed_at,plan_change_paid&order=plan_changed_at.desc&limit=30`).then((x) => x || []).catch(() => []);
       // All the lookups above run at the same time; the page only waits for the slowest one.
-      const [rows, orders, offline, notices, cu, chat, ovr, replacements, bell, level, planCh] = await Promise.all([pRows, pOrders, pOffline, pNotices, pCustom, pChat, pOv, pRepl, pBell, pLevel, pPlan]);
+      const [rows, orders, offline, notices, cu, chat, ovr, replacements, bell, level, planCh, hid, family] = await Promise.all([pRows, pOrders, pOffline, pNotices, pCustom, pChat, pOv, pRepl, pBell, pLevel, pPlan, pHid, pFam]);
       const planBy = {}; planCh.forEach((x) => { planBy[x.id] = x; });
       const { custom, editable } = cu, { ov, isRsl } = ovr;
       const c = (rows || []).find((r) => r.phone) || (rows || [])[0] || {};
@@ -396,7 +428,7 @@ module.exports = async (req, res) => {
       });
       planChanges.filter((x) => Date.now() - Date.parse(x.at) < 30 * 86400000).forEach((x) => notices.unshift({ id: "pc" + x.id + "-" + Date.parse(x.at), title: "Your plan was changed", message: x.service + ": " + x.from + " \u2192 " + x.to + (x.paid ? " (\u09f3" + x.paid + " paid for the change)" : "") + ".", kind: "important", at: x.at }));
       return res.status(200).json({
-        reseller: isRsl, level, ov, notices, replacements, email: o.e, today: dhakaToday(), geo: String(req.headers["x-vercel-ip-country"] || "").toLowerCase().slice(0, 2), contact: { name: c.name || "", phone: c.phone || "" },
+        reseller: isRsl, level, ov, notices, replacements, hidden: hid.list, hidden_ok: hid.ok, family, email: o.e, today: dhakaToday(), geo: String(req.headers["x-vercel-ip-country"] || "").toLowerCase().slice(0, 2), contact: { name: c.name || "", phone: c.phone || "" },
         chat, profile: { name: (custom && custom.name) || o.n || c.name || "", phone: (custom && custom.phone) || c.phone || "", wa_name: (custom && custom.wa_name) || "", gender: (custom && custom.gender) || "", birth_date: (custom && custom.birth_date) || "", picture: custom && custom.picture !== null && custom.picture !== undefined ? custom.picture : (o.pic || ""), provider: o.pv || "", editable, custom: !!(custom && custom.picture) },
         subscriptions: collapseRenewed(rows || []).map((r) => ({ id: r.id, service: r.service, plan: r.plan, plan_change: planBy[r.id] ? { was: planBy[r.id].plan_was, at: planBy[r.id].plan_changed_at, paid: Number(planBy[r.id].plan_change_paid) > 0 ? Number(planBy[r.id].plan_change_paid) : 0 } : null, months: r.months, start_date: r.start_date, end_date: r.end_date, order_ref: r.order_ref || null, due: r.unpaid ? { amount: Number(r.due_amount) > 0 ? Number(r.due_amount) : (Number(r.price) || 0), by: r.pay_due || null } : null, login: access.fromRow(r) })),
         plan_changes: planChanges.map((x) => ({ at: x.at, service: x.service, from: x.from, to: x.to, paid: x.paid })),

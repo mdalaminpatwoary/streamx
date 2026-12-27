@@ -165,7 +165,7 @@ button.ac-stat:hover{border-color:var(--bd2)!important;background:var(--s3)!impo
   .ac-stat span,.ac-chip,.ac-rnt,.ac-m3 span,.ac-sech,.ac-bal-t small,.ac-lbh,.ac-eyebrow{font-size:11px!important}
   .ac-stat span{letter-spacing:0}
 }
-.ac-left small{font-size:10.5px!important}
+.ac-left small{font-size:11px!important}
 
 /* ---- glass layer: same navy glass as the rest of the site, kept calm ---- */
 :root{
@@ -301,7 +301,7 @@ header.ac-id .ac-av img{width:100%;height:100%;object-fit:cover;display:block}
 header.ac-id .ac-gr{display:block!important;margin:0 0 6px;padding:0;color:#ff8f82!important;font:800 11px Manrope,system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase}
 header.ac-id .ac-hi{font-size:32px!important;line-height:1.1;letter-spacing:-.03em;font-weight:800;color:#fff!important;-webkit-text-fill-color:#fff!important}
 header.ac-id .ac-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding:0}
-header.ac-id .ac-em,header.ac-id .ac-pv,header.ac-id .ac-lv{display:inline-flex;align-items:center;gap:7px;margin:0;padding:6px 13px;border-radius:99px;font:600 12.5px Manrope,system-ui,sans-serif;line-height:1.2;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#d3d9ee!important}
+header.ac-id .ac-em,header.ac-id .ac-pv,header.ac-id .ac-lv{display:inline-flex;align-items:center;gap:7px;margin:0;padding:6px 13px;border-radius:99px;font:600 13px Manrope,system-ui,sans-serif;line-height:1.2;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#d3d9ee!important}
 header.ac-id .ac-em::before{content:"";width:14px;height:14px;flex:none;background:currentColor;opacity:.75;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='3'/%3E%3Cpath d='m4 7 8 6 8-6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='3'/%3E%3Cpath d='m4 7 8 6 8-6'/%3E%3C/svg%3E") center/contain no-repeat}
 header.ac-id .ac-pv{color:#cfe9d8!important;border-color:rgba(74,222,128,.3);background:rgba(74,222,128,.08)}
 header.ac-id .ac-lv::before{content:"";width:8px;height:8px;border-radius:50%;background:#aab4d4;box-shadow:0 0 0 3px rgba(170,180,212,.18)}
@@ -330,13 +330,13 @@ header.ac-id .ac-acts .ac-bell:not(.ac-pen){right:72px!important;left:auto!impor
 /* ======== sign-in: more compact, same quality ======== */
 .ac-login{padding:28px 28px 22px!important}
 .ac-login .ac-lt{font-size:22px!important;margin:0 0 4px!important}
-.ac-login .ac-lsub{margin:0 0 18px!important;font-size:13.5px!important}
-.ac-login .ac-fl .ac-in{min-height:48px!important;padding:12px 16px!important;font-size:14.5px!important;border-radius:13px!important}
+.ac-login .ac-lsub{margin:0 0 18px!important;font-size:14px!important}
+.ac-login .ac-fl .ac-in{min-height:48px!important;padding:12px 16px!important;font-size:15px!important;border-radius:13px!important}
 .ac-login .ac-fl.ac-pwr .ac-in{padding-right:66px!important}
 .ac-login .ac-fl label{font-size:14px!important}
 .ac-login .ac-fl+.ac-fl{margin-top:14px!important}
 .ac-login .ac-fgr{margin:8px 2px 0!important}
-.ac-login .ac-full{min-height:44px!important;padding:0 20px!important;font-size:14.5px!important;margin-top:14px!important}
+.ac-login .ac-full{min-height:44px!important;padding:0 20px!important;font-size:15px!important;margin-top:14px!important}
 .ac-login .ac-full+.ac-full{margin-top:10px!important}
 .ac-login .ac-sb{min-height:44px!important;font-size:14px!important}
 .ac-login .ac-soc .ac-or{margin:16px 0 12px!important}
@@ -364,3 +364,92 @@ body::before{background:radial-gradient(60% 45% at 100% 0%,rgba(79,107,255,.20),
 /* the glow is painted straight on <html> (no layered pseudo-element), so every browser draws it the same */
 html{background:radial-gradient(60% 45% at 100% 0%,rgba(79,107,255,.20),transparent 70%),radial-gradient(55% 45% at 0% 100%,rgba(237,49,36,.18),transparent 70%),radial-gradient(45% 35% at 6% 0%,rgba(237,49,36,.10),transparent 70%),radial-gradient(38% 46% at 74% 48%,rgba(237,49,36,.09),transparent 70%),#0a0d1a!important;background-attachment:fixed!important}
 body::before,.ac-grid2::before{display:none!important}
+
+/* ---- family: who can renew for whom, and which plans a payer can see ---- */
+.ac-hide{display:none;align-items:center;gap:8px;margin:14px 0 0 auto;min-height:38px;padding:0 15px;border-radius:99px;border:1px solid rgba(110,214,160,.3);background:rgba(110,214,160,.08);color:#9fe3bf;font:600 13px/1 inherit;font-family:inherit;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+.ac-famon .ac-hide{display:flex}
+.ac-hide svg{width:16px;height:16px;flex:none}
+.ac-hide.is-hid{border-color:rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#9aa3c7}
+.ac-hide:hover{filter:brightness(1.15)}
+#famBox{margin-top:14px}
+.ac-fam{padding:18px;border-radius:22px;border:1px solid rgba(255,255,255,.12);background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.02)),#10142a}
+.ac-famh{display:flex;align-items:center;gap:13px;margin-bottom:6px}
+.ac-famh b{display:block;font-size:16px;color:#fff}
+.ac-famh small{display:block;margin-top:3px;font-size:13px;line-height:1.4;color:#a9b2d3}
+.ac-famic{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:rgba(79,107,255,.16);color:#b9c6ff}
+.ac-famic svg{width:22px;height:22px}
+.ac-fr,.ac-fmh{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid rgba(255,255,255,.08)}
+.ac-fm{border-top:1px solid rgba(255,255,255,.08);margin-top:2px}
+.ac-fm .ac-fmh{border-top:0}
+.ac-fav2{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#243066,#1a2147);border:1px solid rgba(255,255,255,.14);color:#fff;font-weight:700;font-size:15px}
+.ac-fw{flex:1;min-width:0}
+.ac-fw b{display:block;font-size:15px;color:#fff;overflow-wrap:anywhere}
+.ac-fw small{display:block;margin-top:2px;font-size:13px;line-height:1.4;color:#a9b2d3;overflow-wrap:anywhere}
+.ac-fw p{margin:6px 0 0;font-size:13px;line-height:1.5;color:#c3cae3}
+.ac-fb{display:flex;gap:8px;flex:none}
+.ac-finv{align-items:flex-start;flex-wrap:wrap}
+.ac-finv .ac-fb{width:100%;padding-left:50px}
+.ac-fbtn{min-height:38px;padding:0 15px;border-radius:99px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#d4daf2;font:600 13px/1 inherit;font-family:inherit;cursor:pointer;transition:background .2s,border-color .2s;white-space:nowrap}
+.ac-fbtn:hover{background:rgba(255,255,255,.1)}
+.ac-fbtn.pri{border:0;background:linear-gradient(90deg,#c9281d,#d6322a);color:#fff}
+.ac-fbtn:disabled{opacity:.55;cursor:default}
+.ac-fp{display:flex;align-items:center;gap:12px;padding:11px 12px;margin-top:8px;border-radius:16px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07)}
+.ac-fpt{flex:none;display:block;width:38px;height:38px}
+.ac-fpt>*{width:100%;height:100%}
+.ac-fpr{display:flex;flex-direction:column;align-items:flex-end;gap:7px;flex:none}
+.ac-fst{font-size:12px;font-weight:600;color:#9fe3bf}
+.ac-fst.soon{color:#f3c76b}
+.ac-fst.late{color:#ff8f86}
+.ac-fnone{margin:8px 0 12px;font-size:13px;color:#a9b2d3}
+.ac-fadd{margin-top:10px;border-top:1px solid rgba(255,255,255,.08);padding-top:4px}
+.ac-fadd summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;min-height:44px;font-size:14px;font-weight:600;color:#d4daf2}
+.ac-fadd summary::-webkit-details-marker{display:none}
+.ac-fadd summary::before{content:"+";display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.08);font-size:16px;line-height:1}
+.ac-fadd[open] summary::before{content:"\2212"}
+.ac-fseg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:99px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
+.ac-fseg button{min-height:38px;border:0;border-radius:99px;background:transparent;color:#a9b2d3;font:600 13px/1 inherit;font-family:inherit;cursor:pointer}
+.ac-fseg button.on{background:rgba(255,255,255,.12);color:#fff}
+.ac-frow{display:flex;gap:8px;margin-top:10px}
+.ac-frow input{flex:1;min-width:0;height:44px;padding:0 14px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#fff;font:500 16px/1 inherit;font-family:inherit}
+.ac-frow input:focus{outline:2px solid rgba(79,107,255,.6);outline-offset:1px}
+.ac-frow .ac-fbtn{min-height:44px}
+.ac-fmsg{margin:8px 0 0;min-height:18px;font-size:13px;color:#9fe3bf}
+.ac-fmsg.bad{color:#ff8f86}
+.ac-fnote{margin:6px 0 4px;font-size:13px;line-height:1.5;color:#8f98bd}
+@media (max-width:480px){.ac-frow{flex-direction:column}.ac-frow .ac-fbtn{width:100%}.ac-fr,.ac-fmh{gap:10px}.ac-fp{flex-wrap:wrap}.ac-fpr{flex-direction:row;align-items:center;width:100%;justify-content:space-between;padding-left:50px}}
+
+.ac-fh{margin:16px 0 0;font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#8f98bd}
+.ac-fh+.ac-fr,.ac-fh+.ac-fm{border-top:0}
+#rgoBal[hidden]{display:none!important}
+
+.ac-fk{position:relative;flex:none}
+.ac-fkb{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#c3cae3;cursor:pointer;transition:background .2s}
+.ac-fkb:hover,.ac-fkb[aria-expanded="true"]{background:rgba(255,255,255,.12);color:#fff}
+.ac-fkb svg{width:18px;height:18px}
+.ac-fmenu{position:absolute;right:0;top:46px;z-index:30;min-width:210px;padding:6px;border-radius:16px;border:1px solid rgba(255,255,255,.16);background:#171c3a;box-shadow:0 18px 40px rgba(0,0,0,.5)}
+.ac-fmenu button{display:block;width:100%;min-height:42px;padding:0 14px;border:0;border-radius:11px;background:transparent;color:#e6eaf8;font:600 14px/1 inherit;font-family:inherit;text-align:left;cursor:pointer}
+.ac-fmenu button:hover{background:rgba(255,255,255,.08)}
+.ac-fmenu button.bad{color:#ff9a92}
+.ac-pulse{animation:acpulse 1.1s ease-in-out 2}
+@keyframes acpulse{0%,100%{box-shadow:0 0 0 0 rgba(110,214,160,0)}50%{box-shadow:0 0 0 6px rgba(110,214,160,.35)}}
+
+.bl-gift .bg-rev{display:flex;flex-direction:column;gap:4px;padding:16px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
+.bl-gift .bg-rev small{font-size:12px;color:#a9b2d3}
+.bl-gift .bg-rev b{font-size:30px;color:#fff;line-height:1.1}
+.bl-gift .bg-rev span{font-size:14px;color:#d4daf2;overflow-wrap:anywhere}
+.bl-gift .bg-rev em{margin-top:6px;font-size:14px;color:#c3cae3}
+.bl-gift .bg-btns{display:grid;grid-template-columns:1fr 1.6fr;gap:10px;margin-top:8px}
+.bl-gift .bg-done{text-align:center;padding:10px 0}
+.bl-gift .bg-done b{display:block;font-size:18px;color:#fff;margin-top:8px}
+.bl-gift .bg-done p{margin:8px 0 14px;font-size:14px;line-height:1.5;color:#c3cae3}
+.bl-gift .bg-ok{display:inline-grid;place-items:center;width:46px;height:46px;border-radius:50%;background:rgba(110,214,160,.16);color:#9fe3bf;font-size:22px}
+.bl-gift .ac-in+.bl-l,.bl-gift .bl-chips+.ac-in{margin-top:8px}
+
+.ac-fmenu a.ac-fma{display:flex;align-items:center;min-height:42px;padding:0 14px;border-radius:11px;color:#e6eaf8;font:600 14px/1 inherit;text-decoration:none}
+.ac-fmenu a.ac-fma:hover{background:rgba(255,255,255,.08)}
+.bl-gift .bg-sub{display:flex;align-items:center;gap:12px;margin-top:14px;padding:12px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:linear-gradient(135deg,rgba(237,49,36,.14),rgba(79,107,255,.1));color:#fff;font-weight:700;font-size:14px;text-decoration:none}
+.bl-gift .bg-sub span:nth-child(2){flex:1}
+.bl-gift .bg-sub small{display:block;margin-top:2px;font-weight:500;font-size:13px;color:#c3cae3}
+
+/* Phones: 16px fields so iOS/Android browsers never zoom the page when a field is tapped */
+@media (max-width:640px){.ac-in,#app input:not([type=checkbox]):not([type=radio]):not([type=range]),#app select,#app textarea,[role=dialog] input:not([type=checkbox]):not([type=radio]),[role=dialog] select,[role=dialog] textarea{font-size:16px!important}}

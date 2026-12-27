@@ -78,8 +78,11 @@ module.exports = async (req, res) => {
     // The signed key from the customer's own return link (or renewal email) unlocks their name, email and phone for the receipt. Without it none of that is sent.
     const paid = String(j.Status).toLowerCase() === "success", renewal = paid && /^Renewal \|/i.test(String(j.ValueC || "")), keyed = paid && auth.rok(t, req.query && req.query.k);
     const renewedSite = paid && !renewal ? (await renewedOrder(t)).renewed : false, rn = renewal || renewedSite;
-    let ord = null;
-    if (keyed && db.enabled()) { try { ord = ((await db.rest("GET", `orders?mtid=eq.${db.q(t)}&select=email,name,phone&limit=1`)) || [])[0] || null; } catch (e) { /* receipt without contact details */ } }
+    let ordRow = null, famPayer = "";
+    if (paid && db.enabled()) { try { ordRow = ((await db.rest("GET", `orders?mtid=eq.${db.q(t)}&select=email,name,phone,lines&limit=1`)) || [])[0] || null; famPayer = ordRow && Array.isArray(ordRow.lines) ? String(((ordRow.lines.find((l) => l && l.paid_by) || {}).paid_by) || "") : ""; } catch (e) { /* receipt without contact details */ } }
+    const ord = keyed ? ordRow : null;
+    // A family payer paid for someone else's plan: the order sits on the member's email. The payer's receipt shows the payer's own details (never the member's); the member is told who paid.
+    const cust = famPayer ? { name: j.CustomerName || "", email: j.CustomerEmail || famPayer, phone: j.CustomerPhone || "" } : ord ? { name: ord.name || "", email: ord.email || "", phone: ord.phone || "" } : null;
     // A paid renewal: what the customer earned from it (on-time cashback, streak reward), read from the balance ledger, so the result page can show it.
     let rewards;
     if (rn && db.enabled() && /^\d{10,24}$/.test(t)) {
@@ -98,19 +101,26 @@ module.exports = async (req, res) => {
       } catch (e) { /* expiry line left out */ }
     }
     // Online renewal: email the customer a receipt (same details, "Get receipt" button). Only from the customer's own signed link, and the idempotency key keeps it to one email per order.
-    if (renewal && keyed && ord && ord.email && process.env.RESEND_API_KEY) {
+    if (renewal && keyed && !famPayer && ord && ord.email && process.env.RESEND_API_KEY) {
       try {
         const mail = require("./_mail"), its = String(j.ValueC).replace(/^Renewal \|\s*/i, "").split(/\s*\|\s*Coupon/i)[0].split(/;\s*/).filter(Boolean).map((x) => { const m = /^(.*?)\s*\((.*)\)\s*x(\d+)$/.exec(x); return m ? { name: m[1], plan: m[2], q: Number(m[3]) } : { name: x, plan: "", q: 1 }; });
         const m = mail.renewalReceipt(req, { mtid: t, key: auth.rkey(t), email: ord.email, name: ord.name, phone: ord.phone, items: its, amount: j.TotalAmount, method: j.FinancialEntity, txn: j.EpsTransactionId, date: j.TransactionDate, cashback: (rewards || []).reduce((a, r) => a + r.a, 0), rewards, until });
         await mail.send({ to: ord.email, subject: m.subject, html: m.html, text: m.text, idem: "renewal-receipt-" + t });
       } catch (e) { console.error("renewal receipt email error", e && e.message); }
     }
+    if (famPayer && ordRow && ordRow.email && process.env.RESEND_API_KEY) {
+      try {
+        const mail = require("./_mail"), svc = String(j.ValueC || "").replace(/^Renewal \|\s*/i, "").split(/\s*\|\s*Coupon/i)[0].replace(/\s*x\d+/g, "").replace(/;\s*/g, ", ");
+        await require("./_family").notifyPaid(req, ordRow.email, famPayer, svc, until && until.length ? until.map((u) => u.end).join(", ") : "", t);
+        if (keyed && j.CustomerEmail) { const m2 = mail.renewalReceipt(req, { mtid: t, key: auth.rkey(t), email: j.CustomerEmail, name: j.CustomerName, phone: j.CustomerPhone, items: String(j.ValueC).replace(/^Renewal \|\s*/i, "").split(/\s*\|\s*Coupon/i)[0].split(/;\s*/).filter(Boolean).map((x) => { const m = /^(.*?)\s*\((.*)\)\s*x(\d+)$/.exec(x); return m ? { name: m[1], plan: m[2], q: Number(m[3]) } : { name: x, plan: "", q: 1 }; }), amount: j.TotalAmount, method: j.FinancialEntity, txn: j.EpsTransactionId, date: j.TransactionDate, cashback: 0, rewards: [], until }); await mail.send({ to: j.CustomerEmail, subject: m2.subject, html: m2.html, text: m2.text, idem: "renewal-receipt-payer-" + t }); }
+      } catch (e) { console.error("family notice error", e && e.message); }
+    }
     // Only non-personal fields go back to the browser.
     return res.status(200).json({
       rewards,
       renewed: renewedSite || undefined,
       renewedUntil: until,
-      customer: ord ? { name: ord.name || "", email: ord.email || "", phone: ord.phone || "" } : undefined,
+      customer: cust || undefined,
       status: j.Status || "Unknown",
       amount: j.TotalAmount,
       date: j.TransactionDate,

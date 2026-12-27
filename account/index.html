@@ -17,12 +17,7 @@
 <script>try{var _t=localStorage.getItem("sx_session");if(_t){document.documentElement.classList.add("hs");
 /* Ask for the account data right away, while the scripts below are still downloading. account.js picks this answer up (unless the home page already prepared one). */
 if(!sessionStorage.getItem("sx_acc_pre"))window.__acc={t:_t,p:fetch("/api/account?a=me",{headers:{Authorization:"Bearer "+_t}}).then(function(r){return r.json().then(function(j){return{ok:r.ok,status:r.status,j:j}})}).catch(function(){return null})}}}catch(e){}</script>
-<link rel="stylesheet" href="/assets/css/account.css?v=48">
-<link rel="stylesheet" href="/assets/css/title-sheet.css?v=11">
-<link rel="stylesheet" href="/assets/css/account-v2.css?v=20261221z6">
-<link rel="stylesheet" href="/assets/css/checkout-modal.css?v=1">
-<link rel="stylesheet" href="/assets/css/account-v3.css?v=20261227rn1">
-<link rel="stylesheet" href="/assets/css/account-v4.css?v=20261227g6">
+<link rel="stylesheet" href="/assets/css/account-bundle.css?v=d1bde2ce">
 </head>
 <body>
 <div class="ac-top"><a href="/"><img src="/assets/img/brand/logo.png" alt="StreamX" width="40" height="40"></a><a class="back" href="/">← Back to StreamX</a></div>
@@ -108,6 +103,7 @@ if(!sessionStorage.getItem("sx_acc_pre"))window.__acc={t:_t,p:fetch("/api/accoun
       <p class="ac-lede" id="subl"></p>
       <div id="dueBox"></div>
       <div class="ac-list" id="list"></div>
+      <div id="famBox"></div>
       <a href="/gift/" style="display:flex;align-items:center;gap:12px;margin-top:14px;padding:14px 16px;border-radius:16px;border:1px solid rgba(255,255,255,.12);background:linear-gradient(135deg,rgba(237,49,36,.16),rgba(79,107,255,.12));color:#fff;font-weight:700;font-size:14.5px"><span aria-hidden="true" style="font-size:22px">🎁</span><span style="flex:1">Gift a subscription<small style="display:block;font-weight:500;color:#c3cae3;margin-top:2px">Surprise a friend or your parents. They claim it with a private link.</small></span><span aria-hidden="true">→</span></a>
       <div id="rwTease"></div>
     </div>
@@ -127,6 +123,7 @@ if(!sessionStorage.getItem("sx_acc_pre"))window.__acc={t:_t,p:fetch("/api/accoun
       <div id="blAuto"></div>
       <div id="blPre"></div>
       <div class="ac-card bl-form" id="blForm" hidden></div>
+      <div id="blGift"></div>
       <div id="blReq"></div>
       <h2 class="ac-h2 bl-only" style="margin-top:26px">Balance history</h2>
       <div class="ac-orders bl-only" id="blHist"></div>
@@ -219,6 +216,7 @@ if(!sessionStorage.getItem("sx_acc_pre"))window.__acc={t:_t,p:fetch("/api/accoun
     </div>
     <p class="ac-msg" id="re" role="alert"></p>
     <button class="ac-btn rn-go" id="rgo" type="submit"></button>
+    <button class="ac-btn ac-ghost rn-go" id="rgoBal" type="button" hidden style="margin-top:10px"></button>
     <div class="rn-pmm" id="rpmm"></div>
     <p class="rn-h rn-mh">Pay online on or before your plan's last day and you still get cashback. We add it when we confirm your payment.</p>
     <div class="rn-eps"><img src="/assets/img/pay/eps-dark.webp?v=3" alt="Pay with EPS: Visa, Mastercard, American Express, bKash, Nagad, Rocket and more" loading="lazy" width="1012" height="162"></div>
@@ -232,11 +230,11 @@ if(!sessionStorage.getItem("sx_acc_pre"))window.__acc={t:_t,p:fetch("/api/accoun
 <script src="/assets/js/data/logos.js?v=20261221zm" defer></script>
 <script src="/assets/js/data/countries.js?v=3" defer></script>
 <script src="/assets/js/features/receipt.js?v=20261227rc11" defer></script>
-<script src="/assets/js/account.js?v=20261227e4" defer></script>
+<script src="/assets/js/account.js?v=20261227h3" defer></script>
 <script src="/assets/js/features/mylist.js?v=1" defer></script>
 <script src="/assets/js/features/title-sheet.js?v=20" defer></script>
 <script src="/assets/js/features/account-list.js?v=6" defer></script>
 <script src="/assets/js/service-checkout.js?v=20261224q" defer></script>
-<script src="/assets/js/features/account-balance.js?v=20261217a" defer></script><script src="/assets/js/features/account-rewards.js?v=20261223i" defer></script>
+<script src="/assets/js/features/account-balance.js?v=20261227g2" defer></script><script src="/assets/js/features/account-rewards.js?v=20261223i" defer></script>
 </body>
 </html>
