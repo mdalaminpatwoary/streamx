@@ -30,6 +30,15 @@
   function row(icon, title, text, val, extra, done) {
     return '<div class="rx-row' + (done ? " done" : "") + '"><span class="rx-ic">' + icon + '</span><div class="rx-bd"><b>' + title + '</b><p>' + text + '</p>' + (extra || "") + '</div><span class="rx-v">' + val + '</span></div>';
   }
+  /* Rewards waiting to be claimed (streak, birthday, monthly prize). One tap adds them to the balance; they stay for 6 months. */
+  function claimCard() {
+    var V = D.vouchers || []; if (!V.length) return "";
+    var ic = { streak: IC.bolt, birthday: IC.bd, top: IC.cup }, txt = { streak: "Your renewal streak is complete.", birthday: "A gift from us on your day.", top: "You won a place on the monthly board." };
+    return sec("Ready to claim") + '<div class="rx-card rx-ready">' + V.map(function (v) {
+      var x = '<div class="rx-f"><button type="button" class="ac-btn ac-sm" data-rwt="' + v.id + '">Claim ৳' + Number(v.amount).toLocaleString("en-US") + '</button><small class="rx-ok" style="align-self:center">Available until ' + esc(dmy(v.expires_at)) + '</small></div>';
+      return row(ic[v.kind] || IC.bolt, esc(v.label || "Reward"), txt[v.kind] || "Tap Claim to add it to your balance.", "৳" + Number(v.amount).toLocaleString("en-US"), x);
+    }).join("") + '</div>';
+  }
   function sec(label) { return '<h4 class="rx-sec"><span>' + label + '</span></h4>'; }
   /* Top top-up users of the month, as a podium. Names are hidden except the first letters; the server ranks by balance added this month. */
   function topCard() {
@@ -49,7 +58,7 @@
       : '<div class="tb-me"><b>Claim a spot</b><span>Add balance this month to join the board. Every top-up counts.</span></div>';
     return '<div class="tb"><div class="tb-hd"><span class="tb-ic">' + cup + '</span><div class="tb-tt"><b>Top top-up users</b><small>' + esc(T.month) + ' · ' + when + '</small></div><span class="tb-chip">Up to ৳' + T.prizes[0] + '</span></div>' +
       '<ol class="tb-pod">' + slot(1) + slot(0) + slot(2) + '</ol>' + you +
-      '<p class="tb-ft">The 3 customers who add the most balance each month win ৳' + T.prizes.join(", ৳") + ' as balance. Prizes are added in the first days of next month. Balance top-ups are not refundable.</p></div>';
+      '<p class="tb-ft">The 3 customers who add the most balance each month win ৳' + T.prizes.join(", ৳") + ' as balance. Winners can claim their prize here in the first days of next month. Balance top-ups are not refundable.</p></div>';
   }
   function streakBar() {
     var g = D.streak && D.streak.progress, n = g ? g.into : 0, of = g ? g.of : D.streak.months, left = of - n, dots = "";
@@ -85,12 +94,12 @@
     var ps = D.streak && D.streak.progress ? D.streak.progress.into : 0;
     box.innerHTML = levelCard() +
       '<div class="rx-stats"><div><small>Rewards earned</small><b>৳' + (Number(D.total) || 0).toLocaleString("en-US") + '</b></div><div><small>Friends joined</small><b>' + (D.friends_paid || 0) + '</b></div><div><small>Renewal streak</small><b>' + ps + '<i> / ' + D.streak.months + '</i></b></div></div>' +
-      '<p class="rx-lead">Rewards are added to your balance, and you can spend them on any StreamX plan.</p>' +
+      '<p class="rx-lead">Renewal cashback and referral rewards are added to your balance on their own. The streak, birthday and monthly prizes are yours to claim here and stay available for 3 months. Balance can be spent on any StreamX plan.</p>' + claimCard() +
       sec("Earn on every renewal") +
       '<div class="rx-card">' +
       (D.ontime ? row(IC.clk, "On-time renewal", "Renew before your plan ends, paying online or from your balance, and get " + D.ontime.pct + "% cashback on that renewal, every time.", D.ontime.pct + "% back") : "") +
-      row(IC.bolt, "Renewal streak", "Renew a monthly plan on time " + D.streak.months + " months in a row and get " + D.streak.pct + "% of one month’s price back, then the streak starts again. Paying 6 or 12 months at once, or renewing late, resets it.", D.streak.pct + "% back", streakBar()) +
-      row(IC.bd, "Birthday gift", "With us for 11+ months and a running plan? Add your birth date in Edit profile and we add the gift on your day.", "৳" + D.birthday) +
+      row(IC.bolt, "Renewal streak", "Renew a monthly plan on time " + D.streak.months + " months in a row and get " + D.streak.pct + "% of one month’s price back, then claim it here and the streak starts again. Paying 6 or 12 months at once, or renewing late, resets it.", D.streak.pct + "% back", streakBar()) +
+      row(IC.bd, "Birthday gift", "With us for 11+ months and a running plan? Add your birth date in Edit profile your gift will be waiting here to claim on your day.", "৳" + D.birthday) +
       '</div>' +
       sec("Monthly challenge") + topCard() +
       sec("Share and earn") +
@@ -106,8 +115,8 @@
   }
   function tease() {
     var el = $("#rwTease"); if (!el || !D) return;
-    var open = !mine("fb_review") ? ["Facebook review", D.amounts.fb_review] : !mine("video_review") ? ["Video review", D.amounts.video_review] : null;
-    el.innerHTML = '<button type="button" class="rw-tz" data-rwgo><span class="rw-i">' + IC.ref.replace(/<path[^>]*\/>/g, "") + '<svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg></span><span><b>' + (open ? "Earn ৳" + open[1] + " for a " + open[0].toLowerCase() : "Refer a friend and earn " + D.refer.pct + "% back") + '</b><small>See all StreamX rewards</small></span><em>›</em></button>';
+    var nv = (D.vouchers || []).length; var open = !mine("fb_review") ? ["Facebook review", D.amounts.fb_review] : !mine("video_review") ? ["Video review", D.amounts.video_review] : null;
+    el.innerHTML = '<button type="button" class="rw-tz" data-rwgo><span class="rw-i">' + IC.ref.replace(/<path[^>]*\/>/g, "") + '<svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg></span><span><b>' + (nv ? "You have " + nv + (nv === 1 ? " reward" : " rewards") + " ready to claim" : open ? "Earn ৳" + open[1] + " for a " + open[0].toLowerCase() : "Refer a friend and earn " + D.refer.pct + "% back") + '</b><small>' + (nv ? "Tap to claim your balance" : "See all StreamX rewards") + '</small></span><em>›</em></button>';
   }
   function load() {
     if (!tok()) return;
@@ -121,7 +130,8 @@
   }
   function refresh(msg) { return call("rw-info").then(function (r) { if (r.ok) { D = r.j; paint(); var m2 = $("#rwm"); if (m2 && msg) { m2.className = "ac-msg ok"; m2.textContent = msg; } } }); }
   document.addEventListener("click", function (e) {
-    var m = $("#rwm"), c = e.target.closest("[data-rwc]"), cp = e.target.closest("[data-rwcp]"), ap = e.target.closest("#rwapply"), go = e.target.closest("[data-rwgo]");
+    var m = $("#rwm"), c = e.target.closest("[data-rwc]"), cp = e.target.closest("[data-rwcp]"), ap = e.target.closest("#rwapply"), go = e.target.closest("[data-rwgo]"), tk = e.target.closest("[data-rwt]");
+    if (tk) { tk.disabled = true; call("rw-take", { id: tk.dataset.rwt }).then(function (o) { if (!o.ok) { tk.disabled = false; if (m) { m.className = "ac-msg"; m.textContent = (o.j && o.j.error) || "Could not claim."; } return; } return refresh("Claimed! ৳" + Number(o.j.amount).toLocaleString("en-US") + " was added to your balance."); }).catch(function () { tk.disabled = false; }); return; }
     if (go) { var tb = $('#tabs [data-tab="rw"]'); if (tb) { tb.click(); window.scrollTo({ top: 0, behavior: "smooth" }); } return; }
     if (cp) { var t = cp.dataset.rwcp; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { cp.textContent = "Copied ✓"; }).catch(function () { window.prompt("Copy your invite link", t); }); return; }
     if (c) {

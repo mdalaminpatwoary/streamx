@@ -1,4 +1,6 @@
 /* Rewards: every reward is paid as store credit through the balance ledger (api/_wallet.js), so each one is counted once (the ledger ignores a repeated kind+ref).
+   Automatic: on-time renewal cashback and refer a friend. Claimed by the customer (one tap in My account -> Rewards, kept 3 months): renewal streak, birthday gift and top top-up prizes.
+   Those three are first stored in reward_vouchers as 'open'; rw-take pays them into the balance.
    - Facebook review 50 and video review 200: the customer sends a link, the admin approves it (Admin -> Reviews).
    - Refer a friend: 5% of the friend's first paid order, up to 50, to the person who referred.
    - Birthday gift 100: customers who have been with us 11+ months and have a running plan (daily job).
@@ -16,6 +18,28 @@ const AB = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 const dhakaToday = () => new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
 const money = (n) => Math.round(Number(n) * 100) / 100;
+const CLAIM_DAYS = 92;   // a reward waits this long (3 months) to be claimed
+const VKIND = { streak: "Renewal streak", birthday: "Birthday gift", top: "Top top-up user" };
+const untilTxt = (d) => { const x = new Date(new Date(d).getTime() + 6 * 3600000); return x.getUTCDate() + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][x.getUTCMonth()] + " " + x.getUTCFullYear(); };
+/* Put a reward in the customer's "ready to claim" list (once per ref). Returns { ok, dup }. */
+async function grant(email, kind, amount, ref, label) {
+  try {
+    const r = await db.rest("POST", "reward_vouchers?on_conflict=ref", [{ email: norm(email), kind, amount: money(amount), ref, label, status: "open", expires_at: new Date(Date.now() + CLAIM_DAYS * 86400000).toISOString() }], "resolution=ignore-duplicates,return=representation");
+    const dup = !(r && r.length);
+    if (!dup && kind !== "top") {   // tell the customer it is waiting (the top prize has its own email); a mail failure never undoes the reward
+      try {
+        const mail = require("./_mail"), ps = (await db.rest("GET", `profiles?email=eq.${db.q(norm(email))}&select=name&limit=1`).catch(() => [])) || [];
+        const m = mail.rewardReady(null, { email: norm(email), name: ps[0] && ps[0].name, label, amount: money(amount), until: untilTxt(r[0].expires_at) });
+        await mail.send({ to: norm(email), subject: m.subject, html: m.html, text: m.text, idem: "vready-" + ref });
+      } catch (er) { console.error("reward email skipped", er && er.message); }
+    }
+    return { ok: true, dup };
+  } catch (e) { console.error("reward grant failed", e && e.message); return { ok: false }; }
+}
+async function openVouchers(e) {
+  const now = new Date().toISOString();
+  return ((await db.rest("GET", `reward_vouchers?email=eq.${db.q(e)}&status=eq.open&expires_at=gt.${db.q(now)}&select=id,kind,amount,label,created_at,expires_at&order=id.asc&limit=50`).catch(() => [])) || []);
+}
 
 
 /* Anti-abuse for referrals: the same person must not be able to refer themselves with a second email or number. */
@@ -74,6 +98,7 @@ async function info(email) {
     if (best) out.streak.progress = { service: best.service, total: Number(best.streak), into: Number(best.streak), of: STREAK_MONTHS };
   } catch (er) { /* progress is optional */ }
   try { out.topup = await topInfo(e); } catch (er) { /* the board is optional */ }
+  out.vouchers = await openVouchers(e);
   const me = ((await db.rest("GET", `referrals?friend_email=eq.${db.q(e)}&select=referrer_email,paid&limit=1`).catch(() => [])) || [])[0];
   if (me) out.referred_by = "yes";
   else { const subs = (await db.rest("GET", `subscriptions?email=eq.${db.q(e)}&select=id&limit=1`).catch(() => [])) || []; out.can_refer = !subs.length; }
@@ -93,6 +118,17 @@ async function handle(a, res, body, email) {
       if (dup.length) return res.status(409).json({ error: dup[0].status === "approved" ? "You already received this reward." : "Your link is already waiting for approval." });
       await db.rest("POST", "reward_claims", [{ email, kind, link, status: "pending", amount: AMOUNT[kind] }], "return=minimal");
       return res.status(200).json({ ok: true });
+    }
+    if (a === "rw-take") {
+      const v = ((await db.rest("GET", `reward_vouchers?id=eq.${Number(body.id) || 0}&email=eq.${db.q(email)}&select=id,kind,amount,ref,label,status,expires_at&limit=1`)) || [])[0];
+      if (!v) return res.status(404).json({ error: "That reward was not found." });
+      if (v.status === "claimed") return res.status(409).json({ error: "You already claimed this reward." });
+      if (v.status !== "open" || new Date(v.expires_at) < new Date()) { await db.rest("PATCH", `reward_vouchers?id=eq.${v.id}&status=eq.open`, { status: "expired" }).catch(() => {}); return res.status(410).json({ error: "This reward has expired." }); }
+      const l = await db.rest("PATCH", `reward_vouchers?id=eq.${v.id}&status=eq.open`, { status: "claimed", claimed_at: new Date().toISOString() }, "return=representation");   // take it first so a double tap pays once
+      if (!l || !l.length) return res.status(409).json({ error: "You already claimed this reward." });
+      const r = await wallet.post(email, v.amount, "reward", v.ref, v.label);
+      if (!r || r.ok === false) { await db.rest("PATCH", `reward_vouchers?id=eq.${v.id}`, { status: "open", claimed_at: null }).catch(() => {}); return res.status(500).json({ error: "Could not add the balance. Please try again." }); }
+      return res.status(200).json({ ok: true, amount: Number(v.amount) });
     }
     if (a === "rw-ref") {
       const code = String(body.code || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -165,7 +201,7 @@ async function streakRenewal(email, service, o) {
     if (n >= STREAK_MONTHS) {
       const amt = money(price * STREAK_PCT / 100);
       if (amt > 0) {
-        const p = await wallet.post(e, amt, "reward", "streak-" + e + "-" + sv + "-" + ref, STREAK_PCT + "% back: " + STREAK_MONTHS + " monthly renewals in a row on time");
+        const p = await grant(e, "streak", amt, "streak-" + e + "-" + sv + "-" + ref, STREAK_PCT + "% back: " + STREAK_MONTHS + " monthly renewals in a row on time");
         if (p && p.ok === false) return null;   // not paid: leave the count as it was so the next call can try again
         reward = amt;
       }
@@ -209,7 +245,7 @@ async function payTop(ym) {
   const ok = (await topBoard(ym)).filter((x) => x.amount >= TOP_MIN).slice(0, TOP_PRIZES.length), label = MON[+ym.slice(5) - 1] + " " + ym.slice(0, 4);
   let paid = 0;
   for (let i = 0; i < ok.length; i++) {
-    const r = await wallet.post(ok[i].email, TOP_PRIZES[i], "reward", "topup-" + ym + "-" + (i + 1), "Top top-up user, " + label + ": " + (i + 1) + (i === 0 ? "st" : i === 1 ? "nd" : "rd") + " place");
+    const r = await grant(ok[i].email, "top", TOP_PRIZES[i], "topup-" + ym + "-" + (i + 1), "Top top-up user, " + label + ": " + (i + 1) + (i === 0 ? "st" : i === 1 ? "nd" : "rd") + " place");
     if (r && r.ok !== false && !r.dup) {
       paid++;
       try {   // tell the winner (once: only when the prize was just added; a failure here never undoes the prize)
@@ -228,7 +264,7 @@ async function topAdmin() {
   for (const off of [0, -1]) {
     const ym = dhakaMonth(off), all = await topBoard(ym), rows = all.slice(0, 15), names = {};
     if (rows.length) { const ps = (await db.rest("GET", `profiles?email=in.(${rows.map((x) => db.q(x.email)).join(",")})&select=email,name`).catch(() => [])) || []; ps.forEach((p) => { names[norm(p.email)] = p.name; }); }
-    const paid = ((await db.rest("GET", `wallet_ledger?kind=eq.reward&ref=like.${db.q("topup-" + ym + "-%")}&select=ref`).catch(() => [])) || []).map((r) => r.ref);
+    const paid = [].concat(((await db.rest("GET", `wallet_ledger?kind=eq.reward&ref=like.${db.q("topup-" + ym + "-%")}&select=ref`).catch(() => [])) || []).map((r) => r.ref), ((await db.rest("GET", `reward_vouchers?ref=like.${db.q("topup-" + ym + "-%")}&select=ref`).catch(() => [])) || []).map((r) => r.ref));   // sent to the winner (waiting to be claimed, or claimed)
     out.push({ month: MON[+ym.slice(5) - 1] + " " + ym.slice(0, 4), current: off === 0, min: TOP_MIN, rows: rows.map((x, i) => ({ email: x.email, name: names[x.email] || "", amount: x.amount, rank: i + 1,
       prize: x.amount >= TOP_MIN && i < TOP_PRIZES.length ? TOP_PRIZES[i] : 0, paid: paid.indexOf("topup-" + ym + "-" + (i + 1)) > -1 })) });
   }
@@ -241,6 +277,20 @@ async function runDaily() {
   const cutoff = new Date(Date.now() - 335 * 86400000).toISOString();
   const out = { checked: 0, paid: 0, top: 0 };
   try { out.top = await payTop(dhakaMonth(-1)); } catch (er) { console.error("top top-up prizes skipped", er && er.message); }   // last month's top 3 (repeat-safe)
+  try {   // one reminder, about a week before an unclaimed reward expires
+    const now = new Date(), soon = new Date(Date.now() + 7 * 86400000).toISOString();
+    const due = (await db.rest("GET", `reward_vouchers?status=eq.open&reminded=eq.false&expires_at=gt.${db.q(now.toISOString())}&expires_at=lt.${db.q(soon)}&select=id,email,amount,label,expires_at&limit=200`).catch(() => [])) || [];
+    for (const v of due) {
+      const done = await db.rest("PATCH", `reward_vouchers?id=eq.${v.id}&reminded=eq.false`, { reminded: true }, "return=representation").catch(() => []);
+      if (!done || !done.length) continue;
+      try {
+        const mail = require("./_mail"), pr = (await db.rest("GET", `profiles?email=eq.${db.q(norm(v.email))}&select=name&limit=1`).catch(() => [])) || [];
+        const m = mail.rewardExpiring(null, { email: norm(v.email), name: pr[0] && pr[0].name, label: v.label, amount: money(v.amount), until: untilTxt(v.expires_at) });
+        await mail.send({ to: norm(v.email), subject: m.subject, html: m.html, text: m.text, idem: "vexp-" + v.id });
+        out.reminded = (out.reminded || 0) + 1;
+      } catch (er) { console.error("reward reminder skipped", er && er.message); }
+    }
+  } catch (er) { console.error("reward reminders skipped", er && er.message); }
   const ps = (await db.rest("GET", "profiles?birth_date=not.is.null&select=email,birth_date&limit=5000").catch(() => [])) || [];
   for (const p of ps) {
     const b = String(p.birth_date || "").slice(5);
@@ -251,7 +301,7 @@ async function runDaily() {
     if (!first || String(first.created_at) > cutoff) continue;
     const act = (await db.rest("GET", `subscriptions?email=eq.${db.q(e)}&end_date=gte.${today}&select=id&limit=1`).catch(() => [])) || [];
     if (!act.length) continue;
-    const r = await wallet.post(e, BDAY, "reward", "bday-" + e + "-" + yr, "Happy birthday from StreamX");
+    const r = await grant(e, "birthday", BDAY, "bday-" + e + "-" + yr, "Happy birthday from StreamX");
     if (r && r.ok !== false && !r.dup) out.paid++;
   }
   return out;

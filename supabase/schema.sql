@@ -648,3 +648,24 @@ revoke all on public.family_links from anon, authenticated;
 grant all on public.family_links to service_role;
 grant usage, select on sequence public.family_links_id_seq to service_role;
 notify pgrst, 'reload schema';
+
+
+-- Rewards you claim yourself (renewal streak, birthday gift, top top-up prize). Stored as open until the customer taps Claim in My account; kept 3 months.
+create table if not exists public.reward_vouchers (
+  id bigserial primary key,
+  email text not null,
+  kind text not null,
+  amount numeric(12,2) not null default 0,
+  ref text not null unique,
+  label text not null default '',
+  status text not null default 'open',   -- open | claimed | expired
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  claimed_at timestamptz
+);
+create index if not exists reward_vouchers_email on public.reward_vouchers (email, status);
+alter table public.reward_vouchers enable row level security;
+revoke all on public.reward_vouchers from anon, authenticated;
+grant select, insert, update, delete on public.reward_vouchers to service_role;
+grant usage, select on sequence public.reward_vouchers_id_seq to service_role;
+alter table public.reward_vouchers add column if not exists reminded boolean not null default false;

@@ -36,7 +36,7 @@
 @media(hover:hover){.rw-w:hover{transform:translateY(-3px);border-color:rgba(245,196,81,.38);box-shadow:0 22px 40px -26px rgba(245,196,81,.4)}}
 .rw-foot{margin:22px 0 0;text-align:center;color:var(--mut);font-size:14px}
 .rw-foot a{color:#f5c451;font-weight:700;text-decoration:none}.rw-foot a:hover{text-decoration:underline}
-.rwd .hhead p{max-width:30ch}
+.rwd .hhead p{max-width:36ch}
 @media(max-width:1000px){.rw-grid{grid-template-columns:1fr}}
 @media(max-width:560px){.rw-ways{grid-template-columns:1fr;gap:12px}.rw-board{padding:22px 18px}.rw-w{padding:20px 18px}.rw-grid{margin-top:26px}}
 @media(prefers-reduced-motion:reduce){.rw-w{transition:none}.rw-w:hover{transform:none}}

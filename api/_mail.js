@@ -221,13 +221,39 @@ const passwordChanged = (req, d) => {
 const topPrize = (req, d) => {
   const S = site(req), first = (d.name || "").trim().split(/\s+/)[0], ord = d.place === 1 ? "1st" : d.place === 2 ? "2nd" : "3rd";
   return {
-    subject: `You are a top top-up user for ${d.month}: ৳${d.prize} added`,
-    html: layout({ req, preheader: `৳${d.prize} was added to your StreamX balance.`, eyebrow: "Monthly reward", title: first ? `${esc(first)}, you came ${ord} in ${esc(d.month)}` : `You came ${ord} in ${esc(d.month)}`,
-      intro: "Thank you for topping up with StreamX. You were one of the top 3 customers by balance added last month, so we added your prize to your balance. You can spend it on any plan.",
-      body: rows([["Month", d.month], ["Your place", ord], ["Balance added by you", "৳" + Number(d.amount || 0).toLocaleString("en-US")], ["Prize added", "৳" + d.prize]]),
-      cta: [S + "/account/", "Open my account"],
-      note: "Sign in with <b style=\"color:#0e1129\">" + esc(d.email || "") + "</b> to see it in Rewards. The next month's top 3 are rewarded in the first days of next month." }),
-    text: `You came ${ord} in ${d.month} as a top top-up user. ৳${d.prize} was added to your StreamX balance.\nOpen your account: ${S}/account/`,
+    subject: `You are a top top-up user for ${d.month}: ৳${d.prize} is ready to claim`,
+    html: layout({ req, preheader: `৳${d.prize} is ready for you to claim in your StreamX account.`, eyebrow: "Monthly reward", title: first ? `${esc(first)}, you came ${ord} in ${esc(d.month)}` : `You came ${ord} in ${esc(d.month)}`,
+      intro: "Thank you for topping up with StreamX. You were one of the top 3 customers by balance added last month, so your prize is waiting for you. Tap Claim in My account to add it to your balance, then spend it on any plan. It stays available for 3 months.",
+      body: rows([["Month", d.month], ["Your place", ord], ["Balance added by you", "৳" + Number(d.amount || 0).toLocaleString("en-US")], ["Prize", "৳" + d.prize]]),
+      cta: [S + "/account/", "Claim my prize"],
+      note: "Sign in with <b style=\"color:#0e1129\">" + esc(d.email || "") + "</b> to claim it in Rewards. The next month's top 3 are rewarded in the first days of next month." }),
+    text: `You came ${ord} in ${d.month} as a top top-up user. ৳${d.prize} is ready to claim. Open Rewards in your account and tap Claim: ${S}/account/`,
+  };
+};
+
+/* A reward the customer claims themselves: "ready" (streak, birthday) and "expires soon" reminders. */
+const rewardReady = (req, d) => {
+  const S = site(req), first = (d.name || "").trim().split(/\s+/)[0];
+  return {
+    subject: `৳${d.amount} is ready for you to claim`,
+    html: layout({ req, preheader: `${d.label}: tap Claim in My account to add ৳${d.amount} to your balance.`, eyebrow: "Reward", title: first ? `${esc(first)}, you have a reward` : "You have a reward",
+      intro: "A reward is waiting for you. Tap Claim in My account to add it to your balance, then spend it on any plan. It stays available for 3 months.",
+      body: rows([["Reward", d.label], ["Amount", "৳" + d.amount], ["Claim by", d.until]]),
+      cta: [S + "/account/#rewards", "Claim my reward"],
+      note: "Sign in with <b style=\"color:#0e1129\">" + esc(d.email || "") + "</b> and open Rewards." }),
+    text: `${d.label}: ৳${d.amount} is ready to claim until ${d.until}. Open Rewards in your account and tap Claim: ${S}/account/#rewards`,
+  };
+};
+const rewardExpiring = (req, d) => {
+  const S = site(req), first = (d.name || "").trim().split(/\s+/)[0];
+  return {
+    subject: `Your ৳${d.amount} reward expires on ${d.until}`,
+    html: layout({ req, preheader: `Claim it before ${d.until}.`, eyebrow: "Reward reminder", title: first ? `${esc(first)}, your reward is about to expire` : "Your reward is about to expire",
+      intro: "You have a reward you have not claimed yet. It will expire soon, so tap Claim in My account to add it to your balance.",
+      body: rows([["Reward", d.label], ["Amount", "৳" + d.amount], ["Expires", d.until]]),
+      cta: [S + "/account/#rewards", "Claim now"],
+      note: "Sign in with <b style=\"color:#0e1129\">" + esc(d.email || "") + "</b> and open Rewards." }),
+    text: `Your ৳${d.amount} reward (${d.label}) expires on ${d.until}. Claim it in Rewards: ${S}/account/#rewards`,
   };
 };
 
@@ -369,4 +395,4 @@ const renewalReceipt = (req, d) => {
   };
 };
 
-module.exports = { renewalReceipt, giftReady, accessEnded, payDueReminder, send, layout, signIn, delivered, activated, extended, refunded, profileChanged, passwordChanged, topPrize, emailChanged, orderCopy, esc, site };
+module.exports = { renewalReceipt, giftReady, accessEnded, payDueReminder, send, layout, signIn, delivered, activated, extended, refunded, profileChanged, passwordChanged, topPrize, rewardReady, rewardExpiring, emailChanged, orderCopy, esc, site };
