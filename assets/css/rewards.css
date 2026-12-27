@@ -74,11 +74,3 @@
   .rwd .rw-w:nth-of-type(n+3) .rw-wi{width:34px;height:34px}
 }
 @media(max-width:560px){.rwd .rw-w:nth-of-type(n+3) .rw-n{font-size:26px}}
-
-/* voucher look: side notches, a perforation line and a "paid as balance" stub */
-.rwd .rw-w{padding-bottom:58px;border-radius:20px;
-  -webkit-mask:radial-gradient(circle 10px at 0 calc(100% - 38px),#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 10px at 100% calc(100% - 38px),#0000 98%,#000) right/51% 100% no-repeat;
-  mask:radial-gradient(circle 10px at 0 calc(100% - 38px),#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 10px at 100% calc(100% - 38px),#0000 98%,#000) right/51% 100% no-repeat}
-.rwd .rw-w::after{content:"PAID AS BALANCE";position:absolute;left:14px;right:14px;bottom:0;height:38px;display:flex;align-items:center;justify-content:center;border-top:1.5px dashed rgba(245,196,81,.32);font-size:10.5px;font-weight:800;letter-spacing:.16em;color:rgba(245,196,81,.78);background:linear-gradient(180deg,rgba(245,196,81,.07),rgba(245,196,81,.02))}
-.rwd .rw-w:hover{box-shadow:none}
-@media(max-width:560px){.rwd .rw-w{padding-bottom:54px}.rwd .rw-w::after{font-size:9.5px;letter-spacing:.12em;left:10px;right:10px}}
