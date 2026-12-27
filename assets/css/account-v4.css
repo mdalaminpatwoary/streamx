@@ -453,3 +453,29 @@ body::before,.ac-grid2::before{display:none!important}
 
 /* Phones: 16px fields so iOS/Android browsers never zoom the page when a field is tapped */
 @media (max-width:640px){.ac-in,#app input:not([type=checkbox]):not([type=radio]):not([type=range]),#app select,#app textarea,[role=dialog] input:not([type=checkbox]):not([type=radio]),[role=dialog] select,[role=dialog] textarea{font-size:16px!important}}
+
+/* Family tab: full labels on desktop, short ones on phones so five tabs fit; red dot while an invite is waiting */
+.ac-tabs .tc{display:none}
+@media (max-width:560px){.ac-tabs .tf{display:none}.ac-tabs .tc{display:inline}.ac-tabs button{font-size:12.5px!important;padding:10px 2px!important}}
+.ac-tabs .tl{position:relative}
+.ac-tabs button.ac-tdot:not(.on) .tl::after{content:"";position:absolute;top:-3px;right:-9px;width:7px;height:7px;border-radius:50%;background:#e5392d;box-shadow:0 0 0 2px rgba(14,18,40,.9),0 0 8px rgba(229,57,45,.7)}
+.ac-fhint{display:flex;align-items:center;gap:12px;width:100%;margin-top:14px;padding:13px 16px;border-radius:16px;border:1px solid rgba(229,57,45,.35);background:linear-gradient(135deg,rgba(229,57,45,.14),rgba(229,57,45,.04));color:var(--tx);font:inherit;text-align:left;cursor:pointer}
+.ac-fhint b{display:block;font-size:14px;font-weight:700}
+.ac-fhint small{display:block;margin-top:2px;color:var(--mut);font-size:12px}
+.ac-fhint>span:nth-child(2){flex:1;min-width:0}
+.ac-fhint svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.7}
+.ac-fhd{width:9px;height:9px;border-radius:50%;background:#e5392d;box-shadow:0 0 10px rgba(229,57,45,.8);flex:none}
+
+/* Summary strip: ONE glass container with hairline dividers (was four separate boxes touching each other) */
+#app .ac-stats{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:0!important;padding:0!important;overflow:hidden;border:1px solid rgba(255,255,255,.1)!important;border-radius:18px!important;background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.025))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.05)!important}
+#app .ac-stats .ac-stat{position:relative;justify-content:center;gap:6px;padding:18px 20px!important;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;transform:none!important;transition:background .2s}
+#app .ac-stats .ac-stat+.ac-stat::before{content:"";position:absolute;left:0;top:24%;bottom:24%;width:1px;background:rgba(255,255,255,.1)}
+#app .ac-stats .ac-stat b{font-size:28px!important;font-weight:700;letter-spacing:-.025em;line-height:1}
+#app .ac-stats .ac-stat span{font-size:12px!important;font-weight:600;letter-spacing:.03em;color:var(--mut)!important}
+#app .ac-stats button.ac-stat:hover{background:rgba(255,255,255,.05)!important}
+#app .ac-stats button.ac-stat:focus-visible{outline:2px solid rgba(229,57,45,.7);outline-offset:-2px}
+@media (max-width:560px){
+  #app .ac-stats .ac-stat{align-items:center;text-align:center;padding:14px 4px!important;gap:5px}
+  #app .ac-stats .ac-stat b{font-size:22px!important}
+  #app .ac-stats .ac-stat span{font-size:11px!important;letter-spacing:0;white-space:nowrap}
+}

@@ -37,11 +37,16 @@ async function overview(me) {
   catch (e) { return null; }
   const others = rows.map((r) => (r.payer_email === me ? r.member_email : r.payer_email)), nm = await names(others.filter((v, i, a) => a.indexOf(v) === i));
   const out = { payers: [], members: [], incoming: [], max: MAX };
+  const key = (r) => r.payer_email + ">" + r.member_email;
+  const pend = {}; rows.forEach((r) => { if (r.status === "pending") pend[key(r)] = r; });
+  const twin = (r) => { const t = pend[r.member_email + ">" + r.payer_email]; return t && t.invited_by === r.invited_by ? t : null; };
   const jobs = [];   // each active member's plans are looked up in parallel (was one after another)
   for (const r of rows) {
     const iPay = r.payer_email === me, other = iPay ? r.member_email : r.payer_email;
     const base = { id: r.id, email: other, name: nm[other] || shortName(other), status: r.status, mine: r.invited_by === me };
-    if (r.status === "pending" && r.invited_by !== me) { out.incoming.push(Object.assign(base, { role: iPay ? "member" : "payer" })); continue; }   // role = what that person is to me
+    const tw = r.status === "pending" ? twin(r) : null;
+    if (tw) { if (tw.id < r.id) continue; base.both = true; }   // a "both ways" invite is shown once
+    if (r.status === "pending" && r.invited_by !== me) { out.incoming.push(Object.assign(base, { role: tw ? "both" : iPay ? "member" : "payer" })); continue; }   // role = what that person is to me
     if (iPay) { const m = Object.assign(base, { plans: [] }); if (r.status === "active") jobs.push(visiblePlans(other).then((p) => { m.plans = p; }, () => { m.plans = []; })); out.members.push(m); }
     else out.payers.push(base);
   }
@@ -64,23 +69,38 @@ async function handle(me, body, req) {
   if (op === "invite") {
     const th = require("./_throttle"), wait = await th.hit("fam:" + me, 12, 3600000);
     if (wait) return { status: 429, error: "Too many invites. Please try again later." };
-    const other = normEmail(body.email || ""), as = body.as === "payer" ? "payer" : "member";
+    const other = normEmail(body.email || ""), as = body.as === "payer" ? "payer" : body.as === "both" ? "both" : "member";
     if (!EMAIL.test(other)) return { status: 400, error: "Enter a valid email address." };
     if (other === me) return { status: 400, error: "That is your own email." };
-    const payer = as === "member" ? me : other, member = as === "member" ? other : me;
-    const ex = ((await db.rest("GET", `family_links?payer_email=eq.${db.q(payer)}&member_email=eq.${db.q(member)}&select=id,status,invited_by&limit=1`)) || [])[0];
-    if (ex) {
-      if (ex.status === "active") return { status: 409, error: "You are already linked." };
-      if (ex.invited_by === me) return { status: 409, error: "An invite is already waiting for them." };
-      await db.rest("PATCH", `family_links?id=eq.${ex.id}`, { status: "active", accepted_at: new Date().toISOString() }, "return=minimal");   // they had invited me too: both sides agree
-      return { ok: true };
-    }
     const cnt = async (col, e) => ((await db.rest("GET", `family_links?${col}=eq.${db.q(e)}&select=id&limit=${MAX + 1}`)) || []).length;
-    if ((await cnt("payer_email", payer)) >= MAX) return { status: 400, error: "A payer can be linked to up to " + MAX + " people." };
-    if ((await cnt("member_email", member)) >= MAX) return { status: 400, error: "A member can be linked to up to " + MAX + " payers." };
-    await db.rest("POST", "family_links", [{ payer_email: payer, member_email: member, invited_by: me }], "return=minimal");
+    // one direction: returns "new" (row created), "agreed" (they had invited me too, now active) or "skip" (already there)
+    const one = async (payer, member) => {
+      const ex = ((await db.rest("GET", `family_links?payer_email=eq.${db.q(payer)}&member_email=eq.${db.q(member)}&select=id,status,invited_by&limit=1`)) || [])[0];
+      if (ex) {
+        if (ex.status === "active") return "skip";
+        if (ex.invited_by === me) return "skip";
+        await db.rest("PATCH", `family_links?id=eq.${ex.id}`, { status: "active", accepted_at: new Date().toISOString() }, "return=minimal");   // they had invited me too: both sides agree
+        return "agreed";
+      }
+      if ((await cnt("payer_email", payer)) >= MAX) throw Object.assign(new Error("A payer can be linked to up to " + MAX + " people."), { code: 400 });
+      if ((await cnt("member_email", member)) >= MAX) throw Object.assign(new Error("A member can be linked to up to " + MAX + " payers."), { code: 400 });
+      await db.rest("POST", "family_links", [{ payer_email: payer, member_email: member, invited_by: me }], "return=minimal");
+      return "new";
+    };
+    let res = [];
+    try {
+      if (as === "member" || as === "both") res.push(await one(me, other));
+      if (as === "payer" || as === "both") res.push(await one(other, me));
+    } catch (e) { return { status: e.code || 500, error: e.message }; }
+    if (res.every((x) => x === "skip")) return { status: 409, error: as === "both" ? "You are already linked both ways." : "You are already linked or an invite is waiting." };
+    if (!res.includes("new")) return { ok: true };
     const nm = (await names([me]))[me] || shortName(me);
-    await mailTo(req, other, nm + " invited you to a StreamX family link", { idem: "fam-inv-" + payer + "-" + member + "-" + Date.now().toString(36), pre: nm + " wants to link accounts.", title: nm + " sent you a family invite", intro: as === "member" ? esc(nm) + " (" + esc(me) + ") would like to pay renewals for your plans. You choose which plans they can see, and you can remove the link at any time. They never see your login details." : esc(nm) + " (" + esc(me) + ") offered to let you pay renewals for their plans. You can accept or decline in My account." , cta: "Review the invite" });
+    const intro = as === "both"
+      ? esc(nm) + " (" + esc(me) + ") would like you both to be able to pay each other's renewals. You choose which plans they can see, and you can remove the link at any time. They never see your login details."
+      : as === "member"
+        ? esc(nm) + " (" + esc(me) + ") would like to pay renewals for your plans. You choose which plans they can see, and you can remove the link at any time. They never see your login details."
+        : esc(nm) + " (" + esc(me) + ") offered to let you pay renewals for their plans.";
+    await mailTo(req, other, nm + " invited you to a StreamX family link", { idem: "fam-inv-" + me + "-" + other + "-" + Date.now().toString(36), pre: nm + " wants to link accounts.", title: nm + " sent you a family invite", intro, cta: "Review the invite" });
     return { ok: true };
   }
   const id = parseInt(body.id, 10) || 0; if (!(id > 0)) return { status: 400, error: "Nothing selected." };
@@ -88,7 +108,9 @@ async function handle(me, body, req) {
   if (!r || (r.payer_email !== me && r.member_email !== me)) return { status: 404, error: "Not found." };
   if (op === "accept") {
     if (r.status !== "pending" || r.invited_by === me) return { status: 400, error: "Nothing to accept." };
-    await db.rest("PATCH", `family_links?id=eq.${id}`, { status: "active", accepted_at: new Date().toISOString() }, "return=minimal");
+    const now = new Date().toISOString();
+    await db.rest("PATCH", `family_links?id=eq.${id}`, { status: "active", accepted_at: now }, "return=minimal");
+    await db.rest("PATCH", `family_links?payer_email=eq.${db.q(r.member_email)}&member_email=eq.${db.q(r.payer_email)}&status=eq.pending&invited_by=eq.${db.q(r.invited_by)}`, { status: "active", accepted_at: now }, "return=minimal");   // a "both ways" invite is one tap
     const nm = (await names([me]))[me] || shortName(me);
     await mailTo(req, r.invited_by, nm + " accepted your family invite", { idem: "fam-acc-" + id, pre: "You are now linked.", title: "Family link is active", intro: esc(nm) + " accepted. " + (r.payer_email === r.invited_by ? "You can now renew their plans from My account." : "You can now see the plans they share with you.") });
     return { ok: true };
@@ -101,7 +123,11 @@ async function handle(me, body, req) {
     await mailTo(req, other, nm + " invited you to a StreamX family link", { idem: "fam-re-" + id + "-" + Date.now().toString(36), pre: nm + " wants to link accounts.", title: nm + " sent you a family invite", intro: asMember ? esc(nm) + " (" + esc(me) + ") would like to pay renewals for your plans. You choose which plans they can see, and you can remove the link at any time. They never see your login details." : esc(nm) + " (" + esc(me) + ") offered to let you pay renewals for their plans. You can accept or decline in My account.", cta: "Review the invite" });
     return { ok: true };
   }
-  if (op === "remove") { await db.rest("DELETE", `family_links?id=eq.${id}`, undefined, "return=minimal"); return { ok: true }; }
+  if (op === "remove") {
+    await db.rest("DELETE", `family_links?id=eq.${id}`, undefined, "return=minimal");
+    if (r.status === "pending") await db.rest("DELETE", `family_links?payer_email=eq.${db.q(r.member_email)}&member_email=eq.${db.q(r.payer_email)}&status=eq.pending&invited_by=eq.${db.q(r.invited_by)}`, undefined, "return=minimal");
+    return { ok: true };
+  }
   return { status: 400, error: "Unknown action." };
 }
 

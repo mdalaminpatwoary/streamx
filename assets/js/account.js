@@ -391,7 +391,7 @@
       .catch(function () { all.forEach(function (x) { x.disabled = false; }); bt.innerHTML = old; say("Could not reach the server. Please try again.", 1); });
   });
   /* Family: a payer renews plans for members who accepted the link. The member decides which plans the payer can see ("hidden from family"); the owner's own list always shows everything. */
-  var HID = [], HIDSRV = false, FAM = null, famAs = "member", famMsg = "", famMsgBad = false;
+  var HID = [], HIDSRV = false, FAM = null, famAs = "both", famMsg = "", famMsgBad = false;
   function hkey(s) { return s.service + "|" + s.plan + (isGift(s) ? "|" + (s.order_ref || s.id) : ""); }
   function hidLocal() { try { var l = JSON.parse(localStorage.getItem("sx_hid") || "[]"); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
   function hidSaveLocal() { try { localStorage.setItem("sx_hid", JSON.stringify(HID.slice(-40))); } catch (e) {} }
@@ -432,15 +432,24 @@
     var m = document.createElement("div"); m.className = "ac-fmenu"; m.setAttribute("role", "menu"); m.innerHTML = it.join(""); b.parentNode.appendChild(m); b.setAttribute("aria-expanded", "true");
     var f0 = m.querySelector("[role=menuitem]"); if (f0) f0.focus();   // keyboard users land on the first item
   }
+  /* Red dot on the Family tab and a one-line nudge on Subscriptions while an invite is waiting */
+  function famDot() {
+    var n = FAM && FAM.incoming ? FAM.incoming.length : 0, t = $("#tabFam"), hint = $("#famHint");
+    if (t) { t.hidden = !FAM; t.classList.toggle("ac-tdot", n > 0); }
+    if (hint) hint.innerHTML = n ? '<button type="button" class="ac-fhint" data-gofam="1"><span class="ac-fhd"></span><span><b>' + (n === 1 ? esc(FAM.incoming[0].name) + " sent you a family invite" : n + " family invites are waiting") + '</b><small>Tap to review</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>' : "";
+  }
+  function goFam() { var b = document.querySelector('#tabs [data-tab="fam"]'); if (b) b.click(); }
+  document.addEventListener("click", function (e) { if (e.target.closest("[data-gofam]")) goFam(); });
   function famPaint() {
     var box = $("#famBox"); if (!box) return;
+    famDot();
     if (!FAM) { box.innerHTML = ""; return; }
     var today = (DATA && DATA.today) || "", hi = "", hm = "", hp = "";
     FAM.incoming.forEach(function (x) {
-      hi += '<div class="ac-fr ac-finv"><span class="ac-fav2">' + esc((x.name || "?").charAt(0).toUpperCase()) + '</span><div class="ac-fw"><b>' + esc(x.name) + '</b><small>' + esc(x.email) + '</small><p>' + (x.role === "payer" ? "wants to pay renewals for your plans. They will only see plan names and days left, never your logins. You choose which plans they see." : "offered to let you pay renewals for their plans.") + '</p></div><div class="ac-fb"><button type="button" class="ac-fbtn pri" data-fam="accept" data-id="' + x.id + '">Accept</button><button type="button" class="ac-fbtn" data-fam="remove" data-id="' + x.id + '">Decline</button></div></div>';
+      hi += '<div class="ac-fr ac-finv"><span class="ac-fav2">' + esc((x.name || "?").charAt(0).toUpperCase()) + '</span><div class="ac-fw"><b>' + esc(x.name) + '</b><small>' + esc(x.email) + '</small><p>' + (x.role === "both" ? "wants you to be able to pay each other\u2019s renewals. You each choose which plans the other can see, never logins." : x.role === "payer" ? "wants to pay renewals for your plans. They will only see plan names and days left, never your logins. You choose which plans they see." : "offered to let you pay renewals for their plans.") + '</p></div><div class="ac-fb"><button type="button" class="ac-fbtn pri" data-fam="accept" data-id="' + x.id + '">Accept</button><button type="button" class="ac-fbtn" data-fam="remove" data-id="' + x.id + '">Decline</button></div></div>';
     });
     FAM.members.forEach(function (m) {
-      if (m.status === "pending") { hm += '<div class="ac-fr"><span class="ac-fav2">' + esc((m.name || "?").charAt(0).toUpperCase()) + '</span><div class="ac-fw"><b>' + esc(m.name) + '</b><small>' + esc(m.email) + ' \u00b7 waiting for them to accept</small></div>' + kebab(m.id, "pending", m.email) + '</div>'; return; }
+      if (m.status === "pending") { hm += '<div class="ac-fr"><span class="ac-fav2">' + esc((m.name || "?").charAt(0).toUpperCase()) + '</span><div class="ac-fw"><b>' + esc(m.name) + '</b><small>' + esc(m.email) + ' \u00b7 waiting for them to accept' + (m.both ? ' \u00b7 both ways' : '') + '</small></div>' + kebab(m.id, "pending", m.email) + '</div>'; return; }
       hm += '<div class="ac-fm"><div class="ac-fmh"><span class="ac-fav2">' + esc((m.name || "?").charAt(0).toUpperCase()) + '</span><div class="ac-fw"><b>' + esc(m.name) + '</b><small>You can renew their plans \u00b7 ' + esc(m.email) + '</small></div>' + kebab(m.id, "member", m.email) + '</div>';
       if (!m.plans.length) hm += '<p class="ac-fnone">No plans are shared with you right now.</p>';
       m.plans.forEach(function (p) {
@@ -455,7 +464,7 @@
     var HD = function (t) { return '<h3 class="ac-fh">' + t + "</h3>"; }, h = (hi ? HD("Invites for you") + hi : "") + (hm ? HD("People you pay for") + hm : "") + (hp ? HD("Who can pay for you") + hp : "");
     var open = box.querySelector("details") && box.querySelector("details").open;
     box.innerHTML = '<section class="ac-fam"><div class="ac-famh"><span class="ac-famic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.4"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M15.5 14.2c2.6-.3 5.5 1.3 5.5 4.3"/></svg></span><div><b>Family</b><small>Pay renewals for someone you care about, or let them pay yours.</small></div></div>' + h +
-      '<details class="ac-fadd"' + (open || (!h) ? " open" : "") + '><summary><span>Add a family member</span></summary><div class="ac-fform"><div class="ac-fseg" role="group" aria-label="Who pays"><button type="button" data-as="member" class="' + (famAs === "member" ? "on" : "") + '">I pay for them</button><button type="button" data-as="payer" class="' + (famAs === "payer" ? "on" : "") + '">They pay for me</button></div><div class="ac-frow"><input id="famEm" type="email" inputmode="email" autocomplete="off" placeholder="Their email address" maxlength="100"><button type="button" class="ac-fbtn pri" id="famGo">Send invite</button></div><p class="ac-fmsg' + (famMsgBad ? " bad" : "") + '" id="famMsg" role="status">' + esc(famMsg) + '</p><p class="ac-fnote">They must accept first. Payers only ever see plan names and days left, and each person can hide any plan or remove the link at any time.</p></div></details></section>';
+      '<details class="ac-fadd"' + (open || (!h) ? " open" : "") + '><summary><span>Add a family member</span></summary><div class="ac-fform"><div class="ac-fseg" role="group" aria-label="Who pays"><button type="button" data-as="both" class="' + (famAs === "both" ? "on" : "") + '">Both ways</button><button type="button" data-as="member" class="' + (famAs === "member" ? "on" : "") + '">I pay for them</button><button type="button" data-as="payer" class="' + (famAs === "payer" ? "on" : "") + '">They pay for me</button></div><div class="ac-frow"><input id="famEm" type="email" inputmode="email" autocomplete="off" placeholder="Their email address" maxlength="100"><button type="button" class="ac-fbtn pri" id="famGo">Send invite</button></div><p class="ac-fmsg' + (famMsgBad ? " bad" : "") + '" id="famMsg" role="status">' + esc(famMsg) + '</p><p class="ac-fnote">They must accept first. Payers only ever see plan names and days left, and each person can hide any plan or remove the link at any time.</p></div></details></section>';
   }
   var famBusy = false;
   document.addEventListener("keydown", function (e) {
@@ -480,7 +489,7 @@
     var fa = e.target.closest("[data-fact]");
     if (fa) {
       if (fa.dataset.fact === "copy") { var tx = fa.dataset.email || ""; try { navigator.clipboard.writeText(tx).then(function () { fa.textContent = "Copied"; setTimeout(famMenuClose, 700); }, function () { famMenuClose(); }); } catch (x2) { famMenuClose(); } return; }
-      if (fa.dataset.fact === "shared") { famMenuClose(); var l = $("#list"); if (l) { l.scrollIntoView({ behavior: "smooth", block: "start" }); l.querySelectorAll(".ac-hide").forEach(function (h2) { h2.classList.add("ac-pulse"); setTimeout(function () { h2.classList.remove("ac-pulse"); }, 2200); }); } return; }
+      if (fa.dataset.fact === "shared") { famMenuClose(); var sb = document.querySelector('#tabs [data-tab="subs"]'); if (sb) sb.click(); setTimeout(function () { var l = $("#list"); if (l) { l.scrollIntoView({ behavior: "smooth", block: "start" }); l.querySelectorAll(".ac-hide").forEach(function (h2) { h2.classList.add("ac-pulse"); setTimeout(function () { h2.classList.remove("ac-pulse"); }, 2200); }); } }, 80); return; }
     }
     var f = e.target.closest("[data-fam]");
     if (f && f.dataset.confirm && f.dataset.armed !== "1") { f.dataset.armed = "1"; f.textContent = "Tap again to confirm"; return; }
