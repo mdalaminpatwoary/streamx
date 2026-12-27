@@ -618,3 +618,25 @@ body::before,.ac-grid2::before{display:none!important}
 .bl-gift .bg-amt .bl-chip{height:52px;padding:0 20px;display:inline-flex;align-items:center;justify-content:center;font-size:16px;font-weight:600}
 .bl-gift .bg-amt .ac-in{height:52px;margin:0!important;padding-top:0;padding-bottom:0}
 .bl-gift .bg-amt .bl-chip{border-radius:14px}
+
+/* sticky tab bar: opaque enough that scrolling text never shows through it */
+.ac-tabs{background:linear-gradient(180deg,rgba(18,24,52,.97),rgba(11,15,34,.97))!important}
+/* Rewards: inner cards use the same glass as their neighbours */
+.tb-me{background:rgba(255,255,255,.04)!important;border:1px solid rgba(255,255,255,.09)!important}
+
+/* Open plan cards: flat sections separated by hairlines instead of boxes inside a box */
+.ac-sub-card .ac-more{gap:0}
+.ac-sub-card .ac-more>.ac-m3,.ac-sub-card .ac-more>.ac-lbx,.ac-sub-card .ac-more>.ac-help{background:transparent!important;border:0!important;border-top:1px solid rgba(255,255,255,.07)!important;border-radius:0!important;box-shadow:none!important;margin:0!important;padding:16px 2px!important}
+.ac-sub-card .ac-more>.ac-help{padding:6px 2px!important}
+.ac-sub-card .ac-more>.ac-rn{margin:0 0 16px!important}
+.ac-sub-card .ac-more>.ac-m3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
+.ac-sub-card .ac-more>.ac-m3>*{border:0!important;padding:0 12px 0 0!important;background:transparent!important}
+.ac-sub-card .ac-more>.ac-m3>*+*{border-left:1px solid rgba(255,255,255,.07)!important;padding-left:16px!important}
+.ac-sub-card .ac-more>.ac-hide{margin-top:12px!important;border-radius:14px}
+@media (max-width:560px){
+  .ac-sub-card .ac-more>.ac-m3{grid-template-columns:auto auto auto;justify-content:space-between}
+  .ac-sub-card .ac-more>.ac-m3>*{min-width:0;padding-right:10px!important}
+  .ac-sub-card .ac-more>.ac-m3 b,.ac-sub-card .ac-more>.ac-m3 strong{white-space:nowrap;overflow:visible!important;text-overflow:clip!important}
+  .ac-sub-card.ac-v3 .ac-ring{width:68px!important;height:68px!important}
+  .ac-sub-card.ac-v3 .ac-ring small,.ac-sub-card.ac-v3 .ac-ring .ac-left small{font-size:10px!important}
+}

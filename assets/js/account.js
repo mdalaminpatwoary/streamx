@@ -393,8 +393,8 @@
   /* Family: a payer renews plans for members who accepted the link. The member decides which plans the payer can see ("hidden from family"); the owner's own list always shows everything. */
   var HID = [], HIDSRV = false, FAM = null, famAs = "both", famMsg = "", famMsgBad = false;
   var OPENS = {};   /* which plan cards the customer opened or closed (kept across repaints) */
-  function cardOpen(s, i) { var k = hkey(s); if (Object.prototype.hasOwnProperty.call(OPENS, k)) return OPENS[k]; return s._left <= 7 || i === 0; }
-  var TGL = '<button type="button" class="ac-tgl" aria-label="Show or hide details"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>';
+  function cardOpen(s, i) { var k = hkey(s); if (Object.prototype.hasOwnProperty.call(OPENS, k)) return OPENS[k]; return (s._left <= 7 && s._left >= -3) || i === 0; }
+  function tgl(on) { return '<button type="button" class="ac-tgl" aria-expanded="' + (on ? "true" : "false") + '" aria-label="Show or hide plan details"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>'; }
   function hkey(s) { return s.service + "|" + s.plan + (isGift(s) ? "|" + (s.order_ref || s.id) : ""); }
   function hidLocal() { try { var l = JSON.parse(localStorage.getItem("sx_hid") || "[]"); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
   function hidSaveLocal() { try { localStorage.setItem("sx_hid", JSON.stringify(HID.slice(-40))); } catch (e) {} }
@@ -541,7 +541,7 @@
       var calmRn = s._left > 7 && !isGift(s);
       var ref = s.order_ref ? "#" + esc(String(s.order_ref).slice(-8).toUpperCase()) : "#" + s.id;
       return pre + '<article class="ac-sub-card ac-v3' + (s._left < 0 ? " is-off" : "") + (cardOpen(s, idx) ? " is-open" : "") + '" data-hk="' + esc(hkey(s)) + '" style="--st:' + st[1] + ';--i:' + (idx++) + '"><div class="ac-hd">' + tile(s) +
-        '<div class="ac-id"><div class="ac-name">' + esc(s.service) + '<span class="ac-chip">' + st[0] + '</span></div><div class="ac-plan">' + esc(s.plan) + '</div>' + '</div>' + ring + TGL + '</div><div class="ac-more">' +
+        '<div class="ac-id"><div class="ac-name">' + esc(s.service) + '<span class="ac-chip">' + st[0] + '</span></div><div class="ac-plan">' + esc(s.plan) + '</div>' + '</div>' + ring + tgl(cardOpen(s, idx)) + '</div><div class="ac-more">' +
         (calmRn ? "" : renewBar(s, msg)) +
         '<div class="ac-m3"><span>Started<b>' + fmt(s.start_date) + '</b></span><span>Expires<b>' + fmt(s.end_date) + '</b></span><span>Order<b>' + ref + '</b></span></div>' +
         (s._left >= 0 ? loginBox(s) + (calmRn ? renewBar(s, msg) : "") + helpBox(s) : "") + (s._left >= 0 && !isGift(s) ? '<button type="button" class="ac-hide" data-hide="1" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+EYE+'</svg><span>Shared with family</span></button>' : "") + '</div></article>';
@@ -892,7 +892,7 @@
   /* Keyboard focus stays inside whichever popup is open (renew, profile, receipts...) instead of wandering to the page behind it. */
   document.addEventListener("click", function (e) {
     var hd = e.target.closest(".ac-sub-card .ac-hd"); if (!hd || e.target.closest("a, button:not(.ac-tgl)")) return;
-    var c = hd.closest(".ac-sub-card"), on = !c.classList.contains("is-open"); c.classList.toggle("is-open", on);
+    var c = hd.closest(".ac-sub-card"), on = !c.classList.contains("is-open"); c.classList.toggle("is-open", on); var tb = c.querySelector(".ac-tgl"); if (tb) tb.setAttribute("aria-expanded", String(on));
     var k = c.getAttribute("data-hk"); if (k) OPENS[k] = on;
   });
   document.addEventListener("keydown", function (e) {

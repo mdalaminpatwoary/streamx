@@ -12,7 +12,7 @@
   }
   let want=false;
   /* "Renew" in the header menu: bring the renew button of the soonest-ending plan into view */
-  function pulse(){if(!want)return;const b=document.querySelector('#list [data-renew]');if(!b)return;want=false;const cd=b.closest('.ac-sub-card');if(cd)cd.classList.add('is-open');try{b.scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}b.classList.add('ac-pulse');setTimeout(()=>b.classList.remove('ac-pulse'),2600)}
+  function pulse(){if(!want)return;const b=document.querySelector('#list [data-renew]');if(!b)return;want=false;const cd=b.closest('.ac-sub-card');if(cd){cd.classList.add('is-open');const tg=cd.querySelector('.ac-tgl');if(tg)tg.setAttribute('aria-expanded','true')}try{b.scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}b.classList.add('ac-pulse');setTimeout(()=>b.classList.remove('ac-pulse'),2600)}
   if(tabs){
     tabs.addEventListener("click",e=>{const b=e.target.closest("button");if(b)go(b.dataset.tab,true)});
     const fromHash=()=>{const h=location.hash;if(/mylist|list/.test(h))go("list");else if(/rewards/.test(h))go("rw");else if(/family/.test(h))go("fam");else if(/orders|balance|billing/.test(h))go("bal");else if(/#(subs|renew)\b/.test(h)){go("subs");if(/#renew\b/.test(h))want=true;if(/#subs\b/.test(h)||want)try{history.replaceState(null,"",location.pathname)}catch(e){}pulse()}};

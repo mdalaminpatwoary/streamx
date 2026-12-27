@@ -362,6 +362,17 @@ module.exports = async (req, res) => {
       const gate = dl ? "window.__DEAL=" + JSON.stringify(dl).replace(/</g, "\\u003c") + ";(function(){try{var D=window.__DEAL,p=location.pathname.replace(/\\/+$/,\"\"),f=p===\"\"||p===\"/index.html\"||p===\"/services\"||p===\"/services/index.html\",q=new URLSearchParams(location.search).get(\"deal\");if(f||q===D.id)sessionStorage.setItem(\"sx_deal\",D.id);if(sessionStorage.getItem(\"sx_deal\")===D.id){for(var k in D.ovr)window.__OVR[k]=D.ovr[k];window.__DEALON=D.id}}catch(e){}})();" : "";
       return res.status(200).send("window.__OVR=" + JSON.stringify(o).replace(/</g, "\\u003c") + ";" + gate + (newp.length ? "window.__NEWP=" + JSON.stringify(newp).replace(/</g, "\\u003c") + ";" : "") + (sale.length ? "window.__SALE=" + JSON.stringify(sale) + ";" : ""));
     }
+    /* Public "Top top-up users" strip for the home page: masked names and prizes only (no photos, no amounts, no emails). */
+    if (req.method === "GET" && req.query.a === "board") {
+      /* One shared copy for 60 seconds per function instance, so extra query strings cannot make every call read the wallet ledger. */
+      const now = Date.now();
+      if (!global.__tbPub || now - global.__tbPub.at > 60000) {
+        const t = await require("./_rewards").topInfo("");
+        global.__tbPub = { at: now, body: { month: t.month, ends: t.ends, prizes: t.prizes, board: t.board.map((x) => ({ rank: x.rank, name: x.name, prize: x.prize })) } };
+      }
+      res.setHeader("Cache-Control", "public, max-age=60, s-maxage=120, stale-while-revalidate=600");
+      return res.status(200).json(global.__tbPub.body);
+    }
     if (req.method === "POST" && req.query.a === "review") return await submitReview(req, res);
     if (req.method !== "GET") return res.status(405).json({ error: "Method not allowed" });
     const k = req.query.k === "tv" ? "tv" : "movie";
