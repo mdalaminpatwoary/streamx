@@ -47,6 +47,7 @@
   function open(){ov.classList.add("on");q.value="";render();if(typeof LOGOS==="undefined"&&!window.__sxl){window.__sxl=1;var sc=document.createElement("script");sc.src="/assets/js/data/logos.js?v=20261221zm";sc.onload=function(){if(ov.classList.contains("on"))render()};document.head.appendChild(sc)}if(window.spData&&typeof PRODUCTS==="undefined")window.spData().then(function(){if(ov.classList.contains("on"))render()});setTimeout(function(){q.focus()},30)}
   function close(){ov.classList.remove("on");q.blur()}
   b.addEventListener("click",open);
+  var hf=document.getElementById("hxFind");if(hf)hf.addEventListener("click",open);   /* home hero search field */
   ov.addEventListener("click",function(e){if(e.target===ov||e.target.closest(".sxs-x"))close()});
   q.addEventListener("input",render);
   q.addEventListener("keydown",function(e){

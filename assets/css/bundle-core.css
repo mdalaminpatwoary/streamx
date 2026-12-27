@@ -1434,6 +1434,18 @@ nav a:hover {
   .nav.pill .navbar{width:max(218px,calc(var(--pw,200px) + var(--hiw,0px)))}
 }
 
+/* Home page: no search icon in the desktop nav (phones keep the Search tab in the bottom bar) */
+@media(min-width:641px){.nr .sx-sb{display:none!important}}
+
+/* Home hero: a quiet search field that opens the same search box as the nav icon (the icon is hidden on desktop) */
+.hx-find{display:flex;align-items:center;gap:12px;width:min(100%,460px);height:52px;margin:18px 0 26px;padding:0 14px 0 18px;border-radius:16px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.045);color:var(--mut);font:600 15px/1 Manrope,system-ui,sans-serif;text-align:left;cursor:pointer;transition:border-color .2s,background .2s,color .2s;-webkit-tap-highlight-color:transparent}
+.hx-find svg{width:19px;height:19px;flex:none}
+.hx-find span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hx-find kbd{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:8px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);font:700 12px Manrope,system-ui,sans-serif;color:var(--mut)}
+.hx-find:hover,.hx-find:focus-visible{border-color:rgba(255,255,255,.26);background:rgba(255,255,255,.075);color:var(--tx);outline:0}
+@media(max-width:640px){.hx-find{display:none}}
+@media(hover:none){.hx-find kbd{display:none}}
+
 /* components/buttons.css */
 .btn {
   display: inline-block;

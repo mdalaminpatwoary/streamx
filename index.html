@@ -1484,6 +1484,18 @@ nav a:hover {
   .nav.pill .navbar{width:max(218px,calc(var(--pw,200px) + var(--hiw,0px)))}
 }
 
+/* Home page: no search icon in the desktop nav (phones keep the Search tab in the bottom bar) */
+@media(min-width:641px){.nr .sx-sb{display:none!important}}
+
+/* Home hero: a quiet search field that opens the same search box as the nav icon (the icon is hidden on desktop) */
+.hx-find{display:flex;align-items:center;gap:12px;width:min(100%,460px);height:52px;margin:18px 0 26px;padding:0 14px 0 18px;border-radius:16px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.045);color:var(--mut);font:600 15px/1 Manrope,system-ui,sans-serif;text-align:left;cursor:pointer;transition:border-color .2s,background .2s,color .2s;-webkit-tap-highlight-color:transparent}
+.hx-find svg{width:19px;height:19px;flex:none}
+.hx-find span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hx-find kbd{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:8px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);font:700 12px Manrope,system-ui,sans-serif;color:var(--mut)}
+.hx-find:hover,.hx-find:focus-visible{border-color:rgba(255,255,255,.26);background:rgba(255,255,255,.075);color:var(--tx);outline:0}
+@media(max-width:640px){.hx-find{display:none}}
+@media(hover:none){.hx-find kbd{display:none}}
+
 /* components/buttons.css */
 .btn {
   display: inline-block;
@@ -4990,6 +5002,7 @@ a.mi{text-decoration:none;color:inherit}
       <a href="/services/" class="btn grad-bg hx-btn"><span data-bn="সব সার্ভিস দেখুন">See all services</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       <a href="/explore/" class="btn ghost" data-bn="কী দেখবেন">What to watch</a>
     </div>
+    <button type="button" class="hx-find" id="hxFind" aria-label="Search services"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span data-bn="Netflix, Spotify, ChatGPT খুঁজুন…">Search Netflix, Spotify, ChatGPT…</span><kbd>/</kbd></button>
     <div class="hx-pay"><span class="hx-pay-l" data-bn="যেভাবে খুশি পেমেন্ট করুন">Pay your way</span><ul><li><img decoding="async" width="209" height="96" src="assets/img/pay/bkash.webp" alt="bKash" onerror="this.replaceWith(document.createTextNode('bKash'))"></li><li><img decoding="async" width="220" height="96" src="assets/img/pay/nagad.webp" alt="Nagad" onerror="this.replaceWith(document.createTextNode('Nagad'))"></li><li><img decoding="async" width="152" height="96" src="assets/img/pay/rocket.webp" alt="Rocket" onerror="this.replaceWith(document.createTextNode('Rocket'))"></li><li><img decoding="async" width="70" height="96" src="assets/img/pay/upay.webp" alt="Upay" onerror="this.replaceWith(document.createTextNode('Upay'))"></li><li><img decoding="async" width="240" height="88" src="assets/img/pay/visa.svg" alt="Visa" onerror="this.replaceWith(document.createTextNode('Visa'))"></li><li><img decoding="async" width="64" height="40" src="assets/img/pay/mastercard.svg" alt="Mastercard" onerror="this.replaceWith(document.createTextNode('Mastercard'))"></li><li data-bn="আরও">+ more</li></ul></div>
     <ul class="hx-trust">
       <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span data-bn="দ্রুত অ্যাক্টিভেশন">Fast activation</span></li>
@@ -5320,12 +5333,12 @@ a.mi{text-decoration:none;color:inherit}
 <script src="assets/js/features/checkout.js?v=20261224q" defer></script>
 <script src="assets/js/features/steps.js?v=20261119zz" defer></script>
 <script src="assets/js/features/faq.js?v=20261224h" defer></script>
-<script src="assets/js/layout/header.js?v=20261218n1" defer></script><script src="assets/js/services-greet.js?v=20261127d" defer></script><script src="assets/js/nav-search.js?v=20261220a1" defer></script><script src="assets/js/nav-tabs.js?v=20261215d" defer></script>
+<script src="assets/js/layout/header.js?v=20261218n1" defer></script><script src="assets/js/services-greet.js?v=20261127d" defer></script><script src="assets/js/nav-search.js?v=20261227s2" defer></script><script src="assets/js/nav-tabs.js?v=20261215d" defer></script>
 <script src="assets/js/features/policies.js?v=20261217a" defer></script>
 <script src="assets/js/layout/scroll-motion.js?v=20261119zz" defer></script>
 <script src="assets/js/layout/page-effects.js?v=20261119zz" defer></script>
 <script src="assets/js/features/front-logos.js?v=20261217x" defer></script>
-<script src="assets/js/features/hero-motion.js?v=20261218m1" defer></script>
+<script src="assets/js/features/hero-motion.js?v=20261227s1" defer></script>
 <script src="assets/js/features/swipe-close.js?v=1" defer></script>
 <script src="assets/js/features/lazy-trending.js?v=20261218n2" defer></script>
 <script src="assets/js/features/notices-teaser.js?v=20261127a" defer></script>
