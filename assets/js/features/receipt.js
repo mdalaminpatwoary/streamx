@@ -20,7 +20,7 @@
     c.fillStyle = RED; c.fillRect(0, 250, W, 8);
     if (logo) { c.save(); rr(c, 80, 62, 96, 96, 22); c.clip(); c.drawImage(logo, 80, 62, 96, 96); c.restore(); }
     txt(c, "StreamX", 200, 112, { w: 800, s: 44, c: "#fff" });
-    txt(c, "Digital subscriptions · streamx.bd", 200, 152, { s: 23, c: "#b9c0e0" });
+    txt(c, "streamx.bd", 200, 152, { s: 23, c: "#b9c0e0" });
     txt(c, "RECEIPT", W - 80, 112, { w: 800, s: 54, c: "#fff", a: "right" });
     txt(c, "Digital receipt", W - 80, 152, { s: 23, c: "#b9c0e0", a: "right" });
 
@@ -46,7 +46,10 @@
     // payment box
     var pay = [];
     if (off) { pay.push(["Payment method", o.pay_method || "—"]); if (o.txn_id) pay.push(["Transaction ID", o.txn_id]); }
-    else { pay.push(["Payment", "Paid online"]); pay.push(["Delivery", ok ? "Delivered" + (o.delivered_at ? " · " + dBD(o.delivered_at) : "") : "Processing"]); }
+    else {
+      var rn = (window.sxOrders || []).some(function (x) { return x !== o && (Date.parse(x.date) || 0) < (Date.parse(o.date) || 0) && (x.lines || []).some(function (l) { return (o.lines || []).some(function (m) { return m.name === l.name; }); }); });   /* an earlier purchase of the same service: this one is a renewal */
+      pay.push(["Payment", "Paid online"]); pay.push([rn ? "Renewal" : "Delivery", ok ? (rn ? "Plan extended" : "Delivered") + (o.delivered_at ? " · " + dBD(o.delivered_at) : "") : "Processing"]);
+    }
     pay.forEach(function (p, i) { var yy = y + i * 76; txt(c, p[0].toUpperCase(), 680, yy, { w: 700, s: 20, c: MUT }); txt(c, p[1], 680, yy + 36, { w: 700, s: 28, m: 480 }); });
 
     // table
