@@ -392,6 +392,9 @@
   });
   /* Family: a payer renews plans for members who accepted the link. The member decides which plans the payer can see ("hidden from family"); the owner's own list always shows everything. */
   var HID = [], HIDSRV = false, FAM = null, famAs = "both", famMsg = "", famMsgBad = false;
+  var OPENS = {};   /* which plan cards the customer opened or closed (kept across repaints) */
+  function cardOpen(s, i) { var k = hkey(s); if (Object.prototype.hasOwnProperty.call(OPENS, k)) return OPENS[k]; return s._left <= 7 || i === 0; }
+  var TGL = '<button type="button" class="ac-tgl" aria-label="Show or hide details"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>';
   function hkey(s) { return s.service + "|" + s.plan + (isGift(s) ? "|" + (s.order_ref || s.id) : ""); }
   function hidLocal() { try { var l = JSON.parse(localStorage.getItem("sx_hid") || "[]"); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
   function hidSaveLocal() { try { localStorage.setItem("sx_hid", JSON.stringify(HID.slice(-40))); } catch (e) {} }
@@ -537,11 +540,11 @@
       var ring = '<div class="ac-ring"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="bg" cx="32" cy="32" r="27"/><circle class="fg" cx="32" cy="32" r="27" data-p="' + left + '"/></svg><div class="ac-left"><b' + (L > 0 ? ' data-n="' + L + '"' : "") + ">" + esc(big) + "</b><small>" + esc(small) + "</small></div></div>";
       var calmRn = s._left > 7 && !isGift(s);
       var ref = s.order_ref ? "#" + esc(String(s.order_ref).slice(-8).toUpperCase()) : "#" + s.id;
-      return pre + '<article class="ac-sub-card ac-v3' + (s._left < 0 ? " is-off" : "") + '" data-hk="' + esc(hkey(s)) + '" style="--st:' + st[1] + ';--i:' + (idx++) + '"><div class="ac-hd">' + tile(s) +
-        '<div class="ac-id"><div class="ac-name">' + esc(s.service) + '<span class="ac-chip">' + st[0] + '</span></div><div class="ac-plan">' + esc(s.plan) + '</div>' + '</div>' + ring + '</div>' +
+      return pre + '<article class="ac-sub-card ac-v3' + (s._left < 0 ? " is-off" : "") + (cardOpen(s, idx) ? " is-open" : "") + '" data-hk="' + esc(hkey(s)) + '" style="--st:' + st[1] + ';--i:' + (idx++) + '"><div class="ac-hd">' + tile(s) +
+        '<div class="ac-id"><div class="ac-name">' + esc(s.service) + '<span class="ac-chip">' + st[0] + '</span></div><div class="ac-plan">' + esc(s.plan) + '</div>' + '</div>' + ring + TGL + '</div><div class="ac-more">' +
         (calmRn ? "" : renewBar(s, msg)) +
         '<div class="ac-m3"><span>Started<b>' + fmt(s.start_date) + '</b></span><span>Expires<b>' + fmt(s.end_date) + '</b></span><span>Order<b>' + ref + '</b></span></div>' +
-        (s._left >= 0 ? loginBox(s) + (calmRn ? renewBar(s, msg) : "") + helpBox(s) : "") + (s._left >= 0 && !isGift(s) ? '<button type="button" class="ac-hide" data-hide="1" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+EYE+'</svg><span>Shared with family</span></button>' : "") + '</article>';
+        (s._left >= 0 ? loginBox(s) + (calmRn ? renewBar(s, msg) : "") + helpBox(s) : "") + (s._left >= 0 && !isGift(s) ? '<button type="button" class="ac-hide" data-hide="1" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+EYE+'</svg><span>Shared with family</span></button>' : "") + '</div></article>';
     }).join("");
     if (rows.length) html = groupBanner() + html;
     if (arch.length) html = (html || "") + '<details class="ac-arch"><summary><span class="ac-archi">' + ic('<path d="M4 7h16M5 7v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7M9 11h6M6 4h12l1 3H5z"/>') + '</span><span class="ac-archt"><b>Subscription history</b><small>Past plans, kept for your records</small></span><em>' + arch.length + '</em><svg class="ac-archc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><ul class="ac-archl">' +
@@ -887,6 +890,11 @@
   rm.addEventListener("click", function (e) { if (e.target === rm || e.target.closest("[data-close]")) closeRenew(); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeRenew(); });
   /* Keyboard focus stays inside whichever popup is open (renew, profile, receipts...) instead of wandering to the page behind it. */
+  document.addEventListener("click", function (e) {
+    var hd = e.target.closest(".ac-sub-card .ac-hd"); if (!hd || e.target.closest("a, button:not(.ac-tgl)")) return;
+    var c = hd.closest(".ac-sub-card"), on = !c.classList.contains("is-open"); c.classList.toggle("is-open", on);
+    var k = c.getAttribute("data-hk"); if (k) OPENS[k] = on;
+  });
   document.addEventListener("keydown", function (e) {
     if (e.key !== "Tab") return;
     var dlg = [].slice.call(document.querySelectorAll("[role=dialog]")).filter(function (d) { return !d.hidden && d.getClientRects().length > 0; }).pop();

@@ -84,18 +84,20 @@
           '<p class="ac-msg" id="blM" role="alert"></p><button class="ac-btn ac-full" id="blSend" type="button">I have paid, send for approval</button>');
   }
   /* Send balance as a gift: details -> review (who it is) -> sent. The server re-checks everything. */
-  var gf = { step: "form", to: "", amt: 0, note: "", msg: "", bad: false, who: null, busy: false };
+  var gf = { step: "form", open: false, to: "", amt: 0, note: "", msg: "", bad: false, who: null, busy: false };
   function gift() {
     var b = $("#blGift"); if (!b) return;
     var inner;
     if (gf.step === "done") inner = '<div class="bg-done"><span class="bg-ok" aria-hidden="true">\u2713</span><b>Gift sent</b><p>' + tk(gf.amt) + ' is on its way to ' + esc(gf.who.name) + ' (' + esc(gf.who.email) + '). We emailed you both.</p><button type="button" class="ac-btn ac-ghost ac-sm" data-gf="again">Send another</button></div>';
     else if (gf.step === "review") inner = '<div class="bg-rev"><small>You are sending</small><b>' + tk(gf.amt) + '</b><span>to ' + esc(gf.who.name) + ' \u00b7 ' + esc(gf.who.email) + '</span>' + (gf.note ? '<em>&ldquo;' + esc(gf.note) + '&rdquo;</em>' : "") + '<p class="ac-note" style="margin:10px 0 0">Gifts are final. The amount leaves your balance now (' + tk(state.balance) + ').</p></div><p class="ac-msg ' + (gf.bad ? "err" : "") + '" role="alert">' + esc(gf.msg) + '</p><div class="bg-btns"><button type="button" class="ac-btn ac-ghost" data-gf="back">Back</button><button type="button" class="ac-btn" data-gf="send"' + (gf.busy ? " disabled" : "") + '>' + (gf.busy ? "Sending\u2026" : "Send " + tk(gf.amt)) + '</button></div>';
-    else inner = '<label class="bl-l" for="bgTo">Their email</label><input class="ac-in" id="bgTo" type="email" inputmode="email" autocomplete="off" placeholder="friend@example.com" maxlength="100" value="' + esc(gf.to) + '">' +
-      '<label class="bl-l">Amount (\u09f3)</label><div class="bl-chips">' + [100, 200, 500, 1000].map(function (n) { return '<button type="button" class="bl-chip' + (gf.amt === n ? " on" : "") + '" data-gamt="' + n + '">' + tk(n) + '</button>'; }).join("") + '</div>' +
-      '<input class="ac-in" id="bgA" type="number" inputmode="numeric" min="20" max="5000" placeholder="Other amount, \u09f320 to \u09f35,000" value="' + (gf.amt && [100, 200, 500, 1000].indexOf(gf.amt) < 0 ? gf.amt : "") + '">' +
-      '<label class="bl-l" for="bgN">Message (optional)</label><input class="ac-in" id="bgN" maxlength="80" placeholder="Happy birthday!" value="' + esc(gf.note) + '">' +
-      '<p class="ac-msg ' + (gf.bad ? "err" : "") + '" role="alert">' + esc(gf.msg) + '</p><button type="button" class="ac-btn ac-full" data-gf="review"' + (gf.busy ? " disabled" : "") + '>' + (gf.busy ? "Checking\u2026" : "Continue") + '</button>';
-    b.innerHTML = '<div class="ac-card bl-gift"><h3 class="bl-h">Send balance as a gift</h3><p class="ac-note" style="margin:0 0 10px">Give store credit to another StreamX customer. They can use it for any plan or renewal. Your balance: <b>' + tk(state.balance) + '</b>.</p>' + inner + '<a class="bg-sub" href="/gift/"><span aria-hidden="true">\ud83c\udf81</span><span>Want to gift a subscription instead?<small>Pick a plan and send a private link. They claim it in their own account.</small></span><span aria-hidden="true">\u2192</span></a>' + '</div>';
+    else inner = '<div class="bg-f"><div class="bg-c"><label class="bl-l" for="bgTo">Their email</label><input class="ac-in" id="bgTo" type="email" inputmode="email" autocomplete="off" placeholder="friend@example.com" maxlength="100" value="' + esc(gf.to) + '"></div>' +
+      '<div class="bg-c"><label class="bl-l" for="bgN">Message <small>(optional)</small></label><input class="ac-in" id="bgN" maxlength="80" placeholder="Happy birthday!" value="' + esc(gf.note) + '"></div>' +
+      '<div class="bg-c bg-wide"><label class="bl-l" for="bgA">Amount (\u09f3)</label><div class="bg-amt"><div class="bl-chips">' + [100, 200, 500, 1000].map(function (n) { return '<button type="button" class="bl-chip' + (gf.amt === n ? " on" : "") + '" data-gamt="' + n + '">' + tk(n) + '</button>'; }).join("") + '</div>' +
+      '<input class="ac-in" id="bgA" type="number" inputmode="numeric" min="20" max="5000" placeholder="Other amount, \u09f320 to \u09f35,000" value="' + (gf.amt && [100, 200, 500, 1000].indexOf(gf.amt) < 0 ? gf.amt : "") + '"></div></div></div>' +
+      '<p class="ac-msg ' + (gf.bad ? "err" : "") + '" role="alert">' + esc(gf.msg) + '</p><button type="button" class="ac-btn bg-go" data-gf="review"' + (gf.busy ? " disabled" : "") + '>' + (gf.busy ? "Checking\u2026" : "Continue") + '</button>';
+    var open = gf.open || gf.step !== "form";
+    b.innerHTML = '<div class="ac-card bl-gift' + (open ? " open" : "") + '"><button type="button" class="bg-head" data-gf="toggle" aria-expanded="' + open + '"><span class="bg-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7M7.5 8a2.5 2.5 0 1 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 1 1 0 5"/></svg></span><span class="bg-ht"><b>Send balance as a gift</b><small>Give store credit to a friend or family member</small></span><svg class="bg-ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' +
+      (open ? '<div class="bg-body"><div class="bg-main"><p class="ac-note bg-lead">They can use it for any plan or renewal. Your balance: <b>' + tk(state.balance) + '</b>.</p>' + inner + '</div><a class="bg-sub" href="/gift/"><span aria-hidden="true">\ud83c\udf81</span><span>Want to gift a subscription instead?<small>Pick a plan and send a private link. They claim it in their own account.</small></span><span aria-hidden="true">\u2192</span></a></div>' : "") + '</div>';
   }
   function gpost(preview) {
     gf.busy = true; gf.msg = ""; gift();
@@ -117,7 +119,8 @@
     var gb = t.closest("[data-gf]");
     if (gb) {
       var act = gb.dataset.gf;
-      if (act === "again") { gf = { step: "form", to: "", amt: 0, note: "", msg: "", bad: false, who: null, busy: false }; gift(); return; }
+      if (act === "again") { gf = { step: "form", open: true, to: "", amt: 0, note: "", msg: "", bad: false, who: null, busy: false }; gift(); return; }
+      if (act === "toggle") { if (gf.step === "form") { gf.open = !gf.open; gift(); } return; }
       if (act === "back") { gf.step = "form"; gf.msg = ""; gift(); return; }
       if (act === "review") {
         gf.to = ($("#bgTo").value || "").trim(); gf.note = ($("#bgN").value || "").trim(); var oa = parseInt(($("#bgA").value || ""), 10); if (oa > 0) gf.amt = oa;
