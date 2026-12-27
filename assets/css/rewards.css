@@ -1,0 +1,55 @@
+/* Home page: Rewards section (monthly top-up board + ways to earn). Gold marks rewards. */
+.rwd .hhead h2{max-width:none;text-wrap:balance}
+.rw-eb{color:#f5c451}
+.rw-gold{background:linear-gradient(100deg,#fbe9a8,#f0b429 55%,#d9a21e);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+.rw-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px;margin-top:34px;align-items:stretch}
+.rw-board{position:relative;overflow:hidden;isolation:isolate;display:flex;flex-direction:column;gap:14px;padding:28px 26px;border-radius:26px;border:1px solid rgba(245,196,81,.28);background:radial-gradient(120% 90% at 0% 0%,rgba(245,196,81,.16),transparent 58%),linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 30px 70px -30px rgba(0,0,0,.6)}
+.rw-board::after{content:"";position:absolute;z-index:-1;right:-70px;bottom:-90px;width:260px;height:260px;border-radius:50%;background:radial-gradient(closest-side,rgba(245,196,81,.16),transparent)}
+.rw-bh{display:flex;align-items:center;gap:14px}
+.rw-tr{flex:none;display:grid;place-items:center;width:56px;height:56px;border-radius:18px;color:#2b1d04;background:linear-gradient(145deg,#fbe9a8,#d9a21e);box-shadow:0 10px 28px rgba(217,162,30,.32)}
+.rw-tr svg{width:28px;height:28px}
+.rw-ey{display:block;font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#f5c451}
+.rw-bh h3{margin:3px 0 0;font-size:clamp(22px,2.2vw,27px);line-height:1.1;letter-spacing:-.02em;text-align:left}
+.rw-sub{margin:0;color:var(--mut);font-size:14px;line-height:1.5}
+.rw-board .tbh-list{list-style:none;margin:6px 0 4px;padding:0;display:grid;gap:10px}
+.rw-board .tbh-list li{display:flex;align-items:center;gap:12px;min-width:0;padding:14px 16px;border-radius:18px;border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.04)}
+.rw-board .tbh-list li:first-child{padding:18px 18px;border-color:rgba(245,196,81,.4);background:linear-gradient(120deg,rgba(245,196,81,.16),rgba(255,255,255,.03))}
+.tbh-rk{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;font-weight:800;font-size:14px;color:#1a1a1a}
+.rw-board .tbh-list li:first-child .tbh-rk{width:40px;height:40px;font-size:16px}
+.tbh-list li:nth-child(1) .tbh-rk{background:linear-gradient(145deg,#fbe9a8,#d9a21e)}
+.tbh-list li:nth-child(2) .tbh-rk{background:linear-gradient(145deg,#f1f4fb,#a5aec3)}
+.tbh-list li:nth-child(3) .tbh-rk{background:linear-gradient(145deg,#f0c299,#b0693a)}
+.tbh-nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;font-size:15px}
+.tbh-list li.open .tbh-nm{color:var(--mut);font-weight:600}
+.tbh-list li.open .tbh-rk{background:transparent;border:1.5px dashed rgba(148,163,184,.5);color:var(--mut)}
+.tbh-pz{flex:none;font-weight:800;font-size:18px;color:#f5c451}
+.rw-board .btn{align-self:stretch;justify-content:center;text-align:center;margin-top:auto}
+.rw-board small{text-align:center;color:var(--mut);font-size:12px;line-height:1.4}
+.rw-ways{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.rw-w{position:relative;overflow:hidden;isolation:isolate;padding:22px 22px 20px;border-radius:22px;border:1px solid rgba(255,255,255,.1);background:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,.015));transition:transform .25s cubic-bezier(.2,.8,.2,1),border-color .25s,box-shadow .25s}
+.rw-w::before{content:"";position:absolute;left:22px;right:22px;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(245,196,81,.6),transparent);opacity:.55}
+.rw-wi{position:absolute;right:18px;top:18px;display:grid;place-items:center;width:34px;height:34px;border-radius:11px;color:#f5c451;background:rgba(245,196,81,.1);border:1px solid rgba(245,196,81,.22)}
+.rw-wi svg{width:18px;height:18px}
+.rw-n{display:block;font-size:clamp(30px,3.2vw,40px);line-height:1;font-weight:800;letter-spacing:-.03em;background:linear-gradient(100deg,#fbe9a8,#f0b429 60%,#d9a21e);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+.rw-w h3{margin:12px 0 6px;font-size:17px;letter-spacing:-.01em;text-align:left}
+.rw-w p{margin:0;color:#9aa3bd;font-size:14px;line-height:1.55}
+@media(hover:hover){.rw-w:hover{transform:translateY(-3px);border-color:rgba(245,196,81,.38);box-shadow:0 22px 40px -26px rgba(245,196,81,.4)}}
+.rw-foot{margin:22px 0 0;text-align:center;color:var(--mut);font-size:14px}
+.rw-foot a{color:#f5c451;font-weight:700;text-decoration:none}.rw-foot a:hover{text-decoration:underline}
+.rwd .hhead p{max-width:30ch}
+@media(max-width:1000px){.rw-grid{grid-template-columns:1fr}}
+@media(max-width:560px){.rw-ways{grid-template-columns:1fr;gap:12px}.rw-board{padding:22px 18px}.rw-w{padding:20px 18px}.rw-grid{margin-top:26px}}
+@media(prefers-reduced-motion:reduce){.rw-w{transition:none}.rw-w:hover{transform:none}}
+.rwd .grad.rw-gold{background:linear-gradient(100deg,#fbe9a8,#f0b429 55%,#d9a21e);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+.rw-board .tbh-list{flex:1;grid-template-rows:1.25fr 1fr 1fr;align-content:stretch}
+.rwd .rw-gold .w,.rwd .rw-gold .w *{background:linear-gradient(100deg,#fbe9a8,#f0b429 60%,#d9a21e);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+.rw-ways{grid-auto-rows:auto;align-content:start}
+.rw-gl{grid-column:1/-1;margin:0;padding:0;font-size:11.5px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#f5c451;text-align:left;display:flex;align-items:center;gap:12px}
+.rw-gl::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(245,196,81,.35),transparent)}
+.rw-gl:not(:first-child){margin-top:8px}
+.rwd .eyebrow::before{background:#f5c451}
+.rw-board small{color:#aab2c8;font-size:12.5px}
+.rw-foot{margin-top:26px}
+.rw-more{display:inline-flex;align-items:center;justify-content:center;padding:14px 26px;border-radius:16px;border:1px solid rgba(245,196,81,.4);background:rgba(245,196,81,.08);color:#f5c451;font-weight:700;text-decoration:none;transition:background .2s,border-color .2s}
+.rw-more:hover,.rw-more:focus-visible{background:rgba(245,196,81,.16);border-color:rgba(245,196,81,.7);text-decoration:none;outline:0}
+@media(max-width:560px){.rw-more{width:100%}}
