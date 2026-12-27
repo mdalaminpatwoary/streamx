@@ -1,0 +1,328 @@
+/* Account page: calm, refined dark. Loaded last. Quiet neutral surfaces, thin borders, no glows or gradient fills; red is only a small accent.
+   Tokens first, then each area. */
+:root{
+  --bg:#0b0d12;--card:#12151c;--line:rgba(255,255,255,.075);--tx:#eceef4;--mut:#8b93a7;--ac:#e5392d;--g:#e5392d;
+  --s1:#11141b;--s2:#161a23;--s3:#1b202a;--bd:rgba(255,255,255,.075);--bd2:rgba(255,255,255,.12);--soft:rgba(229,57,45,.1);
+  --r1:18px;--r2:13px;
+}
+body{background:var(--bg);color:var(--tx)}
+body::before{display:none!important}
+html{background:var(--bg)}
+
+/* ---- top bar and headings ---- */
+.ac-top a.back{color:var(--mut);font-weight:600}
+.ac-top a.back:hover{color:var(--tx)}
+.ac-eyebrow{color:var(--mut);letter-spacing:.14em}
+.ac-eyebrow::before{background:var(--ac);width:16px}
+
+/* ---- generic surfaces: one calm card style ---- */
+.ac-card,.ac-foot,.ac-arch,.ac-sub-card,.ac-sub-card.ac-v3,.ac-ord,.ac-prof,.bl-card,.rx-card,.rx-stats,.rw-tz,.rw-hero,.ac-gift,.ac-lbx,.ac-arl{
+  background:var(--s1)!important;border:1px solid var(--bd)!important;border-radius:var(--r1)!important;box-shadow:none!important;backdrop-filter:none!important}
+.ac-sub-card.ac-v3{padding:22px 22px 20px;gap:16px}
+.ac-ord{border-radius:var(--r1)!important}
+.ac-card{padding:24px}
+
+/* the thin status bar on top of plan cards: a short quiet line */
+.ac-v3::before{height:2px!important;left:22px!important;right:auto!important;width:44px!important;border-radius:0 0 3px 3px!important;background:var(--st)!important;opacity:.9}
+
+/* ---- profile header ---- */
+header.ac-id,.ac-prof.ac-id{padding:20px 22px!important;margin-bottom:12px;overflow:visible}
+.ac-av{background:var(--s3)!important;color:var(--tx)!important;box-shadow:inset 0 0 0 1px var(--bd2)!important;font-weight:700}
+.ac-avw{box-shadow:none!important;background:none!important}
+.ac-avw::before,.ac-avw::after{display:none!important}
+.ac-prof .ac-hi,.ac-hi{background:none!important;-webkit-text-fill-color:var(--tx)!important;color:var(--tx)!important;font-weight:700;letter-spacing:-.02em;font-size:26px}
+.ac-gr{color:var(--mut)!important;letter-spacing:.02em;text-transform:none!important;font-weight:600}
+.ac-em{color:var(--mut)!important}
+.ac-bell{background:var(--s2)!important;border:1px solid var(--bd)!important;color:var(--mut)!important;box-shadow:none!important}
+.ac-bell:hover{color:var(--tx)!important;border-color:var(--bd2)!important}
+.ac-bell i{background:var(--ac)!important}
+
+/* ---- balance + stats strip ---- */
+.ac-prof.ac-num{padding:14px!important;gap:12px;margin-bottom:16px}
+.ac-bal{background:var(--s2)!important;border:1px solid var(--bd)!important;border-radius:var(--r2)!important;box-shadow:none!important}
+.ac-bal::before,.ac-bal::after{display:none!important}
+.ac-bal-i{background:var(--soft)!important;border:0!important;color:#ff8c80!important}
+.ac-bal-t small{color:var(--mut)!important;letter-spacing:.1em}
+.ac-bal-eye{background:var(--s3)!important;border:1px solid var(--bd)!important;color:var(--mut)!important}
+.ac-bal-add{background:var(--ac)!important;box-shadow:none!important;border-radius:10px!important;padding:10px 16px!important;font-weight:700}
+.ac-bal-add:hover{background:#f04a3e!important;transform:none}
+.ac-stats{background:transparent!important;border:0!important}
+.ac-stat{background:var(--s2)!important;border:1px solid var(--bd)!important;box-shadow:none!important}
+.ac-stat b{background:none!important;-webkit-text-fill-color:var(--tx)!important;color:var(--tx)!important;font-weight:700}
+.ac-stat span{color:var(--mut)!important}
+button.ac-stat:hover{border-color:var(--bd2)!important;background:var(--s3)!important}
+
+/* ---- tabs ---- */
+.ac-tabs{background:var(--s1)!important;border:1px solid var(--bd)!important;box-shadow:none!important;border-radius:14px!important;padding:4px}
+.ac-tabs button{color:var(--mut)!important;border-radius:10px!important;font-weight:600}
+.ac-tabs button:hover{color:var(--tx)!important}
+.ac-tabs button.on,.ac-tabs button[aria-selected=true]{background:var(--s3)!important;color:var(--tx)!important;box-shadow:none!important;border:0!important}
+.ac-tabs button.on svg,.ac-tabs button[aria-selected=true] svg{color:var(--ac);stroke:var(--ac)}
+.ac-lede,#sub{color:var(--mut)!important}
+
+/* ---- section headings ---- */
+.ac-sech{color:var(--mut)!important;letter-spacing:.14em;font-weight:700}
+.ac-sech em{background:var(--s2)!important;color:var(--mut)!important;border:1px solid var(--bd)}
+.ac-sech::after{background:var(--bd)!important}
+
+/* ---- renew together banner ---- */
+.ac-rg{background:var(--s1)!important;border:1px solid var(--bd)!important;border-left:3px solid #d9a441!important;border-radius:var(--r2)!important;box-shadow:none!important}
+.ac-rgt{color:#d9a441!important;letter-spacing:.14em}
+
+/* ---- plan card internals: flatten the nested boxes ---- */
+.ac-v3 .ac-rn,.ac-rn{background:var(--s2)!important;border:1px solid var(--bd)!important;border-radius:var(--r2)!important;box-shadow:none!important}
+.ac-rn.soon,.ac-rn.t-soon,.ac-rn.t-today{border-left:3px solid #d9a441!important}
+.ac-rn.late,.ac-rn.t-late{border-left:3px solid #e5604f!important}
+.ac-rn.t-calm{border-left:3px solid #3fae7a!important}
+.ac-rnt,.ac-rnb{color:var(--tx)}
+.ac-rp{background:var(--ac)!important;box-shadow:none!important;border:0!important;border-radius:11px!important;font-weight:700}
+.ac-rp:hover,.ac-rn.t-calm .ac-rp:hover{background:#f04a3e!important;box-shadow:none!important;transform:none}
+.ac-rp.alt,.ac-rn.t-calm .ac-rp{background:var(--s3)!important;border:1px solid var(--bd2)!important;color:var(--tx)!important}
+.ac-m3,.ac-mx,.ac-v3 .ac-dates{background:var(--s2)!important;border:1px solid var(--bd)!important;border-radius:var(--r2)!important}
+.ac-arl{background:var(--s2)!important;border-radius:var(--r2)!important}
+.ac-help,.ac-lbx,.ac-lbx.ac-gift{background:var(--s2)!important;border:1px solid var(--bd)!important;border-radius:var(--r2)!important;box-shadow:none!important}
+.ac-hpi,.ac-hc,.ac-dic,.rx-ic,.rw-tz .rw-i{background:var(--soft)!important;border:0!important;color:#ff8c80!important;box-shadow:none!important}
+.ac-ring circle:first-child{stroke:rgba(255,255,255,.08)}
+.ac-chip{border-radius:8px!important;font-weight:700;letter-spacing:.03em}
+.ac-track{background:rgba(255,255,255,.07)!important}
+
+/* ---- buttons: refined, flat, 12px ---- */
+.ac-btn{background:var(--ac)!important;border-radius:12px!important;box-shadow:none!important;font-weight:700;padding:12px 22px}
+.ac-btn:hover{background:#f04a3e!important;transform:none!important}
+.ac-btn.ac-ghost,.ac-ghost{background:var(--s2)!important;border:1px solid var(--bd2)!important;color:var(--tx)!important;box-shadow:none!important}
+.ac-btn.ac-ghost:hover,.ac-ghost:hover{background:var(--s3)!important}
+.ac-go,.ac-send,.ac-pko button{background:var(--ac)!important;box-shadow:none!important;border-radius:12px!important}
+.ac-in{background:var(--s2)!important;border:1px solid var(--bd2)!important;border-radius:12px!important}
+.ac-in:focus{outline:0!important;border-color:rgba(229,57,45,.7)!important;box-shadow:0 0 0 3px rgba(229,57,45,.14)!important}
+
+/* ---- billing: history rows and orders ---- */
+.ac-ord{padding:20px 22px}
+.ac-ord .ac-ol,.ac-ord .ac-or{background:var(--s2)!important;border:1px solid var(--bd);border-radius:var(--r2)!important}
+.ac-os.ok{background:rgba(63,174,122,.12)!important;color:#5cc795!important;border:0!important;border-radius:8px!important}
+.ac-rc{background:var(--s2)!important;border:1px solid var(--bd2)!important;color:var(--tx)!important;border-radius:10px!important;box-shadow:none!important}
+.ac-rc:hover{background:var(--s3)!important}
+
+/* ---- rewards and level cards: quiet instead of glowing ---- */
+.lv-card,.lv-card.lv-pro,.lv-card.lv-elite,.tb{background:var(--s1)!important;border:1px solid var(--bd)!important;box-shadow:none!important;border-radius:var(--r1)!important}
+.lv-card::before{display:none!important}
+.lv-main h3{background:none!important;-webkit-text-fill-color:var(--tx)!important;color:var(--tx)!important}
+.lv-bar{background:rgba(255,255,255,.07)!important}
+.lv-bar i{box-shadow:none!important}
+.rw-hero{background:var(--s1)!important}
+
+/* ---- modals / side sheets ---- */
+.ac-sh{background:var(--s1)!important;border:1px solid var(--bd2)!important;box-shadow:0 30px 80px -20px rgba(0,0,0,.7)!important;border-radius:22px!important}
+.ac-sh::before{display:none!important}
+.ac-shi{background:var(--soft)!important;border:0!important}
+.ac-shf{background:transparent!important}
+.ac-dlist li,.ac-eta{background:var(--s2)!important;border:1px solid var(--bd)!important;border-radius:12px!important}
+.pmx{background:var(--s2)!important;border:1px solid var(--bd)!important}
+.pmx-th{background:var(--s3)!important;box-shadow:none!important;border:1px solid var(--bd2)}
+.pmx[data-m="manual"] .pmx-th{background:var(--s3)!important;box-shadow:none!important}
+
+/* ---- sign-in card ---- */
+.ac-login,.ac-login.ac-card,section.ac-card{background:var(--s1)!important}
+
+/* ---- calmer motion: no lifts or shimmer ---- */
+.ac-track i::after,.ac-go::after,#psave::after{display:none!important}
+.ac-sub-card:hover,.ac-ord:hover{transform:none!important}
+
+/* gift row (inline-styled link in the page) */
+#app a[href="/gift/"]{background:var(--s1)!important;border:1px solid var(--bd)!important;border-radius:var(--r2)!important;padding:16px 18px!important;transition:border-color .2s,background .2s}
+#app a[href="/gift/"]:hover{background:var(--s2)!important;border-color:var(--bd2)!important}
+
+/* ring: no glow */
+.ac-ring,.ac-ring svg,.ac-ring circle{filter:none!important;box-shadow:none!important}
+
+/* ---- finishing touches ---- */
+/* urgent renew banners get a little more presence */
+.ac-rn.t-today,.ac-rn.t-soon,.ac-rn.soon{background:linear-gradient(90deg,rgba(217,164,65,.07),var(--s2) 70%)!important;border-color:rgba(217,164,65,.28)!important;border-left-color:#d9a441!important}
+.ac-rn.t-late,.ac-rn.late{background:linear-gradient(90deg,rgba(229,96,79,.08),var(--s2) 70%)!important;border-color:rgba(229,96,79,.3)!important;border-left-color:#e5604f!important}
+/* brand accent: a short red line under the active tab, ring on the avatar */
+.ac-tabs button{position:relative}
+.ac-tabs button.on::after,.ac-tabs button[aria-selected=true]::after{content:"";position:absolute;left:50%;bottom:3px;width:22px;height:2px;margin-left:-11px;border-radius:2px;background:var(--ac)}
+.ac-av{box-shadow:inset 0 0 0 1px var(--bd2),0 0 0 3px var(--s1),0 0 0 4px rgba(229,57,45,.55)!important}
+/* stats: bigger numbers, clearer hierarchy */
+.ac-stat b{font-size:30px!important;letter-spacing:-.03em}
+
+/* ---- polish pass: contrast, touch targets, readable sizes, consistent radii ---- */
+:root{--ac:#d92f24;--r-in:12px;--r-card:18px}
+.ac-rp,.ac-btn,.ac-bal-add,.ac-go,.ac-send,.ac-pko button{background:#d92f24!important}
+.ac-rp:hover,.ac-btn:hover,.ac-bal-add:hover{background:#e63a2e!important}
+.ac-rp.alt,.ac-rn.t-calm .ac-rp{background:var(--s3)!important}
+/* radii: 18 for cards, 12 for everything inside */
+.ac-card,.ac-foot,.ac-arch,.ac-sub-card,.ac-sub-card.ac-v3,.ac-ord,.ac-prof,.bl-card,.rx-card,.rx-stats,.rw-hero,.lv-card,.tb,.ac-sh{border-radius:var(--r-card)!important}
+.ac-rn,.ac-m3,.ac-mx,.ac-arl,.ac-help,.ac-lbx,.ac-rg,.ac-bal,.ac-stat,.ac-in,.ac-btn,.ac-rp,.ac-rc,.ac-tabs,.ac-dlist li,.ac-eta,#app a[href="/gift/"],.ac-bal-add,.ac-go,.ac-send{border-radius:var(--r-in)!important}
+.ac-tabs button{border-radius:9px!important}
+.ac-tile{border-radius:14px!important}
+/* touch targets */
+.ac-bell,.ac-bal-eye{min-width:40px;min-height:40px;width:40px;height:40px}
+.ac-top a.back,a.back{display:inline-flex;align-items:center;min-height:40px;padding:0 4px}
+.ac-rwa{min-height:40px;display:inline-flex;align-items:center;justify-content:center}
+.ac-lnk,.ac-rbtn{min-height:36px}
+/* nothing under 11px */
+@media(max-width:600px){
+  .ac-stat span,.ac-chip,.ac-rnt,.ac-m3 span,.ac-sech,.ac-bal-t small,.ac-lbh,.ac-eyebrow{font-size:11px!important}
+  .ac-stat span{letter-spacing:0}
+}
+.ac-left small{font-size:10.5px!important}
+
+/* ---- glass layer: same navy glass as the rest of the site, kept calm ---- */
+:root{
+  --bg:#0a0d1a;
+  --s1:rgba(18,23,48,.55);--s2:rgba(255,255,255,.04);--s3:rgba(255,255,255,.075);
+  --bd:rgba(255,255,255,.10);--bd2:rgba(255,255,255,.17);
+}
+html,body{background:#0a0d1a!important}
+body::before{display:block!important;content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(60% 42% at 8% -6%,rgba(237,49,36,.15),transparent 70%),
+             radial-gradient(55% 45% at 98% 4%,rgba(79,107,255,.14),transparent 70%),
+             radial-gradient(60% 40% at 80% 104%,rgba(237,49,36,.09),transparent 70%)}
+/* top-level cards: translucent navy glass with a faint light edge */
+.ac-prof,.ac-sub-card,.ac-sub-card.ac-v3,.ac-ord,.ac-card,.ac-foot,.ac-arch,.ac-rg,.ac-tabs,.bl-card,.rx-card,.rx-stats,.rw-hero,.lv-card,.lv-card.lv-pro,.lv-card.lv-elite,.tb,#app a[href="/gift/"]{
+  background:linear-gradient(160deg,rgba(255,255,255,.065),rgba(255,255,255,.022) 60%),rgba(14,19,42,.55)!important;
+  border:1px solid rgba(255,255,255,.11)!important;
+  
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 18px 40px -26px rgba(0,0,0,.7)!important}
+/* hero (profile) a touch brighter than the rest */
+header.ac-id,.ac-prof.ac-id{background:linear-gradient(150deg,rgba(255,255,255,.085),rgba(255,255,255,.025) 65%),rgba(16,21,46,.58)!important}
+/* inner panels: a lighter glass inside the card */
+.ac-rn,.ac-m3,.ac-mx,.ac-arl,.ac-help,.ac-lbx,.ac-bal,.ac-stat,.ac-in{background:rgba(255,255,255,.035)!important;border:1px solid rgba(255,255,255,.085)!important}
+.ac-tabs button.on,.ac-tabs button[aria-selected=true]{background:rgba(255,255,255,.09)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)!important}
+.ac-rn.t-today,.ac-rn.t-soon,.ac-rn.soon{background:linear-gradient(90deg,rgba(217,164,65,.09),rgba(255,255,255,.03) 70%)!important}
+.ac-rn.t-late,.ac-rn.late{background:linear-gradient(90deg,rgba(229,96,79,.10),rgba(255,255,255,.03) 70%)!important}
+/* sheets and popups stay nearly opaque so text is always readable */
+.ac-sh{background:rgba(12,16,36,.94)!important;}
+.ac-av{background:rgba(255,255,255,.07)!important}
+/* a soft light on the primary buttons, no glow */
+.ac-rp:not(.alt),.ac-btn,.ac-bal-add{box-shadow:inset 0 1px 0 rgba(255,255,255,.22)!important}
+
+.ac-rg{border-left:3px solid #d9a441!important}
+body::before{background:radial-gradient(60% 42% at 8% -6%,rgba(237,49,36,.19),transparent 70%),radial-gradient(55% 45% at 98% 4%,rgba(79,107,255,.17),transparent 70%),radial-gradient(60% 40% at 80% 104%,rgba(237,49,36,.11),transparent 70%)}
+
+/* ---- tinted glass: light that fades across each card ---- */
+header.ac-id,.ac-prof.ac-id{
+  background:radial-gradient(90% 140% at 0% 0%,rgba(237,49,36,.14),transparent 55%),
+             radial-gradient(80% 140% at 100% 100%,rgba(79,107,255,.14),transparent 60%),
+             linear-gradient(150deg,rgba(255,255,255,.085),rgba(255,255,255,.025) 65%),rgba(16,21,46,.58)!important}
+.ac-prof.ac-num{
+  background:radial-gradient(70% 160% at 100% 0%,rgba(79,107,255,.09),transparent 60%),
+             linear-gradient(160deg,rgba(255,255,255,.065),rgba(255,255,255,.022) 60%),rgba(14,19,42,.55)!important}
+/* plan cards: a soft wash in the plan's status colour (green active, amber soon, red ended) */
+.ac-sub-card.ac-v3{
+  background:radial-gradient(75% 85% at 0% 0%,color-mix(in srgb,var(--st,#6b7390) 15%,transparent),transparent 58%),
+             linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.02) 60%),rgba(14,19,42,.55)!important}
+.ac-sub-card.ac-v3.is-off{
+  background:radial-gradient(75% 85% at 0% 0%,color-mix(in srgb,var(--st,#6b7390) 11%,transparent),transparent 58%),
+             linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,.015) 60%),rgba(14,19,42,.5)!important}
+/* billing, lists and footer: barely-there cool tint */
+.ac-ord,.bl-card,.ac-card,.ac-foot,.ac-arch{
+  background:radial-gradient(80% 120% at 0% 0%,rgba(143,162,255,.07),transparent 60%),
+             linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.02) 60%),rgba(14,19,42,.55)!important}
+/* renew together: warm amber wash on the left */
+.ac-rg{background:linear-gradient(90deg,rgba(217,164,65,.10),transparent 55%),linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.02) 60%),rgba(14,19,42,.55)!important}
+
+/* ---- sign-in card: same tinted glass ---- */
+.ac-card.ac-login,.ac-login{
+  background:radial-gradient(90% 70% at 0% 0%,rgba(237,49,36,.13),transparent 58%),
+             radial-gradient(80% 70% at 100% 100%,rgba(79,107,255,.13),transparent 60%),
+             linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.025) 60%),rgba(16,21,46,.58)!important;
+  border:1px solid rgba(255,255,255,.12)!important;border-radius:22px!important;
+  
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 30px 60px -30px rgba(0,0,0,.8)!important}
+.ac-login .ac-in{background:rgba(255,255,255,.045)!important}
+.ac-login .ac-soc button,.ac-login .ac-soc a,.ac-login .ac-rbtn,.ac-login .ac-alt{background:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.12)!important}
+
+/* avatar: one fine ring */
+.ac-av{box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 0 0 3px rgba(229,57,45,.35)!important}
+
+/* ---- banners: no left edge; state shown by chip, tint and an even hairline ---- */
+.ac-rn,.ac-rn.t-calm,.ac-rn.t-soon,.ac-rn.t-today,.ac-rn.t-late,.ac-rn.soon,.ac-rn.late,.ac-rg{border-left-width:1px!important}
+.ac-rn.t-calm{border-color:rgba(63,174,122,.22)!important;background:linear-gradient(90deg,rgba(63,174,122,.07),rgba(255,255,255,.03) 70%)!important}
+.ac-rn.t-soon,.ac-rn.t-today,.ac-rn.soon{border-color:rgba(217,164,65,.34)!important;background:linear-gradient(90deg,rgba(217,164,65,.11),rgba(255,255,255,.03) 70%)!important}
+.ac-rn.t-late,.ac-rn.late{border-color:rgba(229,96,79,.36)!important;background:linear-gradient(90deg,rgba(229,96,79,.12),rgba(255,255,255,.03) 70%)!important}
+.ac-rg{border-color:rgba(217,164,65,.30)!important}
+/* chips a little clearer */
+.ac-rn.t-soon .ac-rnt,.ac-rn.t-today .ac-rnt{color:#f0c36a!important;border-color:rgba(217,164,65,.5)!important;background:rgba(217,164,65,.14)!important}
+.ac-rn.t-late .ac-rnt{color:#ff9a8c!important;border-color:rgba(229,96,79,.5)!important;background:rgba(229,96,79,.14)!important}
+.ac-rn.t-calm .ac-rnt{color:#7fd6a8!important;border-color:rgba(63,174,122,.4)!important;background:rgba(63,174,122,.12)!important}
+.ac-rn::before{display:none!important}
+
+/* ======== glassmorphism: same pattern as the cart drawer and the rest of the site ======== */
+/* richer backdrop so the glass has colour to pick up: blue top-right, red bottom-left (as on the cart) */
+body::before{background:radial-gradient(60% 45% at 100% 0%,rgba(79,107,255,.26),transparent 70%),radial-gradient(55% 45% at 0% 100%,rgba(237,49,36,.24),transparent 70%),radial-gradient(45% 35% at 6% 0%,rgba(237,49,36,.12),transparent 70%)!important}
+/* brighter glass edge and highlight, rounder corners */
+.ac-prof,.ac-sub-card,.ac-sub-card.ac-v3,.ac-ord,.ac-card,.ac-foot,.ac-arch,.ac-rg,.bl-card,.lv-card,.ac-card.ac-login{border-color:rgba(255,255,255,.14)!important;border-radius:22px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 0 0 1px rgba(255,255,255,.03),0 24px 50px -28px rgba(0,0,0,.75)!important}
+.ac-tabs{border-color:rgba(255,255,255,.14)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.1)!important}
+/* inner cards: 5% white, 16px */
+.ac-rn,.ac-m3,.ac-mx,.ac-help,.ac-lbx,.ac-bal,.ac-stat,.ac-in,#app a[href="/gift/"],.ac-dlist li,.ac-eta{background:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.1)!important;border-radius:16px!important}
+.ac-rn.t-calm,.ac-rn.t-soon,.ac-rn.t-today,.ac-rn.t-late,.ac-rn.soon,.ac-rn.late{border-radius:16px!important}
+/* primary buttons: the site's red gradient pill */
+.ac-rp:not(.alt),.ac-btn,.ac-bal-add,.ac-go,.ac-send,.ac-pko button,.ac-rn.t-soon .ac-rp,.ac-rn.t-today .ac-rp,.ac-rn.t-late .ac-rp{background:linear-gradient(90deg,#d92b20,#ee4533)!important;border:0!important;border-radius:99px!important;color:#fff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 12px 26px -14px rgba(237,49,36,.85)!important}
+.ac-rp:not(.alt):hover,.ac-btn:hover,.ac-bal-add:hover{filter:brightness(1.07);background:linear-gradient(90deg,#d92b20,#ee4533)!important}
+.ac-rn.t-calm .ac-rp{background:rgba(255,255,255,.07)!important;border:1px solid rgba(255,255,255,.16)!important;border-radius:99px!important;box-shadow:none!important}
+/* secondary pills */
+.ac-btn.ac-ghost,.ac-ghost,.ac-rc,.ac-lnk.ac-pill,.ac-foot button,.ac-soc button,.ac-rbtn{border-radius:99px!important;background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.14)!important;box-shadow:none!important}
+.ac-bell,.ac-bal-eye{background:rgba(255,255,255,.07)!important;border:1px solid rgba(255,255,255,.14)!important}
+/* tabs: pill track, red-gradient thumb like the Pay online / Pay manually switch */
+.ac-tabs{border-radius:99px!important;padding:4px}
+.ac-tabs button{border-radius:99px!important}
+.ac-tabs button.on,.ac-tabs button[aria-selected=true]{background:linear-gradient(135deg,#f0584a,#d92b20)!important;color:#fff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 10px 22px -12px rgba(237,49,36,.8)!important}
+.ac-tabs button.on svg,.ac-tabs button[aria-selected=true] svg{color:#fff;stroke:#fff}
+.ac-tabs button.on::after,.ac-tabs button[aria-selected=true]::after{display:none}
+/* sign-in inputs and card */
+.ac-login .ac-in{border-radius:14px!important}
+
+/* ======== one look on every device ======== */
+/* no backdrop blur anywhere on these pages: it differs between Mac, iPhone and Android (and flickers on Chrome Android).
+   The glass look comes from tint, gradient, border and highlight, which render the same everywhere. */
+.ac-prof,.ac-sub-card,.ac-ord,.ac-card,.ac-foot,.ac-arch,.ac-rg,.ac-tabs,.ac-bal,.ac-sh,.ac-modal,.ac-ov,.ml-q button,.bl-card,.lv-card,.ac-login,#app a[href="/gift/"],.ac-bell{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+/* slightly denser base so the glass reads the same without blur */
+.ac-prof,.ac-sub-card.ac-v3,.ac-ord,.ac-card,.ac-foot,.ac-arch,.ac-rg,.bl-card,.ac-tabs{background-color:rgba(13,18,40,.72)!important}
+header.ac-id{background-color:rgba(16,21,46,.7)!important}
+.ac-sh{background:rgba(12,16,36,.96)!important}
+
+/* buttons and active tab: deeper red at the light end so white text passes 4.5:1 */
+.ac-rp:not(.alt),.ac-btn,.ac-bal-add,.ac-go,.ac-send,.ac-pko button,.ac-rn.t-soon .ac-rp,.ac-rn.t-today .ac-rp,.ac-rn.t-late .ac-rp,.ac-rp:not(.alt):hover,.ac-btn:hover,.ac-bal-add:hover{background:linear-gradient(90deg,#c9281d,#d6322a)!important}
+.ac-tabs button.on,.ac-tabs button[aria-selected=true]{background:linear-gradient(135deg,#d6322a,#c9281d)!important}
+/* touch size and small text */
+.ac-bal-add{min-height:40px;padding:0 20px!important}
+.ac-topic{min-height:40px}
+.ac-left small{font-size:11px!important}
+
+/* ======== profile header, redesigned ======== */
+header.ac-id{position:relative;overflow:hidden;padding:26px 30px!important;gap:24px!important;align-items:center}
+header.ac-id::before{content:"";position:absolute;left:24px;right:24px;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.38),transparent);pointer-events:none}
+/* avatar: gradient ring (red to blue, the brand colours) around a deep glass disc */
+header.ac-id .ac-avw{flex:none;padding:3px;border-radius:50%;background:conic-gradient(from 200deg,#ed3124,#8fa2ff 45%,#ed3124 90%)!important;box-shadow:0 16px 36px -16px rgba(237,49,36,.7)!important}
+header.ac-id .ac-av{width:76px;height:76px;border:3px solid #0d1330;border-radius:50%;font-size:30px;font-weight:700;color:#fff!important;background:linear-gradient(145deg,#2a3263,#141a3a)!important;box-shadow:none!important;overflow:hidden}
+header.ac-id .ac-av img{width:100%;height:100%;object-fit:cover;display:block}
+/* text block */
+header.ac-id .ac-gr{display:block!important;margin:0 0 6px;padding:0;color:#ff8f82!important;font:800 11px Manrope,system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase}
+header.ac-id .ac-hi{font-size:32px!important;line-height:1.1;letter-spacing:-.03em;font-weight:800;color:#fff!important;-webkit-text-fill-color:#fff!important}
+header.ac-id .ac-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding:0}
+header.ac-id .ac-em,header.ac-id .ac-pv,header.ac-id .ac-lv{display:inline-flex;align-items:center;gap:7px;margin:0;padding:6px 13px;border-radius:99px;font:600 12.5px Manrope,system-ui,sans-serif;line-height:1.2;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#d3d9ee!important}
+header.ac-id .ac-em::before{content:"";width:14px;height:14px;flex:none;background:currentColor;opacity:.75;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='3'/%3E%3Cpath d='m4 7 8 6 8-6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='3'/%3E%3Cpath d='m4 7 8 6 8-6'/%3E%3C/svg%3E") center/contain no-repeat}
+header.ac-id .ac-pv{color:#cfe9d8!important;border-color:rgba(74,222,128,.3);background:rgba(74,222,128,.08)}
+header.ac-id .ac-lv::before{content:"";width:8px;height:8px;border-radius:50%;background:#aab4d4;box-shadow:0 0 0 3px rgba(170,180,212,.18)}
+header.ac-id .ac-lv[data-k="pro"]{color:#cfe0ff!important;border-color:rgba(143,180,255,.4);background:rgba(143,180,255,.1)}
+header.ac-id .ac-lv[data-k="pro"]::before{background:#8fb4ff;box-shadow:0 0 0 3px rgba(143,180,255,.2)}
+header.ac-id .ac-lv[data-k="elite"]{color:#ffe3a1!important;border-color:rgba(245,196,81,.45);background:rgba(245,196,81,.11)}
+header.ac-id .ac-lv[data-k="elite"]::before{background:#f5c451;box-shadow:0 0 0 3px rgba(245,196,81,.22)}
+header.ac-id .ac-lv[hidden]{display:none!important}
+/* corner buttons */
+header.ac-id .ac-acts .ac-bell{width:42px;height:42px;min-width:42px;min-height:42px;top:20px;right:20px;border-radius:50%}
+@media(max-width:700px){
+  header.ac-id{padding:24px 20px 22px!important}
+  header.ac-id .ac-meta{justify-content:center}
+  header.ac-id .ac-hi{font-size:28px!important}
+  header.ac-id .ac-acts .ac-bell{top:14px;right:14px}
+}
+header.ac-id .ac-em,header.ac-id .ac-pv,header.ac-id .ac-lv{flex:0 0 auto!important;width:auto!important;max-width:100%}
+header.ac-id .ac-gr{text-transform:uppercase!important;letter-spacing:.2em!important}
+header.ac-id .ac-acts .ac-pen{right:20px!important;left:auto!important}
+header.ac-id .ac-acts .ac-bell:not(.ac-pen){right:72px!important;left:auto!important}
+@media(max-width:700px){
+  header.ac-id .ac-acts .ac-pen{right:14px!important}
+  header.ac-id .ac-acts .ac-bell:not(.ac-pen){right:64px!important}
+}

@@ -397,7 +397,7 @@
     var pf = d.profile || {}, nm = pf.name || "", av = $("#av"); av.innerHTML = ""; try { if (pf.name) localStorage.setItem("sx_nm", pf.name); if (pf.picture) localStorage.setItem("sx_av", JSON.stringify({ p: pf.picture })); else localStorage.removeItem("sx_av"); } catch (e) {}
     if (pf.picture) { var im = new Image(); im.alt = ""; im.referrerPolicy = "no-referrer"; im.onerror = function () { av.textContent = (nm || d.email)[0].toUpperCase(); }; im.src = pf.picture; av.appendChild(im); } else av.textContent = (nm || d.email)[0].toUpperCase();
     $("#gr").textContent = greet(); $("#hi").textContent = nm || d.email.split("@")[0];
-    var pe = $("#pedit"), pe2 = $("#pedit2"); if (pe) pe.hidden = pf.editable === false; if (pe2) pe2.hidden = pf.editable === false; var pvEl = $("#pv"); pvEl.hidden = !pf.provider; pvEl.textContent = ""; if (pf.provider) pvEl.textContent = "Signed in with " + (NM[pf.provider] || pf.provider);
+    var pe = $("#pedit"), pe2 = $("#pedit2"); if (pe) pe.hidden = pf.editable === false; if (pe2) pe2.hidden = pf.editable === false; var pvEl = $("#pv"); pvEl.hidden = !pf.provider; pvEl.textContent = ""; if (pf.provider) pvEl.textContent = "Signed in with " + (NM[pf.provider] || pf.provider); var lvEl = $("#lvl"); if (lvEl) { var lv = d.level; lvEl.hidden = !(lv && lv.name); if (lv && lv.name) { lvEl.setAttribute("data-k", lv.key || ""); lvEl.textContent = lv.name + " member \u00b7 " + lv.pct + "% cashback"; } }
     try { localStorage.setItem("sx_me", JSON.stringify({ n: pf.name || "", e: d.email, today: d.today, subs: (d.subscriptions || []).map(function (x) { return x.end_date; }) })); } catch (e) {}
     /* A renewal is its own record that starts the day the earlier one ends: show one plan (the latest period), like the admin does, so the old period is never counted or listed as a second plan. */
     (function () {
@@ -428,12 +428,13 @@
       var nt = s._left >= 0 ? noticeOf(s) : null;
       if (nt) PENDING.push({ name: s.service, tile: tile(s), lines: nt.lines, at: nt.at, ids: s.members.map(function (m) { return m.id; }) });
       var ring = '<div class="ac-ring"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="bg" cx="32" cy="32" r="27"/><circle class="fg" cx="32" cy="32" r="27" data-p="' + left + '"/></svg><div class="ac-left"><b' + (L > 0 ? ' data-n="' + L + '"' : "") + ">" + esc(big) + "</b><small>" + esc(small) + "</small></div></div>";
+      var calmRn = s._left > 7 && !isGift(s);
       var ref = s.order_ref ? "#" + esc(String(s.order_ref).slice(-8).toUpperCase()) : "#" + s.id;
       return pre + '<article class="ac-sub-card ac-v3' + (s._left < 0 ? " is-off" : "") + '" style="--st:' + st[1] + ';--i:' + (idx++) + '"><div class="ac-hd">' + tile(s) +
         '<div class="ac-id"><div class="ac-name">' + esc(s.service) + '<span class="ac-chip">' + st[0] + '</span></div><div class="ac-plan">' + esc(s.plan) + '</div>' + '</div>' + ring + '</div>' +
-        renewBar(s, msg) +
+        (calmRn ? "" : renewBar(s, msg)) +
         '<div class="ac-m3"><span>Started<b>' + fmt(s.start_date) + '</b></span><span>Expires<b>' + fmt(s.end_date) + '</b></span><span>Order<b>' + ref + '</b></span></div>' +
-        (s._left >= 0 ? '<button type="button" class="ac-arl" data-gobal><span>Auto-renew</span><em>Manage in Balance</em>' + ARW + '</button>' + loginBox(s) + helpBox(s) : "") + '</article>';
+        (s._left >= 0 ? loginBox(s) + (calmRn ? renewBar(s, msg) : "") + helpBox(s) : "") + '</article>';
     }).join("");
     if (rows.length) html = groupBanner() + html;
     if (arch.length) html = (html || "") + '<details class="ac-arch"><summary><span class="ac-archi">' + ic('<path d="M4 7h16M5 7v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7M9 11h6M6 4h12l1 3H5z"/>') + '</span><span class="ac-archt"><b>Subscription history</b><small>Past plans, kept for your records</small></span><em>' + arch.length + '</em><svg class="ac-archc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><ul class="ac-archl">' +
