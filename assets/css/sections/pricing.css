@@ -448,7 +448,7 @@
 
 /* Service picker: category tabs + one row of services */
 #pricing .hhead{margin-bottom:22px}
-#pricing .hhead h2{font-size:clamp(32px,4vw,46px)}
+#pricing .hhead h2{font-size:clamp(32px,4.4vw,56px)}
 #pricing .hhead>p{max-width:none;flex:0 1 480px}
 .psel{max-width:1100px;margin:22px auto 0}
 .pk-tw{display:flex;justify-content:center;margin:0 0 12px;position:relative}

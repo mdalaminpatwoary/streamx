@@ -872,7 +872,7 @@ details p {
 }
 .hhead h2 {
   text-align: left;
-  font-size: clamp(36px, 6vw, 68px);
+  font-size: clamp(32px, 4.4vw, 56px);
   font-weight: 800;
   letter-spacing: -2px;
   line-height: 1.1;
@@ -1473,7 +1473,7 @@ nav a:hover {
 @media(min-width:961px) and (max-width:1320px){.hero-text .hx-title{font-size:clamp(34px,4.2vw,56px)}}
 @media(min-width:1180px){html .sp-phone{right:10px}}
 /* hero headline: two clean lines on wide screens ("Your favourite apps," / "priced for Bangladesh.") */
-@media(min-width:1321px){html .hero-text .hx-title{font-size:50px}}
+@media(min-width:1321px){html .hero-text .hx-title{font-size:54px}}
 /* the gradient only paints inside the word box, so give descenders (the g in "Bangladesh") room */
 html .hx-title .grad .w{padding-bottom:.18em;margin-bottom:-.18em}
 

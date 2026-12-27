@@ -62,7 +62,7 @@
   animation: orbf 9s ease-in-out infinite alternate;
 }
 .cta2 h2 {
-  font-size: clamp(34px, 6vw, 66px);
+  font-size: clamp(32px, 4.4vw, 56px);
   font-weight: 800;
   letter-spacing: -2px;
   line-height: 1.1;

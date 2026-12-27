@@ -10,7 +10,7 @@
 @media(max-width:560px){.wy-grid{grid-template-columns:1fr;gap:12px;margin-top:26px}.wy-c{padding:20px 18px}}
 
 /* ===== visual refresh ===== */
-#whystreamx .hhead h2{font-size:clamp(30px,3.9vw,48px);text-wrap:balance;max-width:14ch}
+#whystreamx .hhead h2{font-size:clamp(32px,4.4vw,56px);text-wrap:balance;max-width:14ch}
 #whystreamx .hhead p{max-width:30ch}
 .wy-c{position:relative;overflow:hidden;isolation:isolate;border-color:rgba(255,255,255,.11);transition:transform .25s cubic-bezier(.2,.8,.2,1),border-color .25s,box-shadow .25s}
 .wy-c::before{content:"";position:absolute;left:24px;right:24px;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,106,94,.65),transparent);opacity:.55;transition:opacity .25s}
@@ -1719,7 +1719,7 @@
   animation: orbf 9s ease-in-out infinite alternate;
 }
 .cta2 h2 {
-  font-size: clamp(34px, 6vw, 66px);
+  font-size: clamp(32px, 4.4vw, 56px);
   font-weight: 800;
   letter-spacing: -2px;
   line-height: 1.1;
