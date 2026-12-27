@@ -454,3 +454,11 @@ nav a:hover {
 .hx-find:hover,.hx-find:focus-visible{border-color:rgba(255,255,255,.26);background:rgba(255,255,255,.075);color:var(--tx);outline:0}
 @media(max-width:640px){.hx-find{display:none}}
 @media(hover:none){.hx-find kbd{display:none}}
+/* hero actions: the buttons and the search field form one block of equal width */
+.hx-act{display:grid;width:fit-content;max-width:100%;gap:14px;margin:0}
+.hx-act .cta{margin-bottom:0}
+.hx-act .hx-find{width:100%;margin:0}
+.hero-text .hx-act+.hx-pay{margin-top:28px}
+@media(max-width:640px){.hx-act{width:100%}}
+@media(max-width:960px){.hero-text>.hx-act{order:6;align-self:stretch;width:auto}}
+@media(min-width:641px) and (max-width:960px){.hero-text>.hx-act{align-self:flex-start;width:fit-content}}
