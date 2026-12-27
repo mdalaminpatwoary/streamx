@@ -351,3 +351,12 @@ header.ac-id .ac-acts .ac-bell:not(.ac-pen){right:72px!important;left:auto!impor
   .ac-intro h1{font-size:30px!important}
 }
 .ac-login #lf>.ac-fl:first-child,.ac-login #pwf>.ac-fl:first-child{margin-top:18px!important}
+
+/* ---- sign-in: atmosphere ---- */
+/* the body's own background was painting over the glows (they sit at z-index -1), so they never showed: only <html> carries the base colour now */
+html{background:#0a0d1a!important}
+body{background:transparent!important}
+body::before{background:radial-gradient(60% 45% at 100% 0%,rgba(79,107,255,.20),transparent 70%),radial-gradient(55% 45% at 0% 100%,rgba(237,49,36,.18),transparent 70%),radial-gradient(45% 35% at 6% 0%,rgba(237,49,36,.10),transparent 70%)!important}
+.ac-grid2{position:relative}
+.ac-grid2::before{content:"";position:absolute;right:-6%;top:50%;width:62%;height:120%;transform:translateY(-50%);z-index:-1;pointer-events:none;background:radial-gradient(closest-side,rgba(237,49,36,.16),rgba(79,107,255,.07) 55%,transparent 75%)}
+@media(max-width:860px){.ac-grid2::before{right:0;left:0;width:auto}}
