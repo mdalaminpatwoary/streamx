@@ -1363,7 +1363,7 @@
       return;
     }
     if (rp) { openReplace(SUBS[+rp.dataset.rep]); return; }
-    if (g) { cs = SUBS[+g.dataset.chg]; CP = cPlans(cs); $("#csub").textContent = (cs.name ? cs.name + " \u00b7 " : "") + cs.email + " \u00b7 " + cs.service + " \u00b7 now " + (cs.plan || ""); $("#cpl").innerHTML = CP.map(function (x, i) { return '<option value="' + i + '"' + (x.t === cs.plan ? " selected" : "") + ">" + esc(x.t) + (x.t === cs.plan ? " (current)" : "") + (x.p ? " \u00b7 \u09f3" + x.p : "") + "</option>"; }).join(""); $("#camt").value = ""; $("#ctx").value = ""; $("#cpm").value = ""; $("#cch").value = ""; $("#cerr").hidden = true; cInfo(); if (cdlg.showModal) cdlg.showModal(); else cdlg.setAttribute("open", ""); }
+    if (g) { cs = SUBS[+g.dataset.chg]; CP = cPlans(cs); $("#csub").textContent = (cs.name ? cs.name + " \u00b7 " : "") + cs.email + " \u00b7 " + cs.service + " \u00b7 now " + (cs.plan || ""); $("#csv").innerHTML = (P.some(function (x) { return x.name === cs.service; }) ? "" : "<option selected>" + esc(cs.service) + "</option>") + P.map(function (x) { return "<option" + (x.name === cs.service ? " selected" : "") + ">" + esc(x.name) + "</option>"; }).join(""); $("#csv").value = cs.service; cFill(); $("#camt").value = ""; $("#ctx").value = ""; $("#cpm").value = ""; $("#cch").value = ""; $("#cerr").hidden = true; cInfo(); if (cdlg.showModal) cdlg.showModal(); else cdlg.setAttribute("open", ""); }
     if (x) { xs = SUBS[+x.dataset.ext]; $("#xsub").textContent = (xs.name ? xs.name + " \u00b7 " : "") + xs.email + " \u00b7 " + xs.service + " " + (xs.plan || ""); $("#xmo").value = "1"; $("#xamt").value = ""; $("#xtx").value = ""; $("#xpm").value = ""; $("#xch").value = ""; $("#xlater").checked = false; $("#xdue").value = ""; var cmb = isCombo(xs.service) && /\s\u00b7\s(Netflix|Prime Video)$/.test(xs.plan || ""); $("#xsw").hidden = !cmb; $("#xsolo").checked = false; $("#xcvw").hidden = true; $("#xcv").checked = true; if (cmb) $("#xsolot").textContent = "Extend only " + /(Netflix|Prime Video)$/.exec(xs.plan)[1]; xLater(); $("#xerr").hidden = true; xPrev(); if (xdlg.showModal) xdlg.showModal(); else xdlg.setAttribute("open", ""); }
     if (b) { cur = SUBS[+b.dataset.edit]; $("#dt").textContent = (cur.manual_id ? "Manual ID " + cur.manual_id + " · " : "") + cur.service + " · " + cur.plan; $("#ds").textContent = cur.email; $("#dbody").innerHTML = detailsHTML(cur) + accessHTML(cur.access, cur.service); syncAccess($("#ddet").nextSibling); if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); }
     if (d) { var s = SUBS.filter(function (x) { return String(x.id) === d.dataset.del; })[0] || {}; delId = d.dataset.del; $("#delmail").checked = true; $("#delsub").textContent = (s.name ? s.name + " · " : "") + (s.email || "") + (s.service ? " · " + s.service + " " + (s.plan || "") : ""); $("#delpw").value = ""; $("#delerr").hidden = true; $("#delfp").hidden = !pkOk; if (deldlg.showModal) deldlg.showModal(); else deldlg.setAttribute("open", ""); setTimeout(function () { $("#delpw").focus(); }, 50); }
@@ -1514,8 +1514,14 @@
   });
   /* Change plan (upgrade / downgrade): picks one of the service's real plans, keeps the expiry date, adds any amount received, and the server re-sends the row to the Google Sheets. */
   var cdlg = $("#cdlg"), cs = null, CP = [], closeC = function () { cs = null; if (cdlg.close) cdlg.close(); else cdlg.removeAttribute("open"); };
-  var cPlans = function (s) {
-    var p = P.filter(function (x) { return x.name === s.service; })[0], o = [], mo = parseFloat(s.months) || 0;
+  var cPlans = function (s, svc) {
+    svc = svc || s.service;
+    var p = P.filter(function (x) { return x.name === svc; })[0], o = [], mo = parseFloat(s.months) || 0;
+    if (svc !== s.service) {   /* switching to another service: every plan of that service; a combo line keeps the side it replaces (Prime Video or Netflix) */
+      var sfx2 = isCombo(svc) ? (/netflix/i.test(s.service) ? " \u00b7 Netflix" : " \u00b7 Prime Video") : "";
+      if (p) p.variants.forEach(function (v) { v.plans.forEach(function (pl) { o.push({ t: (isCombo(svc) ? "" : (p.variants.length > 1 ? v.n + " \u00b7 " : "")) + pl.v + sfx2, m: pl.m, p: Number(pl.p) || 0 }); }); });
+      return o;
+    }
     if (p && isCombo(s.service)) {   /* a combo row is one line of a pack ("Pack 2 \u00b7 Netflix"): the choices are the other packs, the line stays */
       var cm = /\s\u00b7\s(Netflix|Prime Video)$/.exec(s.plan || ""), sfx = cm ? " \u00b7 " + cm[1] : "";
       p.variants[0].plans.forEach(function (pl) { o.push({ t: pl.v + sfx, m: pl.m, p: Number(pl.p) || 0 }); });
@@ -1530,33 +1536,46 @@
   var cInfo = function () {
     var n = CP[+$("#cpl").value], c = CP.filter(function (x) { return x.t === cs.plan; })[0];
     if (!n) return;
+    if ($("#csv").value !== cs.service) {
+      var sw = Math.round(((Number(n.p) || 0) - (Number(cs.price) || 0)) * 100) / 100;
+      $("#cinfo").innerHTML = "Switching <b>" + esc(cs.service) + "</b> \u2192 <b>" + esc($("#csv").value) + "</b>. Expiry stays <b>" + cs.end_date + "</b>." + (isCombo($("#csv").value) ? " A combo is two lines (Netflix + Prime Video): this row becomes one line, add the other one with Add user." : "") + " Replace the login under Account access after saving.";
+      $("#camt").value = sw > 0 ? String(sw) : ""; return;
+    }
     if (n.t === cs.plan) { $("#cinfo").textContent = "This is the current plan. Choose a different one."; return; }
     var diff = c && c.p && n.p ? n.p - c.p : null;
     $("#cinfo").innerHTML = (c && c.p ? "Plan price <b>\u09f3" + c.p + "</b> \u2192 <b>\u09f3" + n.p + "</b>. " : "") + "Expiry stays <b>" + cs.end_date + "</b>." + (diff != null ? (diff >= 0 ? " Suggested amount to collect: <b>\u09f3" + diff + "</b>." : " The new plan costs \u09f3" + (-diff) + " less.") : "");
     $("#camt").value = diff != null && diff > 0 ? String(diff) : "";
   };
   $("#cpm").innerHTML = opts(PAYM, ""); $("#cch").innerHTML = opts(CHAN, "");
+  var cFill = function () {
+    $("#cpl").innerHTML = CP.map(function (x, i) { return '<option value="' + i + '"' + (x.t === cs.plan && $("#csv").value === cs.service ? " selected" : "") + ">" + esc(x.t) + (x.t === cs.plan && $("#csv").value === cs.service ? " (current)" : "") + (x.p ? " \u00b7 \u09f3" + x.p : "") + "</option>"; }).join("");
+    if (!CP.length) $("#cpl").innerHTML = "<option value=\"-1\">No plans listed for this service</option>";
+    cInfo();
+  };
+  $("#csv").addEventListener("change", function () { if (!cs) return; CP = cPlans(cs, $("#csv").value); cFill(); });
   $("#cpl").addEventListener("change", function () { if (cs) cInfo(); });
   $("#cx").addEventListener("click", closeC); $("#cno").addEventListener("click", closeC);
   $("#cgo").addEventListener("click", function () {
     if (!cs) return; var n = CP[+$("#cpl").value], er = $("#cerr"), b = $("#cgo");
-    if (!n || n.t === cs.plan) { er.textContent = "Choose a different plan."; er.hidden = false; return; }
+    var newSvc = $("#csv").value, swS = newSvc !== cs.service;
+    if (!n || (!swS && n.t === cs.plan)) { er.textContent = "Choose a different plan."; er.hidden = false; return; }
     var raw = $("#camt").value.trim(), neg = /^\s*-/.test(raw), amt = raw ? Number(raw.replace(/[^0-9.]/g, "")) : 0;
     if (raw && !(amt >= 0)) { er.textContent = "Enter a valid amount, or leave it empty."; er.hidden = false; return; }
     amt = neg ? -amt : amt;
     var pm = $("#cpm").value, tx = $("#ctx").value.trim(), ch = $("#cch").value;
     var body = { plan: n.t, notes: ((cs.notes ? cs.notes + " | " : "") + "Plan " + cs.plan + " \u2192 " + n.t + " on " + today + (amt ? " \u00b7 " + (amt > 0 ? "+" : "-") + "\u09f3" + Math.abs(amt) : "") + (pm ? " \u00b7 " + pm : "") + (tx ? " \u00b7 " + tx : "") + (ch ? " \u00b7 " + ch : "")).slice(-200) };
+    if (swS) { body.service = newSvc; if (n.m) body.months = n.m; body.notes = ((cs.notes ? cs.notes + " | " : "") + "Service " + cs.service + " " + cs.plan + " \u2192 " + newSvc + " " + n.t + " on " + today + (amt ? " \u00b7 " + (amt > 0 ? "+" : "-") + "\u09f3" + Math.abs(amt) : "") + (pm ? " \u00b7 " + pm : "") + (tx ? " \u00b7 " + tx : "")).slice(-200); }
     if (amt > 0) body.plan_paid = amt;
     if (amt) body.price = String(Math.max(0, Math.round(((Number(cs.price) || 0) + amt) * 100) / 100));
     if (pm) body.pay_method = pm; if (tx) body.txn_id = tx; if (ch) body.channel = ch;
     b.disabled = true; er.hidden = true;
-    var baseC = String(cs.plan || "").replace(/\s\u00b7\s(Netflix|Prime Video)$/, ""), sibC = isCombo(cs.service) ? SUBS.filter(function (x) { return x.id !== cs.id && x.service === cs.service && x.email === cs.email && ((cs.order_ref && x.order_ref === cs.order_ref) || (!cs.order_ref && x.start_date === cs.start_date && String(x.plan || "").replace(/\s\u00b7\s(Netflix|Prime Video)$/, "") === baseC)); })[0] : null, slC = sibC && /\s\u00b7\s(Netflix|Prime Video)$/.exec(sibC.plan || "");
+    var baseC = String(cs.plan || "").replace(/\s\u00b7\s(Netflix|Prime Video)$/, ""), sibC = isCombo(cs.service) && !swS ? SUBS.filter(function (x) { return x.id !== cs.id && x.service === cs.service && x.email === cs.email && ((cs.order_ref && x.order_ref === cs.order_ref) || (!cs.order_ref && x.start_date === cs.start_date && String(x.plan || "").replace(/\s\u00b7\s(Netflix|Prime Video)$/, "") === baseC)); })[0] : null, slC = sibC && /\s\u00b7\s(Netflix|Prime Video)$/.exec(sibC.plan || "");
     api("?id=" + cs.id, { method: "PATCH", body: JSON.stringify(body) })
       .then(function (r0) {   /* the other line of the same combo order moves to the same pack */
         if (!slC) return r0;
         return api("?id=" + sibC.id, { method: "PATCH", body: JSON.stringify({ plan: n.t.replace(/\s\u00b7\s(Netflix|Prime Video)$/, " \u00b7 " + slC[1]) }) }).then(function () { return r0; });
       })
-      .then(function () { closeC(); toast("Plan changed to " + n.t + (slC ? " (both lines of the combo)" : "") + ". Google Sheet updated."); list(); })
+      .then(function () { closeC(); toast((swS ? "Service changed to " + newSvc + ", plan " : "Plan changed to ") + n.t + (slC ? " (both lines of the combo)" : "") + ". Google Sheet updated."); list(); })
       .catch(function (e2) { er.textContent = e2.message; er.hidden = false; }).then(function () { b.disabled = false; });
   });
   /* Delete confirmation: warning + admin password, checked again by the server */
