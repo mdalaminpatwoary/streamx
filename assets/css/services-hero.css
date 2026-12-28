@@ -25,7 +25,7 @@
 /* headline */
 .hb-hero .sp-eyebrow{position:relative;padding-left:0}
 .hb-hero h1{animation:hxUp .9s cubic-bezier(.2,.8,.2,1) both}
-.hb-hero h1 span{background-size:220% 100%;animation:none;background-image:linear-gradient(100deg,#ed3124 0%,#ff9a6b 25%,#ffd2b8 38%,#ff7a59 52%,#ed3124 75%,#ff4f3f 100%)}
+.hb-hero h1 span{background-size:220% 100%;animation:hxShine 5.5s linear infinite;background-image:linear-gradient(100deg,#ed3124 0%,#ff9a6b 25%,#ffd2b8 38%,#ff7a59 52%,#ed3124 75%,#ff4f3f 100%)}
 @keyframes hxShine{to{background-position:-220% 0}}
 .hb-hero .sp-eyebrow{animation:hxUp .7s cubic-bezier(.2,.8,.2,1) both}
 .hb-hero .sp-lead{animation:hxUp .9s cubic-bezier(.2,.8,.2,1) .12s both}
