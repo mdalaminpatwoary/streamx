@@ -386,6 +386,16 @@
     <div><label for="cap">Password</label><input class="ac-in" id="cap" type="text" maxlength="120" autocomplete="off"></div>
     <div><label for="caf">Profile name</label><input class="ac-in" id="caf" maxlength="60" autocomplete="off"></div>
     <div><label for="cai">PIN</label><input class="ac-in" id="cai" maxlength="20" autocomplete="off"></div>
+    <div id="cnl" style="grid-column:1/-1" hidden>
+      <label style="display:flex;gap:8px;align-items:center;margin:8px 0 6px"><input type="checkbox" id="cnlon" checked> <b id="cnlt">Also add the Netflix line</b></label>
+      <div id="cnlb" class="adm-grid adm-grid2">
+        <div style="grid-column:1/-1" id="cnvw"><label for="cnv">Ready vault account <small>(Pack 3 only)</small></label><select class="ac-in" id="cnv"></select></div>
+        <div><label for="cne">Login email</label><input class="ac-in" id="cne" maxlength="120" autocomplete="off"></div>
+        <div><label for="cnp">Password</label><input class="ac-in" id="cnp" maxlength="120" autocomplete="off"></div>
+        <div><label for="cnf">Profile name</label><input class="ac-in" id="cnf" maxlength="60" autocomplete="off"></div>
+        <div><label for="cni">PIN</label><input class="ac-in" id="cni" maxlength="20" autocomplete="off"></div>
+      </div>
+    </div>
   </div>
   <p class="ac-note" id="cerr" style="margin:12px 0 0;color:#f87171" hidden></p></div></div>
   <div class="adm-df"><button class="ac-btn ac-ghost" id="cno" type="button">Cancel</button><button class="ac-btn" id="cgo" type="button">Change plan</button></div></dialog>
@@ -476,6 +486,6 @@
 <div class="adm-toast" id="toast" role="status"></div>
 <script src="/assets/js/data/catalog.js?v=20261228s8" defer></script>
 <script src="/assets/js/data/countries.js?v=3" defer></script>
-<script src="/assets/js/admin.js?v=20261228a3" defer></script>
+<script src="/assets/js/admin.js?v=20261228a5" defer></script>
 </body>
 </html>

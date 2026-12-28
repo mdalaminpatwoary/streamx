@@ -1096,7 +1096,7 @@ module.exports = async (req, res) => {
         try { const cur = ((await db.rest("GET", `subscriptions?id=eq.${id}&select=*`)) || [])[0], lines = cur ? access.describeChange(cur, body) : []; if (lines.length) stamp = { acct_changed_at: new Date().toISOString(), acct_change: lines.join("\n") }; } catch (e) { console.error("change notice skipped", e && e.message); }
       }
       const waGiven = has("wa_name");
-      if (!Object.keys(upd).length && !waGiven) return res.status(400).json({ error: "Nothing to change." });
+      if (!Object.keys(upd).length && !waGiven && !body.add_line) return res.status(400).json({ error: "Nothing to change." });
       // An Entertainment Combo is two rows (Netflix + Prime Video) with the same dates: remember the pair before the change so both can move together.
       // A different service moves the customer to another Track Accounts tab: remember the old one so the stale row can be cleared.
       let svcWas = null;
@@ -1140,6 +1140,31 @@ module.exports = async (req, res) => {
         try { await db.rest("POST", "profiles?on_conflict=email", [{ email: out[0].email, wa_name: wn || null, updated_at: new Date().toISOString() }], "resolution=merge-duplicates,return=minimal"); await sheet.syncSub(id); }
         catch (e) { return res.status(200).json({ row: out[0], warn: "Saved, but the WhatsApp name needs the new SQL in Supabase (profiles.wa_name)." }); }
       }
+      // Switched to an Entertainment Combo: add the missing Netflix line (same customer, dates and order), with a vault account or a typed login.
+      let addedLine = null, lineWarn = "";
+      if (body.add_line && typeof body.add_line === "object" && out && out[0] && out[0].service === "Entertainment Combo" && /\s\u00b7\s(Netflix|Prime Video)$/.test(String(out[0].plan || ""))) {
+        const r0 = out[0], al = body.add_line, other = /Netflix$/.test(r0.plan) ? "Prime Video" : "Netflix", packBase = String(r0.plan).replace(/\s\u00b7\s(Netflix|Prime Video)$/, "");
+        let vc = null;
+        try {
+          if (al.vault_id) {
+            if (!/^pack\s*3\b/i.test(packBase)) throw new Error("A vault account can only be used for Pack 3 (Netflix Single Slot).");
+            vc = await require("./_vault").takeById(al.vault_id, { email: r0.email, service: "Netflix" });
+            if (!vc) throw new Error("That vault account was just taken or is no longer ready. Pick another one.");
+          }
+          const ref = r0.order_ref || ("ADM" + Date.now().toString(36).toUpperCase()), first = other === "Netflix";
+          if (!r0.order_ref) await db.rest("PATCH", `subscriptions?id=eq.${r0.id}`, { order_ref: ref, line_idx: first ? 1 : 0 });
+          const line = await addSub({ email: r0.email, name: r0.name, phone: r0.phone, service: "Entertainment Combo", months: r0.months, plan: packBase + " \u00b7 " + other, start: r0.start_date, nostack: true, order_ref: ref, line_idx: first ? 0 : 1, manual_id: r0.manual_id || null, source: "admin" });
+          if (!line || !line.id) throw new Error("The " + other + " line could not be added (it may already exist).");
+          await db.rest("PATCH", `subscriptions?id=eq.${line.id}`, { end_date: r0.end_date, months: r0.months });
+          const lg = access.toRow(Object.assign({ acct_mode: "email_pass" }, { acct_email: al.acct_email, acct_pass: al.acct_pass, acct_profile: al.acct_profile, acct_pin: al.acct_pin }));
+          if (!vc && lg && (al.acct_email || al.acct_pass)) { try { await db.rest("PATCH", `subscriptions?id=eq.${line.id}`, lg); } catch (e) { lineWarn = "the " + other + " login could not be saved"; } }
+          if (vc && !(await require("./_vault").deliver(vc, line.id))) lineWarn = "the vault login could not be saved (copy it by hand: " + vc.acct_email + ")";
+          if (!vc && other === "Netflix" && al.acct_email) { try { await require("./_vault").claimByLogin({ service: "Netflix", acctEmail: al.acct_email, email: r0.email, subId: line.id }); } catch (e) { /* not in the vault */ } }
+          await sheet.syncSub(line.id); await sheet.syncSub(r0.id);
+          addedLine = { id: line.id, plan: line.plan };
+          try { await activity.log("Combo line added", { email: r0.email, name: r0.name, service: "Entertainment Combo", sub_id: line.id, detail: packBase + " \u00b7 " + other + (vc ? " \u00b7 login from vault" : "") }); } catch (e) { /* log is optional */ }
+        } catch (e) { if (vc) { try { await require("./_vault").giveBack(vc.id); } catch (e2) { /* ignore */ } } lineWarn = String(e && e.message || "the other combo line was not added"); }
+      }
       // Extend (the admin button): on-time cashback only when the money came through the online gateway (Online / EPS) or from the customer's StreamX balance (top-up). Cash, bKash, Nagad, bank and the rest earn none. ext_paid = the amount for this extension only.
       let cashback = 0;
       try {
@@ -1171,7 +1196,7 @@ module.exports = async (req, res) => {
           mailed = true;
         }
       } catch (e) { console.error("extension email failed", e && e.message); }
-      return res.status(200).json(Object.assign(both ? { row: out[0], both: true } : { row: out[0] }, cashback ? { cashback } : {}, mailed ? { mailed: true } : {}));
+      return res.status(200).json(Object.assign(both ? { row: out[0], both: true } : { row: out[0] }, cashback ? { cashback } : {}, mailed ? { mailed: true } : {}, addedLine ? { added_line: addedLine } : {}, lineWarn ? { warn: "Saved, but " + lineWarn } : {}));
     }
     if (req.method === "DELETE") {
       // Deleting a user is permanent, so the admin password is checked again on the server (not just at sign-in).

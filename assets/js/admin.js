@@ -1363,7 +1363,7 @@
       return;
     }
     if (rp) { openReplace(SUBS[+rp.dataset.rep]); return; }
-    if (g) { cs = SUBS[+g.dataset.chg]; CP = cPlans(cs); $("#csub").textContent = (cs.name ? cs.name + " \u00b7 " : "") + cs.email + " \u00b7 " + cs.service + " \u00b7 now " + (cs.plan || ""); $("#cdsv").innerHTML = (P.some(function (x) { return x.name === cs.service; }) ? "" : "<option selected>" + esc(cs.service) + "</option>") + P.map(function (x) { return "<option" + (x.name === cs.service ? " selected" : "") + ">" + esc(x.name) + "</option>"; }).join(""); $("#cdsv").value = cs.service; cFill(); $("#camt").value = ""; $("#ctx").value = ""; $("#cpm").value = ""; $("#cch").value = ""; ["#cae", "#cap", "#caf", "#cai"].forEach(function (k) { $(k).value = ""; }); $("#cerr").hidden = true; cInfo(); if (cdlg.showModal) cdlg.showModal(); else cdlg.setAttribute("open", ""); }
+    if (g) { cs = SUBS[+g.dataset.chg]; CP = cPlans(cs); $("#csub").textContent = (cs.name ? cs.name + " \u00b7 " : "") + cs.email + " \u00b7 " + cs.service + " \u00b7 now " + (cs.plan || ""); $("#cdsv").innerHTML = (P.some(function (x) { return x.name === cs.service; }) ? "" : "<option selected>" + esc(cs.service) + "</option>") + P.map(function (x) { return "<option" + (x.name === cs.service ? " selected" : "") + ">" + esc(x.name) + "</option>"; }).join(""); $("#cdsv").value = cs.service; cFill(); $("#camt").value = ""; $("#ctx").value = ""; $("#cpm").value = ""; $("#cch").value = ""; ["#cae", "#cap", "#caf", "#cai", "#cne", "#cnp", "#cnf", "#cni"].forEach(function (k) { $(k).value = ""; $(k).disabled = false; }); $("#cnlon").checked = true; CNV = []; $("#cnv").innerHTML = ""; $("#cerr").hidden = true; cInfo(); if (cdlg.showModal) cdlg.showModal(); else cdlg.setAttribute("open", ""); }
     if (x) { xs = SUBS[+x.dataset.ext]; $("#xsub").textContent = (xs.name ? xs.name + " \u00b7 " : "") + xs.email + " \u00b7 " + xs.service + " " + (xs.plan || ""); $("#xmo").value = "1"; $("#xamt").value = ""; $("#xtx").value = ""; $("#xpm").value = ""; $("#xch").value = ""; $("#xlater").checked = false; $("#xdue").value = ""; var cmb = isCombo(xs.service) && /\s\u00b7\s(Netflix|Prime Video)$/.test(xs.plan || ""); $("#xsw").hidden = !cmb; $("#xsolo").checked = false; $("#xcvw").hidden = true; $("#xcv").checked = true; if (cmb) $("#xsolot").textContent = "Extend only " + /(Netflix|Prime Video)$/.exec(xs.plan)[1]; xLater(); $("#xerr").hidden = true; xPrev(); if (xdlg.showModal) xdlg.showModal(); else xdlg.setAttribute("open", ""); }
     if (b) { cur = SUBS[+b.dataset.edit]; $("#dt").textContent = (cur.manual_id ? "Manual ID " + cur.manual_id + " · " : "") + cur.service + " · " + cur.plan; $("#ds").textContent = cur.email; $("#dbody").innerHTML = detailsHTML(cur) + accessHTML(cur.access, cur.service); syncAccess($("#ddet").nextSibling); if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); }
     if (d) { var s = SUBS.filter(function (x) { return String(x.id) === d.dataset.del; })[0] || {}; delId = d.dataset.del; $("#delmail").checked = true; $("#delsub").textContent = (s.name ? s.name + " · " : "") + (s.email || "") + (s.service ? " · " + s.service + " " + (s.plan || "") : ""); $("#delpw").value = ""; $("#delerr").hidden = true; $("#delfp").hidden = !pkOk; if (deldlg.showModal) deldlg.showModal(); else deldlg.setAttribute("open", ""); setTimeout(function () { $("#delpw").focus(); }, 50); }
@@ -1547,31 +1547,51 @@
     $("#camt").value = diff != null && diff > 0 ? String(diff) : "";
   };
   $("#cpm").innerHTML = opts(PAYM, ""); $("#cch").innerHTML = opts(CHAN, "");
+  var CNV = [];
+  var cNl = function () {   /* the "add the other combo line" block: only when a row is switched to Entertainment Combo */
+    var miss = cs && isCombo(cs.service) && $("#cdsv").value === cs.service && /\s\u00b7\s(Netflix|Prime Video)$/.test(cs.plan || "") && !SUBS.some(function (x) { return x.id !== cs.id && x.service === cs.service && x.email === cs.email && ((cs.order_ref && x.order_ref === cs.order_ref) || (!cs.order_ref && x.start_date === cs.start_date)); });
+    var on = cs && (miss || ($("#cdsv").value !== cs.service && isCombo($("#cdsv").value))), n = CP[+$("#cpl").value];
+    $("#cnl").hidden = !on; if (!on) return;
+    var side = (miss ? /Netflix$/.test(cs.plan) : /netflix/i.test(cs.service)) ? "Prime Video" : "Netflix", pk3 = n && /^pack\s*3\b/i.test(n.t);
+    $("#cnlt").textContent = "Also add the " + side + " line"; $("#cnvw").hidden = !(side === "Netflix" && pk3);
+    $("#cnlb").hidden = !$("#cnlon").checked;
+    if (side === "Netflix" && pk3 && !CNV.length) api("?view=vault").then(function (j) {
+      CNV = (j.rows || []).filter(function (v) { return v.status === "ready" && /^netflix$/i.test(v.service) && /single/i.test(v.plan); });
+      $("#cnv").innerHTML = '<option value="">Type a login below instead</option>' + CNV.map(function (v) { return '<option value="' + v.id + '">' + esc(v.email) + (v.profile ? " \u00b7 " + esc(v.profile) : "") + "</option>"; }).join("");
+    }).catch(function () { $("#cnv").innerHTML = '<option value="">Type a login below instead</option>'; });
+  };
+  $("#cnlon").addEventListener("change", function () { $("#cnlb").hidden = !$("#cnlon").checked; });
+  $("#cnv").addEventListener("change", function () { var v = CNV.filter(function (x) { return String(x.id) === $("#cnv").value; })[0]; $("#cne").value = v ? v.email : ""; $("#cnp").value = v ? v.password : ""; $("#cnf").value = v ? v.profile : ""; $("#cni").value = v ? v.pin : ""; ["#cne", "#cnp", "#cnf", "#cni"].forEach(function (k) { $(k).disabled = !!v; }); });
   var cFill = function () {
     $("#cpl").innerHTML = CP.map(function (x, i) { return '<option value="' + i + '"' + (x.t === cs.plan && $("#cdsv").value === cs.service ? " selected" : "") + ">" + esc(x.t) + (x.t === cs.plan && $("#cdsv").value === cs.service ? " (current)" : "") + (x.p ? " \u00b7 \u09f3" + x.p : "") + "</option>"; }).join("");
     if (!CP.length) $("#cpl").innerHTML = "<option value=\"-1\">No plans listed for this service</option>";
-    cInfo();
+    cInfo(); cNl();
   };
   $("#cdsv").addEventListener("change", function () { if (!cs) return; CP = cPlans(cs, $("#cdsv").value); cFill(); });
-  $("#cpl").addEventListener("change", function () { if (cs) cInfo(); });
+  $("#cpl").addEventListener("change", function () { if (cs) { cInfo(); cNl(); } });
   $("#cx").addEventListener("click", closeC); $("#cno").addEventListener("click", closeC);
   $("#cgo").addEventListener("click", function () {
     if (!cs) return; var n = CP[+$("#cpl").value], er = $("#cerr"), b = $("#cgo");
-    var newSvc = $("#cdsv").value, swS = newSvc !== cs.service;
-    if (!n || (!swS && n.t === cs.plan)) { er.textContent = "Choose a different plan."; er.hidden = false; return; }
+    var newSvc = $("#cdsv").value, swS = newSvc !== cs.service, addOnly = !swS && n && n.t === cs.plan && !$("#cnl").hidden && $("#cnlon").checked;
+    if (!n || (!swS && n.t === cs.plan && !addOnly)) { er.textContent = "Choose a different plan."; er.hidden = false; return; }
     var raw = $("#camt").value.trim(), neg = /^\s*-/.test(raw), amt = raw ? Number(raw.replace(/[^0-9.]/g, "")) : 0;
     if (raw && !(amt >= 0)) { er.textContent = "Enter a valid amount, or leave it empty."; er.hidden = false; return; }
     amt = neg ? -amt : amt;
     var pm = $("#cpm").value, tx = $("#ctx").value.trim(), ch = $("#cch").value;
-    var body = { plan: n.t, notes: ((cs.notes ? cs.notes + " | " : "") + "Plan " + cs.plan + " \u2192 " + n.t + " on " + today + (amt ? " \u00b7 " + (amt > 0 ? "+" : "-") + "\u09f3" + Math.abs(amt) : "") + (pm ? " \u00b7 " + pm : "") + (tx ? " \u00b7 " + tx : "") + (ch ? " \u00b7 " + ch : "")).slice(-200) };
+    var body = addOnly ? {} : { plan: n.t, notes: ((cs.notes ? cs.notes + " | " : "") + "Plan " + cs.plan + " \u2192 " + n.t + " on " + today + (amt ? " \u00b7 " + (amt > 0 ? "+" : "-") + "\u09f3" + Math.abs(amt) : "") + (pm ? " \u00b7 " + pm : "") + (tx ? " \u00b7 " + tx : "") + (ch ? " \u00b7 " + ch : "")).slice(-200) };
     if (swS) { body.service = newSvc; if (n.m) body.months = n.m; body.notes = ((cs.notes ? cs.notes + " | " : "") + "Service " + cs.service + " " + cs.plan + " \u2192 " + newSvc + " " + n.t + " on " + today + (amt ? " \u00b7 " + (amt > 0 ? "+" : "-") + "\u09f3" + Math.abs(amt) : "") + (pm ? " \u00b7 " + pm : "") + (tx ? " \u00b7 " + tx : "")).slice(-200); }
     var lgE = $("#cae").value.trim(), lgP = $("#cap").value.trim(), lgF = $("#caf").value.trim(), lgN = $("#cai").value.trim();
     if (lgE || lgP || lgF || lgN) {   /* the new login, saved together with the plan */
       if (lgE && !/^\S+@\S+\.\S+$/.test(lgE)) { er.textContent = "Enter a valid login email, or leave the login empty."; er.hidden = false; return; }
       body.acct_mode = "email_pass"; if (lgE) body.acct_email = lgE; if (lgP) body.acct_pass = lgP; if (lgF) body.acct_profile = lgF; if (lgN) body.acct_pin = lgN;
     }
-    if (amt > 0) body.plan_paid = amt;
-    if (amt) body.price = String(Math.max(0, Math.round(((Number(cs.price) || 0) + amt) * 100) / 100));
+    if ((swS || addOnly) && isCombo(newSvc) && $("#cnlon").checked) {   /* the other combo line, added together with the switch */
+      var vsel = $("#cnv").value, nE = $("#cne").value.trim(), nP = $("#cnp").value.trim();
+      if (!vsel && nE && !/^\S+@\S+\.\S+$/.test(nE)) { er.textContent = "Enter a valid login email for the other line, or leave it empty."; er.hidden = false; return; }
+      body.add_line = { vault_id: vsel || undefined, acct_email: nE, acct_pass: nP, acct_profile: $("#cnf").value.trim(), acct_pin: $("#cni").value.trim() };
+    }
+    if (amt > 0 && !addOnly) body.plan_paid = amt;
+    if (amt && !addOnly) body.price = String(Math.max(0, Math.round(((Number(cs.price) || 0) + amt) * 100) / 100));
     if (pm) body.pay_method = pm; if (tx) body.txn_id = tx; if (ch) body.channel = ch;
     b.disabled = true; er.hidden = true;
     var baseC = String(cs.plan || "").replace(/\s\u00b7\s(Netflix|Prime Video)$/, ""), sibC = isCombo(cs.service) && !swS ? SUBS.filter(function (x) { return x.id !== cs.id && x.service === cs.service && x.email === cs.email && ((cs.order_ref && x.order_ref === cs.order_ref) || (!cs.order_ref && x.start_date === cs.start_date && String(x.plan || "").replace(/\s\u00b7\s(Netflix|Prime Video)$/, "") === baseC)); })[0] : null, slC = sibC && /\s\u00b7\s(Netflix|Prime Video)$/.exec(sibC.plan || "");
@@ -1580,7 +1600,7 @@
         if (!slC) return r0;
         return api("?id=" + sibC.id, { method: "PATCH", body: JSON.stringify({ plan: n.t.replace(/\s\u00b7\s(Netflix|Prime Video)$/, " \u00b7 " + slC[1]) }) }).then(function () { return r0; });
       })
-      .then(function () { closeC(); toast((swS ? "Service changed to " + newSvc + ", plan " : "Plan changed to ") + n.t + (slC ? " (both lines of the combo)" : "") + ". Google Sheet updated."); list(); })
+      .then(function (r1) { closeC(); if (r1 && r1.warn) toast(r1.warn); else toast((swS ? "Service changed to " + newSvc + ", plan " : "Plan changed to ") + n.t + (slC ? " (both lines of the combo)" : "") + (r1 && r1.added_line ? " and the other combo line added" : "") + ". Google Sheet updated."); list(); })
       .catch(function (e2) { er.textContent = e2.message; er.hidden = false; }).then(function () { b.disabled = false; });
   });
   /* Delete confirmation: warning + admin password, checked again by the server */
