@@ -30,7 +30,7 @@ const trackOn = () => !!process.env.TRACK_SHEET_WEBHOOK_URL;
 /* Netflix profile slots in the Track Accounts sheet: each account has 1 Signature, 3 Private and 6 Shared profiles.
    Entertainment Combo packs 1, 2 and 4 use a Shared, Private and Signature Netflix profile. Other plans (for example Single Slot) are not tracked there. */
 /* Services with their own one-customer-per-row tab in Track Accounts (tab name = service name). */
-const GEN_TABS = ["YouTube Premium","Apple Music","Paramount+","Hulu","JioHotstar","ZEE5","SonyLIV","Apple TV+","Chorki","IPTV","Audible","Claude","Gemini Plus","Canva","Zoom Pro","Adobe Express","Adobe Lightroom","Microsoft 365","Google One","CapCut","Grammarly","Gamma AI","Quetext","Truecaller","Udemy","Coursera","LinkedIn Premium","Scribd","Skillshare","Duolingo","NordVPN","Surfshark","ExpressVPN","Tinder Platinum","Brazzers","Ullu","ALTT","Atrangii","FapHouse"];
+const GEN_TABS = ["YouTube Premium","Apple Music","Paramount+","Hulu","JioHotstar","ZEE5","SonyLIV","Apple TV+","Chorki","IPTV","Audible","Claude","Gemini Plus","Canva","Zoom Pro","Adobe Express","Adobe Lightroom","Microsoft 365","Google One","CapCut","Grammarly","Gamma AI","Quetext","Truecaller","Udemy","Coursera","LinkedIn Premium","Scribd","Skillshare","Blinkist","Save My Exams","Duolingo","NordVPN","Surfshark","ExpressVPN","Tinder Platinum","Brazzers","Ullu","ALTT","Atrangii","FapHouse"];
 const GEN = {}; GEN_TABS.forEach((n) => { GEN[n.toLowerCase()] = n; });
 const COMBO_TYPE = { 1: "Shared", 2: "Private", 4: "Signature" };
 /* The device names only (up to 3), e.g. "Redmi - Android phone · Samsung - Smart TV". */

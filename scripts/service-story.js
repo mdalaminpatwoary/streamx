@@ -39,7 +39,7 @@ const HBN = {
   "ExpressVPN": "প্রাইভেট ব্রাউজিং", "Claude": "ভেবেচিন্তে কাজ করা AI অ্যাসিস্ট্যান্ট", "Gemini Plus": "৪০০ GB স্টোরেজ", "Google One": "৪০০ GB স্টোরেজ",
   "CapCut": "প্রো ভিডিও এডিটিং", "Grammarly": "পরিষ্কার, নির্ভুল লেখা", "Quetext": "প্লেজিয়ারিজম চেক", "CamScanner": "ওয়াটারমার্ক ছাড়া পরিষ্কার স্ক্যান",
   "Truecaller": "কে ফোন করছে, জেনে নিন", "Audible": "অডিওবুক ও অরিজিনালস", "Scribd": "বই, অডিওবুক ও ডকুমেন্ট", "Microsoft 365": "পুরো Office স্যুট",
-  "Duolingo": "বিজ্ঞাপন ছাড়া", "Skillshare": "ক্রিয়েটিভ ক্লাস", "Facebook BIN": "১৫% VAT ছাড়া", "Zoom Pro": "লম্বা মিটিং",
+  "Duolingo": "বিজ্ঞাপন ছাড়া", "Skillshare": "ক্রিয়েটিভ ক্লাস", "Blinkist": "১৫ মিনিটে বইয়ের সারকথা", "Save My Exams": "পরীক্ষার রিভিশন", "Facebook BIN": "১৫% VAT ছাড়া", "Zoom Pro": "লম্বা মিটিং",
   "LinkedIn Premium": "কে প্রোফাইল দেখেছে, দেখুন", "Coursera": "১০,০০০+ কোর্স", "Tinder Platinum": "কে লাইক করেছে, দেখুন",
   "Entertainment Combo": "Netflix আর Prime Video একসাথে"
 };
