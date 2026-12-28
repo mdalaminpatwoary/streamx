@@ -1363,7 +1363,7 @@
       return;
     }
     if (rp) { openReplace(SUBS[+rp.dataset.rep]); return; }
-    if (g) { cs = SUBS[+g.dataset.chg]; CP = cPlans(cs); $("#csub").textContent = (cs.name ? cs.name + " \u00b7 " : "") + cs.email + " \u00b7 " + cs.service + " \u00b7 now " + (cs.plan || ""); $("#csv").innerHTML = (P.some(function (x) { return x.name === cs.service; }) ? "" : "<option selected>" + esc(cs.service) + "</option>") + P.map(function (x) { return "<option" + (x.name === cs.service ? " selected" : "") + ">" + esc(x.name) + "</option>"; }).join(""); $("#csv").value = cs.service; cFill(); $("#camt").value = ""; $("#ctx").value = ""; $("#cpm").value = ""; $("#cch").value = ""; $("#cerr").hidden = true; cInfo(); if (cdlg.showModal) cdlg.showModal(); else cdlg.setAttribute("open", ""); }
+    if (g) { cs = SUBS[+g.dataset.chg]; CP = cPlans(cs); $("#csub").textContent = (cs.name ? cs.name + " \u00b7 " : "") + cs.email + " \u00b7 " + cs.service + " \u00b7 now " + (cs.plan || ""); $("#cdsv").innerHTML = (P.some(function (x) { return x.name === cs.service; }) ? "" : "<option selected>" + esc(cs.service) + "</option>") + P.map(function (x) { return "<option" + (x.name === cs.service ? " selected" : "") + ">" + esc(x.name) + "</option>"; }).join(""); $("#cdsv").value = cs.service; cFill(); $("#camt").value = ""; $("#ctx").value = ""; $("#cpm").value = ""; $("#cch").value = ""; $("#cerr").hidden = true; cInfo(); if (cdlg.showModal) cdlg.showModal(); else cdlg.setAttribute("open", ""); }
     if (x) { xs = SUBS[+x.dataset.ext]; $("#xsub").textContent = (xs.name ? xs.name + " \u00b7 " : "") + xs.email + " \u00b7 " + xs.service + " " + (xs.plan || ""); $("#xmo").value = "1"; $("#xamt").value = ""; $("#xtx").value = ""; $("#xpm").value = ""; $("#xch").value = ""; $("#xlater").checked = false; $("#xdue").value = ""; var cmb = isCombo(xs.service) && /\s\u00b7\s(Netflix|Prime Video)$/.test(xs.plan || ""); $("#xsw").hidden = !cmb; $("#xsolo").checked = false; $("#xcvw").hidden = true; $("#xcv").checked = true; if (cmb) $("#xsolot").textContent = "Extend only " + /(Netflix|Prime Video)$/.exec(xs.plan)[1]; xLater(); $("#xerr").hidden = true; xPrev(); if (xdlg.showModal) xdlg.showModal(); else xdlg.setAttribute("open", ""); }
     if (b) { cur = SUBS[+b.dataset.edit]; $("#dt").textContent = (cur.manual_id ? "Manual ID " + cur.manual_id + " · " : "") + cur.service + " · " + cur.plan; $("#ds").textContent = cur.email; $("#dbody").innerHTML = detailsHTML(cur) + accessHTML(cur.access, cur.service); syncAccess($("#ddet").nextSibling); if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); }
     if (d) { var s = SUBS.filter(function (x) { return String(x.id) === d.dataset.del; })[0] || {}; delId = d.dataset.del; $("#delmail").checked = true; $("#delsub").textContent = (s.name ? s.name + " · " : "") + (s.email || "") + (s.service ? " · " + s.service + " " + (s.plan || "") : ""); $("#delpw").value = ""; $("#delerr").hidden = true; $("#delfp").hidden = !pkOk; if (deldlg.showModal) deldlg.showModal(); else deldlg.setAttribute("open", ""); setTimeout(function () { $("#delpw").focus(); }, 50); }
@@ -1536,9 +1536,9 @@
   var cInfo = function () {
     var n = CP[+$("#cpl").value], c = CP.filter(function (x) { return x.t === cs.plan; })[0];
     if (!n) return;
-    if ($("#csv").value !== cs.service) {
+    if ($("#cdsv").value !== cs.service) {
       var sw = Math.round(((Number(n.p) || 0) - (Number(cs.price) || 0)) * 100) / 100;
-      $("#cinfo").innerHTML = "Switching <b>" + esc(cs.service) + "</b> \u2192 <b>" + esc($("#csv").value) + "</b>. Expiry stays <b>" + cs.end_date + "</b>." + (isCombo($("#csv").value) ? " A combo is two lines (Netflix + Prime Video): this row becomes one line, add the other one with Add user." : "") + " Replace the login under Account access after saving.";
+      $("#cinfo").innerHTML = "Switching <b>" + esc(cs.service) + "</b> \u2192 <b>" + esc($("#cdsv").value) + "</b>. Expiry stays <b>" + cs.end_date + "</b>." + (isCombo($("#cdsv").value) ? " A combo is two lines (Netflix + Prime Video): this row becomes one line, add the other one with Add user." : "") + " Replace the login under Account access after saving.";
       $("#camt").value = sw > 0 ? String(sw) : ""; return;
     }
     if (n.t === cs.plan) { $("#cinfo").textContent = "This is the current plan. Choose a different one."; return; }
@@ -1548,16 +1548,16 @@
   };
   $("#cpm").innerHTML = opts(PAYM, ""); $("#cch").innerHTML = opts(CHAN, "");
   var cFill = function () {
-    $("#cpl").innerHTML = CP.map(function (x, i) { return '<option value="' + i + '"' + (x.t === cs.plan && $("#csv").value === cs.service ? " selected" : "") + ">" + esc(x.t) + (x.t === cs.plan && $("#csv").value === cs.service ? " (current)" : "") + (x.p ? " \u00b7 \u09f3" + x.p : "") + "</option>"; }).join("");
+    $("#cpl").innerHTML = CP.map(function (x, i) { return '<option value="' + i + '"' + (x.t === cs.plan && $("#cdsv").value === cs.service ? " selected" : "") + ">" + esc(x.t) + (x.t === cs.plan && $("#cdsv").value === cs.service ? " (current)" : "") + (x.p ? " \u00b7 \u09f3" + x.p : "") + "</option>"; }).join("");
     if (!CP.length) $("#cpl").innerHTML = "<option value=\"-1\">No plans listed for this service</option>";
     cInfo();
   };
-  $("#csv").addEventListener("change", function () { if (!cs) return; CP = cPlans(cs, $("#csv").value); cFill(); });
+  $("#cdsv").addEventListener("change", function () { if (!cs) return; CP = cPlans(cs, $("#cdsv").value); cFill(); });
   $("#cpl").addEventListener("change", function () { if (cs) cInfo(); });
   $("#cx").addEventListener("click", closeC); $("#cno").addEventListener("click", closeC);
   $("#cgo").addEventListener("click", function () {
     if (!cs) return; var n = CP[+$("#cpl").value], er = $("#cerr"), b = $("#cgo");
-    var newSvc = $("#csv").value, swS = newSvc !== cs.service;
+    var newSvc = $("#cdsv").value, swS = newSvc !== cs.service;
     if (!n || (!swS && n.t === cs.plan)) { er.textContent = "Choose a different plan."; er.hidden = false; return; }
     var raw = $("#camt").value.trim(), neg = /^\s*-/.test(raw), amt = raw ? Number(raw.replace(/[^0-9.]/g, "")) : 0;
     if (raw && !(amt >= 0)) { er.textContent = "Enter a valid amount, or leave it empty."; er.hidden = false; return; }
