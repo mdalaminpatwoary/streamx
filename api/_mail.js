@@ -310,9 +310,9 @@ const refunded = (req, ord, r = {}) => {
 const giftReady = (req, g, buyerName) => {
   const S = site(req), first = (buyerName || "").trim().split(/\s+/)[0], url = S + "/gift/?c=" + g.code;
   return {
-    subject: `Your ${g.service} gift is ready to send`,
-    html: layout({ req, preheader: "Your private gift link is ready. Send it on WhatsApp.", eyebrow: "Gift ready", title: first ? `${esc(first)}, your gift is ready` : "Your gift is ready",
-      intro: "Thank you! Send the link below to " + (g.to_name ? esc(g.to_name) : "the person you are gifting") + ". They open it, see your message and claim it in their own StreamX account." + (g.send_on ? " It opens on <b style=\"color:#0e1129\">" + esc(g.send_on) + "</b>, so they can open it from that day." : ""),
+    subject: g.occasion === "newyear" ? `Your free ${g.service} gift is ready to share` : `Your ${g.service} gift is ready to send`,
+    html: layout({ req, preheader: "Your private gift link is ready. Send it on WhatsApp.", eyebrow: g.occasion === "newyear" ? "New Year offer" : "Gift ready", title: g.occasion === "newyear" ? (first ? `${esc(first)}, you got one free!` : "You got one free!") : first ? `${esc(first)}, your gift is ready` : "Your gift is ready",
+      intro: g.occasion === "newyear" ? "Happy New Year! Thanks for your order. As part of our New Year 2027 offer (buy 1 get 1 free), here is a second plan on us. Send the link below to anyone you like. They open it and claim it in their own StreamX account." : "Thank you! Send the link below to " + (g.to_name ? esc(g.to_name) : "the person you are gifting") + ". They open it, see your message and claim it in their own StreamX account." + (g.send_on ? " It opens on <b style=\"color:#0e1129\">" + esc(g.send_on) + "</b>, so they can open it from that day." : ""),
       body: items([{ name: g.service, plan: g.plan, q: 1 }], ["GIFT", "#fff3d1", "#f1d68a", "#8a5a00"]) + `<div style="height:14px"></div>` + rows([["Gift link", url]]),
       cta: ["https://wa.me/?text=" + encodeURIComponent("I got you a gift on StreamX \ud83c\udf81 Open it here: " + url), "Share on WhatsApp"],
       note: "Anyone with this link can claim the gift, so only send it to the person you chose. You can find it again anytime at " + esc(S) + "/gift/ after signing in." }),

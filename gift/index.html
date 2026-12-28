@@ -210,6 +210,7 @@
     congrats:{n:"Congratulations",t:"Congratulations!",g:["#7c4dff","#22b8cf"],e:"🎉"},
     love:{n:"With love",t:"Thinking of you",g:["#e5195f","#8a1fa0"],e:"❤️"}
   };
+  var TH=Object.assign({newyear:{n:"New Year",t:"Happy New Year 2027!",g:["#f5a524","#ed3124"],e:"🎆"}},OCC);
   var st={occ:"gift",svc:null,vr:null,plan:null,when:"now"};
   var tk=function(n){return "৳"+Number(n).toLocaleString("en-US")};
   function tok(){try{return localStorage.getItem(SK)||""}catch(e){return ""}}
@@ -224,7 +225,7 @@
   }
   /* The card (live preview for the buyer, and the real thing for the recipient) */
   function paintCard(box,o){
-    var th=OCC[o.occasion]||OCC.gift;box.textContent="";box.style.background=grad(th);box.dataset.e=th.e;box.appendChild(el("span","shine"));
+    var th=TH[o.occasion]||OCC.gift;box.textContent="";box.style.background=grad(th);box.dataset.e=th.e;box.appendChild(el("span","shine"));
     box.appendChild(el("div","gk",th.e+"  "+(o.to?"For "+o.to:th.n)));
     box.appendChild(el("div","gt",th.t));
     box.appendChild(el("p","gm",o.message||"Add a message to make it personal."));
@@ -378,7 +379,7 @@
     var rc=$("#rcard"),act=$("#ract"),wrap=document.querySelector(".g-rc");
     ensureCatalog().then(function(){return api("/api/account?a=gview&c="+encodeURIComponent(code))}).then(function(j){
       var g=j.gift;paintCard(rc,{occasion:g.occasion,to:g.to,message:g.message,service:g.service,plan:g.plan,from:g.from});
-      var th=OCC[g.occasion]||OCC.gift;
+      var th=TH[g.occasion]||OCC.gift;
       if(g.status!=="claimed"){
         // wrapped gift: tap to open, then the card and the claim button appear
         rc.hidden=true;act.hidden=true;

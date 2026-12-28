@@ -91,4 +91,26 @@ async function mine(email) {
   return rows;
 }
 
-module.exports = { newCode, OCC, CODE, parse, create, paid, view, claim, mine, get };
+/* Buy 1 get 1 free (see BOGO in _sale.js): when an order is paid, every qualifying paid plan earns one free gift of the same plan, ready to share.
+   Safe to run again for the same order: gifts already made for it are counted first. */
+async function bonus(ord, lines, mtid) {
+  const B = require("./_sale").bogo(); if (!B) return 0;
+  let want = 0, plan = "";
+  (lines || []).forEach((l) => { if (l && !l.gift_code && l.name === B.service && l.months === B.months && l.price > 0 && !l.subs) { want += Math.max(1, Math.min(10, l.q || 1)); plan = l.plan; } });
+  if (!want) return 0;
+  const have = (await db.rest("GET", `gifts?order_ref=eq.${db.q(mtid)}&occasion=eq.newyear&select=code`)) || [];
+  let made = 0;
+  for (let i = have.length; i < want; i++) {
+    const code = newCode();
+    const r = await db.rest("POST", "gifts", [{ code, order_ref: mtid, buyer_email: normEmail(ord.email), buyer_name: clean(ord.name, 60), service: B.service, plan, months: B.months, price: 0, occasion: "newyear", message: "Happy New Year 2027! This one is on us.", to_name: "", send_on: null, status: "ready" }], "return=representation");
+    made++;
+    const g = r && r[0];
+    if (g) {
+      try { if (process.env.RESEND_API_KEY) { const mail = require("./_mail"), m = mail.giftReady(null, g, g.buyer_name); await mail.send({ to: g.buyer_email, subject: m.subject, html: m.html, text: m.text, idem: "gift-" + code }); } } catch (e) { console.error("bonus gift email failed", e && e.message); }
+      try { await require("./_activity").log("Free gift", { email: g.buyer_email, name: g.buyer_name, service: g.service, detail: "New Year buy 1 get 1 free \u00b7 " + g.plan + " \u00b7 code " + code }); } catch (e) { /* optional */ }
+    }
+  }
+  return made;
+}
+
+module.exports = { bonus, newCode, OCC, CODE, parse, create, paid, view, claim, mine, get };

@@ -360,7 +360,8 @@ module.exports = async (req, res) => {
          __OVR in the browser only on those two pages (or after the customer has visited one: sessionStorage sx_deal). Checkout re-checks the offer id on the server. */
       let dl = null; try { dl = require("./_sale").dealMap(require("./_overrides").raw()); } catch (e) {}
       const gate = dl ? "window.__DEAL=" + JSON.stringify(dl).replace(/</g, "\\u003c") + ";(function(){try{var D=window.__DEAL,p=location.pathname.replace(/\\/+$/,\"\"),f=p===\"\"||p===\"/index.html\"||p===\"/services\"||p===\"/services/index.html\",q=new URLSearchParams(location.search).get(\"deal\");if(f||q===D.id)sessionStorage.setItem(\"sx_deal\",D.id);if(sessionStorage.getItem(\"sx_deal\")===D.id){for(var k in D.ovr)window.__OVR[k]=D.ovr[k];window.__DEALON=D.id}}catch(e){}})();" : "";
-      return res.status(200).send("window.__OVR=" + JSON.stringify(o).replace(/</g, "\\u003c") + ";" + gate + (newp.length ? "window.__NEWP=" + JSON.stringify(newp).replace(/</g, "\\u003c") + ";" : "") + (sale.length ? "window.__SALE=" + JSON.stringify(sale) + ";" : ""));
+      let bg = null; try { const B = require("./_sale").bogo(); if (B) bg = { id: B.id, service: B.service, months: B.months, title: B.title, end: Date.parse(B.until + "T23:59:59+06:00") }; } catch (e) {}
+      return res.status(200).send("window.__OVR=" + JSON.stringify(o).replace(/</g, "\\u003c") + ";" + gate + (bg ? "window.__BOGO=" + JSON.stringify(bg) + ";" : "") + (newp.length ? "window.__NEWP=" + JSON.stringify(newp).replace(/</g, "\\u003c") + ";" : "") + (sale.length ? "window.__SALE=" + JSON.stringify(sale) + ";" : ""));
     }
     /* Public "Top top-up users" strip for the home page: masked names and prizes only (no photos, no amounts, no emails). */
     if (req.method === "GET" && req.query.a === "board") {

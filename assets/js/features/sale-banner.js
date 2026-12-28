@@ -97,3 +97,122 @@
   if (window.__OVR) return go();
   var e = document.createElement("script"); e.src = "/api/catalog?a=ovr"; e.onload = go; document.head.appendChild(e);
 })();
+
+/* New Year 2027: buy 1 get 1 free on Prime Video 1 Year. The offer (dates, plan) lives on the server (api/_sale.js BOGO) and arrives as window.__BOGO,
+   so this banner and the free gift after payment always agree, and the banner disappears when the offer ends. */
+(function () {
+  var path = location.pathname.replace(/\/+$/, ""), slug = path.split("/").pop();
+  var home = path === "" || path === "/index.html", hub = path === "/services", svc = /^\/services\/[^/]+$/.test(path) && !hub;
+  if (!home && !hub && !svc) return;
+  var esc = function (v) { return String(v == null ? "" : v).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var sl = function (n) { return String(n).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); };
+  function css() {
+    if (document.getElementById("nyCss")) return;
+    var s = document.createElement("style"); s.id = "nyCss";
+    s.textContent = ".ny{max-width:1180px;margin:18px auto;padding:0 clamp(14px,3vw,20px)}" +
+      ".ny-c{position:relative;overflow:hidden;isolation:isolate;border-radius:26px;color:#f4f6fb;padding:clamp(20px,3vw,30px);border:1px solid #232a50;" +
+      "background:radial-gradient(60% 140% at 92% -10%,rgba(124,140,255,.22),transparent 60%),radial-gradient(50% 120% at 0 110%,rgba(237,49,36,.2),transparent 62%),linear-gradient(145deg,#0a0d1a 0%,#10142a 60%,#151a3a 100%);box-shadow:0 26px 64px -30px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.05)}" +
+      ".ny-c::after{content:\"\";position:absolute;left:0;right:0;top:0;height:2px;z-index:2;background:linear-gradient(90deg,transparent,#ed3124 25%,#7c8cff 75%,transparent)}" +
+      ".ny-fx{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}" +
+      ".ny-st{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.8;background-image:radial-gradient(1.6px 1.6px at 9% 24%,#fff,transparent),radial-gradient(1.2px 1.2px at 27% 72%,#98a1bc,transparent),radial-gradient(1.8px 1.8px at 44% 14%,#fff,transparent),radial-gradient(1.2px 1.2px at 63% 80%,#7c8cff,transparent),radial-gradient(1.6px 1.6px at 82% 22%,#fff,transparent),radial-gradient(1.2px 1.2px at 94% 66%,#fff,transparent);animation:nyTw 3.8s ease-in-out infinite alternate}" +
+      "@keyframes nyTw{from{opacity:.3}to{opacity:.9}}" +
+      ".ny-h,.ny-g{position:relative;z-index:1}" +
+      ".ny-h{display:flex;align-items:center;gap:clamp(16px,2.4vw,26px);flex-wrap:wrap}" +
+      /* seal: dark glass disc with the brand red-to-indigo ring, a turning dotted halo and a light sweep; 2027 is the one warm accent */
+      ".ny-s{position:relative;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;width:116px;height:116px;margin:14px;border-radius:50%;line-height:1;gap:5px;color:#fff;background:radial-gradient(circle at 35% 28%,#222a5a,#10142a 62%,#0a0d1a);box-shadow:0 0 0 2px #0a0d1a,0 0 0 4px rgba(124,140,255,.55),0 0 38px rgba(124,140,255,.32),0 0 60px -10px rgba(237,49,36,.45),0 14px 30px rgba(0,0,0,.5)}" +
+      ".ny-s::before{content:\"\";position:absolute;inset:-14px;border-radius:50%;border:2px dotted rgba(152,161,188,.55);animation:nySpin 22s linear infinite}" +
+      ".ny-s::after{content:\"\";position:absolute;inset:0;border-radius:50%;background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.28) 50%,transparent 62%) -160% 0/220% 100% no-repeat;animation:nySheen 4.2s ease-in-out infinite}" +
+      "@keyframes nySpin{to{transform:rotate(360deg)}}@keyframes nySheen{0%,55%{background-position:-160% 0}100%{background-position:160% 0}}" +
+      ".ny-s b{position:relative;z-index:1;font-size:33px;font-weight:800;letter-spacing:-1.2px;background:linear-gradient(180deg,#fff,#f5c451);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}.ny-s span{position:relative;z-index:1;font-size:10px;font-weight:800;letter-spacing:.24em;color:#98a1bc}" +
+      ".ny-t{flex:1 1 280px;min-width:0}.ny-k{display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;padding:5px 11px;border-radius:999px;background:rgba(124,140,255,.12);border:1px solid rgba(124,140,255,.4);color:#c9d0ff}" +
+      ".ny-k i{width:6px;height:6px;border-radius:50%;background:#ed3124;box-shadow:0 0 9px #ed3124;animation:nyPulse 1.6s ease-in-out infinite}@keyframes nyPulse{50%{opacity:.35;transform:scale(.7)}}" +
+      ".ny-t h3{margin:10px 0 6px;font-size:clamp(26px,3.6vw,40px);line-height:1.08;font-weight:800;letter-spacing:-.025em;color:#f4f6fb}" +
+      ".ny-t h3 em{font-style:normal;background:linear-gradient(100deg,#ff6a4d 0%,#ed3124 28%,#a98bff 62%,#7c8cff 100%) 0 0/220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:nyFoil 6s linear infinite}" +
+      "@keyframes nyFoil{0%{background-position:0 0}50%{background-position:100% 0}100%{background-position:0 0}}" +
+      ".ny-t p{margin:0;font-size:14px;line-height:1.55;color:#98a1bc;max-width:560px}" +
+      ".ny-cd{flex:none;align-self:flex-start;font-size:13px;font-weight:700;padding:7px 13px;border-radius:999px;background:rgba(10,13,26,.7);border:1px solid #232a50;color:#c9d0ff;white-space:nowrap}" +
+      /* the two tiles: what you buy, what you get */
+      ".ny-g{display:flex;flex-wrap:wrap;align-items:stretch;gap:12px;margin-top:22px}" +
+      ".ny-i{display:flex;flex-direction:column;gap:6px;min-width:210px;padding:14px 16px;border-radius:18px;background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(10,13,26,.5));border:1px solid #232a50}" +
+      ".ny-l{font-size:10.5px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#7c8cff}" +
+      ".ny-n{font-weight:700;font-size:15px;line-height:1.25;color:#f4f6fb}.ny-n small{display:block;font-weight:600;color:#98a1bc;font-size:12px;margin-top:2px}" +
+      ".ny-pr{font-size:22px;font-weight:800;letter-spacing:-.02em;color:#f4f6fb}" +
+      ".ny-pl{align-self:center;flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:20px;font-weight:800;color:#fff;background:linear-gradient(135deg,#ed3124,#7c8cff);box-shadow:0 0 0 4px rgba(124,140,255,.14)}" +
+      ".ny-f{position:relative;overflow:hidden;border-color:rgba(237,49,36,.55);background:linear-gradient(160deg,rgba(237,49,36,.16),rgba(124,140,255,.14))}" +
+      ".ny-f .ny-l{color:#ff8a6d}" +
+      ".ny-f::after{content:\"\";position:absolute;inset:0;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.16) 50%,transparent 60%) -150% 0/250% 100% no-repeat;animation:nySheen 3.6s ease-in-out infinite;pointer-events:none}" +
+      ".ny-f .ny-pr{display:flex;align-items:center;gap:8px}.ny-fr{display:inline-block;padding:3px 11px;border-radius:999px;font-size:13px;font-weight:800;letter-spacing:.08em;color:#fff;background:linear-gradient(135deg,#ff5a45,#ed3124);box-shadow:0 6px 16px -6px rgba(237,49,36,.8)}" +
+      ".ny-b{margin-left:auto;align-self:center;display:inline-flex;align-items:center;gap:10px;padding:15px 26px;border-radius:999px;font-weight:800;font-size:15px;text-decoration:none;color:#fff;background:linear-gradient(135deg,#ff4d3d,#ed3124 55%,#c9201a);box-shadow:0 14px 30px -12px rgba(237,49,36,.8),inset 0 1px 0 rgba(255,255,255,.3);transition:transform .18s,box-shadow .18s}" +
+      ".ny-b:hover{transform:translateY(-2px);box-shadow:0 18px 34px -12px rgba(237,49,36,.9),inset 0 1px 0 rgba(255,255,255,.3)}" +
+      "@media(max-width:700px){.ny-b{margin-left:0;width:100%;justify-content:center}.ny-i{flex:1 1 100%}.ny-pl{margin:-2px auto}}" +
+      "@media(max-width:560px){.ny-s{width:96px;height:96px;margin:12px}.ny-s b{font-size:28px}.ny-cd{order:3}}" +
+      "@media(prefers-reduced-motion:reduce){.ny-st,.ny-s::before,.ny-s::after,.ny-f::after,.ny-t h3 em,.ny-k i{animation:none}.ny-b{transition:none}}";
+    document.head.appendChild(s);
+  }
+  function left(end) {
+    var ms = end - Date.now(); if (ms <= 0) return "";
+    var h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000);
+    return h >= 24 ? Math.floor(h / 24) + "d " + (h % 24) + "h left" : h + "h " + m + "m left";
+  }
+  /* fireworks and a little confetti on a canvas behind the text; paused when the banner is off screen or the tab is hidden */
+  function fireworks(box, cv) {
+    var ctx = cv.getContext("2d"), W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2), P = [], run = false, raf = 0, last = 0, next = 0;
+    var COL = ["#ed3124", "#ff6a4d", "#7c8cff", "#a98bff", "#ffffff", "#f5c451", "#c9d0ff"];
+    function size() { var r = box.getBoundingClientRect(); W = r.width; H = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+    function burst() {
+      var x = W * (0.42 + Math.random() * 0.55), y = H * (0.12 + Math.random() * 0.42), c = COL[Math.floor(Math.random() * COL.length)], n = 36 + Math.floor(Math.random() * 14);
+      for (var i = 0; i < n; i++) { var a = (i / n) * Math.PI * 2 + Math.random() * 0.2, v = 1.2 + Math.random() * 2.2; P.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, d: 0.011 + Math.random() * 0.01, c: Math.random() < 0.25 ? "#fff" : c, r: 1.2 + Math.random() * 1.2, g: 0.03 }); }
+    }
+    function confetti() {
+      for (var i = 0; i < 3; i++) P.push({ x: Math.random() * W, y: -8, vx: (Math.random() - 0.5) * 0.6, vy: 0.5 + Math.random() * 0.7, life: 1, d: 0.0035, c: COL[Math.floor(Math.random() * COL.length)], r: 2.2, g: 0.002, k: 1, rot: Math.random() * 6 });
+    }
+    function frame(t) {
+      if (!run) return;
+      raf = requestAnimationFrame(frame);
+      if (t - last < 33) return; last = t;
+      ctx.globalCompositeOperation = "destination-out"; ctx.fillStyle = "rgba(0,0,0,.22)"; ctx.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = "lighter";
+      if (t > next) { burst(); if (Math.random() < 0.4) confetti(); next = t + 1100 + Math.random() * 900; }
+      for (var i = P.length - 1; i >= 0; i--) {
+        var p = P[i]; p.vy += p.g; p.vx *= p.k ? 1 : 0.985; p.vy *= p.k ? 1 : 0.985; p.x += p.vx; p.y += p.vy; p.life -= p.d;
+        if (p.life <= 0 || p.y > H + 10) { P.splice(i, 1); continue; }
+        ctx.globalAlpha = Math.max(0, p.life);
+        if (p.k) { p.rot += 0.08; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.c; ctx.fillRect(-p.r, -p.r * 0.5, p.r * 2, p.r); ctx.restore(); }
+        else { ctx.beginPath(); ctx.fillStyle = p.c; ctx.arc(p.x, p.y, p.r, 0, 6.2832); ctx.fill(); }
+      }
+      ctx.globalAlpha = 1;
+    }
+    function start() { if (run || document.hidden) return; run = true; raf = requestAnimationFrame(frame); }
+    function stop() { run = false; cancelAnimationFrame(raf); }
+    size(); window.addEventListener("resize", size);
+    if ("IntersectionObserver" in window) new IntersectionObserver(function (en) { en[0].isIntersecting ? start() : stop(); }).observe(box); else start();
+    document.addEventListener("visibilitychange", function () { document.hidden ? stop() : start(); });
+  }
+  function build(B) {
+    if (!B || Date.now() > B.end) return;
+    var mine = svc && sl(B.service) === slug;
+    if (svc && !mine) return;
+    var anchor = home ? document.getElementById("flash") || document.getElementById("pricing") : hub ? document.getElementById("flash") || document.getElementById("streaming") : document.getElementById("plans");
+    if (!anchor || document.getElementById("nyBar")) return;
+    css();
+    var o = window.__OVR || {}, key = B.service + "|Standard|1 Year", x = o[key] || {}, price = x.p > 0 ? x.p : 600;
+    var endTxt = new Date(B.end).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Dhaka" });
+    var el = document.createElement("section"); el.className = "ny"; el.id = "nyBar"; el.setAttribute("aria-label", B.title);
+    el.innerHTML = '<div class="ny-c"><div class="ny-st" aria-hidden="true"></div><canvas class="ny-fx" aria-hidden="true"></canvas>' +
+      '<div class="ny-h"><div class="ny-s" aria-hidden="true"><b>2027</b><span>NEW YEAR</span></div>' +
+      '<div class="ny-t"><span class="ny-k"><i></i>New Year offer &#127878;</span><h3>Buy 1, <em>get 1 free</em></h3>' +
+      '<p>Buy ' + esc(B.service) + ' for 1 year and get a second one free. We send it to you as a gift link: keep it, or share it with anyone.</p></div>' +
+      '<span class="ny-cd" id="nyCd">' + esc(left(B.end)) + ' &middot; ends ' + esc(endTxt) + '</span></div>' +
+      '<div class="ny-g"><div class="ny-i"><span class="ny-l">You buy</span><span class="ny-n">' + esc(B.service) + '<small>Standard &middot; 1 Year</small></span><span class="ny-pr">\u09F3' + Number(price).toLocaleString("en-US") + '</span></div>' +
+      '<span class="ny-pl" aria-hidden="true">+</span>' +
+      '<div class="ny-i ny-f"><span class="ny-l">You get</span><span class="ny-n">A second one, as a gift link<small>Send it to anyone to claim</small></span><span class="ny-pr"><span class="ny-fr">FREE</span></span></div>' +
+      '<a class="ny-b" href="' + (svc ? "#plans" : "/services/" + sl(B.service) + "/") + '">' + (svc ? "See the plan" : "Get the offer") + ' &rarr;</a></div></div>';
+    anchor.parentNode.insertBefore(el, anchor);
+    var cd = document.getElementById("nyCd");
+    setInterval(function () { var t = left(B.end); if (t) cd.textContent = t + " \u00b7 ends " + endTxt; else el.remove(); }, 30000);
+    if (!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) fireworks(el.querySelector(".ny-c"), el.querySelector(".ny-fx"));
+  }
+  function go() { build(window.__BOGO); }
+  if (window.__OVR) return go();
+  var e = document.createElement("script"); e.src = "/api/catalog?a=ovr"; e.onload = go; document.head.appendChild(e);
+})();

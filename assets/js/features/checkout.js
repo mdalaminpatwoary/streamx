@@ -52,7 +52,7 @@ function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "
     return se;
   }
   function paintSum() {
-    $("#paySum").innerHTML = cart.map((c) => `<div><span>${c.name}${c.vr ? " · " + c.vr : ""} · ${c.v} <em>×${c.q}</em></span><b>${taka(c.p * c.q)}</b></div>`).join("") + (cp ? `<div class="pay-disc"><span>Coupon ${esc(cp.code)} <em>${esc(cp.label)}</em></span><b>−${taka(cp.discount)}</b></div>` : "") + (tip ? `<div><span>Tip</span><b>${taka(tip)}</b></div>` : "") + `<div class="pay-tot"><span>Total</span><b>${taka(total())}</b></div>`;
+    $("#paySum").innerHTML = cart.map((c) => `<div><span>${c.name}${c.vr ? " · " + c.vr : ""} · ${c.v} <em>×${c.q}</em></span><b>${taka(c.p * c.q)}</b></div>`).join("") + (()=>{ const B = window.__BOGO; if (!B || Date.now() > B.end) return ""; const n = cart.reduce((t, c) => t + (c.name === B.service && /1 Year/i.test(String(c.v)) && c.p > 0 ? c.q : 0), 0); return n ? `<div class="pay-disc"><span>🎁 New Year offer: ${n} free gift${n > 1 ? "s" : ""} <em>sent to you as a share link</em></span><b>Free</b></div>` : ""; })() + (cp ? `<div class="pay-disc"><span>Coupon ${esc(cp.code)} <em>${esc(cp.label)}</em></span><b>−${taka(cp.discount)}</b></div>` : "") + (tip ? `<div><span>Tip</span><b>${taka(tip)}</b></div>` : "") + `<div class="pay-tot"><span>Total</span><b>${taka(total())}</b></div>`;
     lab("Pay " + taka(total()) + " securely");
     if (typeof PM !== "undefined" && PM) PM.refresh();
     const g = $("#payCp"), b = $("#payCpGo"); g.readOnly = !!cp; b.textContent = cp ? "Remove" : "Apply"; b.classList.toggle("on", !!cp);

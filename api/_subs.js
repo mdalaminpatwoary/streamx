@@ -116,6 +116,7 @@ async function activateOrder(mtid, info) {
     if (cleared) { try { await require("./_activity").log("Marked paid", { email: ord.email, name: ord.name, service: l.plan, detail: "\u09f3" + l.price + " paid " + (ord.paid_with === "balance" ? "from balance" : "online") + " \u00b7 order " + mtid }); } catch (e) { /* activity log is optional */ }
       try { await rest("PATCH", `orders?mtid=eq.${q(mtid)}`, { delivery: "delivered", delivered_at: new Date().toISOString() }); } catch (e) { /* not important */ } }
   }
+  if (!isRsl) { try { await require("./_gift").bonus(ord, lines, mtid); } catch (e) { console.error("bonus gift not made", e && e.message); } }   // New Year buy 1 get 1 free
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i];
     if (!l) continue;

@@ -10,6 +10,10 @@ const SALES = [
   ] },
 ];
 
+/* Buy 1 get 1 free: each paid plan in "buy" earns one free gift link of the same plan (api/_gift.js bonus). "until" is the last day, Dhaka time. */
+const BOGO = { id: "ny27", until: "2027-01-01", service: "Amazon Prime Video", variant: "Standard", months: 12, badge: "Buy 1 Get 1 Free", title: "New Year 2027: buy 1 get 1 free" };
+const bogo = () => (new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10) <= BOGO.until ? BOGO : null);
+
 const dhakaDay = () => new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
 const active = () => SALES.filter((s) => dhakaDay() <= s.until);
 const endMs = (s) => Date.parse(s.until + "T23:59:59+06:00");
@@ -17,6 +21,8 @@ const endMs = (s) => Date.parse(s.until + "T23:59:59+06:00");
 /* map: overrides as loaded from the database ({key: {p, off, b}}). Returns a new map with the sale prices on top.
    Flat "deals" (Christmas Festival) are front-page offers: they are left out unless withDeals is true (see dealMap / checkout). */
 function apply(map, withDeals) {
+  const bg = bogo();
+  if (bg) { const bk = [bg.service, bg.variant, "*"].join("|"), bc = map[bk] || {}; if (!bc.b) map = Object.assign({}, map, { [bk]: Object.assign({}, bc, { b: bg.badge }) }); }
   const live = active(); if (!live.length) return map;
   let P; try { P = require("./_eps").products(); } catch (e) { return map; }
   const out = Object.assign({}, map);
@@ -63,4 +69,4 @@ function pub() {
   return active().map((s) => ({ id: s.id, pct: s.pct, names: s.names || (s.deals || []).map((d) => d.n).filter((n, i, a) => a.indexOf(n) === i), deals: s.deals, title: s.title, end: endMs(s) }));
 }
 
-module.exports = { apply, pub, active, dealMap, dealLive };
+module.exports = { apply, pub, active, dealMap, dealLive, bogo };
