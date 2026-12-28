@@ -1107,7 +1107,8 @@ html.nfs-lock{overflow:hidden}
 .nf .sp-trust svg{margin-top:0}
 .nf .sp-trust span{min-width:0}
 .nfv{margin-top:26px;gap:16px}
-.nfv-ring{width:auto!important;aspect-ratio:1}.nfv-ring.r1{height:68%}.nfv-ring.r2{height:86%}.nfv-ring.r3{height:100%}
+.nfv-stage{aspect-ratio:1/.84;max-height:320px}.nfv-logo{width:110px}
+.nfv-ring{width:auto!important;aspect-ratio:1}.nfv-ring.r1{height:56%}.nfv-ring.r2{height:78%}.nfv-ring.r3{height:100%}
 .nfv-pr b i{font-style:normal;font-size:.95em;font-weight:600;margin-right:2px;position:relative;top:-.06em;color:#dfe4f5}
 .nfv-foot{padding:0;gap:16px}
 .nfv-pr small{margin-bottom:8px}
