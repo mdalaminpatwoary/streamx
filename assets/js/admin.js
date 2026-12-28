@@ -1381,22 +1381,22 @@
   }
   var RPV = [], rpSlot = function (s) { return (/^netflix$/i.test(s.service) && /single/i.test(s.plan || "")) || (isCombo(s.service) && /^pack\s*3\b.*netflix/i.test(s.plan || "")); };
   function rpVaultFill() {   /* choosing a vault account fills the login boxes and locks them; "type a login" unlocks them */
-    var v = RPV.filter(function (x) { return String(x.id) === $("#rpv").value; })[0], a = $("#rpacc").firstChild; if (!a) return;
+    var v = RPV.filter(function (x) { return String(x.id) === $("#rpvs").value; })[0], a = $("#rpacc").firstChild; if (!a) return;
     var set = function (k, val) { var e = a.querySelector('[data-a="' + k + '"]'); if (e) { e.value = v ? val : ""; e.disabled = !!v; } };
     if (v) { var r = a.querySelector('input[type=radio][value="email_pass"]'); if (r) { r.checked = true; syncAccess(a); } }
     set("acct_email", v && v.email); set("acct_pass", v && v.password); set("acct_profile", v && v.profile); set("acct_pin", v && v.pin);
   }
   function rpVault(s) {
     RPV = []; $("#rpvw").hidden = !rpSlot(s); if (!rpSlot(s)) return;
-    $("#rpv").innerHTML = '<option value="">Loading\u2026</option>'; $("#rpvn").textContent = "";
+    $("#rpvs").innerHTML = '<option value="">Loading\u2026</option>'; $("#rpvn").textContent = "";
     api("?view=vault").then(function (j) {
       if (rps !== s) return;
       RPV = (j.rows || []).filter(function (v) { return v.status === "ready" && /^netflix$/i.test(v.service) && /single/i.test(v.plan); });
-      $("#rpv").innerHTML = '<option value="">Type a login below instead</option>' + RPV.map(function (v) { return '<option value="' + v.id + '">' + esc(v.email) + (v.profile ? " \u00b7 " + esc(v.profile) : "") + "</option>"; }).join("");
+      $("#rpvs").innerHTML = '<option value="">Type a login below instead</option>' + RPV.map(function (v) { return '<option value="' + v.id + '">' + esc(v.email) + (v.profile ? " \u00b7 " + esc(v.profile) : "") + "</option>"; }).join("");
       $("#rpvn").textContent = RPV.length ? RPV.length + " ready account" + (RPV.length === 1 ? "" : "s") + " in the vault. The one you pick leaves the vault." : "No ready account in the vault right now. Add one in the Vault tab, or type a login below.";
-    }).catch(function () { $("#rpv").innerHTML = '<option value="">Type a login below instead</option>'; });
+    }).catch(function () { $("#rpvs").innerHTML = '<option value="">Type a login below instead</option>'; });
   }
-  $("#rpv").addEventListener("change", rpVaultFill);
+  $("#rpvs").addEventListener("change", rpVaultFill);
   function openReplace(s) {
     if (!s) return; rps = s; $("#rpsub").textContent = (s.name ? s.name + " \u00b7 " : "") + s.email + " \u00b7 " + s.service + " " + (s.plan || ""); $("#rprs").selectedIndex = 0; $("#rpnt").value = ""; $("#rperr").hidden = true;
     $("#rpacc").innerHTML = accessHTML({}, s.service); syncAccess($("#rpacc").firstChild); rpVault(s); rpHist(null); $("#rphist").innerHTML = '<p class="ac-note" style="margin:0">Loading\u2026</p>';
@@ -1405,7 +1405,7 @@
   }
   $("#rpx").addEventListener("click", closeRp); $("#rpno").addEventListener("click", closeRp);
   $("#rpgo").addEventListener("click", function () {
-    if (!rps) return; var acc = $("#rpacc").firstChild, b = $("#rpgo"), s = rps, vsel = $("#rpvw").hidden ? "" : $("#rpv").value; acc.querySelectorAll("input:disabled").forEach(function (e) { e.disabled = false; });
+    if (!rps) return; var acc = $("#rpacc").firstChild, b = $("#rpgo"), s = rps, vsel = $("#rpvw").hidden ? "" : $("#rpvs").value; acc.querySelectorAll("input:disabled").forEach(function (e) { e.disabled = false; });
     var body = readAccess(acc), er = accessError(acc); if (vsel) body.vault_id = +vsel;
     if (!er && !(body.acct_email || body.acct_phone)) er = "Enter the new account's email or number.";
     if (er) { $("#rperr").textContent = er; $("#rperr").hidden = false; return; }
