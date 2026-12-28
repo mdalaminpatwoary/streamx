@@ -59,7 +59,7 @@
   pointer-events: none;
 }
 .btn:hover::after {
-  animation: sweep 0.8s ease;
+  animation: none;
 }
 .pf {
   display: flex;

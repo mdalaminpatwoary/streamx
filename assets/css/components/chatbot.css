@@ -78,7 +78,7 @@
 button.bt-btn{appearance:none}
 .bt-btn:hover{transform:translateY(-1px)}
 .bt-btn.bt-go{background:linear-gradient(135deg,#ed3124,#c4241a);border-color:transparent;box-shadow:0 8px 20px -10px rgba(237,49,36,.8);position:relative;overflow:hidden}
-.bt-btn.bt-go::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.3) 50%,transparent 70%);transform:translateX(-120%);animation:btSh 3.4s ease-in-out infinite}
+.bt-btn.bt-go::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.3) 50%,transparent 70%);transform:translateX(-120%);animation:none}
 @keyframes btSh{50%,100%{transform:translateX(120%)}}
 .bt-btn.done{background:rgba(53,208,127,.2);border-color:rgba(53,208,127,.6);pointer-events:none}
 .bt-pn{display:flex;align-items:center;gap:7px;margin:9px 0 0!important;font-size:11.5px;color:#a9b3d6}
@@ -233,7 +233,7 @@ button.bt-btn{appearance:none}
 .bt-er{margin:6px 0 0;min-height:0;font-size:12.5px;color:#ff8a78}.bt-er:empty{display:none}
 /* Renew / pay button hover: stays brand red, no white border, shimmer keeps running; no sticky hover on touch */
 .bt-btn.bt-go:hover{background:linear-gradient(135deg,#f23a2b,#cf281c);border-color:transparent;box-shadow:0 10px 24px -9px rgba(237,49,36,.9),0 0 0 3px rgba(237,49,36,.2)}
-.bt-btn.bt-go:hover::after{animation:btSh 3.4s ease-in-out infinite;opacity:1}
+.bt-btn.bt-go:hover::after{animation:none;opacity:1}
 .bt-btn.bt-go:active{transform:scale(.98)!important}
 @media(hover:none){.bt-btn.bt-go:hover{background:linear-gradient(135deg,#ed3124,#c4241a);box-shadow:0 8px 20px -10px rgba(237,49,36,.8)}}
 /* renew popup (opens over the page, then sends the customer to EPS) */

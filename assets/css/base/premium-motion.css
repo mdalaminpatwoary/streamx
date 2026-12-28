@@ -75,8 +75,7 @@
 }
 .sx-h.in .grad .w {
   animation:
-    sx-word 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards,
-    hx-shimmer 6s ease-in-out infinite;
+    sx-word 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   animation-delay: calc(var(--i) * 80ms), 0s;
 }
 
@@ -140,6 +139,6 @@ html.selecting #home, html.selecting #home *, html.selecting #home *::before, ht
 
 /* Intro finished: the words become plain static text (only the gradient words keep their slow shimmer) */
 .hx-title.hx-done .w { opacity: 1; filter: none; transform: none; animation: none; will-change: auto; }
-.hx-title.hx-done .grad .w { animation: hx-shimmer 8s ease-in-out infinite; will-change: background-position; }
+.hx-title.hx-done .grad .w { animation: none; will-change: background-position; }
 /* While selecting, gradient-filled text is shown in a solid colour (gradient text under a selection highlight flickers in Safari) */
 html.selecting .hx-title .grad .w, html.selecting .sx-h .grad .w { background: none !important; -webkit-text-fill-color: #ff5a47; color: #ff5a47 !important; animation: none !important; }

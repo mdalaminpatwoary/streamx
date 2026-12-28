@@ -254,7 +254,7 @@
     glowp 2.4s ease-in-out infinite;
 }
 .df .btn:not(.off)::after {
-  animation: sweep 3.2s ease-in-out infinite;
+  animation: none;
 }
 #cartCount {
   font-size: 12px;

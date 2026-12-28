@@ -205,7 +205,7 @@
   transform: skewX(-20deg);
 }
 .pb:hover::after {
-  animation: sweep 0.8s ease;
+  animation: none;
 }
 .pb.rv {
   transition:

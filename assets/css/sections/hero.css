@@ -131,7 +131,7 @@
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: starshine 3.2s linear infinite;
+  animation: none;
 }
 #spot {
   display: flex;

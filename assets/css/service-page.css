@@ -125,7 +125,7 @@ h1,h2,h3{line-height:1.12;margin:0;letter-spacing:-.02em}
 .sp-ring::before{content:"";position:absolute;top:-4px;left:50%;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#fff;box-shadow:0 0 14px 2px var(--c)}
 @keyframes spOrbit{to{transform:rotate(360deg)}}
 .sp-hcard .sp-logo{position:relative;z-index:1}
-.sp-hcard .sp-from b{background:linear-gradient(90deg,#fff,color-mix(in srgb,var(--c) 40%,#fff),#fff);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:spShine 5s linear infinite}
+.sp-hcard .sp-from b{background:linear-gradient(90deg,#fff,color-mix(in srgb,var(--c) 40%,#fff),#fff);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:none}
 @keyframes spShine{to{background-position:-200% 0}}
 /* holographic sweep across plan cards and headings */
 

@@ -141,7 +141,7 @@ h1{margin:10px 0 8px;font-size:clamp(30px,5vw,46px);line-height:1.1;letter-spaci
 .ac-sub-card:hover .ac-tile.ac-logo{transform:scale(1.07) rotate(-3deg)}
 @keyframes acUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 .ac-track i{width:0;transition:width 1.3s cubic-bezier(.16,1,.3,1) .25s;position:relative;overflow:hidden}
-.ac-track i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);transform:translateX(-100%);animation:acShine 2.8s ease-in-out 1.6s infinite}
+.ac-track i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);transform:translateX(-100%);animation:none}
 @keyframes acShine{60%,100%{transform:translateX(100%)}}
 .ac-lbx{grid-column:1/-1;margin-top:2px;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.03)}
 .ac-lbh{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
@@ -292,7 +292,7 @@ h1{margin:10px 0 8px;font-size:clamp(30px,5vw,46px);line-height:1.1;letter-spaci
 .ac-shf p{flex:1;margin:0;font-size:14px;line-height:1.45;color:#b4bddb}
 .ac-go{position:relative;overflow:hidden;flex:none;display:inline-flex;align-items:center;gap:9px;padding:13px 26px;border:0;border-radius:99px;background:linear-gradient(135deg,#ff5a3d,#ed3124 55%,#c4161b);color:#fff;font:800 15px Manrope,system-ui,sans-serif;cursor:pointer;box-shadow:0 16px 34px -14px rgba(237,49,36,.95);transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
 .ac-go svg{width:17px;height:17px}
-.ac-go::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);transform:translateX(-120%);animation:acShine2 2.8s ease-in-out 1s infinite}
+.ac-go::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);transform:translateX(-120%);animation:none}
 @keyframes acShine2{55%,100%{transform:translateX(120%)}}
 .ac-go:hover{transform:translateY(-2px) scale(1.03)}
 .ac-go:active{transform:scale(.95)}
