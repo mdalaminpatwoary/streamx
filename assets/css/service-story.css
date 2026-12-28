@@ -636,6 +636,7 @@ html.nfs-lock{overflow:hidden}
 @media(max-width:1180px){.nfp-grid[data-n="g"]{grid-template-columns:minmax(0,600px)}}
 @media(max-width:640px){.nfp-grid[data-n="g"]{grid-template-columns:1fr}}
 .nfg-rows .nfp-act .sp-row i{display:inline-block;width:auto;height:auto;min-width:0;border-radius:99px;white-space:nowrap}
+@media(max-width:560px){.nfg-rows{grid-template-columns:1fr!important}.nfg-rows .nfp-act .sp-row{padding:13px 16px 13px 20px;font-size:15px}.nfg-rows .nfp-act .sp-row i{font-size:13.5px;padding:5px 12px}}
 .nf .sp-hero .hx-b2{background:radial-gradient(closest-side,color-mix(in srgb,var(--gl,#ed3124) 20%,transparent),transparent)}
 .nf .sp-herogrid>aside.sp-hcard,.nf .sp-hcard.nf-card{background:radial-gradient(80% 60% at 0 0,color-mix(in srgb,var(--gl,#ed3124) 26%,transparent),transparent 62%),radial-gradient(70% 50% at 100% 100%,color-mix(in srgb,var(--gl,#ed3124) 11%,transparent),transparent 65%),linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.025))!important}
 
@@ -965,7 +966,7 @@ html.nfs-lock{overflow:hidden}
 @media(max-width:860px){.nfv{max-width:420px;justify-self:center}}
 @media(max-width:520px){.nfv-stage{aspect-ratio:1/.62;max-height:250px}.nfv-logo{width:96px}.nfv-foot{flex-direction:column;align-items:stretch;gap:14px}.nfv .nfc-go{justify-content:center}}
 @media(prefers-reduced-motion:reduce){.nfv *{animation:none!important}}
-html.lite .nfv-ring.r2,html.lite .nfv-glow,html.lite .nfv-sp{animation:none}
+
 .nfb-sec{padding:clamp(16px,2.4vw,26px) 0 clamp(26px,4vw,52px)}
 .nfb-sec .nfc-ban{margin:0}
 
