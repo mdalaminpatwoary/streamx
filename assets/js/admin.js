@@ -1363,7 +1363,7 @@
       return;
     }
     if (rp) { openReplace(SUBS[+rp.dataset.rep]); return; }
-    if (g) { cs = SUBS[+g.dataset.chg]; CP = cPlans(cs); $("#csub").textContent = (cs.name ? cs.name + " \u00b7 " : "") + cs.email + " \u00b7 " + cs.service + " \u00b7 now " + (cs.plan || ""); $("#cdsv").innerHTML = (P.some(function (x) { return x.name === cs.service; }) ? "" : "<option selected>" + esc(cs.service) + "</option>") + P.map(function (x) { return "<option" + (x.name === cs.service ? " selected" : "") + ">" + esc(x.name) + "</option>"; }).join(""); $("#cdsv").value = cs.service; cFill(); $("#camt").value = ""; $("#ctx").value = ""; $("#cpm").value = ""; $("#cch").value = ""; $("#cerr").hidden = true; cInfo(); if (cdlg.showModal) cdlg.showModal(); else cdlg.setAttribute("open", ""); }
+    if (g) { cs = SUBS[+g.dataset.chg]; CP = cPlans(cs); $("#csub").textContent = (cs.name ? cs.name + " \u00b7 " : "") + cs.email + " \u00b7 " + cs.service + " \u00b7 now " + (cs.plan || ""); $("#cdsv").innerHTML = (P.some(function (x) { return x.name === cs.service; }) ? "" : "<option selected>" + esc(cs.service) + "</option>") + P.map(function (x) { return "<option" + (x.name === cs.service ? " selected" : "") + ">" + esc(x.name) + "</option>"; }).join(""); $("#cdsv").value = cs.service; cFill(); $("#camt").value = ""; $("#ctx").value = ""; $("#cpm").value = ""; $("#cch").value = ""; ["#cae", "#cap", "#caf", "#cai"].forEach(function (k) { $(k).value = ""; }); $("#cerr").hidden = true; cInfo(); if (cdlg.showModal) cdlg.showModal(); else cdlg.setAttribute("open", ""); }
     if (x) { xs = SUBS[+x.dataset.ext]; $("#xsub").textContent = (xs.name ? xs.name + " \u00b7 " : "") + xs.email + " \u00b7 " + xs.service + " " + (xs.plan || ""); $("#xmo").value = "1"; $("#xamt").value = ""; $("#xtx").value = ""; $("#xpm").value = ""; $("#xch").value = ""; $("#xlater").checked = false; $("#xdue").value = ""; var cmb = isCombo(xs.service) && /\s\u00b7\s(Netflix|Prime Video)$/.test(xs.plan || ""); $("#xsw").hidden = !cmb; $("#xsolo").checked = false; $("#xcvw").hidden = true; $("#xcv").checked = true; if (cmb) $("#xsolot").textContent = "Extend only " + /(Netflix|Prime Video)$/.exec(xs.plan)[1]; xLater(); $("#xerr").hidden = true; xPrev(); if (xdlg.showModal) xdlg.showModal(); else xdlg.setAttribute("open", ""); }
     if (b) { cur = SUBS[+b.dataset.edit]; $("#dt").textContent = (cur.manual_id ? "Manual ID " + cur.manual_id + " · " : "") + cur.service + " · " + cur.plan; $("#ds").textContent = cur.email; $("#dbody").innerHTML = detailsHTML(cur) + accessHTML(cur.access, cur.service); syncAccess($("#ddet").nextSibling); if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); }
     if (d) { var s = SUBS.filter(function (x) { return String(x.id) === d.dataset.del; })[0] || {}; delId = d.dataset.del; $("#delmail").checked = true; $("#delsub").textContent = (s.name ? s.name + " · " : "") + (s.email || "") + (s.service ? " · " + s.service + " " + (s.plan || "") : ""); $("#delpw").value = ""; $("#delerr").hidden = true; $("#delfp").hidden = !pkOk; if (deldlg.showModal) deldlg.showModal(); else deldlg.setAttribute("open", ""); setTimeout(function () { $("#delpw").focus(); }, 50); }
@@ -1538,7 +1538,7 @@
     if (!n) return;
     if ($("#cdsv").value !== cs.service) {
       var sw = Math.round(((Number(n.p) || 0) - (Number(cs.price) || 0)) * 100) / 100;
-      $("#cinfo").innerHTML = "Switching <b>" + esc(cs.service) + "</b> \u2192 <b>" + esc($("#cdsv").value) + "</b>. Expiry stays <b>" + cs.end_date + "</b>." + (isCombo($("#cdsv").value) ? " A combo is two lines (Netflix + Prime Video): this row becomes one line, add the other one with Add user." : "") + " Replace the login under Account access after saving.";
+      $("#cinfo").innerHTML = "Switching <b>" + esc(cs.service) + "</b> \u2192 <b>" + esc($("#cdsv").value) + "</b>. Expiry stays <b>" + cs.end_date + "</b>." + (isCombo($("#cdsv").value) ? " A combo is two lines (Netflix + Prime Video): this row becomes one line, add the other one with Add user." : "") + " Paste the new login below, or leave it empty to keep the current one.";
       $("#camt").value = sw > 0 ? String(sw) : ""; return;
     }
     if (n.t === cs.plan) { $("#cinfo").textContent = "This is the current plan. Choose a different one."; return; }
@@ -1565,6 +1565,11 @@
     var pm = $("#cpm").value, tx = $("#ctx").value.trim(), ch = $("#cch").value;
     var body = { plan: n.t, notes: ((cs.notes ? cs.notes + " | " : "") + "Plan " + cs.plan + " \u2192 " + n.t + " on " + today + (amt ? " \u00b7 " + (amt > 0 ? "+" : "-") + "\u09f3" + Math.abs(amt) : "") + (pm ? " \u00b7 " + pm : "") + (tx ? " \u00b7 " + tx : "") + (ch ? " \u00b7 " + ch : "")).slice(-200) };
     if (swS) { body.service = newSvc; if (n.m) body.months = n.m; body.notes = ((cs.notes ? cs.notes + " | " : "") + "Service " + cs.service + " " + cs.plan + " \u2192 " + newSvc + " " + n.t + " on " + today + (amt ? " \u00b7 " + (amt > 0 ? "+" : "-") + "\u09f3" + Math.abs(amt) : "") + (pm ? " \u00b7 " + pm : "") + (tx ? " \u00b7 " + tx : "")).slice(-200); }
+    var lgE = $("#cae").value.trim(), lgP = $("#cap").value.trim(), lgF = $("#caf").value.trim(), lgN = $("#cai").value.trim();
+    if (lgE || lgP || lgF || lgN) {   /* the new login, saved together with the plan */
+      if (lgE && !/^\S+@\S+\.\S+$/.test(lgE)) { er.textContent = "Enter a valid login email, or leave the login empty."; er.hidden = false; return; }
+      body.acct_mode = "email_pass"; if (lgE) body.acct_email = lgE; if (lgP) body.acct_pass = lgP; if (lgF) body.acct_profile = lgF; if (lgN) body.acct_pin = lgN;
+    }
     if (amt > 0) body.plan_paid = amt;
     if (amt) body.price = String(Math.max(0, Math.round(((Number(cs.price) || 0) + amt) * 100) / 100));
     if (pm) body.pay_method = pm; if (tx) body.txn_id = tx; if (ch) body.channel = ch;
