@@ -108,7 +108,7 @@ Platforms and regions are listed at the top of `assets/js/features/trending.js` 
 
 ## Catalog notes
 - New categories: Virtual Cards. 3-year plans use duration key `36` in `catalog.js`.
-- Apple Gift Card: ৳130 per $1, $5 to $500 in steps of $5 (`GIFT` in `catalog.js`; the server re-checks the price).
+- Apple Gift Card: ৳150 per $1, $5 to $500 in steps of $5 (`GIFT` in `catalog.js`; the server re-checks the price).
 
 
 ## Service pages and share images

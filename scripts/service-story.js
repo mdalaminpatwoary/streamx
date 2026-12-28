@@ -9,7 +9,7 @@ module.exports = {};
 module.exports.kind = kind;
 /* Hero card tiles: one per plan type (or per amount, pack or duration), each with its starting price. */
 const tilesOf = p => {
-  if (p.gift) return [5, 10, 25, 50].map(a => ({ n: "$" + a + " card", p: a * 130, f: "per card", tv: 0 }));
+  if (p.gift) return [5, 10, 25, 50].map(a => ({ n: "$" + a + " card", p: a * 150, f: "per card", tv: 0 }));
   if (p.packs) return p.packs.slice(0, 4).map(k => ({ n: k.n, p: k.p, f: "per month", tv: /\bTV\b/.test([k.sub, k.tag].concat(k.f).join(" ")) && !/no TV/i.test(k.f.join(" ")) ? 1 : 0 }));
   if (p.ask) return [{ n: "Price on request", p: 0, f: "", tv: 0 }];
   const one = p.variants.length === 1 ? p.variants[0].plans.filter(x => !x.u) : [];
@@ -83,11 +83,11 @@ module.exports.plans = function plans({ p, esc, taka, slug, buy, wa }) {
   /* gift cards: one card, pick an amount */
   if (p.gift) {
     const ft = ["US region", p.name === "iTunes Gift Card" ? "For iTunes Store, App Store, Apple Music and more" : "For the App Store, iCloud+, Apple Music and more", "Redeem code provided"];
-    const rows = [5, 10, 25, 50, 100].map(a => `<div class="nfp-act" data-k="0"><a class="sp-row" href="/#plan=${s}"${buy(p.name, "", "$" + a, p.variants[0].n, a * 130)}><span>$${a}</span><i>${taka(a * 130)}</i></a></div>`).join("");
+    const rows = [5, 10, 25, 50, 100].map(a => `<div class="nfp-act" data-k="0"><a class="sp-row" href="/#plan=${s}"${buy(p.name, "", "$" + a, p.variants[0].n, a * 150)}><span>$${a}</span><i>${taka(a * 150)}</i></a></div>`).join("");
     return shell("Choose an amount, then pay. Any value from $5 to $500 works, in steps of $5.", "", `<article class="nfp-card nfg-card sp-rv"><header><h3>US ${esc(p.name)}</h3><span class="nfp-tag">$5 to $500</span></header>
      <div class="nfp-price"><div class="nfp-pr"><b>${taka(650)}</b><span>for a $5 card</span></div></div>
      <ul class="nfp-ft">${ft.map(x => `<li>${chk}${esc(x)}</li>`).join("")}</ul>
-     <div class="nfp-acts nfg-rows">${rows}</div><p class="nfg-note">Price = dollars × ৳130. Need another amount? Message us on WhatsApp.</p></article>`, "g");
+     <div class="nfp-acts nfg-rows">${rows}</div><p class="nfg-note">Price = dollars × ৳150. Need another amount? Message us on WhatsApp.</p></article>`, "g");
   }
   /* growth services (followers, likes, views...): one card per service, a row per quantity pack, filtered by category */
   if (p.variants.every(v => v.smm)) {

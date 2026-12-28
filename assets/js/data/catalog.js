@@ -11,8 +11,8 @@ const SD={"d0":[["Start Time: 30 Minute","Maximum Wait: 2 Hour","Speed: 5k Daily
 /*SMMD:END*/
 const SMM=(n,tag,line,unit,dk,packs,cat,pop)=>{const d=SD[dk]||[[],[]];return {n,tag,line,f:d[0],notes:d[1],al:[],smm:1,cat,pop:pop?1:0,plans:packs.map(([q,p])=>({m:0,v:unit==="package"?q.toLocaleString("en-US")+" minutes":q.toLocaleString("en-US")+" "+unit,p,pk:1}))}};
 const VPNN="VPN required for access",SHN="Shared profile, no customization",SLOW="Delivery takes some time",STOCK="Delivery depends on stock availability",ADULT="Adults only (18+)";
-// Apple Gift Card (US region): price = dollars x ৳130, in steps of $5 from $5 to $500.
-const GIFT={min:5,max:500,step:5,rate:()=>130,ok:a=>Number.isInteger(a)&&a>=5&&a<=500&&a%5===0};
+// Apple Gift Card (US region): price = dollars x ৳150, in steps of $5 from $5 to $500.
+const GIFT={min:5,max:500,step:5,rate:()=>150,ok:a=>Number.isInteger(a)&&a>=5&&a<=500&&a%5===0};
 const GC=a=>({m:1,v:"$"+a,p:a*GIFT.rate(a),u:"card",gc:a});
 const PRIVF=["Profile name and PIN protected","Customizable profile","Instant delivery"];
 const SH={1:180,6:800,12:1200},PR={1:250,6:1100,12:1900};
