@@ -371,7 +371,7 @@ module.exports = async (req, res) => {
       try {
         if (req.method === "GET") { const cur = ((await db.rest("GET", `subscriptions?id=eq.${rid}&select=email,service`)) || [])[0]; return res.status(200).json({ history: await rp.history(cur) }); }
         if (req.method === "POST") {
-          let was = null; try { was = ((await db.rest("GET", `subscriptions?id=eq.${rid}&select=acct_email,acct_phone`)) || [])[0] || null; } catch (e) { was = null; }
+          let was = null; try { was = ((await db.rest("GET", `subscriptions?id=eq.${rid}&select=acct_email,acct_phone,acct_pass,acct_pin,acct_profile,plan`)) || [])[0] || null; } catch (e) { was = null; }
           // A vault account picked in the box: take exactly that one (atomic) so no online order can hand it out too; give it back if the replace fails.
           let vc = null;
           if (body.vault_id) {
@@ -383,9 +383,13 @@ module.exports = async (req, res) => {
           let out; try { out = await rp.replace(req, rid, body, "admin"); } catch (e) { if (vc) await require("./_vault").giveBack(vc.id); throw e; }
           const r0 = out && out.row || {};
           // The old login goes back to the vault as "needs password" (it keeps its old password so you can sign in and fix it), unless it was banned or suspended or was never a vault account.
-          if (was && was.acct_email && /netflix|entertainment/i.test(r0.service || "")) {
+          if (was && was.acct_email && /netflix|entertainment/i.test(r0.service || "") && require("./_vault").isSlot(was.plan || r0.plan)) {
             try {
-              const ov = ((await db.rest("GET", `vault_accounts?service=eq.Netflix&status=eq.used&select=id,acct_email&limit=500`)) || []).find((v) => String(v.acct_email || "").trim().toLowerCase() === String(was.acct_email).trim().toLowerCase());
+              const all = (await db.rest("GET", `vault_accounts?service=eq.Netflix&select=id,acct_email,status&limit=500`)) || [], wl = String(was.acct_email).trim().toLowerCase(), ov = all.find((v) => String(v.acct_email || "").trim().toLowerCase() === wl && v.status === "used");
+              const fixNote = ("Needs fixing: " + (clean(body.reason, 80) || "replaced") + " (" + new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10) + ")").slice(0, 160);
+              if (!ov && !all.some((v) => String(v.acct_email || "").trim().toLowerCase() === wl)) {   // typed in by hand, never in the vault: add it now with the old password, so it can be fixed and reused
+                await db.rest("POST", "vault_accounts", [{ service: "Netflix", plan: "Single Slot", acct_email: was.acct_email, acct_pass: was.acct_pass || "", acct_pin: was.acct_pin || "", acct_profile: was.acct_profile || "", status: "needs_password", note: fixNote, prev_customer: String(r0.email || "").toLowerCase(), updated_at: new Date().toISOString() }], "return=minimal");
+              }
               if (ov) await db.rest("PATCH", `vault_accounts?id=eq.${ov.id}&status=eq.used`, { status: "needs_password", note: ("Needs fixing: " + (clean(body.reason, 80) || "replaced") + " (" + new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10) + ")").slice(0, 160), prev_customer: String(r0.email || "").toLowerCase(), assigned_email: null, assigned_order: null, assigned_sub: null, assigned_at: null, updated_at: new Date().toISOString() });
             } catch (e) { console.error("old vault account not released", e && e.message); }
           }

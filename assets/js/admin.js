@@ -1398,7 +1398,7 @@
   }
   $("#rpvs").addEventListener("change", rpVaultFill);
   function openReplace(s) {
-    if (!s) return; rps = s; $("#rpsub").textContent = (s.name ? s.name + " \u00b7 " : "") + s.email + " \u00b7 " + s.service + " " + (s.plan || ""); $("#rprs").selectedIndex = 0; $("#rpnt").value = ""; $("#rperr").hidden = true;
+    if (!s) return; rps = s; $("#rpsub").textContent = (s.name ? s.name + " \u00b7 " : "") + s.email + " \u00b7 " + s.service + " " + (s.plan || ""); $("#rprs").selectedIndex = 0; $("#rpnt").value = ""; $("#rperr").hidden = true; $("#rpok").style.display = "none"; $("#rpgo").hidden = false; $("#rpno").textContent = "Cancel";
     $("#rpacc").innerHTML = accessHTML({}, s.service); syncAccess($("#rpacc").firstChild); rpVault(s); rpHist(null); $("#rphist").innerHTML = '<p class="ac-note" style="margin:0">Loading\u2026</p>';
     if (rpdlg.showModal) rpdlg.showModal(); else rpdlg.setAttribute("open", "");
     api("?replace=" + s.id).then(function (d) { if (rps === s) rpHist(d.history); }).catch(function () { $("#rphist").innerHTML = ""; });
@@ -1409,9 +1409,9 @@
     var body = readAccess(acc), er = accessError(acc); if (vsel) body.vault_id = +vsel;
     if (!er && !(body.acct_email || body.acct_phone)) er = "Enter the new account's email or number.";
     if (er) { $("#rperr").textContent = er; $("#rperr").hidden = false; return; }
-    body.reason = $("#rprs").value; body.note = $("#rpnt").value.trim(); b.disabled = true;
-    api("?replace=" + s.id, { method: "POST", body: JSON.stringify(body) }).then(function (d) { closeRp(); toast("Account replaced" + (d.mailed ? " and the customer was emailed." : ".")); list(); })
-      .catch(function (e) { $("#rperr").textContent = e.message; $("#rperr").hidden = false; }).then(function () { b.disabled = false; });
+    body.reason = $("#rprs").value; body.note = $("#rpnt").value.trim(); $("#rperr").hidden = true; b.disabled = true; b.textContent = "Replacing\u2026"; b.classList.add("adm-busy"); $("#rpno").disabled = $("#rpx").disabled = true;
+    api("?replace=" + s.id, { method: "POST", body: JSON.stringify(body) }).then(function (d) { var r = (d && d.row) || {}, m = $("#rpok"); m.textContent = "Replaced. " + (s.name || s.email) + " now has the new account" + (r.end_date ? ", and the plan still expires " + r.end_date : "") + "." + (d.mailed ? " The customer was emailed." : "") + (vsel ? " The login came from the vault and was removed from it." : "") + " Close this box when you are done."; m.style.display = "block"; $("#rpgo").hidden = true; $("#rpno").textContent = "Close"; $("#rpvw").hidden = true; $("#rpacc").firstChild.querySelectorAll("input,select").forEach(function (e) { e.disabled = true; }); toast("Account replaced"); list(); try { m.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e2) { /* old browser */ } })
+      .catch(function (e) { $("#rperr").textContent = e.message; $("#rperr").hidden = false; }).then(function () { b.disabled = false; b.textContent = "Replace account"; b.classList.remove("adm-busy"); $("#rpno").disabled = $("#rpx").disabled = false; });
   });
 
   /* Replace whole account: find everyone on the old account, fill in each one's profile name and PIN on the new account, move them all at once. */
