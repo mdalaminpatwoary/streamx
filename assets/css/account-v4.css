@@ -643,12 +643,12 @@ body::before,.ac-grid2::before{display:none!important}
 
 /* Phones: the profile card is one tidy block (avatar, greeting + name, then the email and badges). The bell and menu buttons sit just above it, outside the card. */
 @media(max-width:640px){
-  header.ac-prof.ac-id{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"av gr" "av hi" "meta meta";align-items:center;column-gap:14px;row-gap:0;margin-top:50px;padding:16px 14px 14px;min-height:0}
-  header.ac-prof.ac-id .ac-avw{grid-area:av;margin:0;transform:none;width:54px;height:54px;align-self:center}
-  header.ac-prof.ac-id .ac-avw .ac-av,.ac-prof header.ac-id .ac-av{width:54px!important;height:54px!important;font-size:21px}
+  header.ac-prof.ac-id{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"av gr" "av hi" "meta meta";align-items:center;column-gap:14px;row-gap:0!important;gap:0 14px!important;margin-top:50px;padding:16px 14px 14px;min-height:0}
+  header.ac-prof.ac-id .ac-avw{grid-area:av;margin:0;transform:none;width:auto!important;height:auto!important;box-sizing:border-box;padding:3px;align-self:center;line-height:0}
+  header.ac-prof.ac-id .ac-avw .ac-av,.ac-prof header.ac-id .ac-av{width:52px!important;height:52px!important;box-sizing:border-box;border-width:2px;font-size:21px}
   header.ac-prof.ac-id .ac-pi{display:contents}
   header.ac-prof.ac-id .ac-gr{grid-area:gr;align-self:end;margin:0;padding:0;font-size:10.5px;letter-spacing:.14em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  header.ac-prof.ac-id .ac-hi{grid-area:hi;align-self:start;min-width:0;margin:3px 0 0;padding:0;font-size:clamp(18px,5.8vw,24px);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  header.ac-prof.ac-id .ac-hi{grid-area:hi;align-self:start;min-width:0;margin:2px 0 0!important;padding:0!important;font-size:clamp(18px,5.8vw,24px);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   header.ac-prof.ac-id .ac-acts{position:absolute;top:-46px;right:2px;display:flex;width:max-content;margin:0;padding:0;border:0;gap:10px}
   header.ac-prof.ac-id .ac-acts .ac-bell,header.ac-prof.ac-id .ac-acts .ac-pen{position:relative!important;top:auto!important;right:auto!important;width:38px!important;height:38px!important;min-width:0;min-height:0;aspect-ratio:1/1;margin:0;padding:0;flex:none;border-radius:50%}
   header.ac-prof.ac-id .ac-meta{grid-area:meta;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-start;text-align:left;gap:8px;margin:13px 0 0;padding:12px 0 0;border-top:1px solid rgba(255,255,255,.09)}
@@ -658,3 +658,27 @@ body::before,.ac-grid2::before{display:none!important}
   .ac-stat b{font-size:19px}
   .ac-stat span{white-space:normal!important;font-size:10px;line-height:1.2;text-align:center;overflow-wrap:anywhere}
 }
+
+/* Desktop: bell and menu sit above the profile card, not inside it */
+@media(min-width:641px){
+  header.ac-prof.ac-id{position:relative;margin-top:56px}
+  header.ac-prof.ac-id .ac-acts{position:absolute;top:-52px;right:0;display:flex;width:max-content;margin:0;padding:0;border:0;gap:12px}
+  header.ac-prof.ac-id .ac-acts .ac-bell,header.ac-prof.ac-id .ac-acts .ac-pen{position:relative!important;top:auto!important;right:auto!important;left:auto!important;width:42px!important;height:42px!important;min-width:0;min-height:0;aspect-ratio:1/1;margin:0;padding:0;flex:none;border-radius:50%}
+}
+
+/* Avatar ring: the gradient ring, refined - thin, softer colours, clear dark gap */
+header.ac-prof.ac-id .ac-avw{background:linear-gradient(140deg,#f2675c 0%,#b974b8 48%,#8fa2ff 100%)!important;padding:2px!important;box-shadow:0 0 0 1px rgba(255,255,255,.05),0 12px 28px -14px rgba(237,49,36,.55)!important}
+header.ac-prof.ac-id .ac-avw .ac-av{border:3px solid #0d1330!important;background:linear-gradient(150deg,#262d58,#131836)!important}
+
+/* Sign-in provider lives in the account menu, not the header */
+header.ac-prof.ac-id .ac-meta .ac-pv{display:none!important}
+.ac-umenu .um-pv{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:11.5px;color:var(--mut)}
+.ac-umenu .um-pv::before{content:"";width:6px;height:6px;border-radius:50%;background:#34d27b;box-shadow:0 0 0 3px rgba(52,210,123,.15)}
+
+/* Header: email lives in the menu; the level shows progress to the next one */
+header.ac-prof.ac-id .ac-meta .ac-em{display:none!important}
+header.ac-prof.ac-id .ac-lvp{margin-top:10px;max-width:340px}
+header.ac-prof.ac-id .ac-lvb{height:4px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+header.ac-prof.ac-id .ac-lvb i{display:block;height:100%;min-width:4px;border-radius:99px;background:linear-gradient(90deg,#f2675c,#8fa2ff)}
+header.ac-prof.ac-id .ac-lvp span{display:block;margin-top:6px;font-size:11.5px;color:var(--mut)}
+@media(max-width:640px){header.ac-prof.ac-id .ac-lvp{grid-column:1/-1;max-width:none}}

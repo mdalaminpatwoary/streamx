@@ -22,7 +22,7 @@
   document.addEventListener("ac:data",e=>{setTimeout(pulse,120);
     const d=e.detail||{};$("#stA").textContent=d.live||0;
     const n=$("#stN"),l=$("#stNl");
-    if(d.next==null){n.textContent="–";l.textContent="Next expiry"}else{n.textContent=d.next;l.textContent=d.next===1?"Day until expiry":"Days until expiry"}
+    if(d.next==null){n.textContent="–";l.textContent="Next expiry"}else{n.textContent=d.next;l.textContent=d.next===1?"Day left":"Days left"}
     const hi=$("#hist");if(hi){const no=$("#noord");const sync=()=>{if(no)no.hidden=!hi.hidden};sync();new MutationObserver(sync).observe(hi,{attributes:true,attributeFilter:["hidden"]})}
   });
   /* ---- my list ---- */
