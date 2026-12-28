@@ -640,3 +640,21 @@ body::before,.ac-grid2::before{display:none!important}
   .ac-sub-card.ac-v3 .ac-ring{width:68px!important;height:68px!important}
   .ac-sub-card.ac-v3 .ac-ring small,.ac-sub-card.ac-v3 .ac-ring .ac-left small{font-size:10px!important}
 }
+
+/* Phones: the profile card is one tidy block (avatar, greeting + name, then the email and badges). The bell and menu buttons sit just above it, outside the card. */
+@media(max-width:640px){
+  header.ac-prof.ac-id{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"av gr" "av hi" "meta meta";align-items:center;column-gap:14px;row-gap:0;margin-top:50px;padding:16px 14px 14px;min-height:0}
+  header.ac-prof.ac-id .ac-avw{grid-area:av;margin:0;transform:none;width:54px;height:54px;align-self:center}
+  header.ac-prof.ac-id .ac-avw .ac-av,.ac-prof header.ac-id .ac-av{width:54px!important;height:54px!important;font-size:21px}
+  header.ac-prof.ac-id .ac-pi{display:contents}
+  header.ac-prof.ac-id .ac-gr{grid-area:gr;align-self:end;margin:0;padding:0;font-size:10.5px;letter-spacing:.14em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  header.ac-prof.ac-id .ac-hi{grid-area:hi;align-self:start;min-width:0;margin:3px 0 0;padding:0;font-size:clamp(18px,5.8vw,24px);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  header.ac-prof.ac-id .ac-acts{position:absolute;top:-46px;right:2px;display:flex;width:max-content;margin:0;padding:0;border:0;gap:10px}
+  header.ac-prof.ac-id .ac-acts .ac-bell,header.ac-prof.ac-id .ac-acts .ac-pen{position:relative!important;top:auto!important;right:auto!important;width:38px!important;height:38px!important;min-width:0;min-height:0;aspect-ratio:1/1;margin:0;padding:0;flex:none;border-radius:50%}
+  header.ac-prof.ac-id .ac-meta{grid-area:meta;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-start;text-align:left;gap:8px;margin:13px 0 0;padding:12px 0 0;border-top:1px solid rgba(255,255,255,.09)}
+  header.ac-prof.ac-id .ac-meta .ac-em{flex:1 1 100%;min-width:0;justify-content:flex-start;text-align:left;padding:0;border:0;background:none;color:#aab3cf;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  header.ac-prof.ac-id .ac-meta .ac-pv,header.ac-prof.ac-id .ac-meta .ac-lv{text-align:left;flex:0 1 auto;min-width:0;max-width:100%;margin:0;padding:5px 11px;font-size:11.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ac-stat{padding:10px 3px}
+  .ac-stat b{font-size:19px}
+  .ac-stat span{white-space:normal!important;font-size:10px;line-height:1.2;text-align:center;overflow-wrap:anywhere}
+}
