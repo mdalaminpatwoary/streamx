@@ -372,7 +372,25 @@ module.exports = async (req, res) => {
         if (req.method === "GET") { const cur = ((await db.rest("GET", `subscriptions?id=eq.${rid}&select=email,service`)) || [])[0]; return res.status(200).json({ history: await rp.history(cur) }); }
         if (req.method === "POST") {
           let was = null; try { was = ((await db.rest("GET", `subscriptions?id=eq.${rid}&select=acct_email,acct_phone`)) || [])[0] || null; } catch (e) { was = null; }
-          const out = await rp.replace(req, rid, body, "admin"), r0 = out && out.row || {};
+          // A vault account picked in the box: take exactly that one (atomic) so no online order can hand it out too; give it back if the replace fails.
+          let vc = null;
+          if (body.vault_id) {
+            const cs = ((await db.rest("GET", `subscriptions?id=eq.${rid}&select=email,service,plan`)) || [])[0] || {};
+            vc = await require("./_vault").takeById(body.vault_id, { email: cs.email, service: "Netflix" });
+            if (!vc) throw new Error("That vault account is no longer ready. Pick another one.");
+            body.acct_mode = "email_pass"; body.acct_email = vc.acct_email; body.acct_pass = require("./_cred").dec(vc.acct_pass); body.acct_profile = vc.acct_profile || ""; body.acct_pin = require("./_cred").dec(vc.acct_pin);
+          }
+          let out; try { out = await rp.replace(req, rid, body, "admin"); } catch (e) { if (vc) await require("./_vault").giveBack(vc.id); throw e; }
+          const r0 = out && out.row || {};
+          // The old login goes back to the vault as "needs password" (it keeps its old password so you can sign in and fix it), unless it was banned or suspended or was never a vault account.
+          if (was && was.acct_email && /netflix|entertainment/i.test(r0.service || "")) {
+            try {
+              const ov = ((await db.rest("GET", `vault_accounts?service=eq.Netflix&status=eq.used&select=id,acct_email&limit=500`)) || []).find((v) => String(v.acct_email || "").trim().toLowerCase() === String(was.acct_email).trim().toLowerCase());
+              if (ov) await db.rest("PATCH", `vault_accounts?id=eq.${ov.id}&status=eq.used`, { status: "needs_password", note: ("Needs fixing: " + (clean(body.reason, 80) || "replaced") + " (" + new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10) + ")").slice(0, 160), prev_customer: String(r0.email || "").toLowerCase(), assigned_email: null, assigned_order: null, assigned_sub: null, assigned_at: null, updated_at: new Date().toISOString() });
+            } catch (e) { console.error("old vault account not released", e && e.message); }
+          }
+          if (vc) { try { await db.rest("PATCH", `vault_accounts?id=eq.${vc.id}`, { assigned_sub: rid, updated_at: new Date().toISOString() }); } catch (e) { /* link is only for the vault list */ } }
+          else if (r0.id && body.acct_email && /netflix|entertainment/i.test(r0.service || "")) { try { await require("./_vault").claimByLogin({ service: "Netflix", acctEmail: body.acct_email, email: r0.email, subId: r0.id }); } catch (e) { /* not in the vault */ } }
           await activity.log("Account replaced", { email: r0.email, name: r0.name, service: r0.service, sub_id: rid, detail: ((was && (was.acct_email || was.acct_phone)) || "?") + " \u2192 " + (body.acct_email || body.acct_phone || "?") + (body.reason ? " \u00b7 " + body.reason : "") });
           return res.status(200).json(out);
         }
@@ -586,7 +604,7 @@ module.exports = async (req, res) => {
           if (cur.status !== "used") {
             upd.acct_pass = secret(pw);
             // A new password on an account that was waiting for one makes it ready for the next customer.
-            if (cur.status === "needs_password") { if (pw === cred.dec(cur.acct_pass)) return res.status(400).json({ error: "That is the old password. Change it on Netflix first, then enter the new one here." }); upd.status = "ready"; }
+            if (cur.status === "needs_password") { if (!upd.acct_email && pw === cred.dec(cur.acct_pass)) return res.status(400).json({ error: "That is the old password. Change it on Netflix first, then enter the new one here." }); upd.status = "ready"; if (!has("note")) upd.note = ""; }
           }
         }
         if (body.status === "needs_password" && cur.status === "ready") upd.status = "needs_password";

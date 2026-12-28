@@ -777,10 +777,10 @@
         return '<div class="adm-lab" style="margin-top:18px">' + g[1] + " (" + r.length + ")</div>" + r.map(function (v) {
           var cp = function (t, val, l) { return val ? ' <button type="button" class="adm-cp" data-copy="' + esc(val) + '" aria-label="Copy ' + l + '" title="Copy ' + l + '">' + CPI + "</button>" : ""; };
           var who = v.status === "used" ? "With " + esc(v.assigned_email || "a customer") + (v.assigned_order === "admin" ? " (sold by hand)" : v.assigned_order ? " (online order)" : "") + (v.assigned_at ? " since " + esc(String(v.assigned_at).slice(0, 10)) : "") : v.prev_customer ? "Last customer: " + esc(v.prev_customer) : "";
-          var act = v.status === "used" ? "" : '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><input class="ac-in" data-vpw="' + v.id + '" placeholder="' + "New password" + '" maxlength="120" autocomplete="off" style="flex:1;min-width:180px"><button type="button" class="ac-btn" data-vsave="' + v.id + '">' + (v.status === "ready" ? "Change password" : "Save · mark ready") + "</button></div>";
+          var act = v.status === "used" ? "" : '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><input class="ac-in" data-vpw="' + v.id + '" placeholder="' + "New password" + '" maxlength="120" autocomplete="off" style="flex:1;min-width:180px"><button type="button" class="ac-btn" data-vsave="' + v.id + '">' + (v.status === "ready" ? "Change password" : "Save · mark ready") + "</button></div>" + (v.status === "needs_password" ? '<details style="margin-top:8px"><summary style="cursor:pointer;display:list-item"><small>Account is dead? Replace the login with a new account</small></summary><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><input class="ac-in" data-vne="' + v.id + '" placeholder="New account email" maxlength="120" autocomplete="off" style="flex:1;min-width:180px"><input class="ac-in" data-vnp="' + v.id + '" placeholder="Its password" maxlength="120" autocomplete="off" style="flex:1;min-width:140px"><button type="button" class="ac-btn" data-vrep="' + v.id + '">Replace · mark ready</button></div></details>' : "");
           return '<div class="adm-rr" style="align-items:flex-start"><div style="flex:1;min-width:0"><b>' + esc(v.service) + " · " + esc(v.plan) + '</b> <span class="adm-pill ' + (v.status === "ready" ? "ok" : v.status === "used" ? "" : "warn") + '">' + (v.status === "ready" ? "Ready" : v.status === "used" ? "In use" : "Needs password") + "</span>" +
             "<p>" + esc(v.email) + cp("e", v.email, "email") + " · password: <code>" + esc(v.password || "(none)") + "</code>" + cp("p", v.password, "password") + (v.profile ? " · profile " + esc(v.profile) : "") + (v.pin ? " · PIN " + esc(v.pin) : "") + "</p>" +
-            (who ? "<small>" + who + "</small>" : "") + act + '</div><button type="button" class="ac-btn" data-vdel="' + v.id + '" style="background:transparent;border:1px solid rgba(255,255,255,.18)">Delete</button></div>';
+            (v.status === "needs_password" && v.note ? '<small style="color:#ffb020;display:block;margin-top:2px">\u26a0 ' + esc(v.note) + "</small>" : "") + (who ? "<small>" + who + "</small>" : "") + act + '</div><button type="button" class="ac-btn" data-vdel="' + v.id + '" style="background:transparent;border:1px solid rgba(255,255,255,.18)">Delete</button></div>';
         }).join("");
       }).join("") : '<p class="ac-note">The vault is empty. Expired Single Slot accounts appear here when you delete the customer, or add one by hand above.</p>';
     }).catch(function (e) { $("#vlist").innerHTML = '<p class="ac-msg err" style="display:block">' + esc(/vault_accounts|relation|DB/i.test(e.message) ? "The vault is not set up yet. Run the new SQL (vault_accounts) in Supabase first." : e.message) + "</p>"; });
@@ -974,6 +974,9 @@
     var sv = e.target.closest("[data-vsave]"), dl = e.target.closest("[data-vdel]");
     if (sv) { var id = sv.dataset.vsave, inp = document.querySelector('[data-vpw="' + id + '"]'), pw = inp && inp.value.trim(); if (!pw) { toast("Enter the new password first.", true); return; }
       sv.disabled = true; api("?vault=" + id, { method: "PATCH", body: JSON.stringify({ password: pw }) }).then(function () { toast("Saved: ready for the next customer"); vaultList(); }).catch(function (er) { toast(er.message, true); sv.disabled = false; }); }
+    var rp = e.target.closest("[data-vrep]");
+    if (rp) { var rid = rp.dataset.vrep, ne = document.querySelector('[data-vne="' + rid + '"]'), np = document.querySelector('[data-vnp="' + rid + '"]'), em = ne && ne.value.trim(), pw2 = np && np.value.trim(); if (!em || !pw2) { toast("Enter the new account's email and password.", true); return; }
+      rp.disabled = true; api("?vault=" + rid, { method: "PATCH", body: JSON.stringify({ email: em, password: pw2, note: "" }) }).then(function () { toast("Login replaced: ready for the next customer"); vaultList(); }).catch(function (er) { toast(er.message, true); rp.disabled = false; }); }
     if (dl && confirm("Delete this account from the vault? Its login details will be gone for good.")) api("?vault=" + dl.dataset.vdel, { method: "DELETE" }).then(function () { toast("Removed from the vault"); vaultList(); }).catch(function (er) { toast(er.message, true); });
   });
   function toast(m, bad) { var t = $("#toast"); t.textContent = m; t.className = "adm-toast on" + (bad ? " err" : ""); clearTimeout(toast.t); toast.t = setTimeout(function () { t.className = "adm-toast"; }, 3200); }
@@ -1376,15 +1379,34 @@
   function rpHist(h) {
     $("#rphist").innerHTML = h && h.length ? h.map(function (x) { var d = new Date(Date.parse(x.at) + 6 * 3600000).toISOString().slice(0, 10); return '<div class="adm-rhr"><b>' + esc(d) + "</b> \u00b7 " + esc(x.reason || "Replaced") + "<br><small>" + (x.from ? esc(x.from) + " \u2192 " : "") + esc(x.to) + (x.note ? " \u00b7 " + esc(x.note) : "") + "</small></div>"; }).join("") : '<p class="ac-note" style="margin:0">No replacements yet.</p>';
   }
+  var RPV = [], rpSlot = function (s) { return (/^netflix$/i.test(s.service) && /single/i.test(s.plan || "")) || (isCombo(s.service) && /^pack\s*3\b.*netflix/i.test(s.plan || "")); };
+  function rpVaultFill() {   /* choosing a vault account fills the login boxes and locks them; "type a login" unlocks them */
+    var v = RPV.filter(function (x) { return String(x.id) === $("#rpv").value; })[0], a = $("#rpacc").firstChild; if (!a) return;
+    var set = function (k, val) { var e = a.querySelector('[data-a="' + k + '"]'); if (e) { e.value = v ? val : ""; e.disabled = !!v; } };
+    if (v) { var r = a.querySelector('input[type=radio][value="email_pass"]'); if (r) { r.checked = true; syncAccess(a); } }
+    set("acct_email", v && v.email); set("acct_pass", v && v.password); set("acct_profile", v && v.profile); set("acct_pin", v && v.pin);
+  }
+  function rpVault(s) {
+    RPV = []; $("#rpvw").hidden = !rpSlot(s); if (!rpSlot(s)) return;
+    $("#rpv").innerHTML = '<option value="">Loading\u2026</option>'; $("#rpvn").textContent = "";
+    api("?view=vault").then(function (j) {
+      if (rps !== s) return;
+      RPV = (j.rows || []).filter(function (v) { return v.status === "ready" && /^netflix$/i.test(v.service) && /single/i.test(v.plan); });
+      $("#rpv").innerHTML = '<option value="">Type a login below instead</option>' + RPV.map(function (v) { return '<option value="' + v.id + '">' + esc(v.email) + (v.profile ? " \u00b7 " + esc(v.profile) : "") + "</option>"; }).join("");
+      $("#rpvn").textContent = RPV.length ? RPV.length + " ready account" + (RPV.length === 1 ? "" : "s") + " in the vault. The one you pick leaves the vault." : "No ready account in the vault right now. Add one in the Vault tab, or type a login below.";
+    }).catch(function () { $("#rpv").innerHTML = '<option value="">Type a login below instead</option>'; });
+  }
+  $("#rpv").addEventListener("change", rpVaultFill);
   function openReplace(s) {
     if (!s) return; rps = s; $("#rpsub").textContent = (s.name ? s.name + " \u00b7 " : "") + s.email + " \u00b7 " + s.service + " " + (s.plan || ""); $("#rprs").selectedIndex = 0; $("#rpnt").value = ""; $("#rperr").hidden = true;
-    $("#rpacc").innerHTML = accessHTML({}, s.service); syncAccess($("#rpacc").firstChild); rpHist(null); $("#rphist").innerHTML = '<p class="ac-note" style="margin:0">Loading\u2026</p>';
+    $("#rpacc").innerHTML = accessHTML({}, s.service); syncAccess($("#rpacc").firstChild); rpVault(s); rpHist(null); $("#rphist").innerHTML = '<p class="ac-note" style="margin:0">Loading\u2026</p>';
     if (rpdlg.showModal) rpdlg.showModal(); else rpdlg.setAttribute("open", "");
     api("?replace=" + s.id).then(function (d) { if (rps === s) rpHist(d.history); }).catch(function () { $("#rphist").innerHTML = ""; });
   }
   $("#rpx").addEventListener("click", closeRp); $("#rpno").addEventListener("click", closeRp);
   $("#rpgo").addEventListener("click", function () {
-    if (!rps) return; var acc = $("#rpacc").firstChild, b = $("#rpgo"), body = readAccess(acc), er = accessError(acc), s = rps;
+    if (!rps) return; var acc = $("#rpacc").firstChild, b = $("#rpgo"), s = rps, vsel = $("#rpvw").hidden ? "" : $("#rpv").value; acc.querySelectorAll("input:disabled").forEach(function (e) { e.disabled = false; });
+    var body = readAccess(acc), er = accessError(acc); if (vsel) body.vault_id = +vsel;
     if (!er && !(body.acct_email || body.acct_phone)) er = "Enter the new account's email or number.";
     if (er) { $("#rperr").textContent = er; $("#rperr").hidden = false; return; }
     body.reason = $("#rprs").value; body.note = $("#rpnt").value.trim(); b.disabled = true;
