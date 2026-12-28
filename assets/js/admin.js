@@ -914,14 +914,16 @@
     add: '<path d="M12 5v14M5 12h14"/>',
     del: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
     edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
-    system: '<path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0"/>'
+    system: '<path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0"/>',
+    fwd: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7.5 8.5 6 8.5-6"/><path d="m15.5 17 1.8 1.8 3.2-3.6" transform="translate(-1 0)"/>',
+    nofwd: '<path d="M21 12.5V7.5A2.5 2.5 0 0 0 18.5 5h-13A2.5 2.5 0 0 0 3 7.5v9A2.5 2.5 0 0 0 5.5 19H12"/><path d="m3.5 7.5 8.5 6 8.5-6"/><path d="m16 16 5 5M21 16l-5 5"/>'
   };
   function actKind(a) {
     if (/^Online|Balance top-up|Gift paid|Gift claimed/.test(a)) return "online";
     if (/Auto reminders|Payment due|Code forwarded|Code not forwarded/.test(a)) return "system";
     return "change";
   }
-  function actIcon(a) { return /Deleted|Refund|cancelled|shortened/.test(a) ? "del" : /^Added|^Online|Top-up|paid/.test(a) ? (/^Added/.test(a) ? "add" : "online") : actKind(a) === "system" ? "system" : "edit"; }
+  function actIcon(a) { return /^Code forwarded/.test(a) ? "fwd" : /^Code not forwarded/.test(a) ? "nofwd" : /Deleted|Refund|cancelled|shortened/.test(a) ? "del" : /^Added|^Online|Top-up|paid/.test(a) ? (/^Added/.test(a) ? "add" : "online") : actKind(a) === "system" ? "system" : "edit"; }
   function drawAct() {
     var M = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], D = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
     var dh = function (iso) { return new Date(Date.parse(iso) + 6 * 3600000); }, key = function (t) { return t.getUTCFullYear() + "-" + t.getUTCMonth() + "-" + t.getUTCDate(); };

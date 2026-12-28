@@ -131,6 +131,27 @@ module.exports = async (req, res) => {
       if (!fw.keyOk(req.headers["x-forwarder-key"])) { await throttle.fail(ip); return res.status(401).json({ error: "Wrong forwarder key." }); }
       try { const r = await reconcile(req, 2, 12); return res.status(200).json({ ok: true, checked: r.checked, found: r.found.length }); } catch (e) { return res.status(500).json({ error: String(e.message || "EPS check failed.").slice(0, 120) }); }
     }
+    // Customer list for the Track Accounts "Search" tab (IMPORTDATA in the sheet): every customer, with or without a running subscription. Read-only, protected by its own key.
+    if (req.query && req.query.sheetcust !== undefined) {
+      const sk = String(process.env.SHEET_CUST_KEY || ""), given = String(req.query.k || "");
+      if (wait) return res.status(429).send("Too many wrong attempts.");
+      if (!sk || sk.length < 20 || given.length !== sk.length || !crypto.timingSafeEqual(Buffer.from(given), Buffer.from(sk))) { await throttle.fail(ip); return res.status(401).send("Wrong key."); }
+      const pageAll = async (path) => { let out = [], off = 0; for (let i = 0; i < 10; i++) { const part = (await db.rest("GET", path + "&limit=1000&offset=" + off)) || []; out = out.concat(part); if (part.length < 1000) break; off += 1000; } return out; };
+      const [subs, prof] = await Promise.all([
+        pageAll("subscriptions?select=email,name,phone,service,plan,end_date,id&order=id.asc"),
+        pageAll("profiles?select=email,name,phone,wa_name&order=email.asc").catch(() => pageAll("profiles?select=email,name,phone&order=email.asc")).catch(() => []),
+      ]);
+      const today = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10), m = new Map();
+      const get = (e) => { e = normEmail(e); if (!e) return null; if (!m.has(e)) m.set(e, { email: e, name: "", phone: "", wa: "", active: 0, svc: "", plan: "", end: "" }); return m.get(e); };
+      subs.forEach((r) => { const c = get(r.email); if (!c) return; c.name = r.name || c.name; c.phone = r.phone || c.phone; if (r.end_date >= today) c.active++; if (!c.end || r.end_date >= c.end) { c.end = r.end_date || c.end; c.svc = r.service || c.svc; c.plan = r.plan || c.plan; } });
+      prof.forEach((r) => { const c = get(r.email); if (!c) return; if (r.name) c.name = r.name; if (r.phone) c.phone = r.phone; if (r.wa_name) c.wa = r.wa_name; });
+      const cell = (v) => '"' + String(v == null ? "" : v).replace(/[\r\n]+/g, " ").replace(/"/g, '""') + '"';
+      const intl = (p) => { const d = String(p || "").replace(/\D/g, ""); if (!d) return ""; if (/^880/.test(d)) return "+" + d; if (/^0/.test(d)) return "+88" + d; return "+880" + d; };
+      const rows = [["Name", "Mobile", "WhatsApp name", "Customer mail", "Status", "Last service", "Last plan", "Last end date"]];
+      [...m.values()].sort((x, y) => (x.name || x.email).localeCompare(y.name || y.email)).forEach((c) => rows.push([c.name, intl(c.phone), c.wa, c.email, c.active ? "Active subscription" : "No active subscription", c.svc, c.plan, c.end]));
+      res.setHeader("Content-Type", "text/csv; charset=utf-8");
+      return res.status(200).send(rows.map((r) => r.map(cell).join(",")).join("\n"));
+    }
     // Netflix code forwarder (Apps Script): live list of active Netflix customers, signed with its own key (not the admin key)
     if (req.query && req.query.rules !== undefined) {
       const fw = require("./_forwarder");
