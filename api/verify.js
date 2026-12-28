@@ -64,11 +64,20 @@ module.exports = async (req, res) => {
       }
     }
     const c = config();
-    const token = await getToken(c);
-    const r = await epsFetch(`${c.base}/EPSEngine/CheckMerchantTransactionStatus?merchantTransactionId=${encodeURIComponent(t)}`, {
-      method: "GET",
-      headers: { Authorization: "Bearer " + token, "x-hash": xhash(c.hashKey, t) },
-    });
+    // EPS is sometimes slow: if the first try times out, try once more before giving up (the result page keeps asking again too).
+    let r;
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const token = await getToken(c);
+        r = await epsFetch(`${c.base}/EPSEngine/CheckMerchantTransactionStatus?merchantTransactionId=${encodeURIComponent(t)}`, {
+          method: "GET",
+          headers: { Authorization: "Bearer " + token, "x-hash": xhash(c.hashKey, t) },
+        });
+        break;
+      } catch (e) {
+        if (attempt >= 1 || !/abort/i.test(String(e && (e.name + e.message)))) throw e;
+      }
+    }
     const j = r.json || {};
     if (!j.MerchantTransactionId && !j.Status) return res.status(200).json({ status: "Unknown" });
     if (String(j.Status).toLowerCase() === "success") {

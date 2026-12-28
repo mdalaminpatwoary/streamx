@@ -99,6 +99,9 @@ h1{margin:0 0 8px;font-size:26px}p{margin:0 0 6px;color:var(--mut);line-height:1
   var tries=0;
   function check(){fetch("/api/verify?t="+encodeURIComponent(t)+(K?"&k="+encodeURIComponent(K):""),{cache:"no-store"}).then(function(r){return r.json()}).then(function(d){
     var st=String(d.status||"").toLowerCase();if(st==="success"){RD=d;addRcpt()}
+    /* EPS did not answer in time (error) or has no record yet (unknown) while the bank sent the customer to the success page: that is "still confirming", never "failed". Ask again every 4 seconds for about a minute and a half. */
+    if((d.error||st==="unknown"||st==="")&&s!=="fail"&&tries++<22){show("wait","…","Confirming your payment","Please keep this page open. If your money was deducted, your order is safe and this page updates by itself as soon as the bank confirms.");setTimeout(check,4000);return}
+    if(d.error||st==="unknown"||st===""){show("wait","…","Still confirming your payment","The bank is slow to answer. If money was deducted, your order is safe: send us the reference below on WhatsApp and we will confirm it right away.");ref.hidden=false;ref.innerHTML=row("Order reference",t);acts.innerHTML='<a class="btn" target="_blank" rel="noopener" href="'+wa("Hi StreamX! I paid online and the page is still confirming. Order ref: "+t)+'">Message us on WhatsApp</a>';return}
     // Still confirming at the bank: ask again every 3 seconds (up to about a minute) so the order or balance is added the moment EPS confirms.
     if((st==="pending"||st==="processing"||st==="initiated")&&tries++<20){show("wait","…","Confirming your payment","Please keep this page open for a moment. It updates by itself the moment your bank confirms.");setTimeout(check,3000);return}
     var topup=/Balance top-up/i.test(String(d.items||""));
