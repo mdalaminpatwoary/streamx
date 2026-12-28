@@ -107,7 +107,7 @@ async function post(payload, track) {
    Returns { id: { cont: true, root: id } } for the extra rows and { id: { end: "YYYY-MM-DD" } } for the row that carries the whole stretch. */
 async function chainInfo(rows) {
   const info = {}, keyOf = (x) => [x.email, x.service, String(x.plan || "").split("\u00b7")[0].trim(), x.acct_email, x.acct_profile].map((v) => String(v || "").trim().toLowerCase()).join("|");
-  const prof = (x) => x.acct_profile || /single/i.test(String(x.plan || ""));   // a Single Slot has no profile name, but its renewals must still share the first row
+  const prof = (x) => x.acct_profile || /single/i.test(String(x.plan || "")) || (/entertainment combo/i.test(String(x.service || "")) && /pack\s*3/i.test(String(x.plan || "")) && /netflix/i.test(String(x.plan || "")));   // a Single Slot has no profile name, but its renewals must still share the first row
   const mine = (rows || []).filter((r) => r && r.email && r.acct_email && prof(r));
   const emails = [...new Set(mine.map((r) => String(r.email).trim().toLowerCase()))];
   if (!emails.length) return info;
