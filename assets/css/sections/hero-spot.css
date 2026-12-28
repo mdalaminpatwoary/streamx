@@ -96,7 +96,7 @@
 @media(prefers-reduced-motion:reduce){.sp-phone,.sp-phone.in .sp-ph-card{animation:none!important}}
 
 /* trust line: quiet text instead of three pills */
-html:not(.lite) .hero-text .hx-trust li,.hero-text .hx-trust li{background:none;border:0;box-shadow:none;padding:0;border-radius:0;font-size:13px;font-weight:600;color:#a9b2cc;gap:8px}
+html:root .hero-text .hx-trust li,.hero-text .hx-trust li{background:none;border:0;box-shadow:none;padding:0;border-radius:0;font-size:13px;font-weight:600;color:#a9b2cc;gap:8px}
 .hero-text .hx-trust{gap:10px 24px;padding-top:20px;margin-top:6px}
 .hero-text .hx-trust svg{width:16px;height:16px;stroke:#ff6b5a;stroke-width:2}
 

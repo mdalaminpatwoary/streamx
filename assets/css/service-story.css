@@ -1026,7 +1026,6 @@ html.nfs-lock{overflow:hidden}
   .nfb-sec .nfa-dots{left:20px;bottom:17px}
 }
 @media(prefers-reduced-motion:reduce){.nfb-wm{animation:none}}
-html.lite .nfb-wm{animation:none}
 /* picture logos (already a full composition) stay whole instead of being cropped */
 .nfb-wm:has(.sp-logo.img){width:min(240px,28%);right:4%}
 @media(max-width:560px){.nfb-wm:has(.sp-logo.img){width:46%;right:-4%}}
@@ -1087,7 +1086,6 @@ html.lite .nfb-wm{animation:none}
 .nfb-sig::before{content:"";width:26px;height:1px;background:rgba(255,255,255,.4)}
 @media(max-width:560px){.nfb-sig{display:none}.nfb-grid{width:70%;opacity:.4}.nfb-gfx{width:58%;right:-16%}}
 @media(prefers-reduced-motion:reduce){.nfb-spin,.nfb-sk path{animation:none}}
-html.lite .nfb-spin,html.lite .nfb-sk path{animation:none}
 
 /* v4.1: calmer markers on the rings (small hollow rings with a dot), no sparkles */
 .nfb-nd circle{fill:rgba(255,255,255,.9);filter:none}
@@ -1101,4 +1099,3 @@ html.lite .nfb-spin,html.lite .nfb-sk path{animation:none}
 .nfb-gfx svg{inset:-45%;width:190%;height:190%}
 .nfb-ro{transform-box:view-box;transform-origin:200px 200px;animation:nfbSpin 160s linear infinite reverse}
 @media(prefers-reduced-motion:reduce){.nfb-ro{animation:none}}
-html.lite .nfb-ro{animation:none}
