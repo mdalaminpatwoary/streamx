@@ -205,7 +205,7 @@ module.exports.pay = function pay() {
 /* Hero visual (right side): the service logo with soft rings and floating plan chips with their starting prices, then the price and the plans button. */
 module.exports.card = function card({ p, esc, taka, logo }) {
   const tiles = tilesOf(p).filter(t => t.n).slice(0, 4), priced = tiles.filter(t => t.p > 0).sort((a, b) => a.p - b.p), low = priced[0];
-  const price = low ? `<small>Starting from</small><div><b>${taka(low.p)}</b>${low.f ? `<span>${esc(low.f)}</span>` : ""}</div>` : `<small>Price</small><div><b class="ask">On request</b></div>`;
+  const price = low ? `<small>Starting from</small><div><b>${taka(low.p).replace(/^\u09F3/, "<i>\u09F3</i>")}</b>${low.f ? `<span>${esc(low.f)}</span>` : ""}</div>` : `<small>Price</small><div><b class="ask">On request</b></div>`;
   return `<aside class="nfv sp-rv" aria-label="${esc(p.name)} at a glance">
    <div class="nfv-stage" aria-hidden="true"><i class="nfv-glow"></i><i class="nfv-ring r1"></i><i class="nfv-ring r2"></i><i class="nfv-ring r3"></i><i class="nfv-sp s1"></i><i class="nfv-sp s2"></i><i class="nfv-sp s3"></i>
     <span class="nfv-logo">${logo(p)}</span></div>
