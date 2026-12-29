@@ -81,8 +81,17 @@ async function claim(code, email, name) {
     try { await db.rest("PATCH", `gifts?code=eq.${db.q(code)}`, { sub_id: row.id }, "return=minimal"); } catch (e) { /* optional */ }
     try { await require("./_sheet").syncSub(row.id); } catch (e) { /* the sheet is optional */ }
   }
-  try { await require("./_activity").log("Gift claimed", { email, name, service: r.service, sub_id: row && row.id, detail: r.plan + " from " + (r.buyer_name || r.buyer_email) + " · deliver this one" }); } catch (e) { /* optional */ }
-  return { service: r.service, plan: r.plan };
+  // A single-slot plan: hand over a ready account from the vault right now. With none ready (or a hiccup) the gift is delivered by hand, as before.
+  let delivered = false;
+  if (row && row.id) {
+    try {
+      const v = require("./_vault");
+      if (v.isSingle(r.plan)) { const a = await v.claim({ service: r.service, plan: r.plan, subId: row.id, email, mtid: "gift-" + code }); delivered = !!a; }
+    } catch (e) { console.error("gift vault delivery skipped", e && e.message); }
+    if (delivered) { try { await require("./_sheet").syncSub(row.id); } catch (e) { /* the sheet is optional */ } }
+  }
+  try { await require("./_activity").log("Gift claimed", { email, name, service: r.service, sub_id: row && row.id, detail: r.plan + " from " + (r.buyer_name || r.buyer_email) + (delivered ? " · account handed over from the vault" : " · deliver this one") }); } catch (e) { /* optional */ }
+  return { service: r.service, plan: r.plan, delivered };
 }
 
 /* Gifts the signed-in customer has bought (with their links). */

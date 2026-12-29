@@ -69,7 +69,7 @@ module.exports = async (req, res) => {
         let amt = 0; try { const lg = await db.rest("GET", `wallet_ledger?kind=eq.spend&ref=eq.${db.q(t)}&select=amount`); amt = lg && lg[0] ? -lg[0].amount : 0; } catch (e) { /* ignore */ }
         const L = Array.isArray(wo[0].lines) ? wo[0].lines : [];
         const rn0 = await renewedOrder(t);
-        return res.status(200).json({ status: "Success", renewed: rn0.renewed || undefined, delivered: (!rn0.renewed && await deliveredOrder(t)) || undefined, amount: amt, date: wo[0].paid_at, method: "StreamX balance", epsTransactionId: "", reference: t, items: L.map((l) => `${l.name} (${l.plan}) x${l.q}`).join("; ") });
+        return res.status(200).json({ status: "Success", renewed: rn0.renewed || undefined, delivered: (!rn0.renewed && await deliveredOrder(t)) || undefined, gift: L.some((l) => l && l.gift_code) || undefined, amount: amt, date: wo[0].paid_at, method: "StreamX balance", epsTransactionId: "", reference: t, items: L.map((l) => `${l.name} (${l.plan}) x${l.q}`).join("; ") });
       }
     }
     const c = config();
@@ -139,6 +139,7 @@ module.exports = async (req, res) => {
       renewed: renewedSite || undefined,
       renewedUntil: until,
       delivered: (paid && !rn && await deliveredOrder(t)) || undefined,
+      gift: (paid && ordRow && Array.isArray(ordRow.lines) && ordRow.lines.some((l) => l && l.gift_code)) || undefined,
       customer: cust || undefined,
       status: j.Status || "Unknown",
       amount: j.TotalAmount,

@@ -121,7 +121,7 @@ async function activateOrder(mtid, info) {
     const l = lines[i];
     if (!l) continue;
     // A subscription bought as a gift: the buyer gets no subscription here. The gift becomes claimable now, and the recipient's account gets it when they claim it (api/_gift.js).
-    if (l.gift_code) { try { await require("./_gift").paid(l.gift_code, mtid); } catch (e) { console.error("gift not marked paid", e && e.message); } continue; }
+    if (l.gift_code) { try { await require("./_gift").paid(l.gift_code, mtid); await rest("PATCH", `orders?mtid=eq.${q(mtid)}&delivery=eq.pending`, { delivery: "delivered", delivered_at: new Date().toISOString() }); } catch (e) { console.error("gift not marked paid", e && e.message); } continue; }   // nothing to hand over for a gift: the recipient claims it, so the order is done once paid
     const gift = /gift card$/i.test(String(l.name || ""));
     if (!gift && !(l.months > 0)) continue;
     for (let k = 0; k < (l.q || 1); k++) {

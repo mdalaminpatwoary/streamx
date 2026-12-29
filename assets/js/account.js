@@ -301,7 +301,28 @@
   /* /account/#renew=<id> (from the chat assistant) opens that subscription's renew popup */
   /* Links from the home page: /account/#balance and /account/#rewards open that tab once. */
   function tabFromHash() { var m = { "#balance": "bal", "#rewards": "rw" }[location.hash]; if (!m || tabFromHash.d) return; tabFromHash.d = 1; setTimeout(function () { var b = document.querySelector('#tabs [data-tab="' + m + '"]'); if (b) b.click(); }, 0); }
-  function render(d) { renderCore(d); tabFromHash(); var pq = d.profile || {}; if (location.hash === "#profile" && pq.editable !== false) setTimeout(function () { if (pm.hidden) openProfile(); }, 0); if (pq.editable !== false && (!pq.phone || !pq.name) && !snoozed()) setTimeout(function () { openProfile(true); }, 350); setTimeout(function () { var m = /renew=(\d+)/.exec(location.hash), b = m && document.querySelector('[data-renew="' + m[1] + '"]'); if (b) { try { history.replaceState(null, "", location.pathname); } catch (e) {} b.click(); } }, 0); }
+  /* Gifts this customer bought: shown here too (not only on /gift/), with the link to copy or share while they are unclaimed. */
+  function giftsSent() {
+    var box = $("#giftsSent"), t = get(); if (!box || !t) return;
+    fetch("/api/account?a=gmine", { headers: { Authorization: "Bearer " + t }, cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      var g = (j && j.gifts) || []; box.textContent = ""; if (!g.length) return;
+      if (!document.getElementById("gsx")) { var st = document.createElement("style"); st.id = "gsx"; st.textContent = ".gsx{margin-top:14px;padding:16px;border-radius:18px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03)}.gsx h3{margin:0 0 4px;font-size:15px;color:#fff}.gsx-r{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 0;border-top:1px solid rgba(255,255,255,.08)}.gsx-r:first-of-type{border-top:0}.gsx-i{flex:1 1 150px;min-width:0}.gsx-i b{display:block;font-size:14px;color:#fff}.gsx-i span{font-size:12.5px;color:#98a1bc}.gsx-b{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:#fff;font:700 13px Manrope,system-ui,sans-serif;text-decoration:none;cursor:pointer}.gsx-b.red{background:#ed3124;border-color:#ed3124}"; document.head.appendChild(st); }
+      var w = document.createElement("div"); w.className = "gsx"; var h = document.createElement("h3"); h.textContent = "\uD83C\uDF81 Gifts you sent"; w.appendChild(h);
+      var today = new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10);
+      g.forEach(function (x) {
+        var link = location.origin + "/gift/?c=" + x.code, row = document.createElement("div"); row.className = "gsx-r";
+        var i = document.createElement("div"); i.className = "gsx-i"; var b = document.createElement("b"); b.textContent = x.service + " \u00b7 " + x.plan; var sp = document.createElement("span");
+        sp.textContent = (x.to_name ? "For " + x.to_name + " \u00b7 " : "") + (x.status === "claimed" ? "Claimed" : x.send_on && x.send_on > today ? "Opens " + x.send_on : "Ready to share"); i.appendChild(b); i.appendChild(sp); row.appendChild(i);
+        if (x.status !== "claimed") {
+          var a = document.createElement("a"); a.className = "gsx-b red"; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Share on WhatsApp"; a.href = "https://wa.me/?text=" + encodeURIComponent("I got you a gift on StreamX \uD83C\uDF81 Open it here: " + link); row.appendChild(a);
+          var c = document.createElement("button"); c.type = "button"; c.className = "gsx-b"; c.textContent = "Copy link"; c.onclick = function () { try { navigator.clipboard.writeText(link); c.textContent = "Copied"; } catch (e) { c.textContent = link; } }; row.appendChild(c);
+        }
+        w.appendChild(row);
+      });
+      box.appendChild(w);
+    }).catch(function () {});
+  }
+  function render(d) { renderCore(d); giftsSent(); tabFromHash(); var pq = d.profile || {}; if (location.hash === "#profile" && pq.editable !== false) setTimeout(function () { if (pm.hidden) openProfile(); }, 0); if (pq.editable !== false && (!pq.phone || !pq.name) && !snoozed()) setTimeout(function () { openProfile(true); }, 350); setTimeout(function () { var m = /renew=(\d+)/.exec(location.hash), b = m && document.querySelector('[data-renew="' + m[1] + '"]'); if (b) { try { history.replaceState(null, "", location.pathname); } catch (e) {} b.click(); } }, 0); }
   function greet() { var h = new Date().getHours(); return h >= 5 && h < 12 ? "Good morning" : h >= 12 && h < 17 ? "Good afternoon" : "Good evening"; }
   var ARW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
   /* Renew several at once: any renewable plans, whatever their end dates. The two accounts of a combo count as one plan. Soonest ending first. */

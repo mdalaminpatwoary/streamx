@@ -78,7 +78,7 @@ module.exports = async (req, res) => {
         const code = String(body.c || "").toUpperCase();
         if (!G.CODE.test(code)) return res.status(404).json({ error: "This gift link isn't valid." });
         const r = await G.claim(code, normEmail(o.e), String(body.name || ""));
-        return res.status(200).json({ ok: true, service: r.service, plan: r.plan });
+        return res.status(200).json({ ok: true, service: r.service, plan: r.plan, delivered: !!r.delivered });
       } catch (e) {
         if (e && e.status) return res.status(e.status).json({ error: e.message });
         console.error("gift error", e && e.message);
