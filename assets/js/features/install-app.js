@@ -7,6 +7,13 @@
   if (standalone() || ls.get(KEY) === "done") return;
   var ua = navigator.userAgent || "", ios = /iphone|ipad|ipod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   var phone = function () { return window.matchMedia && matchMedia("(max-width:820px)").matches; };
+  /* The top bar's Install button (nav-tabs.js) shows when window.sxCanInstall is true; this file tells it when that changes. */
+  var tell = function (v) { window.sxCanInstall = !!v; try { document.dispatchEvent(new Event("sx:install")); } catch (e) {} };
+  /* "Take StreamX with you" section on the front page: only shown on phones that can install the app */
+  var secs = function () { var on = !!window.sxCanInstall && window.matchMedia && matchMedia("(max-width:820px)").matches; [].forEach.call(document.querySelectorAll("[data-install-sec]"), function (e) { e.hidden = !on; }); };
+  document.addEventListener("sx:install", secs);
+  if (ios && window.matchMedia && matchMedia("(max-width:820px)").matches) window.sxCanInstall = true;
+  secs();
   try { if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(function () {}); } catch (e) {}
 
   function css() {
@@ -37,15 +44,15 @@
   }
   function install() {
     if (!deferred) { if (ios) build(true); return; }
-    var p = deferred; deferred = null;
+    var p = deferred; deferred = null; tell(ios);
     try { p.prompt(); p.userChoice.then(function (r) { if (r && r.outcome === "accepted") { ls.set(KEY, "done"); close(false); } else close(true); }).catch(function () { close(true); }); } catch (e) { close(true); }
   }
   function recent() { var v = +ls.get(KEY); return v && Date.now() - v < 14 * DAY; }
-  function offer() { if (shown || recent() || !phone() || standalone()) return; if (deferred) build(false); else if (ios) build(true); }
+  function offer() { if (window.sxMenuInstall) return; if (shown || recent() || !phone() || standalone()) return; if (deferred) build(false); else if (ios) build(true); }
   function later() { var n = (+ls.get("sx_inst_n") || 0) + 1; ls.set("sx_inst_n", String(n)); setTimeout(offer, n >= 2 ? 8000 : 30000); }
 
-  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); deferred = e; });
-  window.addEventListener("appinstalled", function () { ls.set(KEY, "done"); close(false); });
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); deferred = e; tell(true); });
+  window.addEventListener("appinstalled", function () { ls.set(KEY, "done"); close(false); tell(false); });
   document.addEventListener("click", function (e) { var a = e.target.closest && e.target.closest("[data-install]"); if (a) { e.preventDefault(); if (deferred) install(); else if (ios) build(true); else { css(); build(false); if (box) { var g = box.querySelector(".sxi-go"); if (g) g.remove(); var sp = box.querySelector(".sxi-t span"); if (sp) sp.textContent = "Open your browser menu and choose \u201cInstall app\u201d or \u201cAdd to Home screen\u201d."; } } } });
   if (document.readyState === "complete") later(); else window.addEventListener("load", later);
 })();
