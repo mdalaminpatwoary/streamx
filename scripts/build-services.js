@@ -185,12 +185,13 @@ function shareHtml(p) {
 }
 
 function servicePage(p) {
+  const D = ({ "Gemini Plus": "Gemini" })[p.name] || p.name;   // headline/title display name only; p.name stays the product key
   const combo = PRODUCTS.find(x => x.packs && (PARTS[x.name] || []).includes(LOGO_OF[p.name]) && x !== p);
   const s = slug(p.name), c = CONTENT[p.name] || { h: p.desc, about: [p.desc], pop: [], popLabel: "Highlights", best: [], faq: [] };
   const url = `${SITE}/services/${s}/`, img = isAdult(p) ? `${SITE}/assets/img/og/home.jpg` : `${SITE}/assets/img/og/${s}.jpg${OG_V[s] ? "?v=" + OG_V[s] : ""}`;
   const from = lo(p), cheap = p.variants.flatMap(v => v.plans).find(x => x.p === from);
   const unit = p.gift ? "" : p.packs ? " / month" : "";
-  const title = p.ask ? `${p.name} in Bangladesh – price on WhatsApp | StreamX` : `Buy ${p.name} in Bangladesh – from ${taka(from)} | StreamX`;
+  const title = p.ask ? `${p.name} in Bangladesh – price on WhatsApp | StreamX` : `Buy ${D} in Bangladesh – from ${taka(from)} | StreamX`;
   let desc = p.ask ? `${p.name} in Bangladesh: followers, views, shares, comments, reactions and more. Message us on WhatsApp for a price. Pay with bKash, Nagad, Rocket or card.` : `Buy ${p.name} in Bangladesh from ${taka(from)}. ${p.desc} Pay with bKash, Nagad, Rocket or card. Fixed BDT prices.`;
   if (!p.ask && desc.length > 158) desc = `Buy ${p.name} in Bangladesh from ${taka(from)}. Fixed BDT prices, pay with bKash, Nagad, Rocket or card, support on WhatsApp.`;
   const related = isAdult(p) ? pages.filter(x => isAdult(x) && x !== p) : open18.filter(x => x.cat === p.cat && x !== p).slice(0, 4).concat(open18.filter(x => x.cat !== p.cat && x.cat !== "Bundle")).slice(0, 4);
@@ -227,7 +228,7 @@ ${nav([["Home", "/"], ["Pricing", "#plans"], ...(combo ? [["Combo", "#combo"]] :
  <div class="sp-wrap sp-herogrid">
   <div class="sp-rv"><nav class="sp-crumb" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/services/">Services</a><span>/</span><b>${esc(p.name)}</b></nav>
    <span class="sp-eyebrow">${esc(p.cat === "Bundle" ? "Bundle" : p.cat)}</span>
-   <h1><b class="nfh-top"><i class="nfh-b">Buy</i> <em class="nfh-n">${esc(p.name)}</em><svg class="nfh-ln" viewBox="0 0 300 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path class="l1" pathLength="1" d="M2 9 C 70 2, 190 1, 298 6"/><path class="l2" pathLength="1" d="M26 12.5 C 90 8.5, 170 8, 236 10.5"/></svg></b> <span>in Bangladesh</span></h1>
+   <h1><b class="nfh-top"><i class="nfh-b">Buy</i> <em class="nfh-n">${esc(D)}</em><svg class="nfh-ln" viewBox="0 0 300 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path class="l1" pathLength="1" d="M2 9 C 70 2, 190 1, 298 6"/><path class="l2" pathLength="1" d="M26 12.5 C 90 8.5, 170 8, 236 10.5"/></svg></b> <span>in Bangladesh</span></h1>
    <p class="sp-lead">${esc(c.h)}.</p>
    <div class="sp-cta"><a class="sp-btn" href="#plans">Choose your plan</a><a class="sp-btn sp-ghost" href="${wa(orderMsg)}" rel="noopener">Order on WhatsApp</a></div>
    <ul class="sp-trust"><li>${ic("bolt")}<span><b>Fast delivery</b><small>Minutes after payment</small></span></li><li>${ic("card")}<span><b>Local payments</b><small>bKash, Nagad, Rocket</small></span></li><li>${ic("shield")}<span><b>Warranty</b><small>Replacement included</small></span></li><li>${ic("chat")}<span><b>Live support</b><small>Real people, in real time</small></span></li></ul>
