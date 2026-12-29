@@ -1,6 +1,6 @@
 /* Pricing: pick a product, plan type and duration. */
 // Pricing: choose a product, then the plan type, then how long
-$("#pickProduct").innerHTML=[...CATS,"Bundle"].map(c=>`<optgroup label="${c==="Bundle"?"Premium Bundles":c==="18+"?"18+ (adults only)":c}">`+PRODUCTS.map((p,i)=>p.cat===c?`<option value="${i}">${p.name}</option>`:"").join("")+"</optgroup>").join("");
+$("#pickProduct").innerHTML=[...CATS,"Bundle"].map(c=>`<optgroup label="${c==="Bundle"?"Premium Bundles":c==="18+"?"18+ (adults only)":c}">`+PRODUCTS.map((p,i)=>p.cat===c?`<option value="${i}">${dn(p.name)}</option>`:"").join("")+"</optgroup>").join("");
 $("#pickProduct").onchange=e=>showPlans(+e.target.value);
 /* #pricing is far below the first screen and the browser skips drawing it until it is near. Anything that measures it (scroll widths, offsets) or animates inside it waits until it has been seen, so it no longer forces that section to be laid out while the page loads. */
 let prSeen=false;const prQ=[];
@@ -22,7 +22,7 @@ const whenSeen=f=>prSeen?f():prQ.push(f);
   const paint=anim=>{
     tabs.querySelectorAll(".pk-tab").forEach(t=>{const on=t.dataset.c===act;t.classList.toggle("on",on);t.setAttribute("aria-selected",on)});
     grid.classList.remove("in");const g=groups.find(x=>x.id===act);
-    grid.innerHTML=PRODUCTS.map((p,i)=>[p,i]).filter(x=>g.cats.includes(x[0].cat)).map(([p,i])=>`<button type="button" role="tab" class="pkchip${i===sel?" on":""}" data-i="${i}" aria-selected="${i===sel}"><i>${logo(p)}</i><span>${p.name}</span></button>`).join("");
+    grid.innerHTML=PRODUCTS.map((p,i)=>[p,i]).filter(x=>g.cats.includes(x[0].cat)).map(([p,i])=>`<button type="button" role="tab" class="pkchip${i===sel?" on":""}" data-i="${i}" aria-selected="${i===sel}"><i>${logo(p)}</i><span>${dn(p.name)}</span></button>`).join("");
     grid.scrollLeft=0;if(anim){void grid.offsetWidth;grid.classList.add("in")}
     requestAnimationFrame(edges);
   };
@@ -38,19 +38,19 @@ function showPlans(i,scroll,v=0){
   const p=PRODUCTS[i];
   if(p.cat==="18+"&&!ageOK){$("#pickProduct").value=cur.i;askAge(()=>showPlans(i,scroll,v));return}
   const pk=!!p.packs,multi=p.variants.length>1,vr=p.variants[v]||p.variants[0];cur={i,v};typeof warmShareImg==="function"&&warmShareImg(i);$("#pickProduct").value=i;if(window.markRail)markRail(i);
-  $("#pLogo").innerHTML=pk?`<span class="stk">${PARTS[p.name].map(s=>tile(s,"")).join("")}</span>`:ptile(p);$("#pName").textContent=p.name;
+  $("#pLogo").innerHTML=pk?`<span class="stk">${PARTS[p.name].map(s=>tile(s,"")).join("")}</span>`:ptile(p);$("#pName").textContent=dn(p.name);
   $("#pDesc").textContent=pk?"Netflix and Amazon Prime Video. Choose the pack that fits how you watch.":p.desc;if(p.cat!=="18+"||ADULT_PAGES.includes(p.name))$("#pDesc").insertAdjacentHTML("beforeend",` <a class="pmore" href="/services/${slug(p.name)}/">Full details <span aria-hidden="true">→</span></a>`);
   document.querySelector("#pricing .note").textContent=pk?"* Every price is fixed in BDT, per month. Profile type and device access differ by pack.":"* Every price is fixed in BDT. What you see here is exactly what you pay, with no hidden charges.";
   const T=$("#planTable");T.className=pk?"packs":"vlay";
   if(pk){
-    T.innerHTML=p.packs.map((k,n)=>`<div class="pcard${k.hot?" best":""}" style="animation-delay:${n*90}ms"><button class="pshare" onclick="sharePlan(${i},0,${n})" aria-label="Share ${p.name} ${k.n}" title="Share this plan">${SHARE}</button>${k.tag?`<span class="tag">${k.tag}</span>`:""}
+    T.innerHTML=p.packs.map((k,n)=>`<div class="pcard${k.hot?" best":""}" style="animation-delay:${n*90}ms"><button class="pshare" onclick="sharePlan(${i},0,${n})" aria-label="Share ${dn(p.name)} ${k.n}" title="Share this plan">${SHARE}</button>${k.tag?`<span class="tag">${k.tag}</span>`:""}
     <span class="dur">${k.n}</span><small class="sub">${k.sub}</small><div class="amt"><span class="cur">৳</span><b data-to="${k.p}">0</b></div>
     <small class="pm">per month · regular <s>${taka(k.old)}</s></small><span class="save">Save ${taka(k.old-k.p)}</span>
     <ul>${k.f.map(f=>`<li>${f}</li>`).join("")}</ul>
     <div class="actions"><button class="btn ghost" onclick="addToCart(${i},0,${n})">${BAG} Add to Cart</button>
     <button type="button" class="btn grad-bg" onclick="buyNow(${i},0,${n})">Buy Now</button></div></div>`).join("");
   }else{
-    const base=vr.plans.find(x=>x.m===1),many=vr.plans.length>1,label=p.name+(multi?" – "+vr.n:"");
+    const base=vr.plans.find(x=>x.m===1),many=vr.plans.length>1,label=dn(p.name)+(multi?" – "+vr.n:"");
     const smmP=p.variants[0]&&p.variants[0].smm,smmCats=smmP?[...new Set(p.variants.map(x=>x.cat))]:[];
     const tabs=smmP?`<div class="vcat"><select aria-label="Category" onchange="showPlans(${i},false,+this.value)">${smmCats.map(c=>`<option value="${p.variants.findIndex(x=>x.cat===c)}"${c===vr.cat?" selected":""}>${c} (${p.variants.filter(x=>x.cat===c).length})</option>`).join("")}</select></div><div class="vtabs" role="tablist">${p.variants.map((x,n)=>[x,n]).filter(a=>a[0].cat===vr.cat).map(a=>`<button class="vtab${a[1]===v?" on":""}" role="tab" aria-selected="${a[1]===v}" onclick="showPlans(${i},false,${a[1]})">${a[0].n}</button>`).join("")}</div>`:multi?`<div class="vtabs" role="tablist">${p.variants.map((x,n)=>`<button class="vtab${n===v?" on":""}" role="tab" aria-selected="${n===v}" onclick="showPlans(${i},false,${n})">${x.n}</button>`).join("")}</div>`:"";
     const info=`<div class="vinfo">${vr.tag?`<span class="vtag">${vr.tag}</span>`:""}<h3>${multi?vr.n:"Plan details"}</h3><p>${vr.line}</p><ul class="vf">${vr.f.map(x=>`<li>${x}</li>`).join("")}</ul>${vr.notes.length?`<ul class="vn">${vr.notes.map(x=>`<li>${x}</li>`).join("")}</ul>`:""}</div>`;

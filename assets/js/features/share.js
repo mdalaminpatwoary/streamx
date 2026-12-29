@@ -7,7 +7,7 @@ function shareImgUrl(p){return p.cat==="18+"?null:"/assets/img/og/"+slug(p.name)
 function warmShareImg(i){const p=PRODUCTS[i],u=shareImgUrl(p);if(!u||SHIMG[u]!==undefined)return;SHIMG[u]=fetch(u).then(r=>r.ok?r.blob():null).then(b=>b?new File([b],slug(p.name)+".jpg",{type:"image/jpeg"}):null).catch(()=>null)}
 function sharePlan(i,v,k){
   const p=PRODUCTS[i],vr=p.variants[v],pl=vr.plans[k],url=planLink(i,v,k),btn=document.querySelectorAll("#planTable .pshare")[k];
-  const text=`${p.name}${p.variants.length>1?" – "+vr.n:""} · ${pl.v} · ${taka(pl.p)}${p.packs?" / month":""} on StreamX. Prices are fixed. See the plan here:`;
+  const text=`${dn(p.name)}${p.variants.length>1?" – "+vr.n:""} · ${pl.v} · ${taka(pl.p)}${p.packs?" / month":""} on StreamX. Prices are fixed. See the plan here:`;
   const ok=()=>{if(!btn)return;btn.classList.add("done");btn.innerHTML=CHECK;setTimeout(()=>{btn.classList.remove("done");btn.innerHTML=SHARE},1800)};
   if(navigator.share){
     const title="StreamX · "+p.name,iu=shareImgUrl(p);warmShareImg(i);
