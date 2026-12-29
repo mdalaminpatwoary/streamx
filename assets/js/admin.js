@@ -786,12 +786,13 @@
     }).catch(function (e) { $("#vlist").innerHTML = '<p class="ac-msg err" style="display:block">' + esc(/vault_accounts|relation|DB/i.test(e.message) ? "The vault is not set up yet. Run the new SQL (vault_accounts) in Supabase first." : e.message) + "</p>"; });
   }
   /* ---------- Bin: deleted customers and vault accounts, restorable for 60 days ---------- */
+  var BINK = { customer: "Customer", vault: "Vault account", coupon: "Coupon", notice: "Announcement", review: "Review", plan: "Draft plan", share: "Shared account", family: "Family link" };
   function binList() {
     return api("?view=bin").then(function (j) {
       var R = j.rows || []; $("#binsum").textContent = R.length ? R.length + " item" + (R.length === 1 ? "" : "s") + " in the bin" : "";
       $("#binlist").innerHTML = R.length ? R.map(function (b) {
         var left = Math.max(0, 60 - Math.floor((Date.now() - new Date(b.deleted_at).getTime()) / 864e5));
-        return '<div class="adm-rr" style="align-items:flex-start"><div style="flex:1;min-width:0"><b>' + esc(b.label) + '</b> <span class="adm-pill ' + (b.kind === "vault" ? "warn" : "") + '">' + (b.kind === "vault" ? "Vault account" : "Customer") + "</span>" +
+        return '<div class="adm-rr" style="align-items:flex-start"><div style="flex:1;min-width:0"><b>' + esc(b.label) + '</b> <span class="adm-pill ' + (b.kind === "vault" ? "warn" : "") + '">' + (BINK[b.kind] || b.kind) + "</span>" +
           "<p>" + esc(b.sub_label) + "</p><small>Deleted " + esc(new Date(new Date(b.deleted_at).getTime() + 6 * 36e5).toISOString().slice(0, 16).replace("T", " ")) + " \u00b7 removed for good in " + left + " day" + (left === 1 ? "" : "s") + "</small></div>" +
           '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="ac-btn" data-brs="' + b.id + '">Restore</button><button type="button" class="ac-btn" data-bdel="' + b.id + '" style="background:transparent;border:1px solid rgba(255,255,255,.18)">Delete forever</button></div></div>';
       }).join("") : '<p class="ac-note">The bin is empty. Customers and vault accounts you delete will appear here.</p>';
@@ -2209,6 +2210,7 @@
       sheets: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 9v12"/>',
       mail: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/>',
       vault: '<rect x="4" y="3" width="16" height="18" rx="2.5"/><circle cx="12" cy="12" r="3"/><path d="M12 9v-1M12 16v1M9 12H8M16 12h1"/>',
+      bin: '<path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6 7l1 12.5a1 1 0 0 0 1 .9h8a1 1 0 0 0 1-.9L18 7"/><path d="M10 11v5M14 11v5"/>',
       act: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
       fwd: '<path d="m15 4 6 5.5-6 5.5"/><path d="M21 9.5H9a5 5 0 0 0-5 5V20"/>',
       sec: '<path d="M12 3 5 6v5.5c0 4.2 2.8 7.6 7 9.5 4.2-1.9 7-5.3 7-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>'
@@ -2342,3 +2344,9 @@
   }
   if (key || tok) list();
 })();
+
+/* Every field gets an accessible name: placeholder, or the nearest label text above it */
+(function () { try { document.querySelectorAll("input:not([type=hidden]):not([type=checkbox]):not([type=radio]),select,textarea").forEach(function (e) {
+  if ((e.labels && e.labels.length) || e.getAttribute("aria-label") || e.title) return;
+  var t = e.getAttribute("placeholder") || ""; if (!t) { var p = e.previousElementSibling, h = 0; while (p && h++ < 3 && !t) { if (/^(LABEL|DIV|B|SPAN)$/.test(p.tagName) && p.textContent.trim().length < 60) t = p.textContent.trim(); p = p.previousElementSibling; } }
+  e.setAttribute("aria-label", t || e.name || e.id || "Field"); }); } catch (e) { /* labels are an extra */ } })();

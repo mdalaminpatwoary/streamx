@@ -102,6 +102,12 @@ async function reconcile(req, days, cap) {
 }
 
 const binAdd = (kind, label, subLabel, data) => db.rest("POST", "admin_bin", [{ kind, label: String(label || "").slice(0, 160), sub_label: String(subLabel || "").slice(0, 200), data }], "return=minimal");
+const BINERR = "Could not save a copy to the bin, so nothing was deleted. Try again.";
+const binRow = async (kind, table, id, label, sub) => {   // copy a row to the bin before it is deleted; false means it could not be saved
+  const r = ((await db.rest("GET", `${table}?id=eq.${id}&select=*&limit=1`)) || [])[0]; if (!r) return true;
+  try { await binAdd(kind, label(r), sub(r), r); return true; } catch (e) { console.error("bin copy failed", e && e.message); return false; }
+};
+const BIN_TABLE = { coupon: "coupons", notice: "notices", review: "reviews", plan: "custom_plans", share: "share_accounts", family: "family_links" };
 const logRs = (action, detail) => activity.log(action, { detail: String(detail || "").slice(0, 200) });
 /* The customer gets an email when the owner adds a subscription by hand (turn off with notify:false). Never blocks the sale; returns true when sent. */
 async function mailAdded(req, rows, body, cashback) {
@@ -268,6 +274,7 @@ module.exports = async (req, res) => {
         if (!cur) return res.status(404).json({ error: "This plan no longer exists." });
         if (req.method === "DELETE") {
           if (cur.status !== "draft") return res.status(400).json({ error: "Only a draft can be deleted. Hide a plan that was live: customers who bought it still renew at its price." });
+          if (!(await binRow("plan", "custom_plans", id, (r) => r.name || "Draft plan", (r) => [r.product, "draft plan"].filter(Boolean).join(" \u00b7 ")))) return res.status(500).json({ error: BINERR });
           await db.rest("DELETE", `custom_plans?id=eq.${id}`); ov.bust(); return res.status(200).json({ ok: true });
         }
         if (req.method === "PATCH") {
@@ -432,6 +439,7 @@ module.exports = async (req, res) => {
       if (req.method === "DELETE") {
         const nid = parseInt(req.query.notice, 10);
         if (!(nid > 0)) return res.status(400).json({ error: "Invalid notice." });
+        if (!(await binRow("notice", "notices", nid, (r) => r.title || "Announcement", (r) => r.kind || "update"))) return res.status(500).json({ error: BINERR });
         await db.rest("DELETE", `notices?id=eq.${nid}`);
         return res.status(200).json({ ok: true });
       }
@@ -516,6 +524,7 @@ module.exports = async (req, res) => {
       if (req.method === "DELETE") {
         const rid = parseInt(req.query.review, 10);
         if (!(rid > 0)) return res.status(400).json({ error: "Invalid review." });
+        if (!(await binRow("review", "reviews", rid, (r) => (r.name || "Review") + (r.company ? " \u00b7 " + r.company : ""), (r) => r.rating + " stars \u00b7 " + String(r.body || "").slice(0, 70)))) return res.status(500).json({ error: BINERR });
         await db.rest("DELETE", `reviews?id=eq.${rid}`);
         return res.status(200).json({ ok: true });
       }
@@ -573,6 +582,7 @@ module.exports = async (req, res) => {
       if (req.method === "DELETE") {
         const used = (await vault.shareUsage(cur.service, 0))[lc(cur.acct_email)] || 0;
         if (used > 0) return res.status(409).json({ error: "This account still has " + used + " running customer(s). Turn it off instead (no new customers), and delete it after they expire." });
+        if (!(await binRow("share", "share_accounts", sid, (r) => r.acct_email, (r) => [r.service, "shared account", r.slots + " slots"].join(" \u00b7 ")))) return res.status(500).json({ error: BINERR });
         await db.rest("DELETE", `share_accounts?id=eq.${sid}`); return res.status(200).json({ ok: true });
       }
       return res.status(405).json({ error: "Method not allowed" });
@@ -616,6 +626,14 @@ module.exports = async (req, res) => {
           await db.rest("POST", "vault_accounts", [row], "return=minimal");
           await db.rest("DELETE", `admin_bin?id=eq.${bid}`);
           return res.status(200).json({ ok: true, message: "Account is back in the vault." });
+        }
+        if (BIN_TABLE[it.kind]) {
+          const tb = BIN_TABLE[it.kind];
+          if (((await db.rest("GET", `${tb}?id=eq.${Number(d.id)}&select=id&limit=1`)) || []).length) return res.status(409).json({ error: "This item already exists again. Nothing was restored." });
+          try { await db.rest("POST", tb, [d], "return=minimal"); } catch (e) { return res.status(409).json({ error: "Could not restore it. A matching item probably exists already." }); }
+          if (it.kind === "plan") { try { require("./_overrides").bust(); } catch (e) { /* catalog refreshes within a minute anyway */ } }
+          await db.rest("DELETE", `admin_bin?id=eq.${bid}`);
+          return res.status(200).json({ ok: true, message: "Restored." });
         }
         return res.status(400).json({ error: "Unknown item." });
       }
@@ -689,7 +707,10 @@ module.exports = async (req, res) => {
       const cid = parseInt(req.query.coupon, 10);
       if (!(cid > 0)) return res.status(400).json({ error: "Invalid coupon." });
       if (req.method === "PATCH") { await db.rest("PATCH", `coupons?id=eq.${cid}`, { active: !!body.active }); return res.status(200).json({ ok: true }); }
-      if (req.method === "DELETE") { await db.rest("DELETE", `coupons?id=eq.${cid}`); return res.status(200).json({ ok: true }); }
+      if (req.method === "DELETE") {
+        if (!(await binRow("coupon", "coupons", cid, (r) => r.code, (r) => (r.kind === "percent" ? r.value + "% off" : "\u09f3" + r.value + " off") + (r.active ? "" : " \u00b7 paused")))) return res.status(500).json({ error: BINERR });
+        await db.rest("DELETE", `coupons?id=eq.${cid}`); return res.status(200).json({ ok: true });
+      }
     }
     // Balance (store credit): approve manual top-up requests, adjust by hand, look a customer up.
     if (req.query && (req.query.view === "wallet" || req.query.wallet_req || req.query.wallet)) {
@@ -780,6 +801,7 @@ module.exports = async (req, res) => {
       try {
         if (req.method === "DELETE" && req.query.family_del) {
           const id = parseInt(req.query.family_del, 10) || 0; if (!(id > 0)) return res.status(400).json({ error: "Invalid link." });
+          if (!(await binRow("family", "family_links", id, (r) => r.member_email, (r) => "Family link \u00b7 payer " + r.payer_email))) return res.status(500).json({ error: BINERR });
           await db.rest("DELETE", `family_links?id=eq.${id}`, undefined, "return=minimal");
           try { await require("./_activity").log("Family link removed", { email: "", name: "", service: "Family", detail: "Link " + id + " removed by admin" }); } catch (e) { /* optional */ }
           return res.status(200).json({ ok: true });

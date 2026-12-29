@@ -663,3 +663,15 @@ body:has(#panel:not([hidden])) .adm-gtop,.adm-wrap:has(#panel:not([hidden])) .ad
 .adm-mgr b{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#9aa3c7}
 .adm-mgr span:nth-of-type(2){color:#b7bfdc}
 #emmg[hidden]{display:none}
+
+/* Collapsible "How this works" intro: keeps the form on the first screen on a phone */
+.adm-how{margin:6px 0 14px}
+.adm-how>summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#ffb3aa;padding:6px 0}
+.adm-how>summary::-webkit-details-marker{display:none}
+.adm-how>summary::before{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .2s}
+.adm-how[open]>summary::before{transform:rotate(45deg)}
+.adm-how>.ac-note{margin-top:4px!important}
+/* Reminders: tidy two-column buttons on a phone */
+@media(max-width:560px){[data-p="rmd"] .adm-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}[data-p="rmd"] .adm-btns .ac-btn{width:100%;min-height:46px;border-radius:14px;line-height:1.2}}
+/* Touch devices: bigger tap area for switches and tick boxes */
+@media(pointer:coarse){.adm-sw,.pv-sw{min-height:44px}label:has(>input[type=checkbox]):not(.adm-sw):not(.pv-sw),label:has(>input[type=radio]){padding-block:10px}}
