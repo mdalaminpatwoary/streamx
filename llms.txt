@@ -1,0 +1,24 @@
+# StreamX
+
+> StreamX (streamx.bd) is an independent Bangladeshi reseller of digital subscriptions: streaming (Netflix, Amazon Prime Video, YouTube Premium, Disney+, HBO Max), music (Spotify, Apple Music), AI tools (ChatGPT, Claude, Gemini), VPNs, learning platforms, gift cards and virtual cards. Prices are fixed in BDT. Payment by bKash, Nagad, Rocket, Upay, bank transfer or card. Not affiliated with any brand listed.
+
+## Main pages
+- [Home](https://streamx.bd/): plans, prices, bundles and reviews
+- [Bangla home page](https://streamx.bd/bn/): the same offer in Bengali
+- [All services](https://streamx.bd/services/): every service with plans and prices
+- [Gift a subscription](https://streamx.bd/gift/): send a plan to someone else
+- [FAQ](https://streamx.bd/faq/): ordering, payment, delivery, accounts and refunds
+- [About](https://streamx.bd/about/): who runs StreamX
+- [Refund policy](https://streamx.bd/refund-policy/)
+- [Terms](https://streamx.bd/terms/) and [Privacy](https://streamx.bd/privacy/)
+
+## Popular services
+- [Netflix](https://streamx.bd/services/netflix/)
+- [Spotify](https://streamx.bd/services/spotify/)
+- [YouTube Premium](https://streamx.bd/services/youtube-premium/)
+- [ChatGPT](https://streamx.bd/services/chatgpt/)
+- [Amazon Prime Video](https://streamx.bd/services/amazon-prime-video/)
+
+## Contact
+- WhatsApp: +8801312850241
+- Email: streamx.com.bd@gmail.com
