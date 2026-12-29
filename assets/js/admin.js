@@ -143,7 +143,7 @@
   $("#af").addEventListener("change", function (e) { if (e.target && e.target.type === "radio") paintSup(); });
   $("#svc").addEventListener("change", function () { setTimeout(paintSup, 0); }); $("#af").addEventListener("reset", function () { setTimeout(paintSup, 0); }); paintSup();
   /* ---------- Vault pick: Netflix Single Slot / Combo Pack 3 take a ready account from the vault; Share Profile / Combo Pack 1 take a shared account with a free slot ---------- */
-  var vSel = null, vC = { single: null, share: null }, vAt = 0, vBusy = false;
+  var vSel = null, vC = { single: null, share: null }, vAt = 0, vBusy = false, vErr = { single: false, share: false }, vHold = 0;
   var vKind = function () {
     var n = $("#svc").value, o = $("#pln").selectedOptions[0], t = o ? o.textContent : "";
     if (n === "Netflix") return /single/i.test(t) ? "single" : /share/i.test(t) ? "share" : "";
@@ -159,7 +159,9 @@
   function vReset() { if (vSel) { vSel = null; vFields(null); } }
   function vLoad() {
     if (vBusy) return; vBusy = true;
-    Promise.all([api("?view=vault").catch(function () { return { rows: [] }; }), api("?view=share").catch(function () { return { rows: [] }; })]).then(function (r) {
+    var vFail = { single: false, share: false };
+    Promise.all([api("?view=vault").catch(function () { vFail.single = true; return { rows: [] }; }), api("?view=share").catch(function () { vFail.share = true; return { rows: [] }; })]).then(function (r) {
+      vErr = vFail; vHold = ((r[1].rows || []).filter(function (a) { return a.active && /netflix/i.test(a.service); }).reduce(function (t, a) { return t + (a.customers || []).filter(function (c) { return String(c.end_date) < new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10); }).length; }, 0));
       vC.single = (r[0].rows || []).filter(function (v) { return v.status === "ready" && /^netflix$/i.test(v.service) && /single/i.test(v.plan); }).map(function (v) { return Object.assign({ kind: "single" }, v); });
       vC.share = (r[1].rows || []).filter(function (a) { return a.active && a.used < a.slots && /netflix/i.test(a.service); }).map(function (a) { return Object.assign({ kind: "share" }, a); });
       vAt = Date.now(); vBusy = false; paintVault();
@@ -179,13 +181,15 @@
       return;
     }
     var L = vC[kind];
-    if (!L.length) { box.innerHTML = '<div class="adm-vp"><span class="adm-vh"><b>' + title + '</b><em class="adm-pill">' + (kind === "share" ? "Full" : "Empty") + '</em></span><p class="adm-hint">' + (kind === "share" ? "No shared Netflix account has a free slot right now." : "No ready Netflix Single Slot account right now.") + " Fill the login below by hand.</p></div>"; return; }
+    if (!L.length && vErr[kind]) { box.innerHTML = '<div class="adm-vp"><span class="adm-vh"><b>' + title + '</b><em class="adm-pill warn">Not checked</em></span><p class="adm-hint">Could not load the list, so I cannot tell if an account is free. Try again, or fill the login below by hand.</p><button type="button" class="ac-btn ac-ghost ac-sm" data-vretry>Check again</button></div>'; return; }
+    if (!L.length) { box.innerHTML = '<div class="adm-vp"><span class="adm-vh"><b>' + title + '</b><em class="adm-pill">' + (kind === "share" ? "Full" : "Empty") + '</em></span><p class="adm-hint">' + (kind === "share" ? "All shared Netflix accounts are full right now." + (vHold ? " " + vHold + " expired customer(s) are still holding a slot: delete them in Shared accounts to free it." : "") : "No ready Netflix Single Slot account right now.") + " Fill the login below by hand.</p></div>"; return; }
     box.innerHTML = '<div class="adm-vp"><span class="adm-vh"><b>' + title + '</b><em class="adm-pill ok">' + L.length + (kind === "share" ? " with free slots" : " ready") + '</em></span><p class="adm-hint">' + (kind === "share" ? "Pick an account with a free slot and the login (email, profile, PIN) is filled in for you." : "A Single Slot account is waiting. Use it and the login is filled in for you, then it leaves the vault when you add the user.") + "</p>" +
       '<div class="adm-vrow"><select class="ac-in" data-vsel>' + L.map(function (v) { return '<option value="' + v.id + '">' + esc(v.email) + (v.profile ? " \u00b7 " + esc(v.profile) : "") + (kind === "share" ? " \u00b7 " + v.used + "/" + v.slots + " used" : v.prev_customer ? " \u00b7 was " + esc(v.prev_customer) : "") + "</option>"; }).join("") + '</select><button type="button" class="ac-btn" data-vuse>Use this account</button></div></div>';
   }
   $("#vpick").addEventListener("click", function (e) {
     var kind = vKind();
     if (e.target.closest("[data-vuse]")) { var id = +($("#vpick").querySelector("[data-vsel]") || {}).value, c = (vC[kind] || []).filter(function (v) { return v.id === id; })[0]; if (!c) return; vSel = c; vFields(c); paintVault(); }
+    else if (e.target.closest("[data-vretry]")) { vC.single = vC.share = null; vAt = 0; paintVault(); }
     else if (e.target.closest("[data-vclear]")) { vReset(); vC.single = vC.share = null; paintVault(); }
   });
   $("#svc").addEventListener("change", function () { vSel = null; paintVault(); }); $("#pln").addEventListener("change", function () { if (vSel && vSel.kind !== vKind()) vReset(); paintVault(); });
