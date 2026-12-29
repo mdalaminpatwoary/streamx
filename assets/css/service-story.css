@@ -1125,3 +1125,11 @@ html.nfs-lock{overflow:hidden}
 @keyframes nfbFloat{from{transform:translateY(-50%) scale(1)}to{transform:translateY(-51.5%) scale(1.04)}}
 @media(max-width:560px){.nfb-wm:not(:has(.sp-logo.img)){height:104%;right:-12%;opacity:.6}}
 @media(prefers-reduced-motion:reduce){.nfb-wm:not(:has(.sp-logo.img)){animation:none}}
+
+/* Banner mark for image-logo services (Gemini, Chorki...): the transparent mark floats in the glow like the Netflix one, no square tile. */
+.nfb-wm:not(:has(.sp-logo.img)) .sp-logo.mk{display:block;width:52%;height:auto;aspect-ratio:1;margin:auto;position:absolute;inset:0;background:linear-gradient(145deg,color-mix(in srgb,var(--nm,#ed3124) 30%,#fff),color-mix(in srgb,var(--nm,#ed3124) 62%,#fff))!important;-webkit-mask:var(--mk) center/contain no-repeat;mask:var(--mk) center/contain no-repeat;filter:none!important}
+
+/* Highlights banner: one slow, soft light sweep every 8s, tinted by the service colour (glass look). Paused off-screen by .nfx-off, off for reduced motion. */
+.nf .nfb-sec .nfc-art.nfc-ban::before{content:"";display:block;position:absolute;left:0;top:-25%;bottom:-25%;right:auto;height:auto;width:34%;z-index:1;pointer-events:none;background:linear-gradient(100deg,transparent 0,color-mix(in srgb,var(--nm,#fff) 30%,rgba(255,255,255,.16)) 50%,transparent 100%);mix-blend-mode:screen;opacity:0;transform:translateX(-115%) skewX(-18deg);animation:nfbShim 8s ease-in-out 1.2s infinite;will-change:transform,opacity}
+@keyframes nfbShim{0%{transform:translateX(-115%) skewX(-18deg);opacity:0}6%{opacity:.5}30%{transform:translateX(300%) skewX(-18deg);opacity:.5}34%,100%{transform:translateX(300%) skewX(-18deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){.nf .nfb-sec .nfc-art.nfc-ban::before{animation:none;display:none}}

@@ -34,6 +34,8 @@ const logo = p => {
   if (!L) return `<span class="sp-logo" style="background:${p.color}"><b>${esc(p.name[0])}</b></span>`;
   return `<span class="sp-logo${L.a > 2.4 ? " wide" : ""}${L.r ? " round" : ""}" style="background:${L.bg}"><svg viewBox="${L.vb}" fill="${L.fg}" aria-hidden="true"><path d="${L.p}"/></svg></span>`;
 };
+// Transparent brand mark (assets/img/logos/mark/<slug>.png) for the highlights banner, so image-logo services float like the SVG ones instead of showing a square tile.
+const wmOf = p => fs.existsSync(path.join(ROOT, "assets/img/logos/mark", slug(p.name) + ".png")) ? `<span class="sp-logo mk" style="--mk:url(/assets/img/logos/mark/${slug(p.name)}.png?v=1)"></span>` : "";
 const markOf = p => { if (fs.existsSync(path.join(ROOT, "assets/img/logos", slug(p.name) + ".png"))) return ""; const L = LOGOS[LOGO_OF[p.name]]; return L ? `<svg class="nfb-mark" viewBox="${L.vb}" aria-hidden="true"><path d="${L.p}"/></svg>` : ""; };
 const catLabel = { "Facebook": "Facebook services", "Streaming": "streaming", "Music & Audio": "music and audio", "AI Tools": "AI tools", "Productivity": "productivity tools", "Learning": "learning", "Gift Cards": "gift cards", "Virtual Cards": "virtual cards", "VPN": "VPN", "Dating": "dating", "Bundle": "bundles" };
 const ICON = {
@@ -233,12 +235,12 @@ ${nav([["Home", "/"], ["Pricing", "#plans"], ...(combo ? [["Combo", "#combo"]] :
    <div class="sp-cta"><a class="sp-btn" href="#plans">Choose your plan</a><a class="sp-btn sp-ghost" href="${wa(orderMsg)}" rel="noopener">Order on WhatsApp</a></div>
    <ul class="sp-trust"><li>${ic("bolt")}<span><b>Fast delivery</b><small>Minutes after payment</small></span></li><li>${ic("card")}<span><b>Local payments</b><small>bKash, Nagad, Rocket</small></span></li><li>${ic("shield")}<span><b>Warranty</b><small>Replacement included</small></span></li><li>${ic("chat")}<span><b>Live support</b><small>Real people, in real time</small></span></li></ul>
   </div>
-  ${STORY.has(p.name) ? story.card({ p, qp, esc, taka, logo, ic, mark: markOf(p), why: (CONTENT[p.name] || {}).why, gift: giftable(p) }) : `<aside class="sp-hcard sp-rv" aria-label="${esc(D)} pricing summary"><div class="sp-hc-top">${logo(p)}<div><b>${esc(D)}</b><small>${esc(p.cat === "Bundle" ? "Bundle" : p.cat)}</small></div></div><div class="sp-from">${p.ask ? "<small>Price</small><b>On request</b>" : `<small>Starting from</small><b>${taka(from)}</b>`}<small>${p.gift ? "for a $5 card" : cheap && cheap.m ? `for ${esc(cheap.v)}` : ""}</small></div>
+  ${STORY.has(p.name) ? story.card({ p, qp, esc, taka, logo, ic, mark: markOf(p), wm: wmOf(p), why: (CONTENT[p.name] || {}).why, gift: giftable(p) }) : `<aside class="sp-hcard sp-rv" aria-label="${esc(D)} pricing summary"><div class="sp-hc-top">${logo(p)}<div><b>${esc(D)}</b><small>${esc(p.cat === "Bundle" ? "Bundle" : p.cat)}</small></div></div><div class="sp-from">${p.ask ? "<small>Price</small><b>On request</b>" : `<small>Starting from</small><b>${taka(from)}</b>`}<small>${p.gift ? "for a $5 card" : cheap && cheap.m ? `for ${esc(cheap.v)}` : ""}</small></div>
    <ul class="sp-qp">${qp.map(([n, v]) => `<li><a href="#plans"><span>${esc(n)}</span><b>${v > 0 ? taka(v) : "Ask"}</b></a></li>`).join("")}</ul>
    <div class="sp-meta"><span>${p.variants.length > 1 || p.packs ? (p.packs ? p.packs.length : p.variants.length) + " plan types" : "1 plan type"}</span><span>Fixed BDT price</span></div></aside>`}
  </div></section>
 
-${STORY.has(p.name) ? story.pay() + story.banner({ p, esc, taka, logo, ic, mark: markOf(p), why: (CONTENT[p.name] || {}).why, gift: giftable(p) }) : ""}
+${STORY.has(p.name) ? story.pay() + story.banner({ p, esc, taka, logo, ic, mark: markOf(p), wm: wmOf(p), why: (CONTENT[p.name] || {}).why, gift: giftable(p) }) : ""}
 ${STORY.has(p.name) ? `<section class="sp-sec nfp" id="plans">${story.plans({ p, esc, taka, slug, buy, wa })}</section>` : `<section class="sp-sec" id="plans"><div class="sp-wrap"><h2 class="sp-rv">${esc(D)} plans and prices</h2><p class="sp-sub sp-rv">Every price is fixed in BDT. Choose a plan type, then the duration. Longer plans cost less per month.</p><div class="sp-vgrid">${plansHtml(p).replace(/<div class="sp-vcard">/g, '<div class="sp-vcard sp-rv">')}</div></div></section>`}
 ${giftStrip(p)}
 ${comboHtml(p)}
@@ -319,4 +321,4 @@ const d = new Date().toISOString().slice(0, 10);
 const urls = [["/", "1.0", "weekly"], ["/bn/", "0.8", "weekly"], ["/services/", "0.9", "weekly"], ["/explore/", "0.7", "daily"], ["/top-rated/", "0.6", "weekly"], ["/notices/", "0.6", "daily"], ["/about/", "0.5", "monthly"], ["/faq/", "0.6", "monthly"], ["/gift/", "0.6", "monthly"], ["/refund-policy/", "0.4", "monthly"], ["/terms/", "0.3", "monthly"], ["/privacy/", "0.3", "monthly"], ...open18.map(p => [`/services/${slug(p.name)}/`, "0.8", "weekly"])];
 out("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(([u, pr, cf]) => `<url><loc>${SITE}${u}</loc><lastmod>${d}</lastmod><changefreq>${cf}</changefreq><priority>${pr}</priority></url>`).join("\n")}\n</urlset>\n`);
 console.log("pages:", pages.length, "| OG list:", open18.map(p => slug(p.name)).join(","));
-fs.writeFileSync(path.join(__dirname, "og-list.json"), JSON.stringify(open18.map(p => ({ slug: slug(p.name), name: p.name, from: lo(p), color: p.color, cat: p.cat, logo: LOGOS[LOGO_OF[p.name]] || null, img: !LOGOS[LOGO_OF[p.name]] && fs.existsSync(path.join(ROOT, "assets/img/logos", slug(p.name) + ".png")) ? slug(p.name) : undefined }))));
+fs.writeFileSync(path.join(__dirname, "og-list.json"), JSON.stringify(open18.map(p => ({ slug: slug(p.name), name: p.name === "Gemini Plus" ? "Gemini" : p.name, from: lo(p), color: p.color, cat: p.cat, logo: LOGOS[LOGO_OF[p.name]] || null, img: !LOGOS[LOGO_OF[p.name]] && fs.existsSync(path.join(ROOT, "assets/img/logos", slug(p.name) + ".png")) ? slug(p.name) : undefined }))));
