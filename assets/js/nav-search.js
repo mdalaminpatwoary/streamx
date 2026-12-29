@@ -10,7 +10,7 @@
   host.insertBefore(b,before||host.firstChild);
   var st=document.createElement("style");st.textContent=
    ".sx-sb{cursor:pointer;display:grid;place-items:center;padding:0}"+
-   "@media(max-width:640px){html.sx-tb-on .sx-sb{display:none!important}}"+
+   "@media(max-width:640px){.sx-sb{display:none!important}}"+   /* phones use the bottom bar's Search tab; hidden from the first paint so the top pill never flashes wide */
    ".sxs-ov{position:fixed;inset:0;z-index:2147483000;display:none;align-items:flex-start;justify-content:center;padding:max(72px,env(safe-area-inset-top,0px)) 14px 14px;background:rgba(5,7,16,.45);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}"+
    ".sxs-ov.on{display:flex}"+
    ".sxs{width:min(560px,100%);max-height:min(560px,calc(100dvh - 100px));display:flex;flex-direction:column;position:relative;isolation:isolate;border-radius:22px;background:rgba(10,13,28,.6);-webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5);border:1px solid rgba(255,255,255,.1);box-shadow:0 30px 80px rgba(0,0,0,.5);overflow:hidden;animation:sxsIn .28s cubic-bezier(.2,.9,.3,1.1)}"+
