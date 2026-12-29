@@ -4,7 +4,23 @@
   var KEY = "sx_inst", DAY = 864e5, deferred = null, box = null, shown = false;
   var ls = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
   var standalone = function () { return (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true; };
-  if (standalone() || ls.get(KEY) === "done") return;
+  if (standalone() || ls.get(KEY) === "done") {
+    /* Already installed: the front page section still shows on phones, with the button turned into an "installed" state */
+    var isPhone = window.matchMedia && matchMedia("(max-width:820px)").matches;
+    [].forEach.call(document.querySelectorAll("[data-install-sec]"), function (e) {
+      e.hidden = !isPhone; if (!isPhone) return;
+      var g = e.querySelector("[data-install]"), n = e.querySelector(".app2-note");
+      if (g) { g.removeAttribute("data-install"); g.disabled = true; g.classList.add("done"); g.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>StreamX is installed'; }
+      if (n) n.textContent = "You are all set. Open StreamX from your home screen any time.";
+    });
+    /* Browsers give no uninstall event. Chrome and Edge only offer the install prompt when the app is NOT installed, so if it
+       arrives in a normal tab the saved "installed" flag is stale (the app was removed): clear it and reload once to show Install again. */
+    if (!standalone()) window.addEventListener("beforeinstallprompt", function () {
+      try { if (sessionStorage.getItem("sx_inst_reset")) return; sessionStorage.setItem("sx_inst_reset", "1"); } catch (e) { return; }
+      ls.set(KEY, ""); location.reload();
+    });
+    return;
+  }
   var ua = navigator.userAgent || "", ios = /iphone|ipad|ipod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   var phone = function () { return window.matchMedia && matchMedia("(max-width:820px)").matches; };
   /* The top bar's Install button (nav-tabs.js) shows when window.sxCanInstall is true; this file tells it when that changes. */

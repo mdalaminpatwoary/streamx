@@ -33,3 +33,4 @@
 }
 @media(prefers-reduced-motion:no-preference){.app2-fr{animation:app2Fl 7s ease-in-out infinite}@keyframes app2Fl{0%,100%{transform:rotate(-3deg) translateY(0)}50%{transform:rotate(-3deg) translateY(-8px)}}}
 .app2-t h2::after{display:none!important}
+.app2-go.done,.app2-go.done:hover{background:rgba(34,197,94,.16);color:#6ee7a1;box-shadow:inset 0 0 0 1px rgba(74,222,128,.45);transform:none;cursor:default}
