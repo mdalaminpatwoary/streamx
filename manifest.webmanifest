@@ -1,0 +1,23 @@
+{
+  "name": "StreamX",
+  "short_name": "StreamX",
+  "description": "Netflix, Spotify, YouTube Premium, ChatGPT and more at fixed prices in BDT.",
+  "id": "/",
+  "start_url": "/?source=app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a0d1a",
+  "theme_color": "#0a0d1a",
+  "lang": "en",
+  "categories": ["entertainment", "shopping"],
+  "icons": [
+    { "src": "/assets/img/pwa/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/img/pwa/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/img/pwa/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "My subscriptions", "short_name": "Account", "url": "/account/", "icons": [{ "src": "/assets/img/pwa/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Browse plans", "short_name": "Plans", "url": "/services/", "icons": [{ "src": "/assets/img/pwa/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ]
+}
