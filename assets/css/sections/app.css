@@ -34,3 +34,9 @@
 @media(prefers-reduced-motion:no-preference){.app2-fr{animation:app2Fl 7s ease-in-out infinite}@keyframes app2Fl{0%,100%{transform:rotate(-3deg) translateY(0)}50%{transform:rotate(-3deg) translateY(-8px)}}}
 .app2-t h2::after{display:none!important}
 .app2-go.done,.app2-go.done:hover{background:rgba(34,197,94,.16);color:#6ee7a1;box-shadow:inset 0 0 0 1px rgba(74,222,128,.45);transform:none;cursor:default}
+
+.app2-id{display:flex;align-items:center;gap:14px;width:fit-content;max-width:100%;margin:0 0 18px;padding:10px 18px 10px 10px;border-radius:24px;background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 30px -18px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.1)}
+.app2-id img{flex:none;width:60px;height:60px;border-radius:15px;object-fit:cover;box-shadow:0 8px 20px -6px rgba(237,49,36,.55),0 0 0 1px rgba(255,255,255,.14)}
+.app2-id div{min-width:0}.app2-id b{display:block;font:800 19px/1.15 Manrope,system-ui,sans-serif;color:#fff;letter-spacing:-.01em}
+.app2-id span{display:block;margin-top:3px;font:600 13px/1.25 Manrope,system-ui,sans-serif;color:#9aa3c2}
+.app2-id em{flex:none;margin-left:6px;padding:5px 11px;border-radius:99px;font:800 11px/1 Manrope,system-ui,sans-serif;font-style:normal;letter-spacing:.8px;text-transform:uppercase;color:#6ee7a1;background:rgba(34,197,94,.14);border:1px solid rgba(74,222,128,.4)}
