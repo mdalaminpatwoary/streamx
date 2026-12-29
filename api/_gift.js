@@ -31,7 +31,7 @@ function parse(g, lines) {
 }
 
 async function create(g, line, order) {
-  const code = newCode();
+  const code = CODE.test(String(line.gift_code || "")) ? line.gift_code : newCode();   // the order line already carries this code: paid() finds the gift by it
   await db.rest("POST", "gifts", [{ code, order_ref: order.mtid, buyer_email: normEmail(order.email), buyer_name: clean(order.name, 60), service: line.name, plan: line.plan, months: line.months, price: line.price, occasion: g.occasion, message: g.message, to_name: g.to, send_on: g.sendOn, status: "pending" }], "return=minimal");
   return code;
 }
