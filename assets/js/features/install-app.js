@@ -9,10 +9,10 @@
   var phone = function () { return window.matchMedia && matchMedia("(max-width:820px)").matches; };
   /* The top bar's Install button (nav-tabs.js) shows when window.sxCanInstall is true; this file tells it when that changes. */
   var tell = function (v) { window.sxCanInstall = !!v; try { document.dispatchEvent(new Event("sx:install")); } catch (e) {} };
-  /* "Take StreamX with you" section on the front page: only shown on phones that can install the app */
+  /* "Take StreamX with you" section on the front page: shown on every phone that has not installed the app */
   var secs = function () { var on = !!window.sxCanInstall && window.matchMedia && matchMedia("(max-width:820px)").matches; [].forEach.call(document.querySelectorAll("[data-install-sec]"), function (e) { e.hidden = !on; }); };
   document.addEventListener("sx:install", secs);
-  if (ios && window.matchMedia && matchMedia("(max-width:820px)").matches) window.sxCanInstall = true;
+  if (phone()) window.sxCanInstall = true;   /* any phone that has not installed the app sees the install UI; browsers without a native prompt get the manual steps */
   secs();
   try { if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(function () {}); } catch (e) {}
 
@@ -44,7 +44,7 @@
   }
   function install() {
     if (!deferred) { if (ios) build(true); return; }
-    var p = deferred; deferred = null; tell(ios);
+    var p = deferred; deferred = null; tell(true);
     try { p.prompt(); p.userChoice.then(function (r) { if (r && r.outcome === "accepted") { ls.set(KEY, "done"); close(false); } else close(true); }).catch(function () { close(true); }); } catch (e) { close(true); }
   }
   function recent() { var v = +ls.get(KEY); return v && Date.now() - v < 14 * DAY; }

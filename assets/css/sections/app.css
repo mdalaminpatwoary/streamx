@@ -13,7 +13,7 @@
 .app2-go:hover{transform:translateY(-2px);box-shadow:0 20px 40px -12px rgba(237,49,36,.95),inset 0 1px 0 rgba(255,255,255,.35)}
 .app2-go:active{transform:scale(.97)}.app2-go svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .app2-note{display:block;margin-top:12px;font-size:12.5px;font-weight:600;color:#8e98b8}
-.app2-ph{position:relative;justify-self:center;width:min(100%,262px);height:372px;overflow:hidden;align-self:end}
+.app2-ph{position:relative;justify-self:center;width:min(100%,262px);height:372px;overflow:visible;clip-path:inset(0 -28px 0 -28px);align-self:end}
 .app2-ph::before{content:"";position:absolute;left:50%;top:6%;width:300px;height:300px;margin-left:-150px;border-radius:50%;background:radial-gradient(circle,rgba(237,49,36,.45),transparent 65%);filter:blur(10px);z-index:-1}
 .app2-fr{position:absolute;left:0;right:0;top:12px;height:440px;padding:11px;border-radius:40px;background:linear-gradient(160deg,#2b3263,#10142e);box-shadow:0 0 0 1px rgba(255,255,255,.2),0 30px 60px -16px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.25);transform:rotate(-3deg);transform-origin:50% 100%}
 .app2-sc{position:relative;height:100%;overflow:hidden;border-radius:30px;padding:34px 14px 0;background:linear-gradient(180deg,#12163a,#0a0d1f)}
