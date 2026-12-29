@@ -785,6 +785,24 @@
       }).join("") : '<p class="ac-note">The vault is empty. Expired Single Slot accounts appear here when you delete the customer, or add one by hand above.</p>';
     }).catch(function (e) { $("#vlist").innerHTML = '<p class="ac-msg err" style="display:block">' + esc(/vault_accounts|relation|DB/i.test(e.message) ? "The vault is not set up yet. Run the new SQL (vault_accounts) in Supabase first." : e.message) + "</p>"; });
   }
+  /* ---------- Bin: deleted customers and vault accounts, restorable for 60 days ---------- */
+  function binList() {
+    return api("?view=bin").then(function (j) {
+      var R = j.rows || []; $("#binsum").textContent = R.length ? R.length + " item" + (R.length === 1 ? "" : "s") + " in the bin" : "";
+      $("#binlist").innerHTML = R.length ? R.map(function (b) {
+        var left = Math.max(0, 60 - Math.floor((Date.now() - new Date(b.deleted_at).getTime()) / 864e5));
+        return '<div class="adm-rr" style="align-items:flex-start"><div style="flex:1;min-width:0"><b>' + esc(b.label) + '</b> <span class="adm-pill ' + (b.kind === "vault" ? "warn" : "") + '">' + (b.kind === "vault" ? "Vault account" : "Customer") + "</span>" +
+          "<p>" + esc(b.sub_label) + "</p><small>Deleted " + esc(new Date(new Date(b.deleted_at).getTime() + 6 * 36e5).toISOString().slice(0, 16).replace("T", " ")) + " \u00b7 removed for good in " + left + " day" + (left === 1 ? "" : "s") + "</small></div>" +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="ac-btn" data-brs="' + b.id + '">Restore</button><button type="button" class="ac-btn" data-bdel="' + b.id + '" style="background:transparent;border:1px solid rgba(255,255,255,.18)">Delete forever</button></div></div>';
+      }).join("") : '<p class="ac-note">The bin is empty. Customers and vault accounts you delete will appear here.</p>';
+    }).catch(function (e) { $("#binlist").innerHTML = '<p class="ac-msg err" style="display:block">' + esc(e.message) + "</p>"; });
+  }
+  document.querySelectorAll('.adm-tab[data-t="bin"]').forEach(function (b) { b.addEventListener("click", binList); });
+  document.addEventListener("click", function (e) {
+    var rs = e.target.closest("[data-brs]"), fd = e.target.closest("[data-bdel]");
+    if (rs) { rs.disabled = true; api("?bin=" + rs.dataset.brs, { method: "POST", body: "{}" }).then(function (j) { toast((j && j.message) || "Restored"); binList(); if (typeof vaultList === "function") vaultList(); }).catch(function (er) { toast(er.message, true); rs.disabled = false; }); }
+    if (fd && confirm("Delete this for good? It cannot be restored after this.")) api("?bin=" + fd.dataset.bdel, { method: "DELETE" }).then(function () { toast("Deleted for good"); binList(); }).catch(function (er) { toast(er.message, true); });
+  });
   /* ---------- Share Profile accounts (one account, several customers) ---------- */
   var SH = { R: [], W: [] };
   function shareRender() {

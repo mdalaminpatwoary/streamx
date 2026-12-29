@@ -669,3 +669,15 @@ revoke all on public.reward_vouchers from anon, authenticated;
 grant select, insert, update, delete on public.reward_vouchers to service_role;
 grant usage, select on sequence public.reward_vouchers_id_seq to service_role;
 alter table public.reward_vouchers add column if not exists reminded boolean not null default false;
+
+-- Bin: a copy of every customer or vault account deleted in Admin, so it can be restored (see Admin > Bin). Cleared automatically after 60 days.
+create table if not exists public.admin_bin (
+  id bigserial primary key,
+  kind text not null,
+  label text not null default '',
+  sub_label text not null default '',
+  data jsonb not null,
+  deleted_at timestamptz not null default now()
+);
+create index if not exists admin_bin_deleted on public.admin_bin (deleted_at desc);
+alter table public.admin_bin enable row level security;

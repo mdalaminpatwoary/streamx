@@ -101,6 +101,7 @@ async function reconcile(req, days, cap) {
   return { checked: rows.length, found };
 }
 
+const binAdd = (kind, label, subLabel, data) => db.rest("POST", "admin_bin", [{ kind, label: String(label || "").slice(0, 160), sub_label: String(subLabel || "").slice(0, 200), data }], "return=minimal");
 const logRs = (action, detail) => activity.log(action, { detail: String(detail || "").slice(0, 200) });
 /* The customer gets an email when the owner adds a subscription by hand (turn off with notify:false). Never blocks the sale; returns true when sent. */
 async function mailAdded(req, rows, body, cashback) {
@@ -576,6 +577,50 @@ module.exports = async (req, res) => {
       }
       return res.status(405).json({ error: "Method not allowed" });
     }
+    // Bin: customers and vault accounts deleted in Admin, kept for 60 days so they can be restored
+    if (req.query && (req.query.view === "bin" || req.query.bin)) {
+      const lc = (x) => String(x || "").trim().toLowerCase();
+      if (req.method === "GET") {
+        try { await db.rest("DELETE", `admin_bin?deleted_at=lt.${encodeURIComponent(new Date(Date.now() - 60 * 864e5).toISOString())}`); } catch (e) { /* cleanup is best effort */ }
+        const rows = (await db.rest("GET", "admin_bin?select=id,kind,label,sub_label,deleted_at&order=deleted_at.desc&limit=300")) || [];
+        return res.status(200).json({ rows });
+      }
+      const bid = parseInt(req.query.bin, 10);
+      if (!(bid > 0)) return res.status(400).json({ error: "Missing id." });
+      const it = ((await db.rest("GET", `admin_bin?id=eq.${bid}&select=*&limit=1`)) || [])[0];
+      if (!it) return res.status(404).json({ error: "That item is no longer in the bin." });
+      if (req.method === "DELETE") { await db.rest("DELETE", `admin_bin?id=eq.${bid}`); return res.status(200).json({ ok: true }); }
+      if (req.method === "POST") {   // restore
+        const d = it.data || {};
+        if (it.kind === "customer") {
+          if (((await db.rest("GET", `subscriptions?id=eq.${Number(d.id)}&select=id&limit=1`)) || []).length) return res.status(409).json({ error: "A customer with this ID already exists. Nothing was restored." });
+          await db.rest("POST", "subscriptions", [d], "return=minimal");
+          let note = "";
+          // Archiving put the login in the vault as "needs password": take it back out so it cannot be sold twice.
+          try {
+            if (d.acct_email && require("./_vault").isSlot(d.plan)) {
+              const vs = (await db.rest("GET", `vault_accounts?select=id,acct_email,status,prev_customer&limit=500`)) || [], vm = vs.find((v) => lc(v.acct_email) === lc(d.acct_email));
+              if (vm && vm.status === "needs_password" && lc(vm.prev_customer) === lc(d.email)) { await db.rest("DELETE", `vault_accounts?id=eq.${vm.id}&status=eq.needs_password`); note = " The login left the vault."; }
+              else if (vm && vm.status !== "needs_password") note = " Check the Vault: this login is also listed there (" + vm.status + ").";
+            }
+          } catch (e) { console.error("bin restore: vault check failed", e && e.message); }
+          try { await sheet.syncSub(Number(d.id)); } catch (e) { console.error("bin restore: sheet", e && e.message); }
+          await db.rest("DELETE", `admin_bin?id=eq.${bid}`);
+          await activity.log("Restored", { email: d.email, name: d.name, service: d.service, sub_id: d.id, detail: (d.plan || "") + " \u00b7 valid until " + d.end_date + " \u00b7 from the bin" });
+          return res.status(200).json({ ok: true, message: "Customer restored." + note });
+        }
+        if (it.kind === "vault") {
+          const all = (await db.rest("GET", `vault_accounts?service=eq.${db.q(d.service)}&select=acct_email&limit=500`)) || [];
+          if (all.some((v) => lc(v.acct_email) === lc(d.acct_email))) return res.status(409).json({ error: "That account is already in the vault. Nothing was restored." });
+          const row = Object.assign({}, d); delete row.id;
+          await db.rest("POST", "vault_accounts", [row], "return=minimal");
+          await db.rest("DELETE", `admin_bin?id=eq.${bid}`);
+          return res.status(200).json({ ok: true, message: "Account is back in the vault." });
+        }
+        return res.status(400).json({ error: "Unknown item." });
+      }
+      return res.status(405).json({ error: "Method not allowed" });
+    }
     // Account vault: single-slot accounts waiting for their next customer (see _vault.js)
     if (req.query && (req.query.view === "vault" || req.query.vault)) {
       const vault = require("./_vault"), cred = require("./_cred"), lc = (x) => String(x || "").trim().toLowerCase();
@@ -616,7 +661,11 @@ module.exports = async (req, res) => {
         const out = (await db.rest("PATCH", `vault_accounts?id=eq.${vid}`, upd, "return=representation"))[0];
         return res.status(200).json({ row: vault.view(out) });
       }
-      if (req.method === "DELETE") { await db.rest("DELETE", `vault_accounts?id=eq.${vid}`); return res.status(200).json({ ok: true }); }
+      if (req.method === "DELETE") {
+        const cur = ((await db.rest("GET", `vault_accounts?id=eq.${vid}&select=*&limit=1`)) || [])[0];
+        if (cur) { try { await binAdd("vault", cur.acct_email, [cur.service, cur.plan, cur.status].filter(Boolean).join(" \u00b7 "), cur); } catch (e) { return res.status(500).json({ error: "Could not save it to the bin, so nothing was deleted. Try again." }); } }
+        await db.rest("DELETE", `vault_accounts?id=eq.${vid}`); return res.status(200).json({ ok: true });
+      }
       return res.status(405).json({ error: "Method not allowed" });
     }
     // Coupon codes: create, pause and delete (the discount itself is always calculated at checkout, on the server)
@@ -1265,6 +1314,10 @@ module.exports = async (req, res) => {
         }
       }
       let gone = null; try { gone = ((await db.rest("GET", `subscriptions?id=eq.${id}&select=email,name,service,plan,end_date`)) || [])[0] || null; } catch (e) { gone = null; }
+      try {   // a full copy goes to the bin first, so the delete can be undone from Admin > Bin
+        const whole = ((await db.rest("GET", `subscriptions?id=eq.${id}&select=*&limit=1`)) || [])[0];
+        if (whole) await binAdd("customer", (whole.name ? whole.name + " \u00b7 " : "") + whole.email, [whole.service, whole.plan, "until " + whole.end_date].filter(Boolean).join(" \u00b7 "), whole);
+      } catch (e) { return res.status(500).json({ error: "Could not save a copy to the bin, so nothing was deleted. Try again." }); }
       await db.rest("DELETE", `subscriptions?id=eq.${id}`); await sheet.removeSub(id, gone);
       await activity.log("Deleted", { email: gone && gone.email, name: gone && gone.name, service: gone && gone.service, sub_id: id, detail: gone ? (gone.plan || "") + " \u00b7 was valid until " + gone.end_date + (vaultState && vaultState !== "none" ? " \u00b7 vault: " + vaultState : "") : "" });
       // Tell the customer their access has ended (untick "Email the customer" to skip). Skipped when they still have another running plan of the same service. Never blocks the delete.
