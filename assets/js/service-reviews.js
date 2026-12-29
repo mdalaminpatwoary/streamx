@@ -7,7 +7,7 @@
   var GR = [["#ED3124", "#B4233C"], ["#4F6BFF", "#1E2F8F"], ["#FF6F61", "#D9363E"], ["#2DD4BF", "#0E6E80"], ["#8B9DFF", "#3B4BC8"], ["#FF5B4D", "#8E2A5C"], ["#34D399", "#0B6B4B"], ["#60A5FA", "#1D4ED8"]];
   var grad = function (i) { return "--c1:" + GR[i % GR.length][0] + ";--c2:" + GR[i % GR.length][1]; };
   var ini = function (n) { return String(n).split(/\s+/).map(function (w) { return w[0]; }).join("").slice(0, 2).toUpperCase(); };
-  var slug = function (n) { return String(n).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); };
+  var slug = function (n) { return String(n).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").replace(/^gemini-plus$/, "gemini"); };
   var ph = function (r) { return r.photo ? '<img src="' + esc(r.photo) + '" alt="' + esc(r.n) + '" loading="lazy" onerror="this.remove()">' : ""; };
   var cname = function (c) { try { return new Intl.DisplayNames(["en"], { type: "region" }).of(c) || c; } catch (e) { return c; } };
   var flag = function (c) { return c && /^[A-Z]{2}$/.test(c) ? '<img class="fl-i" src="https://flagcdn.com/w40/' + c.toLowerCase() + '.png" alt="" width="20" height="15" loading="lazy" onerror="this.remove()">' : ""; };

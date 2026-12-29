@@ -5,7 +5,7 @@
   var home = path === "" || path === "/index.html", hub = path === "/services", svc = /^\/services\/[^/]+$/.test(path) && !hub;
   if (!home && !hub && !svc) return;
   var esc = function (v) { return String(v == null ? "" : v).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
-  var sl = function (n) { return String(n).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); };
+  var sl = function (n) { return String(n).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").replace(/^gemini-plus$/, "gemini"); };
   function css() {
     if (document.getElementById("sbCss")) return;
     var s = document.createElement("style"); s.id = "sbCss";
@@ -105,7 +105,7 @@
   var home = path === "" || path === "/index.html", hub = path === "/services", svc = /^\/services\/[^/]+$/.test(path) && !hub;
   if (!home && !hub && !svc) return;
   var esc = function (v) { return String(v == null ? "" : v).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
-  var sl = function (n) { return String(n).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); };
+  var sl = function (n) { return String(n).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").replace(/^gemini-plus$/, "gemini"); };
   function css() {
     if (document.getElementById("nyCss")) return;
     var s = document.createElement("style"); s.id = "nyCss";

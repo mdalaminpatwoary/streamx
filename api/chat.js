@@ -104,7 +104,7 @@ function matchProducts(text) {
 function system(text, page, newsText) {
   const F = facts(), hit = matchProducts(text);
   const m = /^\/services\/([a-z0-9-]+)\//.exec(String(page || ""));
-  const onPage = m ? F.P.find((p) => p.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") === m[1] || String(p.slug || "") === m[1]) : null;
+  const onPage = m ? F.P.find((p) => p.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").replace(/^gemini-plus$/, "gemini") === m[1] || String(p.slug || "") === m[1]) : null;
   const focus = onPage && !hit.some((p) => p.name === onPage.name) ? [onPage].concat(hit).slice(0, 3) : hit;
   return [
     "You are the StreamX assistant on streamx.bd, a Bangladeshi digital subscription store with fixed prices in Bangladeshi Taka (৳).",

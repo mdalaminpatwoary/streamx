@@ -140,13 +140,23 @@
   ],
   "redirects": [
     {
+      "source": "/services/gemini-plus",
+      "destination": "/services/gemini/",
+      "permanent": true
+    },
+    {
+      "source": "/services/gemini-plus/",
+      "destination": "/services/gemini/",
+      "permanent": true
+    },
+    {
       "source": "/services/gemini-pro",
-      "destination": "/services/gemini-plus/",
+      "destination": "/services/gemini/",
       "permanent": true
     },
     {
       "source": "/services/gemini-pro/",
-      "destination": "/services/gemini-plus/",
+      "destination": "/services/gemini/",
       "permanent": true
     },
     {
