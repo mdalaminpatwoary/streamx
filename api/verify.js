@@ -33,6 +33,15 @@ async function renewedOrder(t) {
   } catch (e) { return { renewed: false }; }
 }
 
+/* True when every plan this paid order created already has its login (a ready account was handed over from the vault, or a renewal kept its account). The result page then says "Delivered" instead of the 30 minutes to 3 hours notice. Only a yes/no goes back to the browser, never the login. */
+async function deliveredOrder(t) {
+  if (!db.enabled()) return false;
+  try {
+    const rows = (await db.rest("GET", `subscriptions?order_ref=eq.${db.q(t)}&select=id,service,acct_email,acct_phone,acct_family&limit=20`)) || [];
+    return rows.length > 0 && rows.every((r) => r.acct_email || r.acct_phone || r.acct_family);
+  } catch (e) { return false; }
+}
+
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   // Receipt for an extension made in Admin: the signed payload carries the payment details, the customer's contact details come from the database.
@@ -60,7 +69,7 @@ module.exports = async (req, res) => {
         let amt = 0; try { const lg = await db.rest("GET", `wallet_ledger?kind=eq.spend&ref=eq.${db.q(t)}&select=amount`); amt = lg && lg[0] ? -lg[0].amount : 0; } catch (e) { /* ignore */ }
         const L = Array.isArray(wo[0].lines) ? wo[0].lines : [];
         const rn0 = await renewedOrder(t);
-        return res.status(200).json({ status: "Success", renewed: rn0.renewed || undefined, amount: amt, date: wo[0].paid_at, method: "StreamX balance", epsTransactionId: "", reference: t, items: L.map((l) => `${l.name} (${l.plan}) x${l.q}`).join("; ") });
+        return res.status(200).json({ status: "Success", renewed: rn0.renewed || undefined, delivered: (!rn0.renewed && await deliveredOrder(t)) || undefined, amount: amt, date: wo[0].paid_at, method: "StreamX balance", epsTransactionId: "", reference: t, items: L.map((l) => `${l.name} (${l.plan}) x${l.q}`).join("; ") });
       }
     }
     const c = config();
@@ -129,6 +138,7 @@ module.exports = async (req, res) => {
       rewards,
       renewed: renewedSite || undefined,
       renewedUntil: until,
+      delivered: (paid && !rn && await deliveredOrder(t)) || undefined,
       customer: cust || undefined,
       status: j.Status || "Unknown",
       amount: j.TotalAmount,
