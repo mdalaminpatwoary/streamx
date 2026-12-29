@@ -489,3 +489,60 @@ section#pricing #planTable{margin-top:16px}
   section#pricing .pbar .pinfo b{font-size:17px}
 }
 @media(prefers-reduced-motion:reduce){.pk-grid.in .pkchip{animation:none}}
+
+/* Phones: redesigned "Pick your plan" (tight header, swipe tabs, compact price cards with a cart icon beside Buy Now) */
+@media (max-width: 600px) {
+  #pricing .hhead { margin-bottom: 8px; }
+  #pricing .hhead h2 { font-size: 36px; letter-spacing: -1.4px; line-height: 1.08; margin-top: 8px; }
+  #pricing .hhead > p { font-size: 14px; line-height: 1.55; margin-top: 10px; color: #98a2c3; }
+  #pricing .psel { margin-top: 14px; }
+
+  #pricing .pbar { margin: 18px 0 0; padding: 12px 14px; gap: 12px; border-radius: 18px; align-items: flex-start;
+    background: linear-gradient(160deg, rgba(255,255,255,.06), rgba(255,255,255,.02)); border-color: rgba(255,255,255,.09); max-width: none; }
+  #pricing .pbar .lg { width: 46px; height: 46px; flex: none; box-shadow: none; }
+  #pricing .pbar .pinfo b { font-size: 17px; }
+  #pricing .pbar .pinfo small { font-size: 12.5px; line-height: 1.5; display: block; margin-top: 2px; }
+
+  #pricing #planTable { margin-top: 16px; }
+  #pricing #planTable .vtabs { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px 14px; padding: 2px 16px 4px; gap: 8px; scrollbar-width: none; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; }
+  #pricing #planTable .vtabs::-webkit-scrollbar { display: none; }
+  #pricing #planTable .vtab { flex: none; white-space: nowrap; scroll-snap-align: start; }
+
+  #pricing #planTable .vplans { gap: 18px; }
+  #pricing #planTable .vplans .pcard:not(.gcc) {
+    grid-template-columns: 1fr auto; grid-template-areas: "dur save" "amt act" "pm act";
+    padding: 16px 14px 16px 16px; border-radius: 20px; column-gap: 10px; overflow: visible;
+    background: linear-gradient(165deg, rgba(255,255,255,.06), rgba(255,255,255,.015)); border-color: rgba(255,255,255,.09);
+  }
+  #pricing #planTable .vplans .pcard:not(.gcc) .dur { padding-right: 0; margin: 0 0 8px; font-size: 12.5px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: #9aa5c8; }
+  #pricing #planTable .vplans .pcard:not(.gcc) .save { grid-area: save; justify-self: end; align-self: start; margin: -3px 42px 0 0; padding: 3px 10px; font-size: 11px; }
+  #pricing #planTable .vplans .pcard:not(.gcc) .amt b { font-size: 36px; letter-spacing: -1px; }
+  #pricing #planTable .vplans .pcard:not(.gcc) .pm { margin-top: 4px; }
+  #pricing #planTable .vplans .pcard:not(.gcc) .actions { display: flex; flex-direction: row; gap: 8px; align-self: end; }
+  #pricing #planTable .vplans .pcard:not(.gcc) .actions .btn { height: 48px; padding: 0; border-radius: 14px; }
+  #pricing #planTable .vplans .pcard:not(.gcc) .actions .btn.ghost { width: 48px; flex: none; font-size: 0; gap: 0; }
+  #pricing #planTable .vplans .pcard:not(.gcc) .actions .btn.ghost svg { width: 21px; height: 21px; }
+  #pricing #planTable .vplans .pcard:not(.gcc) .actions .btn.grad-bg { width: 108px; font-size: 14.5px; font-weight: 800; box-shadow: 0 10px 22px -10px rgba(237,49,36,.8); }
+  #pricing #planTable .pshare { top: 10px; right: 10px; width: 32px; height: 32px; }
+
+  /* "Best value" becomes a ribbon that sits on the card's top edge */
+  #pricing #planTable .vplans .pcard.best:not(.gcc) { border-color: rgba(237,49,36,.55); box-shadow: 0 18px 40px -22px rgba(237,49,36,.7); background: linear-gradient(165deg,#1b2547,#0e1226); }
+  #pricing #planTable .vplans .pcard.best:not(.gcc) .tag { top: -11px; right: auto; left: 16px; padding: 4px 12px; font-size: 10.5px; box-shadow: 0 8px 18px -8px rgba(237,49,36,.9); }
+
+  #pricing .note { font-size: 12px; line-height: 1.6; margin-top: 18px; }
+  #pricing .svc-all { margin-top: 14px; }
+  #pricing .svc-all a { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 50px; border: 1px solid rgba(255,138,124,.35); border-radius: 99px; background: rgba(237,49,36,.08); font-size: 14px; }
+}
+@media (max-width: 600px) {
+  #pricing #planTable .vtabs { scroll-padding-left: 16px; }
+  #pricing #planTable .vplans .pcard.best:not(.gcc) .tag { z-index: 3; }
+}
+@media (max-width: 600px) {
+  #pricing #planTable .vplans .pcard.best:not(.gcc) { padding-top: 24px; }
+}
+/* Phones: comfortable touch targets */
+@media (max-width: 600px) {
+  #pricing #planTable .vtab { min-height: 44px; display: inline-flex; align-items: center; }
+  #pricing #planTable .pshare { top: 8px; right: 8px; width: 40px; height: 40px; }
+  #pricing #planTable .vplans .pcard:not(.gcc) .save { margin-right: 50px; }
+}

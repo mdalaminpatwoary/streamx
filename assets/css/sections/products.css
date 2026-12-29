@@ -917,3 +917,9 @@
 .vcat{margin:0 0 12px}
 .vcat select{height:44px;padding:0 14px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:14px;max-width:100%;width:min(100%,420px)}
 .vcat select option{background:#0a0d1a;color:#fff}
+
+/* Long links and notes (growth services) wrap inside the details card instead of widening it */
+.vbody { grid-template-columns: minmax(290px, 0.9fr) minmax(0, 1.5fr); }
+@media (max-width: 900px) { .vbody { grid-template-columns: minmax(0, 1fr); } }
+.vinfo, .vf li, .vn li, .vplans { min-width: 0; }
+.vf li, .vn li { overflow-wrap: anywhere; }

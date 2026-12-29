@@ -102,3 +102,23 @@
     rgba(237, 49, 36, 0.02)
   );
 }
+
+/* Final call to action: service logo stack, clearer buttons and a trust line */
+.cta-st{display:flex;justify-content:center;align-items:center;margin:0 auto 6px}
+.cta-st img{width:46px;height:46px;margin-left:-12px;border-radius:50%;object-fit:cover;background:#fff;border:3px solid #0e1226;box-shadow:0 8px 18px -8px rgba(0,0,0,.7)}
+.cta-st img:first-child{margin-left:0}
+.cta-st b{display:grid;place-items:center;width:46px;height:46px;margin-left:-12px;border-radius:50%;background:linear-gradient(135deg,#ed3124,#ff5a4a);border:3px solid #0e1226;color:#fff;font:800 12.5px/1 Manrope,system-ui,sans-serif}
+.cta2 .ctab{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:0}
+.cta2 .cta-wa{display:inline-flex;align-items:center;justify-content:center;gap:9px}
+.cta2 .cta-wa svg{width:20px;height:20px;fill:#25d366;flex:none}
+.cta-tr{list-style:none;display:flex;justify-content:center;flex-wrap:wrap;gap:8px 20px;margin:26px 0 0;padding:0;color:#aab4d4;font-size:13.5px;font-weight:700}
+.cta-tr li{display:flex;align-items:center;gap:7px}
+.cta-tr li::before{content:"";width:16px;height:16px;border-radius:50%;background:rgba(34,197,94,.16) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234ade80' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.5 4 4 8-9'/%3E%3C/svg%3E") center/11px no-repeat;border:1px solid rgba(34,197,94,.4)}
+@media(max-width:640px){
+  .cta2{padding:44px 20px 40px}
+  .cta2 h2{letter-spacing:-1.2px}
+  .cta2 > p{margin-bottom:26px;font-size:15.5px;line-height:1.65}
+  .cta2 .ctab{flex-direction:column;gap:10px}
+  .cta2 .ctab .btn{width:100%;min-height:54px;border-radius:99px;font-size:16px;font-weight:800}
+  .cta-tr{flex-direction:column;align-items:center;gap:10px;margin-top:22px}
+}

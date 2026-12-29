@@ -47,7 +47,7 @@ function showPlans(i,scroll,v=0){
     <span class="dur">${k.n}</span><small class="sub">${k.sub}</small><div class="amt"><span class="cur">৳</span><b data-to="${k.p}">0</b></div>
     <small class="pm">per month · regular <s>${taka(k.old)}</s></small><span class="save">Save ${taka(k.old-k.p)}</span>
     <ul>${k.f.map(f=>`<li>${f}</li>`).join("")}</ul>
-    <div class="actions"><button class="btn ghost" onclick="addToCart(${i},0,${n})">${BAG} Add to Cart</button>
+    <div class="actions"><button class="btn ghost" aria-label="Add to cart" onclick="addToCart(${i},0,${n})">${BAG} Add to Cart</button>
     <button type="button" class="btn grad-bg" onclick="buyNow(${i},0,${n})">Buy Now</button></div></div>`).join("");
   }else{
     const base=vr.plans.find(x=>x.m===1),many=vr.plans.length>1,label=dn(p.name)+(multi?" – "+vr.n:"");
