@@ -13,7 +13,7 @@
 <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/manrope-latin.woff2" crossorigin><style>@font-face{font-family:Manrope;font-style:normal;font-weight:200 800;font-display:swap;src:url(/assets/fonts/manrope-latin.woff2) format("woff2")}</style>
 <link rel="stylesheet" href="/assets/css/account.css?v=48">
 <link rel="stylesheet" href="/assets/css/checkout-modal.css?v=1">
-<link rel="stylesheet" href="/assets/css/components/pay-methods.css?v=6">
+<link rel="stylesheet" href="/assets/css/components/pay-methods.css?v=8">
 <style>
 .gp{width:min(980px,100% - 32px);margin:0 auto;padding:6px 0 80px}
 .gp h1{margin:8px 0 8px;font-size:clamp(28px,6vw,42px);line-height:1.1;letter-spacing:-.02em}
@@ -228,7 +228,7 @@
     var th=TH[o.occasion]||OCC.gift;box.textContent="";box.style.background=grad(th);box.dataset.e=th.e;box.appendChild(el("span","shine"));
     box.appendChild(el("div","gk",th.e+"  "+(o.to?"For "+o.to:th.n)));
     box.appendChild(el("div","gt",th.t));
-    box.appendChild(el("p","gm",o.message||"Add a message to make it personal."));
+    box.appendChild(el("p","gm",o.message||(o.recv?"Enjoy your gift.":"Add a message to make it personal.")));
     var s=el("div","gs");s.appendChild(logo(o.service||"?"));
     var d=el("div");d.appendChild(el("b",null,o.service?o.service:"Your gift"));d.appendChild(el("span",null,o.plan||"Choose a service and plan"));s.appendChild(d);box.appendChild(s);
     if(o.from)box.appendChild(el("div","gf","From "+o.from));
@@ -378,7 +378,7 @@
     var m=document.createElement("meta");m.name="robots";m.content="noindex,nofollow";document.head.appendChild(m);
     var rc=$("#rcard"),act=$("#ract"),wrap=document.querySelector(".g-rc");
     ensureCatalog().then(function(){return api("/api/account?a=gview&c="+encodeURIComponent(code))}).then(function(j){
-      var g=j.gift;paintCard(rc,{occasion:g.occasion,to:g.to,message:g.message,service:g.service,plan:g.plan,from:g.from});
+      var g=j.gift;paintCard(rc,{occasion:g.occasion,to:g.to,message:g.message,service:g.service,plan:g.plan,from:g.from,recv:true});
       var th=TH[g.occasion]||OCC.gift;
       if(g.status!=="claimed"){
         // wrapped gift: tap to open, then the card and the claim button appear

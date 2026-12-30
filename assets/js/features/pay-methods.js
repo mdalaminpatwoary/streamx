@@ -40,6 +40,7 @@ ${opt("", "", "#4F6BFF", "Bank Transfer", BANKS.length + " banks", "Bank transfe
   <div class="mp-fa" data-amtwrap hidden><label><span class="pay-l">Amount you paid (৳)</span><input class="pm-in" data-f="amt" type="number" inputmode="decimal" min="1" placeholder="e.g. 450"></label></div>
   <label><span class="pay-l" data-txl>Transaction ID or Mobile number</span><input class="pm-in" data-f="tx" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="e.g. 9A7B6C5D4E or 01XXXXXXXXX" maxlength="40"></label>
   <p class="pay-err" data-err role="alert"></p>
+  <button class="btn mp-subm" type="button" hidden>Submit payment</button>
   <button class="btn wa mp-go" type="button">Confirm on WhatsApp ↗</button>
   <p class="pay-agree">Delivery starts after we verify the payment. If the amount or ID doesn't match, we will message you. See our <a href="/refund-policy/" target="_blank" rel="noopener">Refund Policy</a>.</p>
 </div>`;
@@ -104,6 +105,30 @@ ${opt("", "", "#4F6BFF", "Bank Transfer", BANKS.length + " banks", "Bank transfe
       window.open("https://wa.me/" + WA + "?text=" + encodeURIComponent(msg), "_blank", "noopener");
     };
     q(".mp-go").addEventListener("click", submitPm);
+    /* "Submit payment": saves the payment for review (shop checks it in Admin), then offers WhatsApp with the reference. Only where the page can submit an order (checkout). */
+    const sub = q(".mp-subm");
+    if (cfg.submit) {
+      sub.hidden = false; q(".mp-go").classList.add("mp-alt"); q(".mp-go").textContent = "Or confirm on WhatsApp ↗";
+      sub.addEventListener("click", async () => {
+        const name = f("name").value.trim(), tx = f("tx").value.trim().replace(/\s+/g, ""), er = q("[data-err]");
+        const pre = cfg.validate && cfg.validate(); if (pre) return (er.textContent = pre);
+        const t = cfg.getTotal && cfg.getTotal(), amt = t || Number(f("amt") && f("amt").value) || 0;
+        if (name.length < 2) return (er.textContent = "Please enter your name.");
+        if (!via) return (er.textContent = "Tap the option you paid with above.");
+        if (tx.length < 4) return (er.textContent = "Enter your " + refKind(via).l.replace(/^./, (c) => c.toLowerCase()).replace(/ or /, " or ") + ".");
+        er.textContent = ""; if (cfg.onName) cfg.onName(name);
+        sub.disabled = true; sub.classList.add("busy"); const lb = sub.textContent; sub.textContent = "Submitting…";
+        try {
+          const r = await cfg.submit({ method: via, tx, amt: Number(f("amt") && f("amt").value) || 0, name });
+          const ref = String(r.ref || ""), lines = (cfg.getLines && cfg.getLines()) || [];
+          const msg = "Hi StreamX! I submitted my payment.\n\nReference: " + ref + "\n" + (lines.length ? lines.join("\n") + "\n" : "") + "Paid with: " + via + "\nTransaction ID / number: " + tx + "\nName: " + name;
+          const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+          root.querySelector(".mp-f").outerHTML = `<div class="mp-done" role="status"><span class="mp-ok" aria-hidden="true">✓</span><b>Payment submitted</b><p>We will check it and start your order, usually within a few minutes. You will get an email once it is active.</p><div class="mp-ref"><span>Reference</span><b>${esc(ref)}</b></div><a class="btn wa mp-go2" href="https://wa.me/${WA}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Message us on WhatsApp ↗</a><small>Optional. It helps us find your payment faster.</small></div>`;
+          root.querySelectorAll(".mp-o").forEach((o) => { o.style.display = "none"; });
+          if (cfg.onDone) cfg.onDone(r);
+        } catch (x) { er.textContent = (x && x.message) || "Could not submit. Please use WhatsApp instead."; sub.disabled = false; sub.classList.remove("busy"); sub.textContent = lb; }
+      });
+    }
     root.querySelector(".mp-f").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.stopPropagation(); submitPm(e); } });
     return { refresh, setName: (n) => { if (n && !f("name").value) f("name").value = n; }, reset: () => { q("[data-err]").textContent = ""; } };
   }

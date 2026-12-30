@@ -337,7 +337,7 @@
   }
   function list() {
     api("?q=" + encodeURIComponent($("#q").value.trim())).then(function (d) {
-      $("#gate").hidden = true; $("#panel").hidden = false; orders(); notices(); reviews(); rwList(); coupons(); balance(); vaultList(); custs(); prodPrefetch();
+      $("#gate").hidden = true; $("#panel").hidden = false; orders(); mpLoad(); notices(); reviews(); rwList(); coupons(); balance(); vaultList(); custs(); prodPrefetch();
       var by = $("#sortby").value, cmp = {
         unpaid: function (a, b) { return (b.unpaid ? 1 : 0) - (a.unpaid ? 1 : 0) || (a.unpaid ? String(a.pay_due || "").localeCompare(String(b.pay_due || "")) : String(a.end_date).localeCompare(String(b.end_date))) || a.id - b.id; },
         soon: function (a, b) { return String(a.end_date).localeCompare(String(b.end_date)) || a.id - b.id; },
@@ -349,11 +349,11 @@
       if (cmp) d.rows.sort(cmp); /* default: fewest days left first */
       var ctf = $("#ctf") ? $("#ctf").value : ""; if (ctf) d.rows = d.rows.filter(function (x) { return ctf === "reseller" ? !!x.reseller_email : !x.reseller_email; });
       if ($("#fsonly") && $("#fsonly").checked) d.rows = d.rows.filter(function (x) { return x.first_slot && hasFs(x.service); });
-      /* A renewal is its own record that starts exactly when the earlier plan ends. Show the customer once (latest expiry) and note the earlier period(s). A second purchase that starts on another day (an overlapping plan, for example another account) is a separate row and is never merged. */
+      /* A renewal is its own record that starts exactly when the earlier plan ends. Show the customer once (latest expiry) and note the earlier period(s). A second purchase that starts on another day, or one that uses a different login (another account), is a separate row and is never merged. */
       (function () {
         var key = function (r) { return String(r.email || "").trim().toLowerCase() + "|" + r.service; }, ids = {};
         d.rows.forEach(function (r) { ids[r.id] = r; });
-        var next = function (r) { var best = null; d.rows.forEach(function (o) { if (o.id !== r.id && key(o) === key(r) && String(o.end_date) > String(r.end_date) && String(o.start_date) === String(r.end_date) && (!best || String(o.end_date) < String(best.end_date))) best = o; }); return best; };
+        var next = function (r) { var best = null; d.rows.forEach(function (o) { if (o.id !== r.id && key(o) === key(r) && String(o.end_date) > String(r.end_date) && String(o.start_date) === String(r.end_date) && String(o.acct_email || "").trim().toLowerCase() === String(r.acct_email || "").trim().toLowerCase() && (!best || String(o.end_date) < String(best.end_date))) best = o; }); return best; };
         var hide = {};
         d.rows.forEach(function (r) { var n = next(r), top = n; while (n) { top = n; n = next(n); } if (top) { hide[r.id] = 1; (top._prev = top._prev || []).push(r); if (!top.name && r.name) top.name = r.name; } });
         d.rows = d.rows.filter(function (r) { return !hide[r.id]; });
@@ -2202,6 +2202,7 @@
       orders: '<path d="M6 3h12l1 4H5z"/><path d="M5 7v13h14V7"/><path d="M9 11h6"/>',
       subs: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.8c1.8.7 3 2.4 3 5.2"/>',
       add: '<circle cx="10" cy="8" r="3.4"/><path d="M3.5 20c0-3.4 2.9-5.6 6.5-5.6"/><path d="M18 14v6M15 17h6"/>',
+      mpay: '<rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M2.5 10.5h19M6.5 15h4"/>',
       gft: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/>',
       rsl: '<path d="M4 9.5 5.5 4h13L20 9.5"/><path d="M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0"/><path d="M5 12.5V20h14v-7.5"/><path d="M10 20v-4.5h4V20"/>',
       cust: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16c.6-1.5 1.8-2.2 3.2-2.2s2.6.7 3.2 2.2M14.5 10h4M14.5 13.5h3"/>',
@@ -2280,6 +2281,36 @@
     L.innerHTML = RSL.length ? RSL.map(function (r, i) { return '<div class="adm-rhr" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between"><div><b>' + esc(r.name || r.email) + "</b> <small>" + esc(r.email) + (r.phone ? " · " + esc(r.phone) : "") + (r.wa_name ? " · WhatsApp: " + esc(r.wa_name) : "") + " · " + r.active + " active, " + r.total + ' sold</small></div><div class="adm-btns"><button class="ac-btn ac-sm ac-ghost" type="button" data-rsp="' + i + '">Their prices</button><button class="ac-btn ac-sm ac-ghost" type="button" data-rsx="' + i + '">Remove</button></div></div>'; }).join("") : '<p class="ac-note">No resellers yet. Add one above.</p>';
   }
   /* Gifts: bought by customers (public/gift page); claimed ones become the recipient's subscription */
+  /* Submitted manual payments: check the Transaction ID in your wallet app, then Approve (delivers like an online payment) or Reject. */
+  function mpLoad() {
+    var box = $("#mplist"); if (!box) return;
+    api("?manualpay=1").then(function (d) {
+      var g = d.rows || [], c = $("#tc11"); if (c) { c.textContent = d.pending || 0; c.classList.toggle("zero", !d.pending); }
+      if (!g.length) { box.innerHTML = '<p class="ac-note">No submitted payments yet.</p>'; return; }
+      box.innerHTML = g.map(function (r) {
+        var m = r.manual || {}, st = m.status || "pending", when = new Date(m.at || r.created_at).toLocaleString("en-GB", { timeZone: "Asia/Dhaka", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+        var items = (r.items || []).map(function (l) { return esc((l.name || "") + (l.plan ? " · " + l.plan : "") + (l.q > 1 ? " ×" + l.q : "")); }).join("<br>");
+        var pill = st === "pending" ? '<span class="adm-pill warn">To check</span>' : st === "approved" ? '<span class="adm-pill ok">Approved</span>' : '<span class="adm-pill">Rejected</span>';
+        var ph = String(r.phone || "").replace(/[^0-9]/g, ""), wmsg = "Hi " + (r.name || "") + ", this is StreamX. About your payment (ref " + r.mtid + ", " + (m.method || "") + ", ID " + (m.tx || "") + "): ";
+        var wa = ph ? '<a class="ac-btn ac-sm" target="_blank" rel="noopener" href="https://wa.me/' + ph + "?text=" + encodeURIComponent(wmsg) + '">WhatsApp customer</a>' : "";
+        var act = st === "pending" ? '<button class="ac-btn ac-sm" data-mpok="' + esc(r.mtid) + '" type="button">Approve and deliver</button> <button class="ac-btn ac-sm ac-ghost" data-mpno="' + esc(r.mtid) + '" type="button">Reject</button> ' : "";
+        return '<div class="adm-rhr"><b>৳' + esc(m.total || "") + " · " + esc(m.method || "") + "</b> " + pill + '<br><small>Transaction ID: <b>' + esc(m.tx || "") + "</b>" + (m.amt ? " · customer says paid ৳" + esc(m.amt) : "") + " · sender name: " + esc(m.by || "") + " · " + esc(when) + " · ref " + esc(r.mtid) + "</small><br><small>" + esc(r.name || "") + " · " + esc(r.email || "") + " · " + esc(r.phone || "") + (r.coupon ? " · coupon " + esc(r.coupon) : "") + "</small><br><small>" + items + (m.note ? "<br>Note: " + esc(m.note) : "") + '</small><div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">' + act + wa + "</div></div>";
+      }).join("");
+    }).catch(function () { box.innerHTML = '<p class="ac-note">Could not load payments.</p>'; });
+  }
+  document.addEventListener("click", function (e) {
+    var ok = e.target.closest("[data-mpok]"), no = e.target.closest("[data-mpno]");
+    if (ok) {
+      if (!confirm("Approve this payment? Only do this after you saw the Transaction ID and the amount in your wallet/bank app. The customer is activated right away.")) return;
+      ok.disabled = true;
+      api("?manualpay=" + encodeURIComponent(ok.dataset.mpok), { method: "PATCH", body: JSON.stringify({ action: "approve" }) }).then(function () { toast("Approved. The order is delivered."); mpLoad(); orders(); }).catch(function (er) { ok.disabled = false; toast(er.message || "Could not approve.", 1); });
+    } else if (no) {
+      var why = prompt("Reason for the customer (optional, kept in the record):", "Transaction ID not found"); if (why === null) return;
+      no.disabled = true;
+      api("?manualpay=" + encodeURIComponent(no.dataset.mpno), { method: "PATCH", body: JSON.stringify({ action: "reject", note: why }) }).then(function () { toast("Rejected."); mpLoad(); }).catch(function (er) { no.disabled = false; toast(er.message || "Could not reject.", 1); });
+    }
+  });
+  document.querySelectorAll('.adm-tab[data-t="mpay"]').forEach(function (b) { b.addEventListener("click", mpLoad); });
   function gfLoad() {
     var box = $("#gftlist"); if (!box) return;
     api("?gifts=1").then(function (d) {

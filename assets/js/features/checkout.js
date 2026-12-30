@@ -118,15 +118,25 @@ function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "
   let PM=null;
   const ensurePM=function(cb) {
   if (window.PayMethods) return cb();
-  if (!document.querySelector('link[href*="pay-methods.css"]')) { var l = document.createElement("link"); l.rel = "stylesheet"; l.href = "/assets/css/components/pay-methods.css?v=6"; document.head.appendChild(l); }
-  var s = document.querySelector('script[src*="pay-methods.js"]'); if (!s) { s = document.createElement("script"); s.src = "/assets/js/features/pay-methods.js?v=20261224p"; document.head.appendChild(s); }
+  if (!document.querySelector('link[href*="pay-methods.css"]')) { var l = document.createElement("link"); l.rel = "stylesheet"; l.href = "/assets/css/components/pay-methods.css?v=8"; document.head.appendChild(l); }
+  var s = document.querySelector('script[src*="pay-methods.js"]'); if (!s) { s = document.createElement("script"); s.src = "/assets/js/features/pay-methods.js?v=20261230o"; document.head.appendChild(s); }
   s.addEventListener("load", cb);
   };
   const mountPM=()=>ensurePM(()=>{
     if(!PM){PM=PayMethods.mount($("#payPmm"),{
       getTotal:()=>total(),
       getLines:()=>cart.map((c,i)=>(i+1)+". "+c.name+(c.vr?" · "+c.vr:"")+" · "+c.v+" ×"+c.q+" = "+taka(c.p*c.q)).concat(cp?["Coupon: "+cp.code+" (−"+taka(cp.discount)+")"]:[]).concat(PQ?PQ.lines():[]),
-      validate:()=>profErr(),
+      validate:()=>{const nm=$("#payName").value.trim(),ph=fullPhone(),em=sessEmail()||$("#payEmail").value.trim();if(nm.length<2)return "Fill in your name at the top first.";if(!PHONE.test(ph))return "Enter a valid mobile number at the top first.";if(!EMAIL.test(em))return "Enter a valid email address at the top first.";return profErr()},
+      submit:async(m)=>{
+        const name=$("#payName").value.trim(),phone=fullPhone(),se=sessEmail(),email=se||$("#payEmail").value.trim();
+        try{localStorage.setItem(KEY,JSON.stringify({n:name,p:phone,e:se?"":email}))}catch(x){}
+        const r=await fetch("/api/checkout",{method:"POST",headers:se?{"Content-Type":"application/json",Authorization:"Bearer "+localStorage.getItem("sx_session")}:{"Content-Type":"application/json"},
+          body:JSON.stringify({name,phone,email,tip,coupon:cp?cp.code:"",items:itemsOf(),profile:PQ?PQ.read():undefined,manual:{method:m.method,tx:m.tx,amt:m.amt,name:m.name}})});
+        const j=await r.json().catch(()=>({}));
+        if(!r.ok||!j.manual)throw new Error(j.error||"Could not submit. Please use WhatsApp instead.");
+        return j;
+      },
+      onDone:()=>{try{localStorage.removeItem("sx_cart");window.dispatchEvent(new StorageEvent("storage",{key:"sx_cart",newValue:"[]"}))}catch(x){}},
       knownName,
       onName:n=>{try{const b=JSON.parse(localStorage.getItem(KEY)||"{}");b.n=n;localStorage.setItem(KEY,JSON.stringify(b))}catch(x){}}
     });try{PM.setName($("#payName").value||JSON.parse(localStorage.getItem(KEY)||"{}").n)}catch(e){}}

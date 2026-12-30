@@ -72,7 +72,7 @@ async function savePay(row, body) {
 async function reconcile(req, days, cap) {
   const eps = require("./_eps"), subs = require("./_subs"), verify = require("./verify");
   const since = new Date(Date.now() - (days || 7) * 86400000).toISOString();
-  const rows = (await db.rest("GET", `orders?paid=eq.false&created_at=gte.${db.q(since)}&select=mtid,email,name,created_at&order=created_at.desc&limit=${cap || 24}`)) || [];
+  const rows = (await db.rest("GET", `orders?paid=eq.false&manual=is.null&created_at=gte.${db.q(since)}&select=mtid,email,name,created_at&order=created_at.desc&limit=${cap || 24}`)) || [];
   const found = [];
   // Paid orders that never got their purchase record (activation failed after the payment was marked paid): create it now. Safe to repeat, an order only ever creates its record once.
   try {
@@ -340,6 +340,38 @@ module.exports = async (req, res) => {
     if (req.query && req.query.gifts !== undefined && req.method === "GET") {
       const rows = (await db.rest("GET", "gifts?status=in.(ready,claimed)&select=code,buyer_email,buyer_name,service,plan,price,occasion,to_name,send_on,status,claimed_by,created_at&order=created_at.desc&limit=200")) || [];
       return res.status(200).json({ rows: rows.map((r) => { const o = Object.assign({}, r); delete o.code; return o; }) });   // the claim code stays private to the buyer and the recipient
+    }
+    // Manual payments (customers who paid by bKash / Nagad / bank and submitted their Transaction ID): GET ?manualpay=1 lists them (pending first),
+    //   PATCH ?manualpay=<order> {action:"approve"|"reject", note}. Approving marks the order paid and delivers it exactly like an online payment.
+    if (req.query && req.query.manualpay !== undefined) {
+      const mt = clean(req.query.manualpay, 40).replace(/[^0-9A-Za-z]/g, "");
+      if (req.method === "GET") {
+        const rows = (await db.rest("GET", "orders?manual=not.is.null&select=mtid,email,name,phone,lines,coupon,discount,created_at,paid,manual&order=created_at.desc&limit=200")) || [];
+        const out = rows.map((o) => ({ mtid: o.mtid, email: o.email, name: o.name, phone: o.phone, created_at: o.created_at, paid: o.paid, manual: o.manual, coupon: o.coupon, discount: o.discount,
+          items: (Array.isArray(o.lines) ? o.lines : []).map((l) => ({ name: l && l.name, plan: l && l.plan, q: l && l.q, price: l && l.price })) }));
+        out.sort((a, b) => (a.manual.status === "pending" ? 0 : 1) - (b.manual.status === "pending" ? 0 : 1));
+        return res.status(200).json({ rows: out, pending: out.filter((x) => x.manual.status === "pending").length });
+      }
+      if (req.method === "PATCH" && mt) {
+        const o = ((await db.rest("GET", `orders?mtid=eq.${db.q(mt)}&select=*`)) || [])[0];
+        if (!o || !o.manual) return res.status(404).json({ error: "Payment not found." });
+        if (o.manual.status !== "pending") return res.status(409).json({ error: "This payment was already " + o.manual.status + "." });
+        const action = body.action === "approve" ? "approve" : body.action === "reject" ? "reject" : "";
+        if (!action) return res.status(400).json({ error: "Invalid action." });
+        const man = Object.assign({}, o.manual, { status: action === "approve" ? "approved" : "rejected", decided_at: new Date().toISOString(), note: clean(body.note, 160) });
+        const claimed = await db.rest("PATCH", `orders?mtid=eq.${db.q(mt)}&manual->>status=eq.pending`, { manual: man }, "return=representation");
+        if (!claimed || !claimed[0]) return res.status(409).json({ error: "This payment was just handled." });
+        if (action === "approve") {
+          let n = 0;
+          try { n = await require("./_subs").activateOrder(mt, { method: "Manual · " + o.manual.method, txn: o.manual.tx }); }
+          catch (e) { console.error("manual payment activation failed", e && e.message); await db.rest("PATCH", `orders?mtid=eq.${db.q(mt)}`, { manual: o.manual }, "return=minimal").catch(() => {}); return res.status(500).json({ error: "Could not deliver the order, so the payment is still pending. Try again." }); }
+          try { await require("./_activity").log("Manual payment approved", { email: o.email, name: o.name, detail: "৳" + (o.manual.total || "") + " · " + o.manual.method + " · " + o.manual.tx + " · order " + mt }); } catch (e) { /* optional */ }
+          return res.status(200).json({ ok: true, status: "approved", subs: n });
+        }
+        try { await require("./_activity").log("Manual payment rejected", { email: o.email, name: o.name, detail: o.manual.method + " · " + o.manual.tx + " · order " + mt + (man.note ? " · " + man.note : "") }); } catch (e) { /* optional */ }
+        return res.status(200).json({ ok: true, status: "rejected" });
+      }
+      return res.status(405).json({ error: "Method not allowed" });
     }
     // Resellers: GET ?resellers=1 lists them, ?resellers=prices[&email=] is the price editor, ?resellers=map&email= is the merged price map for the Add form.
     //            POST ?resellers=add {email,name,phone} | remove {email} | prices {email,rows:[{service,plan,price}]}

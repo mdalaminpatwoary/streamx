@@ -75,8 +75,15 @@ module.exports = async (req, res) => {
     const discount = cp ? cp.discount : 0, total = subtotal - discount + tip;
     if (!(total >= 1)) return res.status(400).json({ error: "Invalid total." });
 
+    if (b.manual && (gift || b.wallet)) return res.status(400).json({ error: "A gift or a balance payment can't be submitted this way. Please pay online or confirm on WhatsApp." });
+    if (b.manual) { const th = require("./_throttle"), wait = await th.hit("manualpay:" + th.ipOf(req), 12, 3600000); if (wait) { res.setHeader("Retry-After", String(wait)); return res.status(429).json({ error: "Too many submissions. Please wait a little or message us on WhatsApp." }); } }
+    if (b.manual) {
+      const dTx = clean((b.manual || {}).tx, 40).replace(/\s+/g, "");
+      if (!clean((b.manual || {}).method, 40) || dTx.length < 4) return res.status(400).json({ error: "Enter how you paid and your Transaction ID." });
+      if (db.enabled()) { const dupe = ((await db.rest("GET", `orders?manual->>tx=eq.${db.q(dTx)}&select=mtid&limit=1`).catch(() => [])) || [])[0]; if (dupe) return res.status(409).json({ error: "This Transaction ID was already submitted (reference " + dupe.mtid + "). If you need help, message us on WhatsApp.", ref: dupe.mtid }); }
+    }
     // Pay with balance: the amount is taken from the customer's balance in one safe step, then the order is saved as paid and the subscription is created.
-    if (b.wallet && !topup) {   // also pays a due from the balance
+    if (b.wallet && !topup && !b.manual) {   // also pays a due from the balance
       if (!sess) return res.status(401).json({ error: "Please sign in again." });
       const wallet = require("./_wallet"), subs = require("./_subs");
       const wm = Date.now().toString() + Math.floor(1000 + Math.random() * 9000);
@@ -106,7 +113,7 @@ module.exports = async (req, res) => {
       return res.status(200).json({ paid: true, balance: sp.balance, redirectUrl: `${wsite}/payment-result.html?s=success&t=${wm}` });
     }
 
-    const c = config();
+    const c = b.manual ? {} : config();   // a manual payment needs no EPS settings
     const site = (process.env.SITE_URL || "https://" + (req.headers["x-forwarded-host"] || req.headers.host)).replace(/\/$/, "");
     const stamp = Date.now().toString() + Math.floor(1000 + Math.random() * 9000);
     const mtid = stamp; // unique, 10+ digits
@@ -123,6 +130,25 @@ module.exports = async (req, res) => {
         console.error("order save failed", e && e.message);
         if (cp) { try { await db.rest("POST", "orders?on_conflict=mtid", [row], "resolution=ignore-duplicates"); } catch (e2) { console.error("order save retry failed", e2 && e2.message); } }
       }
+    }
+
+    // Manual payment: the customer paid by bKash / Nagad / bank etc. and submitted the Transaction ID. The order stays unpaid and appears in Admin > Payments to approve (approving delivers it like an online payment).
+    if (b.manual) {
+      const mm = b.manual || {}, mMethod = clean(mm.method, 40), mTx = clean(mm.tx, 40).replace(/\s+/g, "");
+      if (!db.enabled()) return res.status(503).json({ error: "Please confirm your payment on WhatsApp for now." });
+      if (!mMethod || mTx.length < 4) return res.status(400).json({ error: "Enter how you paid and your Transaction ID." });
+      const man = { status: "pending", method: mMethod, tx: mTx, amt: Math.max(0, Math.round(Number(mm.amt) || 0)), total, from: clean(mm.from, 30), by: clean(mm.name, 60) || name, at: new Date().toISOString() };
+      try { const saved = await db.rest("PATCH", `orders?mtid=eq.${db.q(mtid)}`, { manual: man, pay_method: ("Manual · " + mMethod).slice(0, 60) }, "return=representation"); if (!saved || !saved[0]) throw new Error("order row missing"); }
+      catch (e) { console.error("manual payment not saved", e && e.message); return res.status(500).json({ error: "We could not save your payment just now. Please confirm it on WhatsApp." }); }
+      try {
+        const mail = require("./_mail");
+        if (process.env.RESEND_API_KEY) {
+          const m = mail.orderCopy(req, { ref: mtid, paid: false, amount: total, method: "MANUAL " + mMethod + " · " + mTx, name, phone, email, items: "MANUAL PAYMENT TO CHECK: " + summary, note: comment, tip: tip ? "৳" + tip : "", env: "", date: new Date(Date.now() + 6 * 3600000).toISOString().replace("T", " ").slice(0, 16) + " (Dhaka)" });
+          await mail.send({ to: process.env.ORDER_EMAIL_TO || "streamx.com.bd@gmail.com", subject: "Payment to check · " + m.subject, html: m.html, text: m.text, replyTo: email, idem: "manual-" + mtid });
+        }
+      } catch (e) { console.error("manual payment email failed", e && e.message); }
+      try { await require("./_activity").log("Manual payment submitted", { email: ordEmail, name, service: lines.map((l) => l.name).join(", "), detail: "৳" + total + " · " + mMethod + " · " + mTx + " · order " + mtid }); } catch (e) { /* optional */ }
+      return res.status(200).json({ manual: true, ref: mtid, total });
     }
 
     if (gift) { try { await require("./_gift").create(gift, lines[0], { mtid, email, name }); } catch (e) { console.error("gift save failed", e && e.message); return res.status(500).json({ error: "Something went wrong and nothing was charged. Please try again." }); } }
