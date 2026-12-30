@@ -790,3 +790,5 @@ footer .ftrust{padding-top:56px!important}
 .pr-c{height:38px;padding:0 11px}
 }
 
+/* Popular column: keep each name on one line */
+.fcol a.fl[data-plan] b{white-space:nowrap}

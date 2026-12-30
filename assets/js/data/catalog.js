@@ -35,7 +35,7 @@ const FLASH=[{product:"ChatGPT",variant:"Business · Invite on Your Email",month
 const ADULT_PAGES=[]; // 18+ services have no pages under /services/: they are sold from their own separate page
 // [name, category, brand color, short description, [plan types]]
 const CATALOG=[
-["Netflix","Streaming","#e50914","Blockbusters and binge-worthy series in 4K, with four plan types to choose from.",[
+["Netflix","Streaming","#e50914","Blockbusters and binge-worthy series in 4K.",[
  V("Share Profile","Most affordable","An affordable option for everyday streaming on mobile, tablet or web.",["Mobile, tablet and web","Login on 1 device","Watch on one device at a time","Automated household code","4K Ultra HD streaming","Instant delivery","Priority service","Secure OTP-based login"],[SHN],{1:180,6:1000,12:1800}),
  V("Private Profile","Best value","A personalized, PIN-protected profile with customization options.",["Mobile, tablet and web","Profile and PIN protected","Login on up to 2 devices","Watch on one device at a time","Customizable profile","Automated household code","4K Ultra HD streaming","Instant delivery","Priority service","Secure OTP-based login"],[],{1:300,6:1700,12:3100}),
  V("Single Slot","Most flexible","The most flexible plan, with TV support and login on multiple devices.",["Mobile, tablet, web and TV","Profile and PIN protected","Login on multiple devices","Watch on one device at a time","Customizable profile","4K Ultra HD streaming","Password-based login"],["Delivered instantly when a slot is in stock, otherwise within a few hours"],{1:350,6:1900,12:3600}),

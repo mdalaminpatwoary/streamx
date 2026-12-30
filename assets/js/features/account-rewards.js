@@ -40,26 +40,6 @@
     }).join("") + '</div>';
   }
   function sec(label) { return '<h4 class="rx-sec"><span>' + label + '</span></h4>'; }
-  /* Top top-up users of the month, as a podium. Names are hidden except the first letters; the server ranks by balance added this month. */
-  function topCard() {
-    var T = D.topup; if (!T) return "";
-    var m = T.me || {}, cls = ["gold", "silver", "bronze"], ord = ["1st", "2nd", "3rd"];
-    var cup = '<svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0V4z"/><path d="M8 6H5a1 1 0 0 0-1 1c0 2.2 1.6 3.8 4 4M16 6h3a1 1 0 0 1 1 1c0 2.2-1.6 3.8-4 4M12 13v4M8.5 20h7M10 17h4v3h-4z"/></svg>';
-    function slot(i) {
-      var r = T.board[i];
-      return '<li class="tb-s tb-' + cls[i] + (r && r.me ? " me" : "") + (r ? "" : " open") + '"><span class="tb-av">' + (r && r.pic ? '<img src="' + esc(r.pic) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : "") + '<b>' + (r ? esc(String(r.name).charAt(0).toUpperCase()) : "?") + '</b><i class="tb-rk">' + (i + 1) + '</i></span>' +
-        '<span class="tb-nm">' + (r ? esc(r.name) : "Open spot") + '</span>' + (r && r.me ? '<em class="tb-you">You</em>' : "") + '<b class="tb-pz">৳' + T.prizes[i] + '</b><span class="tb-ped"><small>' + ord[i] + '</small></span></li>';
-    }
-    var left = 0; try { var now = new Date(Date.now() + 6 * 3600000), e = T.ends.split("-"); left = Math.round((Date.UTC(+e[0], +e[1] - 1, +e[2]) - Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())) / 86400000) + 1; } catch (x) { left = 0; }
-    var when = left <= 1 ? "Ends today" : left + " days left";
-    var pct = m.in ? 100 : T.need > 0 ? Math.max(4, Math.min(99, Math.round(m.amount * 100 / T.need))) : 0, gap = Math.max(1, Math.ceil(T.need - m.amount + 1));
-    var you = m.in ? '<div class="tb-me"><b>You are in place ' + m.rank + '</b><span>Keep it up until the month ends.</span><div class="tb-bar"><i style="width:100%"></i></div></div>'
-      : m.amount > 0 ? '<div class="tb-me"><b>You are in place ' + m.rank + '</b><span>Add about ৳' + gap.toLocaleString("en-US") + ' more to reach the top 3.</span><div class="tb-bar"><i style="width:' + pct + '%"></i></div></div>'
-      : '<div class="tb-me"><b>Claim a spot</b><span>Add balance this month to join the board. Every top-up counts.</span></div>';
-    return '<div class="tb"><div class="tb-hd"><span class="tb-ic">' + cup + '</span><div class="tb-tt"><b>Top top-up users</b><small>' + esc(T.month) + ' · ' + when + '</small></div><span class="tb-chip">Up to ৳' + T.prizes[0] + '</span></div>' +
-      '<ol class="tb-pod">' + slot(1) + slot(0) + slot(2) + '</ol>' + you +
-      '<p class="tb-ft">The 3 customers who add the most balance each month win ৳' + T.prizes.join(", ৳") + ' as balance. Winners can claim their prize here in the first days of next month. Balance top-ups are not refundable.</p></div>';
-  }
   function streakBar() {
     var g = D.streak && D.streak.progress, n = g ? g.into : 0, of = g ? g.of : D.streak.months, left = of - n, dots = "";
     for (var k = 0; k < of; k++) dots += '<i' + (k < n ? ' class="on"' : "") + "></i>";
@@ -94,14 +74,13 @@
     var ps = D.streak && D.streak.progress ? D.streak.progress.into : 0;
     box.innerHTML = levelCard() +
       '<div class="rx-stats"><div><small>Rewards earned</small><b>৳' + (Number(D.total) || 0).toLocaleString("en-US") + '</b></div><div><small>Friends joined</small><b>' + (D.friends_paid || 0) + '</b></div><div><small>Renewal streak</small><b>' + ps + '<i> / ' + D.streak.months + '</i></b></div></div>' +
-      '<p class="rx-lead">Renewal cashback and referral rewards are added to your balance on their own. The streak, birthday and monthly prizes are yours to claim here and stay available for 3 months. Balance can be spent on any StreamX plan.</p>' + claimCard() +
+      '<p class="rx-lead">Renewal cashback and referral rewards are added to your balance on their own. The streak and birthday rewards are yours to claim here and stay available for 3 months. Balance can be spent on any StreamX plan.</p>' + claimCard() +
       sec("Earn on every renewal") +
       '<div class="rx-card">' +
       (D.ontime ? row(IC.clk, "On-time renewal", "Renew before your plan ends, paying online or from your balance, and get " + D.ontime.pct + "% cashback on that renewal, every time.", D.ontime.pct + "% back") : "") +
       row(IC.bolt, "Renewal streak", "Renew a monthly plan on time " + D.streak.months + " months in a row and get " + D.streak.pct + "% of one month’s price back, then claim it here and the streak starts again. Paying 6 or 12 months at once, or renewing late, resets it.", D.streak.pct + "% back", streakBar()) +
       row(IC.bd, "Birthday gift", "With us for 11+ months and a running plan? Add your birth date in Edit profile your gift will be waiting here to claim on your day.", "৳" + D.birthday) +
       '</div>' +
-      sec("Monthly challenge") + topCard() +
       sec("Share and earn") +
       '<div class="rx-card">' +
       row(IC.ref, "Refer a friend", "When your friend’s first order uses your code, you get " + D.refer.pct + "% of it as balance (up to ৳" + D.refer.max + ").", D.refer.pct + "% back",

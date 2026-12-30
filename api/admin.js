@@ -790,8 +790,7 @@ module.exports = async (req, res) => {
             given = { cashback: 0, reward: 0, topup: 0 };
             gr.forEach((r) => { given[r.kind] = Math.round((given[r.kind] + Number(r.amount || 0)) * 100) / 100; });
           } catch (e) { console.error("balance totals failed", e && e.message); }
-          let top = []; try { top = await require("./_rewards").topAdmin(); } catch (e) { console.error("top board failed", e && e.message); }
-          return res.status(200).json({ pending: pend || [], ledger: led || [], look, holders, total, top, given });
+          return res.status(200).json({ pending: pend || [], ledger: led || [], look, holders, total, given });
         }
         if (req.method === "PATCH" && req.query.wallet_req) {
           const rid = parseInt(req.query.wallet_req, 10);

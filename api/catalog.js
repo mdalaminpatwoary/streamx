@@ -349,6 +349,21 @@ async function submitReview(req, res) {
 module.exports = async (req, res) => {
   res.setHeader("Content-Type", "application/json; charset=utf-8");
   try {
+    // Footer "Popular": the services StreamX sold most in the last 120 days (distinct customer + service + start date, so a combo's two accounts count once). Gift cards are left out; padded from a default list when sales are thin.
+    if (req.query.a === "popular") {
+      const names = new Set(require("./_eps").products().map((p) => p.name)), DEF = ["Netflix", "Amazon Prime Video", "Spotify", "YouTube Premium", "ChatGPT"];
+      const slug = (n) => n.toLowerCase().replace(/\+/g, "plus").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").replace(/^gemini-plus$/, "gemini");
+      let top = [];
+      try {
+        const since = new Date(Date.now() - 120 * 864e5).toISOString();
+        const rows = (await db.rest("GET", `subscriptions?select=service,email,start_date&created_at=gte.${since}&order=created_at.desc&limit=5000`)) || [], seen = new Set(), cnt = {};
+        rows.forEach((r) => { const s = String(r.service || ""), k = String(r.email || "").toLowerCase() + "|" + s + "|" + r.start_date; if (!names.has(s) || /gift card$/i.test(s) || seen.has(k)) return; seen.add(k); cnt[s] = (cnt[s] || 0) + 1; });
+        top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).slice(0, 5);
+      } catch (e) { top = []; }
+      DEF.forEach((n) => { if (top.length < 5 && !top.includes(n) && names.has(n)) top.push(n); });
+      res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
+      return res.status(200).json({ list: top.map((n) => ({ n, l: n === "Amazon Prime Video" ? "Prime Video" : n, s: slug(n) })) });
+    }
     // Admin > Products changes, as a tiny script that runs before catalog.js: window.__OVR = { "Product|Variant|Plan": {p, off, b} }
     if (req.query.a === "ovr") {
       const o = await require("./_overrides").load();
@@ -362,17 +377,6 @@ module.exports = async (req, res) => {
       const gate = dl ? "window.__DEAL=" + JSON.stringify(dl).replace(/</g, "\\u003c") + ";(function(){try{var D=window.__DEAL,p=location.pathname.replace(/\\/+$/,\"\"),f=p===\"\"||p===\"/index.html\"||p===\"/services\"||p===\"/services/index.html\",q=new URLSearchParams(location.search).get(\"deal\");if(f||q===D.id)sessionStorage.setItem(\"sx_deal\",D.id);if(sessionStorage.getItem(\"sx_deal\")===D.id){for(var k in D.ovr)window.__OVR[k]=D.ovr[k];window.__DEALON=D.id}}catch(e){}})();" : "";
       let bg = null; try { const B = require("./_sale").bogo(); if (B) bg = { id: B.id, service: B.service, months: B.months, title: B.title, end: Date.parse(B.until + "T23:59:59+06:00") }; } catch (e) {}
       return res.status(200).send("window.__OVR=" + JSON.stringify(o).replace(/</g, "\\u003c") + ";" + gate + (bg ? "window.__BOGO=" + JSON.stringify(bg) + ";" : "") + (newp.length ? "window.__NEWP=" + JSON.stringify(newp).replace(/</g, "\\u003c") + ";" : "") + (sale.length ? "window.__SALE=" + JSON.stringify(sale) + ";" : ""));
-    }
-    /* Public "Top top-up users" strip for the home page: masked names and prizes only (no photos, no amounts, no emails). */
-    if (req.method === "GET" && req.query.a === "board") {
-      /* One shared copy for 60 seconds per function instance, so extra query strings cannot make every call read the wallet ledger. */
-      const now = Date.now();
-      if (!global.__tbPub || now - global.__tbPub.at > 60000) {
-        const t = await require("./_rewards").topInfo("");
-        global.__tbPub = { at: now, body: { month: t.month, ends: t.ends, prizes: t.prizes, board: t.board.map((x) => ({ rank: x.rank, name: x.name, prize: x.prize })) } };
-      }
-      res.setHeader("Cache-Control", "public, max-age=60, s-maxage=120, stale-while-revalidate=600");
-      return res.status(200).json(global.__tbPub.body);
     }
     if (req.method === "POST" && req.query.a === "review") return await submitReview(req, res);
     if (req.method !== "GET") return res.status(405).json({ error: "Method not allowed" });
