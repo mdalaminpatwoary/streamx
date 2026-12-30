@@ -38,6 +38,10 @@ ${opt("", "", "#4F6BFF", "Bank Transfer", BANKS.length + " banks", "Bank transfe
 <div class="mp-f">
   <label><span class="pay-l">Your name</span><input class="pm-in" data-f="name" type="text" autocomplete="name" placeholder="e.g. Rafiq Ahmed" maxlength="60"></label>
   <div class="mp-fa" data-amtwrap hidden><label><span class="pay-l">Amount you paid (৳)</span><input class="pm-in" data-f="amt" type="number" inputmode="decimal" min="1" placeholder="e.g. 450"></label></div>
+  <div class="mp-fc" data-contact hidden>
+    <label><span class="pay-l">Mobile number</span><input class="pm-in" data-f="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="01XXXXXXXXX" maxlength="20"></label>
+    <label><span class="pay-l">Email <em style="font-style:normal;opacity:.55">(optional)</em></span><input class="pm-in" data-f="email" type="email" autocomplete="email" placeholder="you@example.com" maxlength="120"></label>
+  </div>
   <label><span class="pay-l" data-txl>Transaction ID or Mobile number</span><input class="pm-in" data-f="tx" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="e.g. 9A7B6C5D4E or 01XXXXXXXXX" maxlength="40"></label>
   <p class="pay-err" data-err role="alert"></p>
   <button class="btn mp-subm" type="button" hidden>Submit payment</button>
@@ -107,6 +111,7 @@ ${opt("", "", "#4F6BFF", "Bank Transfer", BANKS.length + " banks", "Bank transfe
     q(".mp-go").addEventListener("click", submitPm);
     /* "Submit payment": saves the payment for review (shop checks it in Admin), then offers WhatsApp with the reference. Only where the page can submit an order (checkout). */
     const sub = q(".mp-subm");
+    if (cfg.contact) q("[data-contact]").hidden = false;
     if (cfg.submit) {
       sub.hidden = false; q(".mp-go").classList.add("mp-alt"); q(".mp-go").textContent = "Or confirm on WhatsApp ↗";
       sub.addEventListener("click", async () => {
@@ -114,12 +119,13 @@ ${opt("", "", "#4F6BFF", "Bank Transfer", BANKS.length + " banks", "Bank transfe
         const pre = cfg.validate && cfg.validate(); if (pre) return (er.textContent = pre);
         const t = cfg.getTotal && cfg.getTotal(), amt = t || Number(f("amt") && f("amt").value) || 0;
         if (name.length < 2) return (er.textContent = "Please enter your name.");
+        if (cfg.contact && String((f("phone") || {}).value || "").replace(/\D/g, "").length < 10) return (er.textContent = "Enter your mobile number so we can reach you.");
         if (!via) return (er.textContent = "Tap the option you paid with above.");
-        if (tx.length < 4) return (er.textContent = "Enter your " + refKind(via).l.replace(/^./, (c) => c.toLowerCase()).replace(/ or /, " or ") + ".");
+        if (tx.length < 4) return (er.textContent = "Enter your " + refKind(via).l.replace(/^./, (c) => c.toLowerCase()) + ".");
         er.textContent = ""; if (cfg.onName) cfg.onName(name);
         sub.disabled = true; sub.classList.add("busy"); const lb = sub.textContent; sub.textContent = "Submitting…";
         try {
-          const r = await cfg.submit({ method: via, tx, amt: Number(f("amt") && f("amt").value) || 0, name });
+          const r = await cfg.submit({ method: via, tx, amt: Number(f("amt") && f("amt").value) || 0, name, phone: cfg.contact ? f("phone").value.trim() : "", email: cfg.contact ? f("email").value.trim() : "" });
           const ref = String(r.ref || ""), lines = (cfg.getLines && cfg.getLines()) || [];
           const msg = "Hi StreamX! I submitted my payment.\n\nReference: " + ref + "\n" + (lines.length ? lines.join("\n") + "\n" : "") + "Paid with: " + via + "\nTransaction ID / number: " + tx + "\nName: " + name;
           const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));

@@ -361,6 +361,12 @@ module.exports = async (req, res) => {
         const man = Object.assign({}, o.manual, { status: action === "approve" ? "approved" : "rejected", decided_at: new Date().toISOString(), note: clean(body.note, 160) });
         const claimed = await db.rest("PATCH", `orders?mtid=eq.${db.q(mt)}&manual->>status=eq.pending`, { manual: man }, "return=representation");
         if (!claimed || !claimed[0]) return res.status(409).json({ error: "This payment was just handled." });
+        if (action === "approve" && o.manual.kind === "link") {
+          // Payment-link payment: nothing to deliver automatically. Mark it paid so it shows in the books; the person adds the subscription by hand if one is needed.
+          await db.rest("PATCH", `orders?mtid=eq.${db.q(mt)}`, { paid: true, paid_at: new Date().toISOString(), delivery: "delivered", delivered_at: new Date().toISOString(), eps_txn: String(o.manual.tx || "").slice(0, 60) }, "return=minimal").catch((e) => console.error("link payment mark paid failed", e && e.message));
+          try { await require("./_activity").log("Manual payment approved", { email: o.email, name: o.name, detail: "৳" + (o.manual.total || "") + " · " + o.manual.method + " · " + o.manual.tx + " · payment link · ref " + mt }); } catch (e) { /* optional */ }
+          return res.status(200).json({ ok: true, status: "approved", subs: 0 });
+        }
         if (action === "approve") {
           let n = 0;
           try { n = await require("./_subs").activateOrder(mt, { method: "Manual · " + o.manual.method, txn: o.manual.tx }); }

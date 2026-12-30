@@ -177,3 +177,4 @@ details[open]>summary>.mp-chev{transform:rotate(-135deg)}
 .mp-ref b{font:800 13px ui-monospace,Menlo,monospace;letter-spacing:.02em;word-break:break-all}
 .mp-go2{display:flex;align-items:center;justify-content:center;width:100%;padding:14px 18px;border-radius:14px;background:#1a8f56;color:#fff;font:800 14.5px Manrope,sans-serif;text-decoration:none}
 .mp-done small{display:block;margin-top:8px;opacity:.6;font-size:12px}
+.mp-fc[hidden]{display:none}

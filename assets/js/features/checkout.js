@@ -118,8 +118,8 @@ function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "
   let PM=null;
   const ensurePM=function(cb) {
   if (window.PayMethods) return cb();
-  if (!document.querySelector('link[href*="pay-methods.css"]')) { var l = document.createElement("link"); l.rel = "stylesheet"; l.href = "/assets/css/components/pay-methods.css?v=8"; document.head.appendChild(l); }
-  var s = document.querySelector('script[src*="pay-methods.js"]'); if (!s) { s = document.createElement("script"); s.src = "/assets/js/features/pay-methods.js?v=20261230o"; document.head.appendChild(s); }
+  if (!document.querySelector('link[href*="pay-methods.css"]')) { var l = document.createElement("link"); l.rel = "stylesheet"; l.href = "/assets/css/components/pay-methods.css?v=9"; document.head.appendChild(l); }
+  var s = document.querySelector('script[src*="pay-methods.js"]'); if (!s) { s = document.createElement("script"); s.src = "/assets/js/features/pay-methods.js?v=20261230p"; document.head.appendChild(s); }
   s.addEventListener("load", cb);
   };
   const mountPM=()=>ensurePM(()=>{

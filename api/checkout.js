@@ -15,6 +15,33 @@ module.exports = async (req, res) => {
   try {
     const b = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
     if (!b.check) { const th = require("./_throttle"), wait = await th.hit("checkout:" + th.ipOf(req), 30, 600000); if (wait) { res.setHeader("Retry-After", String(wait)); return res.status(429).json({ error: "Too many orders from your connection. Please wait a few minutes and try again." }); } }
+    // Payment-link payment (/pay?amt=): no cart. The customer pays the amount they were sent and submits the Transaction ID; it lands in Admin > Payments to approve (nothing is delivered automatically).
+    if (b.linkpay) {
+      const lm = b.manual || {}, lMethod = clean(lm.method, 40), lTx = clean(lm.tx, 40).replace(/\s+/g, ""), lAmt = Math.round(Number(b.amount) || 0);
+      const lName = clean(b.name, 60), lPhone = clean(b.phone, 20).replace(/[^0-9+]/g, ""), lEmail = clean(b.email, 120).toLowerCase(), lFor = clean(b.for, 140);
+      if (!db.enabled()) return res.status(503).json({ error: "Please confirm your payment on WhatsApp for now." });
+      if (!(lAmt >= 1 && lAmt <= 1000000)) return res.status(400).json({ error: "This payment link has no amount. Please confirm on WhatsApp." });
+      if (lName.length < 2 || lPhone.replace(/\D/g, "").length < 10) return res.status(400).json({ error: "Enter your name and a valid mobile number." });
+      if (lEmail && !EMAIL.test(lEmail)) return res.status(400).json({ error: "That email address doesn't look right." });
+      if (!lMethod || lTx.length < 4) return res.status(400).json({ error: "Enter how you paid and your Transaction ID." });
+      const th2 = require("./_throttle"), w2 = await th2.hit("manualpay:" + th2.ipOf(req), 12, 3600000);
+      if (w2) { res.setHeader("Retry-After", String(w2)); return res.status(429).json({ error: "Too many submissions. Please wait a little or message us on WhatsApp." }); }
+      const dupe = ((await db.rest("GET", `orders?manual->>tx=eq.${db.q(lTx)}&select=mtid&limit=1`).catch(() => [])) || [])[0];
+      if (dupe) return res.status(409).json({ error: "This Transaction ID was already submitted (reference " + dupe.mtid + "). If you need help, message us on WhatsApp.", ref: dupe.mtid });
+      const lref = Date.now().toString() + Math.floor(1000 + Math.random() * 9000);
+      const man = { status: "pending", kind: "link", method: lMethod, tx: lTx, amt: lAmt, total: lAmt, by: lName, for: lFor, at: new Date().toISOString() };
+      try { await db.rest("POST", "orders?on_conflict=mtid", [{ mtid: lref, email: lEmail || ("link-" + lref + "@payment.streamx.bd"), name: lName, phone: lPhone, lines: [{ name: "Payment link", plan: lFor || ("৳" + lAmt), price: lAmt, q: 1, months: null }], manual: man, pay_method: ("Manual · " + lMethod).slice(0, 60) }], "resolution=ignore-duplicates"); }
+      catch (e) { console.error("link payment not saved", e && e.message); return res.status(500).json({ error: "We could not save your payment just now. Please confirm it on WhatsApp." }); }
+      try {
+        const mail = require("./_mail");
+        if (process.env.RESEND_API_KEY) {
+          const m = mail.orderCopy(req, { ref: lref, paid: false, amount: lAmt, method: "MANUAL " + lMethod + " · " + lTx, name: lName, phone: lPhone, email: lEmail || "(no email)", items: "PAYMENT LINK TO CHECK" + (lFor ? ": " + lFor : ""), note: "", tip: "", env: "", date: new Date(Date.now() + 6 * 3600000).toISOString().replace("T", " ").slice(0, 16) + " (Dhaka)" });
+          await mail.send({ to: process.env.ORDER_EMAIL_TO || "streamx.com.bd@gmail.com", subject: "Payment to check · " + m.subject, html: m.html, text: m.text, replyTo: lEmail || undefined, idem: "manual-" + lref });
+        }
+      } catch (e) { console.error("link payment email failed", e && e.message); }
+      try { await require("./_activity").log("Manual payment submitted", { email: lEmail, name: lName, detail: "৳" + lAmt + " · " + lMethod + " · " + lTx + " · payment link" + (lFor ? " · " + lFor : "") + " · ref " + lref }); } catch (e) { /* optional */ }
+      return res.status(200).json({ manual: true, ref: lref, total: lAmt });
+    }
     // A signed-in customer (checkout or renewal): the email always comes from their verified session, never from the request.
     const sess = auth.verify(auth.bearer(req), "sess");
     if (b.renew && !sess) return res.status(401).json({ error: "Please sign in again." });
