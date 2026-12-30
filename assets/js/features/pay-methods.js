@@ -36,6 +36,7 @@ ${opt("gp", "GP", "#00a1e0", "Mobile Recharge", "Grameenphone · +5% extra", "Gr
 ${opt("", "", "#4F6BFF", "Bank Transfer", BANKS.length + " banks", "Bank transfer", `<div class="mp-bl">${bankBody}</div>`, `<span class="mp-lgs">${BANKS.map((b) => lg(b.k, b.ini, b.c, b.name)).join("")}</span>`)}
 </div>
 <div class="mp-f">
+  <div class="mp-h" data-h hidden>Your details</div>
   <label><span class="pay-l">Your name</span><input class="pm-in" data-f="name" type="text" autocomplete="name" placeholder="e.g. Rafiq Ahmed" maxlength="60"></label>
   <div class="mp-fa" data-amtwrap hidden><label><span class="pay-l">Amount you paid (৳)</span><input class="pm-in" data-f="amt" type="number" inputmode="decimal" min="1" placeholder="e.g. 450"></label></div>
   <div class="mp-fc" data-contact hidden>
@@ -43,6 +44,7 @@ ${opt("", "", "#4F6BFF", "Bank Transfer", BANKS.length + " banks", "Bank transfe
     <label><span class="pay-l">Email</span><input class="pm-in" data-f="email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com" maxlength="120"></label>
     <div class="mp-acct" data-acct><span class="mp-acct-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg></span><p data-acct-t>Your StreamX account opens with this email. Sign in with it any time to see your plans and renew.</p></div>
   </div>
+  <div class="mp-h" data-h hidden>Payment</div>
   <label><span class="pay-l" data-txl>Transaction ID or sender number</span><input class="pm-in" data-f="tx" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="e.g. 9A7B6C5D4E or 01XXXXXXXXX" maxlength="40"></label>
   <p class="pay-err" data-err role="alert"></p>
   <button class="btn mp-subm" type="button" hidden>Submit payment</button>
@@ -112,7 +114,7 @@ ${opt("", "", "#4F6BFF", "Bank Transfer", BANKS.length + " banks", "Bank transfe
     q(".mp-go").addEventListener("click", submitPm);
     /* "Submit payment": saves the payment for review (shop checks it in Admin), then offers WhatsApp with the reference. Only where the page can submit an order (checkout). */
     const sub = q(".mp-subm");
-    if (cfg.contact) q("[data-contact]").hidden = false;
+    if (cfg.contact) { q("[data-contact]").hidden = false; root.querySelectorAll("[data-h]").forEach((h) => { h.hidden = false; }); }
     if (cfg.submit) {
       sub.hidden = false; q(".mp-go").classList.add("mp-alt"); q(".mp-go").textContent = "Or confirm on WhatsApp ↗";
       sub.addEventListener("click", async () => {

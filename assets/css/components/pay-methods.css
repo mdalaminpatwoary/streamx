@@ -194,3 +194,10 @@ details[open]>summary>.mp-chev{transform:rotate(-135deg)}
 .mp-acc{display:flex;align-items:center;justify-content:center;width:100%;margin-bottom:10px;padding:14px 18px;border-radius:14px;background:#fff;color:#0e1129;font:800 14.5px Manrope,sans-serif;text-decoration:none}
 .mp-acc:hover{filter:brightness(.95)}
 .mp-done:focus{outline:0}
+/* even 12px rhythm between name, mobile, email, the account note and the reference field */
+.pm .mp-fc{gap:12px;margin-bottom:12px}
+.pm .mp-fc label{margin-bottom:0}
+.mp-h{margin:2px 0 12px;font:800 11px Manrope,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#8b93b3}
+.mp-h[hidden]{display:none}
+.mp-f>.mp-h:not(:first-child){margin-top:6px}
+.pm .mp-fc .pm-in.mp-lock{padding-right:42px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b93b3' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='10' width='16' height='10' rx='2.5'/%3E%3Cpath d='M8 10V7a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:18px}
