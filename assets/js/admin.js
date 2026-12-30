@@ -2223,6 +2223,55 @@
     bar.addEventListener("scroll", fade); window.addEventListener("resize", fade); fade(); zeros();
     new MutationObserver(zeros).observe(bar, { childList: true, subtree: true, characterData: true });
     bar.addEventListener("click", function (e) { var t = e.target.closest(".adm-tab"); if (t && t.scrollIntoView && bar.scrollWidth - bar.clientWidth > 4) t.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" }); });
+
+    /* Phones: the strip of 20+ tabs is replaced by one button (current page) that opens a sheet with every section as a tile. */
+    var side = document.querySelector(".adm-side"), sfoot = side && side.querySelector(".adm-sfoot");
+    if (!side || !sfoot) return;
+    var chev = '<svg class="cv" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+    var trig = document.createElement("button"); trig.type = "button"; trig.className = "adm-nvb"; trig.setAttribute("aria-haspopup", "dialog"); trig.setAttribute("aria-expanded", "false");
+    side.insertBefore(trig, sfoot);
+    var sheet = document.createElement("div"); sheet.className = "adm-nvs"; sheet.hidden = true; sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-modal", "true"); sheet.setAttribute("aria-label", "Admin sections");
+    sheet.innerHTML = '<div class="adm-nvd"></div><div class="adm-nvp"><i class="adm-nvh"></i><div class="adm-nvc"></div></div>';
+    document.body.appendChild(sheet);
+    function tabName(b) { return [].map.call(b.childNodes, function (n) { return n.nodeType === 3 ? n.textContent : ""; }).join("").trim(); }
+    function groupOf(b) { var g = b; while ((g = g.previousElementSibling)) if (g.classList.contains("adm-ng")) return g.textContent; return ""; }
+    function esc2(x) { return String(x).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+    function syncTrig() {
+      var on = bar.querySelector('.adm-tab[aria-selected="true"]'); if (!on) return;
+      var sv = on.querySelector("svg"), c = on.querySelector("i:not(.z)");
+      trig.innerHTML = (sv ? '<span class="ic">' + sv.outerHTML + "</span>" : "") + '<span class="tx"><small>' + esc2(groupOf(on)) + "</small><b>" + esc2(tabName(on)) + "</b></span>" + (c ? "<em>" + esc2(c.textContent.trim()) + "</em>" : "") + chev;
+    }
+    function build() {
+      var h = "", cur = "", open = false;
+      [].forEach.call(bar.children, function (el) {
+        if (el.classList.contains("adm-ng")) { if (open) h += "</div>"; h += '<p>' + esc2(el.textContent) + '</p><div class="adm-nvg">'; open = true; return; }
+        if (!el.classList.contains("adm-tab")) return;
+        var sv = el.querySelector("svg"), c = el.querySelector("i:not(.z)");
+        h += '<button type="button" class="adm-nvt' + (el.getAttribute("aria-selected") === "true" ? " on" : "") + '" data-t="' + el.dataset.t + '">' + (sv ? sv.outerHTML : "") + "<b>" + esc2(tabName(el)) + "</b>" + (c ? "<em>" + esc2(c.textContent.trim()) + "</em>" : "") + "</button>";
+      });
+      if (open) h += "</div>";
+      h += '<a class="adm-nvo" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Open site</a>';
+      sheet.querySelector(".adm-nvc").innerHTML = h;
+    }
+    var back = null;
+    function openM() { back = document.activeElement; build(); sheet.hidden = false; void sheet.offsetWidth; sheet.classList.add("open"); document.documentElement.classList.add("adm-lock"); trig.setAttribute("aria-expanded", "true"); var o = sheet.querySelector(".adm-nvt.on"); if (o) { o.focus({ preventScroll: true }); o.scrollIntoView({ block: "center" }); } }
+    function closeM(noFocus) { sheet.classList.remove("open"); document.documentElement.classList.remove("adm-lock"); trig.setAttribute("aria-expanded", "false"); setTimeout(function () { if (!sheet.classList.contains("open")) sheet.hidden = true; }, 260); if (!noFocus && back && back.focus) back.focus({ preventScroll: true }); }
+    trig.addEventListener("click", openM);
+    sheet.addEventListener("click", function (e) {
+      if (e.target.classList.contains("adm-nvd")) { closeM(); return; }
+      var b = e.target.closest(".adm-nvt"); if (!b) return;
+      var t = bar.querySelector('.adm-tab[data-t="' + b.dataset.t + '"]'); closeM(true); if (t) t.click();
+    });
+    window.addEventListener("keydown", function (e) {
+      if (!sheet.classList.contains("open")) return;
+      if (e.key === "Escape") { closeM(); return; }
+      if (e.key === "Tab") { var f = [].slice.call(sheet.querySelectorAll(".adm-nvt")), i = f.indexOf(document.activeElement); e.preventDefault(); f[e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : (i < 0 || i >= f.length - 1 ? 0 : i + 1)].focus(); }
+    });
+    window.matchMedia("(min-width:701px)").addEventListener("change", function (m) { if (m.matches && sheet.classList.contains("open")) { sheet.classList.remove("open"); sheet.hidden = true; document.documentElement.classList.remove("adm-lock"); trig.setAttribute("aria-expanded", "false"); } });
+    sheet.addEventListener("touchmove", function (e) { var pn = sheet.querySelector(".adm-nvp"); if (!pn.contains(e.target) || pn.scrollHeight <= pn.clientHeight) e.preventDefault(); }, { passive: false });
+    bar.querySelectorAll(".adm-tab").forEach(function (b) { b.addEventListener("click", function () { setTimeout(syncTrig, 0); }); });
+    new MutationObserver(syncTrig).observe(bar, { childList: true, subtree: true, characterData: true });
+    syncTrig();
   })();
 
   /* Buttons that press another button (no inline handlers, so the page can run under a strict Content-Security-Policy) */

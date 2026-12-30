@@ -21,11 +21,36 @@ const whenSeen=f=>prSeen?f():prQ.push(f);
   grid.addEventListener("scroll",()=>edge(grid,row),{passive:true});tabs.addEventListener("scroll",()=>edge(tabs,tabs.parentNode),{passive:true});addEventListener("resize",edges);
   const paint=anim=>{
     tabs.querySelectorAll(".pk-tab").forEach(t=>{const on=t.dataset.c===act;t.classList.toggle("on",on);t.setAttribute("aria-selected",on)});
+    if(typeof syncCat==="function")syncCat();
     grid.classList.remove("in");const g=groups.find(x=>x.id===act);
     grid.innerHTML=PRODUCTS.map((p,i)=>[p,i]).filter(x=>g.cats.includes(x[0].cat)).map(([p,i])=>`<button type="button" role="tab" class="pkchip${i===sel?" on":""}" data-i="${i}" aria-selected="${i===sel}"><i>${logo(p)}</i><span>${dn(p.name)}</span></button>`).join("");
     grid.scrollLeft=0;if(anim){void grid.offsetWidth;grid.classList.add("in")}
     requestAnimationFrame(edges);
   };
+  /* Phones: one "Category" button that opens a bottom sheet, instead of a row of tabs that scrolls sideways. */
+  const GI={Streaming:'<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 20h6M12 17v3"/>',"Music & Audio":'<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',"AI Tools":'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 17v4M17 19h4"/>',Productivity:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h9"/>',Learning:'<path d="M3 8l9-4 9 4-9 4z"/><path d="M7 10.5V16c0 1.5 2.2 3 5 3s5-1.5 5-3v-5.5"/>',"Social Media":'<path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/>',VPN:'<path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',More:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'};
+  const gi=id=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GI[id]||'<rect x="4" y="4" width="16" height="16" rx="3"/>'}</svg>`;
+  const cnt=g=>PRODUCTS.filter(p=>g.cats.includes(p.cat)).length;
+  const trig=document.createElement("button");trig.type="button";trig.className="pk-cat";trig.setAttribute("aria-haspopup","dialog");trig.setAttribute("aria-expanded","false");
+  tabs.parentNode.parentNode.insertBefore(trig,tabs.parentNode);
+  const sheet=document.createElement("div");sheet.className="pk-sheet";sheet.hidden=true;sheet.setAttribute("role","dialog");sheet.setAttribute("aria-modal","true");sheet.setAttribute("aria-label","Choose a category");
+  sheet.innerHTML=`<div class="pk-bd"></div><div class="pk-pn"><i class="pk-hd"></i><p>Category</p><div class="pk-ls">${groups.map(g=>`<button type="button" class="pk-it" data-c="${g.id}"><span class="ic">${gi(g.id)}</span><b>${g.label}</b><em>${cnt(g)}</em><svg class="ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></button>`).join("")}</div></div>`;
+  document.body.appendChild(sheet);
+  const syncCat=()=>{const g=groups.find(x=>x.id===act);trig.innerHTML=`<span class="ic">${gi(g.id)}</span><span class="tx"><small>Category</small><b>${g.label}</b></span><em>${cnt(g)}</em><svg class="cv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`;sheet.querySelectorAll(".pk-it").forEach(b=>b.classList.toggle("on",b.dataset.c===act))};
+  let lastF=null;
+  const openS=()=>{lastF=document.activeElement;sheet.hidden=false;void sheet.offsetWidth;sheet.classList.add("open");document.documentElement.classList.add("pk-lock");trig.setAttribute("aria-expanded","true");const o=sheet.querySelector(".pk-it.on");o&&o.focus({preventScroll:true})};
+  const closeS=()=>{sheet.classList.remove("open");document.documentElement.classList.remove("pk-lock");trig.setAttribute("aria-expanded","false");setTimeout(()=>{if(!sheet.classList.contains("open"))sheet.hidden=true},260);lastF&&lastF.focus&&lastF.focus({preventScroll:true})};
+  trig.addEventListener("click",openS);
+  sheet.addEventListener("click",e=>{if(e.target.classList.contains("pk-bd")){closeS();return}const b=e.target.closest(".pk-it");if(!b)return;if(b.dataset.c!==act){act=b.dataset.c;paint(true)}closeS()});
+  addEventListener("keydown",e=>{
+    if(!sheet.classList.contains("open"))return;
+    if(e.key==="Escape"){closeS();return}
+    if(e.key==="Tab"){const f=[...sheet.querySelectorAll(".pk-it")];if(!f.length)return;const a=document.activeElement,i=f.indexOf(a);e.preventDefault();f[e.shiftKey?(i<=0?f.length-1:i-1):(i<0||i>=f.length-1?0:i+1)].focus()}
+  });
+  /* leaving phone width with the sheet open (rotate, resize) must not leave the page locked */
+  matchMedia("(min-width:701px)").addEventListener("change",m=>{if(m.matches&&sheet.classList.contains("open")){sheet.classList.remove("open");sheet.hidden=true;document.documentElement.classList.remove("pk-lock");trig.setAttribute("aria-expanded","false")}});
+  /* iOS ignores overflow:hidden on the page, so stop touch-scroll on the backdrop and on the sheet when its list is not scrollable */
+  sheet.addEventListener("touchmove",e=>{const pn=sheet.querySelector(".pk-pn");if(!pn.contains(e.target)||pn.scrollHeight<=pn.clientHeight)e.preventDefault()},{passive:false});
   tabs.addEventListener("click",e=>{const t=e.target.closest(".pk-tab");if(!t||t.dataset.c===act)return;act=t.dataset.c;paint(true);t.scrollIntoView({inline:"center",block:"nearest",behavior:"smooth"})});
   grid.addEventListener("click",e=>{const b=e.target.closest(".pkchip");if(b)showPlans(+b.dataset.i)});
   const by=d=>grid.scrollBy({left:d*Math.max(240,grid.clientWidth*.7),behavior:"smooth"});
