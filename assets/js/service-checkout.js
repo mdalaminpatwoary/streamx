@@ -99,7 +99,7 @@ function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "
     cur.price = tot;
     $("#co-s").innerHTML = cur.rows.map(function (x) { return '<div><span>' + esc(x.label) + ' <em>×' + (x.q || 1) + '</em></span><b>' + esc(x.priceTxt) + '</b></div>'; }).join("") +
       (cur.unit ? '<div class="co-slots"><span>Devices <small>(1 device each)</small></span><span class="co-qs"><button type="button" data-sl="-1" aria-label="Fewer devices"' + (cur.items[0].q <= 1 ? " disabled" : "") + '>\u2212</button><b>' + cur.items[0].q + '</b><button type="button" data-sl="1" aria-label="More devices"' + (cur.items[0].q >= SLOTMAX ? " disabled" : "") + '>+</button></span></div>' : "") +
-      (d ? '<div class="co-disc"><span>Coupon ' + esc(cp.code) + '</span><b>−' + esc(cur.pre + fmt(d)) + '</b></div>' : "") +
+      (d ? '<div class="co-disc"><span>Coupon ' + esc(cp.code) + '</span><b>−' + esc(cur.pre + fmt(d)) + '</b></div>' : cp && cp.cashback ? '<div class="co-disc"><span>Coupon ' + esc(cp.code) + ' <em>cashback to balance</em></span><b>+' + esc(cur.pre + fmt(cp.cashback)) + '</b></div>' : "") +
       '<div class="co-tot"><span>Total</span><b>' + esc(tot) + "</b></div>";
     go.textContent = "Pay " + tot + " securely";
     var okM = cur.pre === "\u09F3" && !window.spGift;   /* a gift is paid online only: the link is created when the payment is confirmed */ $("#co-pm", m).hidden = !okM; pmSet(okM ? pmSaved() : "online");
@@ -130,7 +130,7 @@ function sessEmail(){try{var t=localStorage.getItem("sx_session");if(!t)return "
     gb.disabled = true; msg.className = "co-cpm"; msg.textContent = "Checking…";
     var se = sessEmail(), em = se || $("#co-e").value.trim();
     fetch("/api/checkout", { method: "POST", headers: se ? { "Content-Type": "application/json", Authorization: "Bearer " + localStorage.getItem("sx_session") } : { "Content-Type": "application/json" }, body: JSON.stringify({ check: true, coupon: code, email: EMAIL.test(em) ? em : "", deal: (function () { try { return sessionStorage.getItem("sx_deal") || undefined; } catch (e) { return undefined; } })(), items: cur.items }) })
-      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.discount) throw new Error(j.error || "Couldn't check the coupon. Please try again."); cp = { code: j.coupon, discount: j.discount }; gi.value = j.coupon; msg.className = "co-cpm ok"; msg.textContent = "Coupon applied. You save " + cur.pre + fmt(j.discount) + "."; paintSum(); }); })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !(j.discount || j.cashback)) throw new Error(j.error || "Couldn't check the coupon. Please try again."); cp = { code: j.coupon, discount: j.discount || 0, cashback: j.cashback || 0 }; gi.value = j.coupon; msg.className = "co-cpm ok"; msg.textContent = j.cashback ? "Coupon applied. You get " + cur.pre + fmt(j.cashback) + " cashback on your StreamX balance after payment." : "Coupon applied. You save " + cur.pre + fmt(j.discount) + "."; paintSum(); }); })
       .catch(function (x) { msg.className = "co-cpm bad"; msg.textContent = x.message; })
       .then(function () { gb.disabled = false; });
   }

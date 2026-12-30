@@ -24,10 +24,20 @@ async function apply(code, lines, email) {
     if (row.max_uses > 0 && used.length >= row.max_uses) throw bad("This coupon has been fully used.");
     if (row.per_email && email && used.some((o) => String(o.email).toLowerCase() === String(email).toLowerCase())) throw bad("You have already used this coupon.");
   }
+  // Cashback coupon: nothing comes off the price; the percent of the order goes back to the customer's balance once the order is paid (max_discount caps it).
+  if (row.kind === "cashback") { const cb = cashback(row, lines); if (!(cb >= 1)) throw bad("This coupon doesn't give cashback on this order."); return { code, discount: 0, cashback: cb, label: row.value + "% cashback" + (row.max_discount > 0 ? " up to ৳" + row.max_discount : "") }; }
   let d = row.kind === "fixed" ? row.value : Math.floor((base * row.value) / 100);
   if (row.kind !== "fixed" && row.max_discount > 0) d = Math.min(d, row.max_discount);
   d = Math.max(0, Math.min(d, base, subtotal - 1));
   if (!(d >= 1)) throw bad("This coupon doesn't give a discount on this order.");
   return { code, discount: d, label: row.kind === "fixed" ? "৳" + row.value + " off" : row.value + "% off" };
 }
-module.exports = { apply, norm, CouponError };
+/* Cashback in whole taka for a coupon row and priced cart lines [{name, price, q}]. */
+function cashback(row, lines) {
+  const svc = Array.isArray(row.services) ? row.services : [];
+  const base = lines.filter((l) => l && l.price > 0 && !/^(Balance top-up|Payment due)$/.test(String(l.name)) && (!svc.length || svc.includes(l.name))).reduce((s, l) => s + l.price * (l.q || 1), 0);
+  let c = Math.floor((base * row.value) / 100);
+  if (row.max_discount > 0) c = Math.min(c, row.max_discount);
+  return Math.max(0, c);
+}
+module.exports = { apply, norm, cashback, CouponError };

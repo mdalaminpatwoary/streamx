@@ -92,6 +92,13 @@ async function activateOrder(mtid, info) {
   if (!ord.paid) { try { await rest("PATCH", `orders?mtid=eq.${q(mtid)}`, { paid: true, paid_at: new Date().toISOString() }); } catch (e) { console.error("mark paid failed", e && e.message); } }
   let n = 0, allCarried = true, subLines = 0, wasRenewal = false;
   const lines = Array.isArray(ord.lines) ? ord.lines : [];
+  // A cashback coupon (e.g. YEAR27): the percent of the order goes to the customer's balance. The ledger ignores a repeated ref, so it is credited once.
+  if (ord.coupon && !isRsl && ord.email) {
+    try {
+      const cr = ((await rest("GET", `coupons?code=eq.${q(ord.coupon)}&kind=eq.cashback&select=*&limit=1`)) || [])[0];
+      if (cr) { const cb = require("./_coupon").cashback(cr, lines); if (cb > 0) { const w = await require("./_wallet").post(ord.email, cb, "cashback", "coupon-" + mtid, cr.code + " coupon cashback"); if (w && w.ok && !w.dup) { try { await require("./_activity").log("Coupon cashback", { email: ord.email, name: ord.name, service: "Balance", detail: "\u09f3" + cb + " cashback from " + cr.code + " \u00b7 order " + mtid }); } catch (e) { /* log is optional */ } } } }
+    } catch (e) { console.error("coupon cashback not added", e && e.message); }
+  }
   // "Balance top-up" lines add to the customer's balance (the ledger ignores a repeated order number, so refreshing the result page never credits twice).
   for (const l of lines) {
     if (l && l.name === "Balance top-up" && l.price > 0) {

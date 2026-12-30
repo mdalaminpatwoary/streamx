@@ -93,7 +93,7 @@ module.exports = async (req, res) => {
       try { cp = await coupons.apply(b.coupon, lines, email); }
       catch (e) { if (e instanceof coupons.CouponError) return res.status(400).json({ error: e.message, coupon: true }); throw e; }
     }
-    if (b.check) { if (!cp) return res.status(400).json({ error: "Enter a coupon code.", coupon: true }); const st = lines.reduce((s, l) => s + l.price * l.q, 0); return res.status(200).json({ coupon: cp.code, label: cp.label, discount: cp.discount, subtotal: st, total: st - cp.discount }); }
+    if (b.check) { if (!cp) return res.status(400).json({ error: "Enter a coupon code.", coupon: true }); const st = lines.reduce((s, l) => s + l.price * l.q, 0); return res.status(200).json({ coupon: cp.code, label: cp.label, discount: cp.discount, cashback: cp.cashback || 0, subtotal: st, total: st - cp.discount }); }
     // Private profile: the name and 4-digit PIN the customer chose while ordering (saved with the order; the PIN is encrypted)
     let prof = null;
     if (!special && b.profile) { try { prof = profreq.parse(b.profile); } catch (e) { return res.status(400).json({ error: e.message }); } }
@@ -116,7 +116,7 @@ module.exports = async (req, res) => {
       if (!sess) return res.status(401).json({ error: "Please sign in again." });
       const wallet = require("./_wallet"), subs = require("./_subs");
       const wm = Date.now().toString() + Math.floor(1000 + Math.random() * 9000);
-      const wsum = lines.map((l) => `${l.name} (${l.plan}) x${l.q}`).join("; ") + (cp ? ` | Coupon ${cp.code} -৳${cp.discount}` : "");
+      const wsum = lines.map((l) => `${l.name} (${l.plan}) x${l.q}`).join("; ") + (cp ? (cp.cashback ? ` | Coupon ${cp.code} (cashback)` : ` | Coupon ${cp.code} -৳${cp.discount}`) : "");
       let sp;
       try { sp = await wallet.post(email, -total, "spend", wm, wsum.slice(0, 120)); }
       catch (e) { console.error("wallet spend failed", e && e.message); return res.status(503).json({ error: "Balance is not available right now. Please pay another way." }); }
@@ -148,7 +148,7 @@ module.exports = async (req, res) => {
     const mtid = stamp; // unique, 10+ digits
     const ret = (s) => `${site}/payment-result.html?s=${s}&t=${mtid}&k=${auth.rkey(mtid)}`;   // k lets the customer (and only them) open a receipt with their details
     const itemName = (l) => `${l.name} (${l.plan}) ×${l.q}`;
-    const summary = lines.map((l) => `${l.name} (${l.plan}) x${l.q}`).join("; ") + (cp ? ` | Coupon ${cp.code} -৳${cp.discount}` : "");
+    const summary = lines.map((l) => `${l.name} (${l.plan}) x${l.q}`).join("; ") + (cp ? (cp.cashback ? ` | Coupon ${cp.code} (cashback)` : ` | Coupon ${cp.code} -৳${cp.discount}`) : "");
     const ip = clean((req.headers["x-forwarded-for"] || "").split(",")[0], 45) || "0.0.0.0";
 
     // Remember what was ordered so a confirmed payment can create the customer's subscription records. Never blocks checkout.
@@ -217,7 +217,7 @@ module.exports = async (req, res) => {
       valueA: comment,
       valueB: tip ? "Tip " + tip : "",
       valueC: ((b.renew && !special ? "Renewal | " : "") + summary).slice(0, 250),   // "Renewal | " lets the payment result page say "renewal received" instead of "delivery in 30 minutes"
-      valueD: cp ? "Coupon " + cp.code + " -" + cp.discount : "",
+      valueD: cp ? (cp.cashback ? "Coupon " + cp.code + " (cashback)" : "Coupon " + cp.code + " -" + cp.discount) : "",
       shippingMethod: "NO",
       noOfItem: String(lines.reduce((s, l) => s + l.q, 0)),
       productName: clean(lines.map(itemName).join(", "), 100),

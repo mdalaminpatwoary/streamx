@@ -739,11 +739,11 @@ module.exports = async (req, res) => {
       if (req.method === "POST") {
         const code = require("./_coupon").norm(body.code);
         if (code.length < 3) return res.status(400).json({ error: "The code needs at least 3 letters or numbers." });
-        const kind = body.kind === "fixed" ? "fixed" : "percent", value = Math.floor(Number(body.value));
-        if (!(value >= 1) || (kind === "percent" && value > 100) || value > 100000) return res.status(400).json({ error: kind === "percent" ? "Percent must be between 1 and 100." : "Enter the taka amount off." });
+        const kind = body.kind === "fixed" ? "fixed" : body.kind === "cashback" ? "cashback" : "percent", value = Math.floor(Number(body.value));
+        if (!(value >= 1) || (kind !== "fixed" && value > 100) || value > 100000) return res.status(400).json({ error: kind !== "fixed" ? "Percent must be between 1 and 100." : "Enter the taka amount off." });
         const num = (v, max) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0)));
         let exp = null; if (body.expires_at) { const d = new Date(body.expires_at); if (isNaN(d)) return res.status(400).json({ error: "Invalid expiry date." }); exp = d.toISOString(); }
-        const row = { code, kind, value, max_discount: kind === "percent" ? num(body.max_discount, 100000) : 0, min_order: num(body.min_order, 1000000), max_uses: num(body.max_uses, 1000000), per_email: body.per_email !== false, services: (Array.isArray(body.services) ? body.services : []).map((x) => clean(x, 60)).filter(Boolean).slice(0, 40), expires_at: exp, active: true, note: clean(body.note, 120) };
+        const row = { code, kind, value, max_discount: kind !== "fixed" ? num(body.max_discount, 100000) : 0, min_order: num(body.min_order, 1000000), max_uses: num(body.max_uses, 1000000), per_email: body.per_email !== false, services: (Array.isArray(body.services) ? body.services : []).map((x) => clean(x, 60)).filter(Boolean).slice(0, 40), expires_at: exp, active: true, note: clean(body.note, 120) };
         try { const out = (await db.rest("POST", "coupons", row, "return=representation"))[0]; return res.status(200).json({ row: out }); }
         catch (e) { if (/duplicate|unique|23505/i.test(e.message || "")) return res.status(409).json({ error: "That code already exists." }); throw e; }
       }
@@ -751,7 +751,7 @@ module.exports = async (req, res) => {
       if (!(cid > 0)) return res.status(400).json({ error: "Invalid coupon." });
       if (req.method === "PATCH") { await db.rest("PATCH", `coupons?id=eq.${cid}`, { active: !!body.active }); return res.status(200).json({ ok: true }); }
       if (req.method === "DELETE") {
-        if (!(await binRow("coupon", "coupons", cid, (r) => r.code, (r) => (r.kind === "percent" ? r.value + "% off" : "\u09f3" + r.value + " off") + (r.active ? "" : " \u00b7 paused")))) return res.status(500).json({ error: BINERR });
+        if (!(await binRow("coupon", "coupons", cid, (r) => r.code, (r) => (r.kind === "cashback" ? r.value + "% cashback" : r.kind === "percent" ? r.value + "% off" : "\u09f3" + r.value + " off") + (r.active ? "" : " \u00b7 paused")))) return res.status(500).json({ error: BINERR });
         await db.rest("DELETE", `coupons?id=eq.${cid}`); return res.status(200).json({ ok: true });
       }
     }

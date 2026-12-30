@@ -745,14 +745,14 @@
       var r = j.rows || []; $("#tc6").textContent = r.filter(function (c) { return c.active; }).length;
       $("#clist").innerHTML = r.length ? r.map(function (c) {
         var gone = c.expires_at && Date.parse(c.expires_at) < Date.now(), full = c.max_uses > 0 && c.used >= c.max_uses, st = !c.active ? "Paused" : gone ? "Expired" : full ? "Fully used" : "Active";
-        var rule = (c.kind === "fixed" ? "৳" + c.value + " off" : c.value + "% off" + (c.max_discount ? " (max ৳" + c.max_discount + ")" : "")) + (c.min_order ? " · min ৳" + c.min_order : "") + ((c.services || []).length ? " · " + esc(c.services.join(", ")) : " · whole cart") + (c.per_email ? " · once per email" : "") + (c.expires_at ? " · until " + esc(new Date(c.expires_at).toLocaleDateString("en-GB", { timeZone: "Asia/Dhaka", day: "numeric", month: "short", year: "numeric" })) : "");
+        var rule = (c.kind === "fixed" ? "৳" + c.value + " off" : c.kind === "cashback" ? c.value + "% cashback to balance" + (c.max_discount ? " (max ৳" + c.max_discount + ")" : "") : c.value + "% off" + (c.max_discount ? " (max ৳" + c.max_discount + ")" : "")) + (c.min_order ? " · min ৳" + c.min_order : "") + ((c.services || []).length ? " · " + esc(c.services.join(", ")) : " · whole cart") + (c.per_email ? " · once per email" : "") + (c.expires_at ? " · until " + esc(new Date(c.expires_at).toLocaleDateString("en-GB", { timeZone: "Asia/Dhaka", day: "numeric", month: "short", year: "numeric" })) : "");
         return '<div class="adm-rr"><span class="adm-av adm-cd">%</span><div><b class="adm-code">' + esc(c.code) + '</b> <span class="adm-pill ' + (st === "Active" ? "ok" : "warn") + '">' + st + "</span><p>" + rule + "</p><small>Used " + c.used + (c.max_uses ? " / " + c.max_uses : "") + " times · customers saved ৳" + (c.saved || 0).toLocaleString("en-US") + (c.note ? " · " + esc(c.note) : "") + '</small></div><div class="adm-cb"><button type="button" class="ac-btn ac-ghost ac-sm" data-ctog="' + c.id + '" data-on="' + (c.active ? 1 : 0) + '">' + (c.active ? "Pause" : "Resume") + '</button><button type="button" class="ac-btn ac-ghost ac-sm" data-cdel="' + c.id + '">Delete</button></div></div>';
       }).join("") : '<p class="ac-note">No coupons yet.</p>';
     }).catch(function (e) { $("#clist").innerHTML = '<p class="ac-msg err" style="display:block">' + esc(/coupons|DB|relation/i.test(e.message) ? "Coupons are not set up yet. Run the new SQL in Supabase first." : e.message) + "</p>"; });
   }
   document.addEventListener("change", function (e) {
     if (e.target.name !== "kind" || !e.target.form || e.target.form.id !== "cf") return;
-    var pc = e.target.value === "percent", f = e.target.form; $("#cvl").textContent = pc ? "Percent *" : "Taka off *"; f.value.max = pc ? 100 : 100000; f.value.placeholder = pc ? "10" : "100"; $("#cmaxw").hidden = !pc;
+    var pc = e.target.value !== "fixed", f = e.target.form; $("#cvl").textContent = e.target.value === "cashback" ? "Cashback percent *" : pc ? "Percent *" : "Taka off *"; f.value.max = pc ? 100 : 100000; f.value.placeholder = pc ? "10" : "100"; $("#cmaxw").hidden = !pc;
   });
   document.addEventListener("submit", function (e) {
     if (e.target.id !== "cf") return; e.preventDefault();
