@@ -411,7 +411,7 @@ module.exports = async (req, res) => {
       catch (e) { rows = await db.rest("GET", "notices?select=id,title,message,kind,created_at,expires_at&order=created_at.desc&limit=100"); }
       const now = Date.now();
       res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=600");
-      return res.status(200).json({ list: (rows || []).filter((n) => !n.expires_at || Date.parse(n.expires_at) > now).map((n) => ({ id: n.id, t: n.title, m: n.message, k: n.kind, pin: !!n.pinned, l: n.link || "", ll: n.link_label || "", at: n.created_at })) });
+      return res.status(200).json({ list: (rows || []).filter((n) => !n.expires_at || Date.parse(n.expires_at) > now).map((n) => ({ id: n.id, t: n.title, m: n.message, k: n.kind, pin: !!n.pinned, l: n.link || "", ll: n.link_label || "", at: n.created_at, x: n.expires_at || "" })) });
     }
     if (req.query.a === "pv") {
       const ids = String(req.query.ids || "").split(",").map((x) => x.trim()).filter((x) => /^\d{1,9}$/.test(x)).slice(0, 12);
