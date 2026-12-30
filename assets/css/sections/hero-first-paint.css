@@ -1,0 +1,17 @@
+/* Hero rules that must be in the inline first-paint CSS (not the late stylesheet), so the first frame is already the final layout. */
+@media(max-width:960px){
+  .hero{padding-top:100px;gap:16px}
+  .hero-text>.hx-act{order:4}
+}
+/* ---- Calm first paint: the hero is simply there. No blank page, no word-by-word build, no jump when the card arrives. ---- */
+.hx-title .w{opacity:1!important;transform:none!important;animation:none!important}
+.hx-title .grad .w{animation:none!important;will-change:auto!important;background-position:30% 0}
+.hero-text>:not(.hx-title){opacity:1!important;transform:none!important;animation:none!important}
+/* "priced for Bangladesh." is already red before the script splits it into words (it was white for a moment) */
+.hx-title .grad:not(:has(.w)){background:linear-gradient(100deg,#ed3124 10%,#ff7a59 45%,#ff4f3f 80%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+/* the featured card first shows without its entrance animation */
+.sp.first .sp-body.in>*,.sp.first .sp-phone.in .sp-ph-card{animation:none}
+.sp.first .sp-body.in .sp-logo{animation:sp-float 6s ease-in-out infinite}
+/* keep its place while the script builds it, so nothing below jumps */
+#hxSpot:empty{min-height:462px}
+@media(min-width:1180px){#hxSpot:empty{min-height:500px}}

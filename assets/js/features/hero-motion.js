@@ -53,18 +53,18 @@
       body.classList.remove("in");phone.classList.remove("in");card.classList.remove("shine");void body.offsetWidth;body.classList.add("in");phone.classList.add("in");card.classList.add("shine");
     };
     const show=i=>{
-      cur=i;const s=SP[i];
+      const first=cur===-1;cur=i;const s=SP[i];
       el("spLogo").style.setProperty("--bg",s.L.bg);el("spLogo").style.setProperty("--fg",s.L.fg);el("spLogo").innerHTML=lg(s);
       el("spName").textContent=s.n;el("spMeta").textContent=s.cat+(s.types>1?" \u00b7 "+s.types+" plan types":"");
       el("spDesc").textContent=s.desc;
       const top=s.chips.slice(0,2).map(c=>`<span>${c.replace(/</g,"&lt;")}</span>`).join(""),more=s.chips.length>2?`<span class="sp-more">+${s.chips.length-2} more</span>`:"";
       el("spChips").innerHTML=top+more;
-      countTo(s.from,price(s));el("spGo").href=s.href;el("spGo").setAttribute("aria-label","View "+s.n+" plans");
+      if(first)el("spPrice").textContent=price(s);else countTo(s.from,price(s));el("spGo").href=s.href;el("spGo").setAttribute("aria-label","View "+s.n+" plans");
       el("phLogo").style.setProperty("--bg",s.L.bg);el("phLogo").style.setProperty("--fg",s.L.fg);el("phLogo").innerHTML=lg(s);
       el("phName").textContent=s.n;el("phPlan").textContent=s.chips[0]||s.cat;
       el("phDays").textContent=DAYS[i%DAYS.length];el("phDate").textContent=fmtD(DAYS[i%DAYS.length]);
       stage.style.setProperty("--sc",col(s));btns.forEach((b,k)=>b.setAttribute("aria-pressed",k===i?"true":"false"));
-      play();
+      if(first){body.classList.add("in");phone.classList.add("in")}else{spot.classList.remove("first");play()}
     };
     const go=(i,instant)=>{
       if(i===cur)return;
@@ -78,6 +78,7 @@
     let sx=0,sy=0,tr=false;
     spot.addEventListener("touchstart",e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY;tr=e.touches.length===1},{passive:true});
     spot.addEventListener("touchend",e=>{if(!tr)return;tr=false;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.4){stop();go((cur+(dx<0?1:-1)+SP.length)%SP.length)}},{passive:true});
+    spot.classList.add("first"); /* the first card is simply there: no count-up, no rise-in */
     show(0);
     /* Automatic rotation is driven by the active tile's progress bar (6 s, CSS only): when it finishes, the next service shows.
        The bar pauses while the pointer is over the card, while text is selected and while the hero is off screen. */

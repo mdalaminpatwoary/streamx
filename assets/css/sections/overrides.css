@@ -3,8 +3,6 @@
 @media(max-width:960px){
   .hero-text>.hx-lead{order:3}
   .hero-text>.cta{order:4}
-  .hero-text>.hx-act{order:4}
-  .hero{padding-top:100px;gap:16px}
   .sp-stage{order:5}
 }
 .hx-tt small{font-size:11px}
