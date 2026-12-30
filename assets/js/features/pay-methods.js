@@ -23,8 +23,8 @@
   const amtNote = '<div class="mp-amt" data-amt hidden></div>';
   const opt = (k, ini, c, name, tag, via, body, logos, showT) => `<details class="mp-o" style="--c:${c}" data-via="${via}"><summary>${logos || lg(k, ini, c, name)}<span class="mp-ot${showT ? "" : " sr"}"><b>${name}</b><small>${tag}</small></span><i class="mp-chev" aria-hidden="true"></i></summary><div class="mp-ob">${body}${amtNote}</div></details>`;
   const bankBody = BANKS.map((b) => `<details class="mp-b" style="--c:${b.c}" data-via="${b.name}"><summary>${lg(b.k, b.ini, b.c, b.name)}<b class="sr">${b.name}</b><i class="mp-chev" aria-hidden="true"></i></summary><div class="mp-bd">${b.rows.map((r) => row(r[0], r[1])).join("")}</div></details>`).join("");
-  function html() {
-    return `<ol class="mp-steps"><li>Choose how you want to pay.</li><li>Send the exact total, then enter your payment reference.</li><li>Confirm on WhatsApp. We verify the payment and deliver.</li></ol>
+  function html(cfg) {
+    return `<ol class="mp-steps"><li>Choose how you want to pay.</li><li>Send the exact total, then enter your payment reference.</li><li>${cfg.submit ? "Tap Submit payment. We verify it and activate your plan." : "Confirm on WhatsApp. We verify the payment and deliver."}</li></ol>
 <div class="mp-list">
 ${opt("bkash", "bK", "#e2136e", "bKash", "Personal or Merchant", "bKash", `<div class="mp-sub"><p>Personal · Send Money</p>${row("Number", N1)}</div><div class="mp-sub"><p>Merchant · Payment</p>${row("Number", N2)}</div>`)}
 ${opt("nagad", "NG", "#f6602b", "Nagad", "Personal", "Nagad", `<div class="mp-sub"><p>Personal · Send Money</p>${row("Number", N3)}</div>`)}
@@ -39,10 +39,11 @@ ${opt("", "", "#4F6BFF", "Bank Transfer", BANKS.length + " banks", "Bank transfe
   <label><span class="pay-l">Your name</span><input class="pm-in" data-f="name" type="text" autocomplete="name" placeholder="e.g. Rafiq Ahmed" maxlength="60"></label>
   <div class="mp-fa" data-amtwrap hidden><label><span class="pay-l">Amount you paid (৳)</span><input class="pm-in" data-f="amt" type="number" inputmode="decimal" min="1" placeholder="e.g. 450"></label></div>
   <div class="mp-fc" data-contact hidden>
-    <label><span class="pay-l">Mobile number</span><input class="pm-in" data-f="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="01XXXXXXXXX" maxlength="20"></label>
-    <label><span class="pay-l">Email <em style="font-style:normal;opacity:.55">(optional)</em></span><input class="pm-in" data-f="email" type="email" autocomplete="email" placeholder="you@example.com" maxlength="120"></label>
+    <label><span class="pay-l">Your mobile number <em style="font-style:normal;opacity:.55">(for updates)</em></span><input class="pm-in" data-f="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="01XXXXXXXXX" maxlength="20"></label>
+    <label><span class="pay-l">Email</span><input class="pm-in" data-f="email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com" maxlength="120"></label>
+    <div class="mp-acct" data-acct><span class="mp-acct-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg></span><p data-acct-t>Your StreamX account opens with this email. Sign in with it any time to see your plans and renew.</p></div>
   </div>
-  <label><span class="pay-l" data-txl>Transaction ID or Mobile number</span><input class="pm-in" data-f="tx" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="e.g. 9A7B6C5D4E or 01XXXXXXXXX" maxlength="40"></label>
+  <label><span class="pay-l" data-txl>Transaction ID or sender number</span><input class="pm-in" data-f="tx" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="e.g. 9A7B6C5D4E or 01XXXXXXXXX" maxlength="40"></label>
   <p class="pay-err" data-err role="alert"></p>
   <button class="btn mp-subm" type="button" hidden>Submit payment</button>
   <button class="btn wa mp-go" type="button">Confirm on WhatsApp ↗</button>
@@ -54,7 +55,7 @@ ${opt("", "", "#4F6BFF", "Bank Transfer", BANKS.length + " banks", "Bank transfe
   function mount(root, cfg) {
     cfg = cfg || {};
     root.classList.add("pm");
-    root.innerHTML = html();
+    root.innerHTML = html(cfg);
     const q = (s) => root.querySelector(s), f = (n) => q('[data-f="' + n + '"]');
     function refresh() {
       const kn = cfg.knownName && cfg.knownName(), nl = f("name").closest("label");   // signed in and the name is known: no name box
@@ -70,7 +71,7 @@ ${opt("", "", "#4F6BFF", "Bank Transfer", BANKS.length + " banks", "Bank transfe
     }
     const refKind = (v) => v === "Binance" ? { l: "Order ID or Binance user name", ph: "e.g. 123456789 or username" }
       : (v === "Bank transfer" || BANKS.some((b) => b.name === v)) ? { l: "Reference number or Bank Account Number", ph: "e.g. reference no. or your account no." }
-      : { l: "Transaction ID or Mobile number", ph: "e.g. 9A7B6C5D4E or 01XXXXXXXXX" };
+      : { l: "Transaction ID or sender number", ph: "e.g. 9A7B6C5D4E or 01XXXXXXXXX" };
     const setVia = (v) => { via = v || ""; const k = refKind(via); q("[data-txl]").textContent = k.l; f("tx").placeholder = k.ph; };
     // One option open at a time; opening one fills "Paid with"
     root.addEventListener("toggle", (e) => {
@@ -120,6 +121,7 @@ ${opt("", "", "#4F6BFF", "Bank Transfer", BANKS.length + " banks", "Bank transfe
         const t = cfg.getTotal && cfg.getTotal(), amt = t || Number(f("amt") && f("amt").value) || 0;
         if (name.length < 2) return (er.textContent = "Please enter your name.");
         if (cfg.contact && String((f("phone") || {}).value || "").replace(/\D/g, "").length < 10) return (er.textContent = "Enter your mobile number so we can reach you.");
+        if (cfg.contact && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String((f("email") || {}).value || "").trim())) return (er.textContent = "Enter a valid email. Your StreamX account opens with it.");
         if (!via) return (er.textContent = "Tap the option you paid with above.");
         if (tx.length < 4) return (er.textContent = "Enter your " + refKind(via).l.replace(/^./, (c) => c.toLowerCase()) + ".");
         er.textContent = ""; if (cfg.onName) cfg.onName(name);
@@ -129,14 +131,14 @@ ${opt("", "", "#4F6BFF", "Bank Transfer", BANKS.length + " banks", "Bank transfe
           const ref = String(r.ref || ""), lines = (cfg.getLines && cfg.getLines()) || [];
           const msg = "Hi StreamX! I submitted my payment.\n\nReference: " + ref + "\n" + (lines.length ? lines.join("\n") + "\n" : "") + "Paid with: " + via + "\nTransaction ID / number: " + tx + "\nName: " + name;
           const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-          root.querySelector(".mp-f").outerHTML = `<div class="mp-done" role="status"><span class="mp-ok" aria-hidden="true">✓</span><b>Payment submitted</b><p>We will check it and start your order, usually within a few minutes. You will get an email once it is active.</p><div class="mp-ref"><span>Reference</span><b>${esc(ref)}</b></div><a class="btn wa mp-go2" href="https://wa.me/${WA}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Message us on WhatsApp ↗</a><small>Optional. It helps us find your payment faster.</small></div>`;
-          root.querySelectorAll(".mp-o").forEach((o) => { o.style.display = "none"; });
+          root.querySelector(".mp-f").outerHTML = `<div class="mp-done" role="status" tabindex="-1"><span class="mp-ok" aria-hidden="true">✓</span><b>Payment submitted</b><p>Thank you. We are checking your payment now.</p><ul class="mp-next"><li><i>1</i><span>We match your Transaction ID with our records. This usually takes a few hours, and sooner during the day.</span></li><li><i>2</i><span>Your plan is activated and we email you.</span></li><li><i>3</i><span>Sign in to your StreamX account to see it.</span></li></ul><div class="mp-ref"><span>Reference</span><b>${esc(ref)}</b></div><a class="mp-acc" href="/account/">View my account</a><a class="btn wa mp-go2" href="https://wa.me/${WA}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Message us on WhatsApp ↗</a><small>Optional. It helps us find your payment faster.</small></div>`;
+          root.querySelectorAll(".mp-o").forEach((o) => { o.style.display = "none"; }); const dn = root.querySelector(".mp-done"); if (dn) { dn.scrollIntoView({ behavior: "smooth", block: "center" }); dn.focus({ preventScroll: true }); }
           if (cfg.onDone) cfg.onDone(r);
         } catch (x) { er.textContent = (x && x.message) || "Could not submit. Please use WhatsApp instead."; sub.disabled = false; sub.classList.remove("busy"); sub.textContent = lb; }
       });
     }
     root.querySelector(".mp-f").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.stopPropagation(); submitPm(e); } });
-    return { refresh, setName: (n) => { if (n && !f("name").value) f("name").value = n; }, reset: () => { q("[data-err]").textContent = ""; } };
+    return { refresh, setContact: (c) => { c = c || {}; if (c.phone && !f("phone").value) f("phone").value = c.phone; if (c.email && !f("email").value) f("email").value = c.email; if (c.email && c.locked) { f("email").readOnly = true; f("email").classList.add("mp-lock"); const t = q("[data-acct-t]"); if (t) t.textContent = "Signed in. This payment and your plan go to your StreamX account (" + c.email + ")."; } }, setName: (n) => { if (n && !f("name").value) f("name").value = n; }, reset: () => { q("[data-err]").textContent = ""; } };
   }
   window.PayMethods = { mount };
 })();

@@ -306,6 +306,32 @@ const refunded = (req, ord, r = {}) => {
 };
 
 
+/* Sent to the customer when they submit a manual payment (received, being checked) or when it could not be matched. d = {name, ref, total, method, tx, for, reason} */
+const paymentReceived = (req, d) => {
+  const S = site(req), first = (d.name || "").trim().split(/\s+/)[0], tk = (n) => "৳" + Number(n).toLocaleString("en-US");
+  const tbl = rows([["Reference", "#" + String(d.ref || "").slice(-8).toUpperCase()], ["Amount", d.total ? tk(d.total) : ""], ["Paid with", d.method || ""], ["Transaction ID", d.tx || ""], ["For", d.for || ""]]);
+  return {
+    subject: "We received your payment · StreamX",
+    html: layout({ req, preheader: "Your payment is being checked. We will activate your plan right after.", eyebrow: "Payment received", title: first ? `${esc(first)}, we have your payment details` : "We have your payment details",
+      intro: "Thank you. We are checking your payment now, and your plan is activated as soon as it is confirmed. You will get another email from us when it is done. Checking usually takes a few hours, and sooner during the day.",
+      body: tbl, cta: [S + "/account/", "Open my StreamX account"], cta2: ["https://wa.me/" + WA + "?text=" + encodeURIComponent("Hi StreamX! About my payment, reference #" + String(d.ref || "").slice(-8).toUpperCase()), "Message us on WhatsApp"],
+      note: "Your StreamX account opens with this email address. Sign in with it any time to see your plans." }),
+    text: `We received your payment details.\nReference: #${String(d.ref || "").slice(-8).toUpperCase()}\n${d.total ? "Amount: " + tk(d.total) + "\n" : ""}Paid with: ${d.method || ""}\nTransaction ID: ${d.tx || ""}\n\nWe are checking it and will email you when your plan is active.\n${S}/account/`,
+  };
+};
+const paymentRejected = (req, d) => {
+  const S = site(req), first = (d.name || "").trim().split(/\s+/)[0];
+  const tbl = rows([["Reference", "#" + String(d.ref || "").slice(-8).toUpperCase()], ["Paid with", d.method || ""], ["Transaction ID", d.tx || ""]]);
+  return {
+    subject: "We could not confirm your payment · StreamX",
+    html: layout({ req, preheader: "We could not match your payment yet. Please message us.", eyebrow: "Payment not confirmed", title: first ? `${esc(first)}, we could not confirm your payment` : "We could not confirm your payment",
+      intro: "We could not find a payment that matches the details below" + (d.reason ? " (" + esc(d.reason) + ")" : "") + ". If you did pay, please message us on WhatsApp with a screenshot of the payment and we will sort it out right away. Nothing has been charged by us.",
+      body: tbl, cta: ["https://wa.me/" + WA + "?text=" + encodeURIComponent("Hi StreamX! About my payment, reference #" + String(d.ref || "").slice(-8).toUpperCase()), "Message us on WhatsApp"],
+      note: "A payment can take a little while to show on our side, especially at night or on a bank transfer." }),
+    text: `We could not confirm your payment (reference #${String(d.ref || "").slice(-8).toUpperCase()}, ${d.method || ""} ${d.tx || ""}).\nIf you paid, message us on WhatsApp with a screenshot and we will fix it.`,
+  };
+};
+
 /* Sent to the buyer once a gift is paid: the private link, safe to forward. g = {code, service, plan, to_name, send_on} */
 const giftReady = (req, g, buyerName) => {
   const S = site(req), first = (buyerName || "").trim().split(/\s+/)[0], url = S + "/gift/?c=" + g.code;
@@ -395,4 +421,4 @@ const renewalReceipt = (req, d) => {
   };
 };
 
-module.exports = { renewalReceipt, giftReady, accessEnded, payDueReminder, send, layout, signIn, delivered, activated, extended, refunded, profileChanged, passwordChanged, topPrize, rewardReady, rewardExpiring, emailChanged, orderCopy, esc, site };
+module.exports = { paymentReceived, paymentRejected, renewalReceipt, giftReady, accessEnded, payDueReminder, send, layout, signIn, delivered, activated, extended, refunded, profileChanged, passwordChanged, topPrize, rewardReady, rewardExpiring, emailChanged, orderCopy, esc, site };

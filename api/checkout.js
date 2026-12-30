@@ -18,27 +18,28 @@ module.exports = async (req, res) => {
     // Payment-link payment (/pay?amt=): no cart. The customer pays the amount they were sent and submits the Transaction ID; it lands in Admin > Payments to approve (nothing is delivered automatically).
     if (b.linkpay) {
       const lm = b.manual || {}, lMethod = clean(lm.method, 40), lTx = clean(lm.tx, 40).replace(/\s+/g, ""), lAmt = Math.round(Number(b.amount) || 0);
-      const lName = clean(b.name, 60), lPhone = clean(b.phone, 20).replace(/[^0-9+]/g, ""), lEmail = clean(b.email, 120).toLowerCase(), lFor = clean(b.for, 140);
+      const lSess = auth.verify(auth.bearer(req), "sess"), lName = clean(b.name, 60), lPhone = clean(b.phone, 20).replace(/[^0-9+]/g, ""), lEmail = (lSess && lSess.e ? String(lSess.e) : clean(b.email, 120)).toLowerCase(), lFor = clean(b.for, 140);
       if (!db.enabled()) return res.status(503).json({ error: "Please confirm your payment on WhatsApp for now." });
       if (!(lAmt >= 1 && lAmt <= 1000000)) return res.status(400).json({ error: "This payment link has no amount. Please confirm on WhatsApp." });
       if (lName.length < 2 || lPhone.replace(/\D/g, "").length < 10) return res.status(400).json({ error: "Enter your name and a valid mobile number." });
-      if (lEmail && !EMAIL.test(lEmail)) return res.status(400).json({ error: "That email address doesn't look right." });
+      if (!EMAIL.test(lEmail)) return res.status(400).json({ error: "Enter a valid email. Your StreamX account opens with it." });
       if (!lMethod || lTx.length < 4) return res.status(400).json({ error: "Enter how you paid and your Transaction ID." });
       const th2 = require("./_throttle"), w2 = await th2.hit("manualpay:" + th2.ipOf(req), 12, 3600000);
       if (w2) { res.setHeader("Retry-After", String(w2)); return res.status(429).json({ error: "Too many submissions. Please wait a little or message us on WhatsApp." }); }
-      const dupe = ((await db.rest("GET", `orders?manual->>tx=eq.${db.q(lTx)}&select=mtid&limit=1`).catch(() => [])) || [])[0];
-      if (dupe) return res.status(409).json({ error: "This Transaction ID was already submitted (reference " + dupe.mtid + "). If you need help, message us on WhatsApp.", ref: dupe.mtid });
+      const same = ((await db.rest("GET", `orders?manual->>txn=eq.${db.q(lTx.toUpperCase())}&manual->>status=eq.pending&email=eq.${db.q(lEmail)}&select=mtid&limit=1`).catch(() => [])) || [])[0];
+      if (same) return res.status(200).json({ manual: true, ref: same.mtid, total: lAmt, again: true });
       const lref = Date.now().toString() + Math.floor(1000 + Math.random() * 9000);
-      const man = { status: "pending", kind: "link", method: lMethod, tx: lTx, amt: lAmt, total: lAmt, by: lName, for: lFor, at: new Date().toISOString() };
-      try { await db.rest("POST", "orders?on_conflict=mtid", [{ mtid: lref, email: lEmail || ("link-" + lref + "@payment.streamx.bd"), name: lName, phone: lPhone, lines: [{ name: "Payment link", plan: lFor || ("৳" + lAmt), price: lAmt, q: 1, months: null }], manual: man, pay_method: ("Manual · " + lMethod).slice(0, 60) }], "resolution=ignore-duplicates"); }
+      const man = { status: "pending", kind: "link", method: lMethod, tx: lTx, txn: lTx.toUpperCase(), amt: lAmt, total: lAmt, by: lName, for: lFor, at: new Date().toISOString() };
+      try { await db.rest("POST", "orders?on_conflict=mtid", [{ mtid: lref, email: lEmail, name: lName, phone: lPhone, lines: [{ name: "Payment link", plan: lFor || ("৳" + lAmt), price: lAmt, q: 1, months: null }], manual: man, pay_method: ("Manual · " + lMethod).slice(0, 60) }], "resolution=ignore-duplicates"); }
       catch (e) { console.error("link payment not saved", e && e.message); return res.status(500).json({ error: "We could not save your payment just now. Please confirm it on WhatsApp." }); }
       try {
         const mail = require("./_mail");
         if (process.env.RESEND_API_KEY) {
-          const m = mail.orderCopy(req, { ref: lref, paid: false, amount: lAmt, method: "MANUAL " + lMethod + " · " + lTx, name: lName, phone: lPhone, email: lEmail || "(no email)", items: "PAYMENT LINK TO CHECK" + (lFor ? ": " + lFor : ""), note: "", tip: "", env: "", date: new Date(Date.now() + 6 * 3600000).toISOString().replace("T", " ").slice(0, 16) + " (Dhaka)" });
-          await mail.send({ to: process.env.ORDER_EMAIL_TO || "streamx.com.bd@gmail.com", subject: "Payment to check · " + m.subject, html: m.html, text: m.text, replyTo: lEmail || undefined, idem: "manual-" + lref });
+          const m = mail.orderCopy(req, { ref: lref, paid: false, amount: lAmt, method: "MANUAL " + lMethod + " · " + lTx, name: lName, phone: lPhone, email: lEmail, items: "PAYMENT LINK TO CHECK" + (lFor ? ": " + lFor : ""), note: "", tip: "", env: "", date: new Date(Date.now() + 6 * 3600000).toISOString().replace("T", " ").slice(0, 16) + " (Dhaka)" });
+          await mail.send({ to: process.env.ORDER_EMAIL_TO || "streamx.com.bd@gmail.com", subject: "Payment to check · " + m.subject, html: m.html, text: m.text, replyTo: lEmail, idem: "manual-" + lref });
         }
       } catch (e) { console.error("link payment email failed", e && e.message); }
+      try { if (process.env.RESEND_API_KEY) { const mail = require("./_mail"), m = mail.paymentReceived(req, { name: lName, ref: lref, total: lAmt, method: lMethod, tx: lTx, for: lFor }); await mail.send({ to: lEmail, subject: m.subject, html: m.html, text: m.text, idem: "manual-cust-" + lref }); } } catch (e) { console.error("customer payment mail failed", e && e.message); }
       try { await require("./_activity").log("Manual payment submitted", { email: lEmail, name: lName, detail: "৳" + lAmt + " · " + lMethod + " · " + lTx + " · payment link" + (lFor ? " · " + lFor : "") + " · ref " + lref }); } catch (e) { /* optional */ }
       return res.status(200).json({ manual: true, ref: lref, total: lAmt });
     }
@@ -107,7 +108,8 @@ module.exports = async (req, res) => {
     if (b.manual) {
       const dTx = clean((b.manual || {}).tx, 40).replace(/\s+/g, "");
       if (!clean((b.manual || {}).method, 40) || dTx.length < 4) return res.status(400).json({ error: "Enter how you paid and your Transaction ID." });
-      if (db.enabled()) { const dupe = ((await db.rest("GET", `orders?manual->>tx=eq.${db.q(dTx)}&select=mtid&limit=1`).catch(() => [])) || [])[0]; if (dupe) return res.status(409).json({ error: "This Transaction ID was already submitted (reference " + dupe.mtid + "). If you need help, message us on WhatsApp.", ref: dupe.mtid }); }
+      // The same Transaction ID twice is not refused (a bank or number reference can be reused): Admin > Payments warns you instead. Only an exact repeat from the same customer (a double tap) returns the first submission.
+      if (db.enabled()) { const same = ((await db.rest("GET", `orders?manual->>txn=eq.${db.q(dTx.toUpperCase())}&manual->>status=eq.pending&email=eq.${db.q(ordEmail.toLowerCase())}&select=mtid&limit=1`).catch(() => [])) || [])[0]; if (same) return res.status(200).json({ manual: true, ref: same.mtid, total, again: true }); }
     }
     // Pay with balance: the amount is taken from the customer's balance in one safe step, then the order is saved as paid and the subscription is created.
     if (b.wallet && !topup && !b.manual) {   // also pays a due from the balance
@@ -164,7 +166,7 @@ module.exports = async (req, res) => {
       const mm = b.manual || {}, mMethod = clean(mm.method, 40), mTx = clean(mm.tx, 40).replace(/\s+/g, "");
       if (!db.enabled()) return res.status(503).json({ error: "Please confirm your payment on WhatsApp for now." });
       if (!mMethod || mTx.length < 4) return res.status(400).json({ error: "Enter how you paid and your Transaction ID." });
-      const man = { status: "pending", method: mMethod, tx: mTx, amt: Math.max(0, Math.round(Number(mm.amt) || 0)), total, from: clean(mm.from, 30), by: clean(mm.name, 60) || name, at: new Date().toISOString() };
+      const man = { status: "pending", method: mMethod, tx: mTx, txn: mTx.toUpperCase(), amt: Math.max(0, Math.round(Number(mm.amt) || 0)), total, from: clean(mm.from, 30), by: clean(mm.name, 60) || name, at: new Date().toISOString() };
       try { const saved = await db.rest("PATCH", `orders?mtid=eq.${db.q(mtid)}`, { manual: man, pay_method: ("Manual · " + mMethod).slice(0, 60) }, "return=representation"); if (!saved || !saved[0]) throw new Error("order row missing"); }
       catch (e) { console.error("manual payment not saved", e && e.message); return res.status(500).json({ error: "We could not save your payment just now. Please confirm it on WhatsApp." }); }
       try {
@@ -174,6 +176,7 @@ module.exports = async (req, res) => {
           await mail.send({ to: process.env.ORDER_EMAIL_TO || "streamx.com.bd@gmail.com", subject: "Payment to check · " + m.subject, html: m.html, text: m.text, replyTo: email, idem: "manual-" + mtid });
         }
       } catch (e) { console.error("manual payment email failed", e && e.message); }
+      try { if (process.env.RESEND_API_KEY && EMAIL.test(ordEmail)) { const mail = require("./_mail"), m = mail.paymentReceived(req, { name, ref: mtid, total, method: mMethod, tx: mTx, for: lines.map((l) => l.name).join(", ") }); await mail.send({ to: ordEmail, subject: m.subject, html: m.html, text: m.text, idem: "manual-cust-" + mtid }); } } catch (e) { console.error("customer payment mail failed", e && e.message); }
       try { await require("./_activity").log("Manual payment submitted", { email: ordEmail, name, service: lines.map((l) => l.name).join(", "), detail: "৳" + total + " · " + mMethod + " · " + mTx + " · order " + mtid }); } catch (e) { /* optional */ }
       return res.status(200).json({ manual: true, ref: mtid, total });
     }

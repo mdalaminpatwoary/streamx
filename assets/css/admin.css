@@ -675,3 +675,16 @@ body:has(#panel:not([hidden])) .adm-gtop,.adm-wrap:has(#panel:not([hidden])) .ad
 @media(max-width:560px){[data-p="rmd"] .adm-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}[data-p="rmd"] .adm-btns .ac-btn{width:100%;min-height:46px;border-radius:14px;line-height:1.2}}
 /* Touch devices: bigger tap area for switches and tick boxes */
 @media(pointer:coarse){.adm-sw,.pv-sw{min-height:44px}label:has(>input[type=checkbox]):not(.adm-sw):not(.pv-sw),label:has(>input[type=radio]){padding-block:10px}}
+/* Manual payments */
+.mp-card.mp-flag{border-color:rgba(239,68,68,.55);box-shadow:0 0 0 1px rgba(239,68,68,.25) inset}
+.mp-dup{margin:8px 0;padding:10px 12px;border:1px solid rgba(239,68,68,.5);border-radius:12px;background:rgba(239,68,68,.1);color:#fecaca;font-size:12.5px;line-height:1.5}
+.mp-dup.soft{border-color:rgba(245,158,11,.5);background:rgba(245,158,11,.1);color:#fde68a}
+.mp-dup b{display:block;color:#fff;font-size:13px;margin-bottom:2px}
+.mp-dup span{display:block;opacity:.9}
+.mp-dup em{display:block;margin-top:4px;font-style:normal;font-weight:700}
+.mp-diff{display:inline-block;margin:4px 0 0;padding:3px 9px;border-radius:999px;background:rgba(245,158,11,.14);color:#fbbf24;font-size:11.5px;font-weight:700}
+.mpd-warn{margin-bottom:12px}.mpd-warn[hidden]{display:none}
+.mpd-tell{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px}
+.mpd-tell[hidden],#mpd-nw[hidden]{display:none}
+.mp-card{padding:16px 18px;margin:0 0 14px;border:1px solid var(--line,rgba(255,255,255,.1));border-radius:16px;background:rgba(255,255,255,.025)}
+.mp-card small{line-height:1.7}

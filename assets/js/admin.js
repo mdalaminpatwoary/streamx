@@ -385,6 +385,7 @@
       ["subs", "Unpaid", unp.length, late ? late + " overdue" : unp.length ? "none overdue yet" : "nobody owes you", "#ef4444", "M12 3v18M16.5 7.5c-.8-1.2-2.4-2-4.5-2-2.6 0-4.2 1.2-4.2 3s1.4 2.4 4.2 3 4.4 1.3 4.4 3.2-1.8 3.3-4.6 3.3c-2.2 0-3.9-.9-4.8-2.3"],
       ["subs", "Ending in 3 days", end3, end3 ? "worth a nudge" : "none this week", "#4f6bff", "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0"],
       ["rmd", "Reminders due", num("#tc8"), "renewal messages to send", "#22c55e", "M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0"],
+      ["mpay", "Payments to check", num("#tc11"), "submitted by customers", "#f97316", "M2.5 6h19v13h-19zM2.5 10.5h19M6.5 15h4"],
       ["rev", "Reviews to approve", num("#tc5"), "left by customers", "#a855f7", "m12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 17l-5.4 2.8 1.1-6.1L3.2 9.4l6.1-.8z"],
       ["bal", "Top-ups to approve", num("#tc7"), "added to balance", "#06b6d4", "M3 7h18v12H3zM3 11h18M16 15h2"]
     ];
@@ -2282,33 +2283,66 @@
   }
   /* Gifts: bought by customers (public/gift page); claimed ones become the recipient's subscription */
   /* Submitted manual payments: check the Transaction ID in your wallet app, then Approve (delivers like an online payment) or Reject. */
+  var MP = [];
   function mpLoad() {
     var box = $("#mplist"); if (!box) return;
     api("?manualpay=1").then(function (d) {
-      var g = d.rows || [], c = $("#tc11"); if (c) { c.textContent = d.pending || 0; c.classList.toggle("zero", !d.pending); }
-      if (!g.length) { box.innerHTML = '<p class="ac-note">No submitted payments yet.</p>'; return; }
-      box.innerHTML = g.map(function (r) {
-        var m = r.manual || {}, st = m.status || "pending", lk = m.kind === "link", when = new Date(m.at || r.created_at).toLocaleString("en-GB", { timeZone: "Asia/Dhaka", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-        var items = (r.items || []).map(function (l) { return esc((l.name || "") + (l.plan ? " · " + l.plan : "") + (l.q > 1 ? " ×" + l.q : "")); }).join("<br>");
-        var pill = st === "pending" ? '<span class="adm-pill warn">To check</span>' : st === "approved" ? '<span class="adm-pill ok">Approved</span>' : '<span class="adm-pill">Rejected</span>';
-        var ph = String(r.phone || "").replace(/[^0-9]/g, ""), wmsg = "Hi " + (r.name || "") + ", this is StreamX. About your payment (ref " + r.mtid + ", " + (m.method || "") + ", ID " + (m.tx || "") + "): ";
-        var wa = ph ? '<a class="ac-btn ac-sm" target="_blank" rel="noopener" href="https://wa.me/' + ph + "?text=" + encodeURIComponent(wmsg) + '">WhatsApp customer</a>' : "";
-        var act = st === "pending" ? '<button class="ac-btn ac-sm" data-mpok="' + esc(r.mtid) + '" type="button">Approve and deliver</button> <button class="ac-btn ac-sm ac-ghost" data-mpno="' + esc(r.mtid) + '" type="button">Reject</button> ' : "";
-        return '<div class="adm-rhr"><b>৳' + esc(m.total || "") + " · " + esc(m.method || "") + "</b> " + pill + '<br><small>Transaction ID: <b>' + esc(m.tx || "") + "</b>" + (m.amt ? " · customer says paid ৳" + esc(m.amt) : "") + " · sender name: " + esc(m.by || "") + " · " + esc(when) + " · ref " + esc(r.mtid) + "</small><br><small>" + esc(r.name || "") + " · " + esc(/@payment\.streamx\.bd$/.test(r.email || "") ? "(no email)" : r.email || "") + " · " + esc(r.phone || "") + (lk ? ' · <span class="adm-pill">Payment link</span>' : "") + (lk && m.for ? " · for " + esc(m.for) : "") + (r.coupon ? " · coupon " + esc(r.coupon) : "") + "</small><br><small>" + items + (m.note ? "<br>Note: " + esc(m.note) : "") + '</small><div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">' + act + wa + "</div></div>";
-      }).join("");
+      MP = d.rows || []; var c = $("#tc11"); if (c) { c.textContent = d.pending || 0; c.classList.toggle("zero", !d.pending); }
+      mpDraw(); if (typeof todayPaint === "function") try { todayPaint(); } catch (e) {}
     }).catch(function () { box.innerHTML = '<p class="ac-note">Could not load payments.</p>'; });
+  }
+  function mpDup(r) {
+    var d = r.dups; if (!d) return "";
+    return '<div class="mp-dup' + (d.soft ? " soft" : "") + '" role="alert"><b>' + (d.soft ? "Same number used as reference before" : "Same Transaction ID as another payment") + "</b>" + d.list.map(function (o) {
+      return "<span>Order " + esc(o.mtid) + " · " + esc(o.name || o.email || "") + " · ৳" + esc(o.total || "") + " · " + esc(o.status) + "</span>"; }).join("") + (d.soft ? "" : "<em>Do not approve this one unless it is a different payment.</em>") + "</div>";
+  }
+  function mpDraw() {
+    var box = $("#mplist"); if (!box) return;
+    if (!MP.length) { box.innerHTML = '<p class="ac-note">No submitted payments yet.</p>'; return; }
+    box.innerHTML = MP.map(function (r) {
+      var m = r.manual || {}, st = m.status || "pending", lk = m.kind === "link", when = new Date(m.at || r.created_at).toLocaleString("en-GB", { timeZone: "Asia/Dhaka", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+      var items = lk ? esc(m.for || "Payment link") : (r.items || []).map(function (l) { return esc((l.name || "") + (l.plan ? " · " + l.plan : "") + (l.q > 1 ? " ×" + l.q : "")); }).join("<br>");
+      var pill = st === "pending" ? '<span class="adm-pill warn">To check</span>' : st === "approved" ? '<span class="adm-pill ok">Approved</span>' : '<span class="adm-pill">Rejected</span>';
+      var ph = String(r.phone || "").replace(/[^0-9]/g, ""), wmsg = "Hi " + (r.name || "") + ", this is StreamX. About your payment (ref " + r.mtid + ", " + (m.method || "") + ", ID " + (m.tx || "") + "): ";
+      var wa = ph ? '<a class="ac-btn ac-sm" target="_blank" rel="noopener" href="https://wa.me/' + ph + "?text=" + encodeURIComponent(wmsg) + '">WhatsApp customer</a>' : "";
+      var act = st === "pending" ? '<button class="ac-btn ac-sm" data-mpok="' + esc(r.mtid) + '" type="button">Approve</button> <button class="ac-btn ac-sm ac-ghost" data-mpno="' + esc(r.mtid) + '" type="button">Reject</button> ' : "";
+      var diff = m.amt && Number(m.amt) !== Number(m.total) ? '<span class="mp-diff">Customer typed ৳' + esc(m.amt) + ", order is ৳" + esc(m.total) + "</span>" : "";
+      return '<div class="adm-rhr mp-card' + (r.dups && !r.dups.soft && st === "pending" ? " mp-flag" : "") + '"><b>৳' + esc(m.total || "") + " · " + esc(m.method || "") + "</b> " + pill + (lk ? ' <span class="adm-pill">Payment link</span>' : "") + mpDup(r) + '<br><small>Transaction ID: <b>' + esc(m.tx || "") + "</b> · sender name: " + esc(m.by || "") + " · " + esc(when) + " · ref " + esc(r.mtid) + "</small>" + diff + "<br><small>" + esc(r.name || "") + " · " + esc(r.email || "") + " · " + esc(r.phone || "") + (r.coupon ? " · coupon " + esc(r.coupon) : "") + "</small><br><small>" + items + (m.note ? "<br>Note: " + esc(m.note) : "") + '</small><div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">' + act + wa + "</div></div>";
+    }).join("");
+  }
+  var mpd = $("#mpdlg"), mpCur = null;
+  function mpOpen(kind, id) {
+    var r = MP.filter(function (x) { return x.mtid === id; })[0]; if (!r || !mpd) return; var m = r.manual || {};
+    mpCur = { kind: kind, id: id };
+    $("#mpd-t").textContent = kind === "approve" ? "Approve this payment?" : "Reject this payment?";
+    $("#mpd-s").textContent = " ৳" + (m.total || "") + " · " + (m.method || "") + " · " + (m.tx || "");
+    var w = $("#mpd-w"); w.hidden = !(r.dups && kind === "approve"); w.innerHTML = r.dups ? mpDup(r) : "";
+    $("#mpd-p").textContent = kind === "approve" ? "Only approve after you saw this Transaction ID and the amount in your wallet or bank app." + (m.kind === "link" ? " It will be marked as received. Nothing is delivered automatically, so add the subscription yourself." : " The customer's plan is activated right away.") : "The order stays unpaid. Nothing is delivered.";
+    $("#mpd-nw").style.display = kind === "approve" ? "none" : ""; $("#mpd-tl").style.display = kind === "approve" ? "none" : "flex"; $("#mpd-n").value = "";
+    var g = $("#mpdgo"); g.textContent = kind === "approve" ? (r.dups && !r.dups.soft ? "Approve anyway" : "Approve and deliver") : "Reject payment"; g.disabled = false;
+    if (!mpd.open) mpd.showModal();
+  }
+  if (mpd) {
+    $("#mpdx").addEventListener("click", function () { mpd.close(); }); $("#mpdno").addEventListener("click", function () { mpd.close(); });
+    $("#mpdgo").addEventListener("click", function () {
+      if (!mpCur) return; var g = this, body = mpCur.kind === "approve" ? { action: "approve" } : { action: "reject", note: $("#mpd-n").value.trim(), tell: $("#mpd-c").checked };
+      g.disabled = true;
+      api("?manualpay=" + encodeURIComponent(mpCur.id), { method: "PATCH", body: JSON.stringify(body) }).then(function (j) {
+        mpd.close();
+        if (body.action === "approve") {
+          var rr = MP.filter(function (x) { return x.mtid === mpCur.id; })[0], lk = rr && rr.manual && rr.manual.kind === "link";
+          if (j.subs > 0) toast("Approved. " + j.subs + " subscription" + (j.subs === 1 ? "" : "s") + " created.");
+          else if (lk) toast("Approved and marked as received.");
+          else toast("Approved, but no subscription was created. Check Orders and add it by hand.", 1);
+        }
+        else toast("Rejected.");
+        mpLoad(); orders();
+      }).catch(function (er) { g.disabled = false; toast(er.message || "Could not save.", 1); });
+    });
   }
   document.addEventListener("click", function (e) {
     var ok = e.target.closest("[data-mpok]"), no = e.target.closest("[data-mpno]");
-    if (ok) {
-      if (!confirm("Approve this payment? Only do this after you saw the Transaction ID and the amount in your wallet/bank app. The customer is activated right away.")) return;
-      ok.disabled = true;
-      api("?manualpay=" + encodeURIComponent(ok.dataset.mpok), { method: "PATCH", body: JSON.stringify({ action: "approve" }) }).then(function () { toast("Approved. The order is delivered."); mpLoad(); orders(); }).catch(function (er) { ok.disabled = false; toast(er.message || "Could not approve.", 1); });
-    } else if (no) {
-      var why = prompt("Reason for the customer (optional, kept in the record):", "Transaction ID not found"); if (why === null) return;
-      no.disabled = true;
-      api("?manualpay=" + encodeURIComponent(no.dataset.mpno), { method: "PATCH", body: JSON.stringify({ action: "reject", note: why }) }).then(function () { toast("Rejected."); mpLoad(); }).catch(function (er) { no.disabled = false; toast(er.message || "Could not reject.", 1); });
-    }
+    if (ok) mpOpen("approve", ok.dataset.mpok); else if (no) mpOpen("reject", no.dataset.mpno);
   });
   document.querySelectorAll('.adm-tab[data-t="mpay"]').forEach(function (b) { b.addEventListener("click", mpLoad); });
   function gfLoad() {

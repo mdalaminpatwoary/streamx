@@ -349,6 +349,10 @@ module.exports = async (req, res) => {
         const rows = (await db.rest("GET", "orders?manual=not.is.null&select=mtid,email,name,phone,lines,coupon,discount,created_at,paid,manual&order=created_at.desc&limit=200")) || [];
         const out = rows.map((o) => ({ mtid: o.mtid, email: o.email, name: o.name, phone: o.phone, created_at: o.created_at, paid: o.paid, manual: o.manual, coupon: o.coupon, discount: o.discount,
           items: (Array.isArray(o.lines) ? o.lines : []).map((l) => ({ name: l && l.name, plan: l && l.plan, q: l && l.q, price: l && l.price })) }));
+        // Same Transaction ID on more than one submission: flag every one of them (a phone-style reference is only a soft warning).
+        const key = (x) => String((x.manual && (x.manual.txn || x.manual.tx)) || "").replace(/\s+/g, "").toUpperCase(), by = {};
+        out.forEach((x) => { const k = key(x); if (k) (by[k] = by[k] || []).push(x); });
+        out.forEach((x) => { const k = key(x), others = (by[k] || []).filter((y) => y.mtid !== x.mtid); if (others.length) x.dups = { soft: /^\+?\d{10,14}$/.test(k), list: others.map((y) => ({ mtid: y.mtid, name: y.name, email: y.email, status: y.manual.status, at: y.manual.at || y.created_at, total: y.manual.total })) }; });
         out.sort((a, b) => (a.manual.status === "pending" ? 0 : 1) - (b.manual.status === "pending" ? 0 : 1));
         return res.status(200).json({ rows: out, pending: out.filter((x) => x.manual.status === "pending").length });
       }
@@ -374,6 +378,7 @@ module.exports = async (req, res) => {
           try { await require("./_activity").log("Manual payment approved", { email: o.email, name: o.name, detail: "৳" + (o.manual.total || "") + " · " + o.manual.method + " · " + o.manual.tx + " · order " + mt }); } catch (e) { /* optional */ }
           return res.status(200).json({ ok: true, status: "approved", subs: n });
         }
+        try { if (body.tell !== false && process.env.RESEND_API_KEY && /^[^\s@]+@[^\s@]+$/.test(o.email || "")) { const mail = require("./_mail"), m = mail.paymentRejected(req, { name: o.name, ref: mt, method: o.manual.method, tx: o.manual.tx, reason: man.note }); await mail.send({ to: o.email, subject: m.subject, html: m.html, text: m.text, idem: "manual-rej-" + mt }); } } catch (e) { console.error("reject mail failed", e && e.message); }
         try { await require("./_activity").log("Manual payment rejected", { email: o.email, name: o.name, detail: o.manual.method + " · " + o.manual.tx + " · order " + mt + (man.note ? " · " + man.note : "") }); } catch (e) { /* optional */ }
         return res.status(200).json({ ok: true, status: "rejected" });
       }
