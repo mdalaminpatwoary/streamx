@@ -65,10 +65,12 @@ async function addSub(s) {
 /* A renewal keeps the customer's account: copy the login (email/number, password, profile, PIN, devices) from their latest earlier purchase of the same plan onto the new row.
    Returns true when the new row now has an account, so the order needs no hand delivery. */
 const ACCT_COPY = "acct_email,acct_pass,acct_otp,acct_profile,acct_pin,acct_mode,acct_phone,acct_family,acct_devices,first_slot,vpn_required,vpn_country";
-async function carryAccount(row, email, phone) {
+async function carryAccount(row, email, phone, opts) {
   try {
     if (!row || !row.id) return false;
-    const base = `subscriptions?service=eq.${q(row.service)}&plan=eq.${q(row.plan)}&id=neq.${row.id}&select=${ACCT_COPY},end_date&order=end_date.desc&limit=5`;
+    // opts.active: a gift for someone who already has a running plan of the same kind (e.g. Single Slot, any length) keeps their current account
+    const planF = opts && opts.active ? `plan=like.${q(String(row.plan).split(" \u00b7 ")[0])}*&end_date=gte.${dhakaToday()}` : `plan=eq.${q(row.plan)}`;
+    const base = `subscriptions?service=eq.${q(row.service)}&${planF}&id=neq.${row.id}&select=${ACCT_COPY},end_date&order=end_date.desc&limit=5`;
     const lists = [await rest("GET", base + `&email=eq.${q(normEmail(email))}`)];
     const ph = require("./_phone").cleanPhone(phone);
     if (ph && !(lists[0] || []).length) { try { lists.push(await rest("GET", base + `&phone=eq.${q(ph)}`)); } catch (e) { /* no phone column */ } }
@@ -176,4 +178,4 @@ async function activateOrder(mtid, info) {
   }
   return n;
 }
-module.exports = { dhakaToday, addMonths, endFor, validDate, normEmail, addSub, activateOrder, latestEnd };
+module.exports = { dhakaToday, addMonths, endFor, validDate, normEmail, addSub, activateOrder, latestEnd, carryAccount };

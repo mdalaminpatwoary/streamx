@@ -4,7 +4,7 @@
    The browser never sets a price or a status: the plan is priced by the server, and only a paid order makes a gift claimable. */
 const crypto = require("crypto");
 const db = require("./_db");
-const { dhakaToday, normEmail, addSub } = require("./_subs");
+const { dhakaToday, normEmail, addSub, carryAccount } = require("./_subs");
 
 const OCC = ["gift", "birthday", "eid", "anniversary", "thanks", "parents", "congrats", "love"];
 const AL = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";   // no 0/O/1/I/L
@@ -82,15 +82,18 @@ async function claim(code, email, name) {
     try { await require("./_sheet").syncSub(row.id); } catch (e) { /* the sheet is optional */ }
   }
   // A single-slot plan: hand over a ready account from the vault right now. With none ready (or a hiccup) the gift is delivered by hand, as before.
-  let delivered = false;
+  let delivered = false, kept = false;
   if (row && row.id) {
-    try {
+    // The recipient already has a running plan of this kind: the gift extends it and they keep the same login (no second account from the vault).
+    try { kept = await carryAccount(row, email, null, { active: true }); } catch (e) { kept = false; }
+    if (kept) { delivered = true; try { await require("./_sheet").syncSub(row.id); } catch (e) { /* the sheet is optional */ } }
+    else try {
       const v = require("./_vault");
       if (v.isSingle(r.plan)) { const a = await v.claim({ service: r.service, plan: r.plan, subId: row.id, email, mtid: "gift-" + code }); delivered = !!a; }
     } catch (e) { console.error("gift vault delivery skipped", e && e.message); }
     if (delivered) { try { await require("./_sheet").syncSub(row.id); } catch (e) { /* the sheet is optional */ } }
   }
-  try { await require("./_activity").log("Gift claimed", { email, name, service: r.service, sub_id: row && row.id, detail: r.plan + " from " + (r.buyer_name || r.buyer_email) + (delivered ? " · account handed over from the vault" : " · deliver this one") }); } catch (e) { /* optional */ }
+  try { await require("./_activity").log("Gift claimed", { email, name, service: r.service, sub_id: row && row.id, detail: r.plan + " from " + (r.buyer_name || r.buyer_email) + (kept ? " · extends their running plan, same login kept" : delivered ? " · account handed over from the vault" : " · deliver this one") }); } catch (e) { /* optional */ }
   return { service: r.service, plan: r.plan, delivered };
 }
 
