@@ -426,7 +426,7 @@
     if (!HIDSRV || !t) return;
     api("hide", { method: "POST", headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" }, body: JSON.stringify({ key: k, hide: on }) }).catch(function () { HIDSRV = false; });
   }
-  var EYE = '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', EYEOFF = '<path d="M3 3l18 18M10.6 6.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.7A17 17 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 4.3-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/>';
+  var EYEP = '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', EYEOFFP = '<path d="M3 3l18 18M10.6 6.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.7A17 17 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 4.3-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/>';
   function famHasPayer() { return !!(FAM && FAM.payers && FAM.payers.some(function (x) { return x.status === "active"; })); }
   /* the "Shared with family / Hidden from family" switch on each plan card (only shown once someone is linked to pay for this account) */
   function hidSync() {
@@ -436,7 +436,7 @@
       var b = c.querySelector("[data-hide]"); if (!b) return;
       var h = HID.indexOf(c.getAttribute("data-hk")) >= 0;
       b.classList.toggle("is-hid", h); b.setAttribute("aria-pressed", String(!h));
-      b.querySelector("svg").innerHTML = h ? EYEOFF : EYE; b.querySelector("span").textContent = h ? "Hidden from family" : "Shared with family";
+      b.querySelector("svg").innerHTML = h ? EYEOFFP : EYEP; b.querySelector("span").textContent = h ? "Hidden from family" : "Shared with family";
     });
   }
   function famPost(body) {
@@ -567,7 +567,7 @@
         '<div class="ac-id"><div class="ac-name">' + esc(s.service) + '<span class="ac-chip">' + st[0] + '</span></div><div class="ac-plan">' + esc(s.plan) + '</div>' + '</div>' + ring + tgl(cardOpen(s, idx)) + '</div><div class="ac-more">' +
         (calmRn ? "" : renewBar(s, msg)) +
         '<div class="ac-m3"><span>Started<b>' + fmt(s.start_date) + '</b></span><span>Expires<b>' + fmt(s.end_date) + '</b></span><span>Order<b>' + ref + '</b></span></div>' +
-        (s._left >= 0 ? loginBox(s) + (calmRn ? renewBar(s, msg) : "") + helpBox(s) : "") + (s._left >= 0 && !isGift(s) ? '<button type="button" class="ac-hide" data-hide="1" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+EYE+'</svg><span>Shared with family</span></button>' : "") + '</div></article>';
+        (s._left >= 0 ? loginBox(s) + (calmRn ? renewBar(s, msg) : "") + helpBox(s) : "") + (s._left >= 0 && !isGift(s) ? '<button type="button" class="ac-hide" data-hide="1" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+EYEP+'</svg><span>Shared with family</span></button>' : "") + '</div></article>';
     }).join("");
     if (rows.length) html = groupBanner() + html;
     if (arch.length) html = (html || "") + '<details class="ac-arch"><summary><span class="ac-archi">' + ic('<path d="M4 7h16M5 7v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7M9 11h6M6 4h12l1 3H5z"/>') + '</span><span class="ac-archt"><b>Subscription history</b><small>Past plans, kept for your records</small></span><em>' + arch.length + '</em><svg class="ac-archc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><ul class="ac-archl">' +

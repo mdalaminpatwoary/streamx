@@ -137,7 +137,13 @@ function upsert_(sh, rows) {
     }
     if (!acct) { skipped++; return; }   // no Netflix account assigned yet; it is placed when the account email is saved
     var block = -1, b;
-    for (b = 0; b < BLOCKS; b++) if (norm_(data[b * BLOCK_SIZE][0]) === norm_(acct)) { block = b; break; }
+    if (BLOCK_SIZE > 1) { for (b = 0; b < BLOCKS; b++) if (norm_(data[b * BLOCK_SIZE][0]) === norm_(acct)) { block = b; break; } }
+    else {   // one customer per row: several customers can share one account email (e.g. Chorki), so each takes the next free row
+      for (b = 0; b < BLOCKS; b++) if (!String(data[b][T.id]).trim() && !String(data[b][0]).trim()) { block = b; break; }
+      if (block < 0) for (b = 0; b < BLOCKS; b++) if (!String(data[b][T.id]).trim()) { block = b; break; }
+      if (block < 0) { errors.push("no free row for " + acct + " (id " + r.id + ")"); return; }
+      sh.getRange(FIRST_ROW + block, 1).setValue(acct); data[block][0] = acct; created = true;
+    }
     if (block < 0) {
       for (b = 0; b < BLOCKS; b++) if (!String(data[b * BLOCK_SIZE][0]).trim()) { block = b; break; }
       if (block < 0) { errors.push("no free account block for " + acct); return; }

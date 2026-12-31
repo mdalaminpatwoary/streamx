@@ -41,7 +41,7 @@ ${fontLine}
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
 </head>
 <body>
-<div class="ac-top"><a href="/"><img src="/assets/img/brand/logo.png" alt="StreamX" width="40" height="40"></a><a class="back" href="/">← Back to StreamX</a></div>
+<div class="ac-top"><a href="/"><img src="/assets/img/brand/logo-144.webp" alt="StreamX" width="40" height="40"></a><a class="back" href="/">← Back to StreamX</a></div>
 <main class="ac-wrap pv" style="width:min(820px,100% - 32px)">
   <div class="ac-eyebrow">Help</div>
   <h1>Frequently asked questions</h1>
@@ -56,5 +56,5 @@ ${items}
 </html>
 `;
 fs.mkdirSync(path.join(root, "faq"), { recursive: true });
-fs.writeFileSync(path.join(root, "faq/index.html"), html);
+fs.writeFileSync(path.join(root, "faq/index.html"), require("./skiplink").apply(html));
 console.log("faq/index.html:", FAQS.length, "questions");

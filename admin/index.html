@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="/assets/css/admin.css?v=20261231c4">
 </head>
 <body>
-<div class="ac-top adm-gtop"><a href="/"><img src="/assets/img/brand/logo.png" alt="StreamX" width="40" height="40"></a><a class="back" href="/">Open site</a></div>
+<div class="ac-top adm-gtop"><a href="/"><img src="/assets/img/brand/logo-144.webp" alt="StreamX" width="40" height="40"></a><a class="back" href="/">Open site</a></div>
 <main class="adm-wrap">
   <div class="adm-head"><div><div class="ac-eyebrow">Owner only</div><h1>StreamX admin</h1></div></div>
 
@@ -22,7 +22,7 @@
 
   <div id="panel" class="adm-app" hidden>
     <aside class="adm-side">
-      <a class="adm-brand" href="/"><img src="/assets/img/brand/logo.png" alt="" width="34" height="34"><span><b>StreamX</b><small>Admin console</small></span></a>
+      <a class="adm-brand" href="/"><img src="/assets/img/brand/logo-144.webp" alt="" width="34" height="34"><span><b>StreamX</b><small>Admin console</small></span></a>
       <nav class="adm-tabs" role="tablist" aria-label="Admin sections"><div class="adm-ng" aria-hidden="true">Overview</div><button class="adm-tab" role="tab" aria-selected="true" data-t="today" data-d="What needs you right now, and a quick customer lookup.">Today</button><div class="adm-ng" aria-hidden="true">Sales</div><button class="adm-tab" role="tab" aria-selected="false" data-t="orders" data-d="Paid orders waiting for delivery, and their history.">Orders<i id="tc1">0</i></button><button class="adm-tab" role="tab" aria-selected="false" data-t="mpay" data-d="Payments customers submitted after paying by bKash, Nagad, Rocket or bank. Check the Transaction ID in your wallet, then approve to deliver.">Payments<i id="tc11">0</i></button><button class="adm-tab" role="tab" aria-selected="false" data-t="subs" data-d="Everyone with a running subscription.">Active Users<i id="tc2">0</i></button><button class="adm-tab" role="tab" aria-selected="false" data-t="add" data-d="Add a customer and their account access by hand.">Add user</button><button class="adm-tab" role="tab" aria-selected="false" data-t="cust" data-d="Every customer who has bought from StreamX.">Customers<i id="tc4">0</i></button><button class="adm-tab" role="tab" aria-selected="false" data-t="rsl" data-d="Resellers you added by hand, their price list, and what they sold.">Resellers<i id="tcrs">0</i></button><button class="adm-tab" role="tab" aria-selected="false" data-t="gft" data-d="Gifts customers bought: who sent them, when they open, and whether they were claimed.">Gifts</button><div class="adm-ng" aria-hidden="true">Engagement</div><button class="adm-tab" role="tab" aria-selected="false" data-t="board" data-d="Notices shown to customers on the site.">Announcements<i id="tc3">0</i></button><button class="adm-tab" role="tab" aria-selected="false" data-t="rmd" data-d="Renewal reminders for subscriptions about to end.">Reminders<i id="tc8">0</i></button><button class="adm-tab" role="tab" aria-selected="false" data-t="rev" data-d="Reviews customers left on service pages.">Reviews<i id="tc5">0</i></button><div class="adm-ng" aria-hidden="true">Store</div><button class="adm-tab" role="tab" aria-selected="false" data-t="cpn" data-d="Discount codes and how often they were used.">Coupons<i id="tc6">0</i></button><button class="adm-tab" role="tab" aria-selected="false" data-t="bal" data-d="Store credit held by customers.">Balance<i id="tc7">0</i></button><button class="adm-tab" role="tab" aria-selected="false" data-t="vault" data-d="Single-slot accounts waiting for their next customer, and shared Netflix accounts with free slots. Set a new password and the next buyer gets it automatically.">Vault<i id="tc9">0</i></button><button class="adm-tab" role="tab" aria-selected="false" data-t="prod" data-d="Services, plans and prices on the site.">Products</button><div class="adm-ng" aria-hidden="true">System</div><button class="adm-tab" role="tab" aria-selected="false" data-t="act" data-d="Online orders and renewals, plus what was changed from this panel: expiry, plans, replacements, edits and deletes.">Activity</button><button class="adm-tab" role="tab" aria-selected="false" data-t="bin" data-d="Anything you deleted in Admin, kept for 60 days. Restore it with a single tap.">Bin</button><button class="adm-tab" role="tab" aria-selected="false" data-t="sheets" data-d="Send customers to the Active Users and Track Accounts Google Sheets.">Google Sheets</button><button class="adm-tab" role="tab" aria-selected="false" data-t="fwd" data-d="The Google script that forwards Netflix access-code and household emails to customers.">Netflix Forwarder<i id="tc10">0</i></button><button class="adm-tab" role="tab" aria-selected="false" data-t="mail" data-d="Read what arrived in the shared inbox. Read-only.">Mail</button><button class="adm-tab" role="tab" aria-selected="false" data-t="sec" data-d="Fingerprint sign-in for this panel.">Security</button></nav>
       <div class="adm-sfoot"><a class="adm-sl2" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Open site</a><button class="adm-sl2" id="sideout" type="button" aria-label="Sign out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 16l-4-4 4-4M6 12h10"/></svg>Sign out</button></div>
     </aside>
@@ -398,10 +398,14 @@
     <div><label for="ctx">Transaction ID</label><input class="ac-in" id="ctx" maxlength="60"></div>
     <div><label for="cch">Sold through</label><select class="ac-in" id="cch"></select></div>
     <div style="grid-column:1/-1;margin-top:6px"><label style="margin:0">New login <small>(optional: fill in to replace the customer's current login)</small></label></div>
-    <div><label for="cae">Login email</label><input class="ac-in" id="cae" type="text" maxlength="120" autocomplete="off" placeholder="name@gmail.com"></div>
-    <div><label for="cap">Password</label><input class="ac-in" id="cap" type="text" maxlength="120" autocomplete="off"></div>
-    <div><label for="caf">Profile name</label><input class="ac-in" id="caf" maxlength="60" autocomplete="off"></div>
-    <div><label for="cai">PIN</label><input class="ac-in" id="cai" maxlength="20" autocomplete="off"></div>
+    <div style="grid-column:1/-1"><label for="cam">How does the customer sign in?</label><select class="ac-in" id="cam"><option value="">Keep the current way</option><option value="email_pass">Email + password</option><option value="email_otp">Email + OTP (code sent to the account email)</option><option value="phone_otp">Number + OTP (code sent to the account number)</option><option value="own">Customer mail/number (activated on the customer's own account)</option></select></div>
+    <div data-cm=" email_pass email_otp"><label for="cae">Account email</label><input class="ac-in" id="cae" type="text" maxlength="120" autocomplete="off" placeholder="name@gmail.com"></div>
+    <div data-cm="phone_otp"><label for="caph">Account number</label><div class="adm-ph"><select class="ac-in" id="cacc"><option value="BD">BD +880</option><option value="IN">IN +91</option></select><input class="ac-in" id="caph" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="1712345678"></div></div>
+    <div data-cm=" email_pass"><label for="cap">Password</label><input class="ac-in" id="cap" type="text" maxlength="120" autocomplete="off"></div>
+    <div data-cm="own"><label for="caov">Activated on <small>(mail or number, blank = customer's email)</small></label><input class="ac-in" id="caov" maxlength="120" autocomplete="off"></div>
+    <div data-cm="own"><label for="caof">Family mail <small>(optional)</small></label><input class="ac-in" id="caof" maxlength="120" autocomplete="off"></div>
+    <div data-cm=" email_pass email_otp phone_otp"><label for="caf">Profile name</label><input class="ac-in" id="caf" maxlength="60" autocomplete="off"></div>
+    <div data-cm=" email_pass email_otp phone_otp"><label for="cai">PIN</label><input class="ac-in" id="cai" maxlength="20" autocomplete="off"></div>
     <div id="cnl" style="grid-column:1/-1" hidden>
       <label style="display:flex;gap:8px;align-items:center;margin:8px 0 6px"><input type="checkbox" id="cnlon" checked> <b id="cnlt">Also add the Netflix line</b></label>
       <div id="cnlb" class="adm-grid adm-grid2">
@@ -442,7 +446,7 @@
   <div class="adm-sec" style="margin-bottom:0"><div class="adm-lab">3. The new account <small>(shared by everyone above)</small></div></div><div id="wracc"></div></div>
   <p class="ac-note" id="wrerr" style="margin:8px 0 0;color:#f87171" hidden></p></div>
   <div class="adm-df"><button class="ac-btn ac-ghost" id="wrno" type="button">Cancel</button><button class="ac-btn" id="wrgo" type="button" hidden>Move all customers</button></div></dialog>
-<dialog id="rpdlg" class="adm-dlg"><div class="adm-dh"><div><b>Replace account</b><span id="rpsub"></span></div><button class="adm-x" id="rpx" type="button" aria-label="Close">✕</button></div>
+<dialog id="rpdlg" class="adm-dlg"><div class="adm-dh"><div><b>Replace account</b><span id="rpsub"></span></div><button class="adm-x" id="rpdx" type="button" aria-label="Close">✕</button></div>
   <div class="adm-cb"><div class="adm-sec"><div class="adm-lab">Why is it being replaced?</div><div class="adm-grid adm-grid2">
     <div><label for="rprs">Reason</label><select class="ac-in" id="rprs"><option>Account banned or suspended</option><option>Password stopped working</option><option>Account expired or removed</option><option>Wrong region</option><option>Customer request</option><option>Other</option></select></div>
     <div><label for="rpnt">Note <small>(optional, shown to the customer)</small></label><input class="ac-in" id="rpnt" maxlength="200" autocomplete="off"></div></div>
@@ -471,7 +475,7 @@
     <label class="adm-sw" style="margin-top:14px"><input type="checkbox" id="crp"><b></b><span>Remove profile photo</span></label>
     <button class="ac-btn ac-ghost ac-sm" id="cpkr" type="button" style="margin-top:14px">Remove fingerprint / Face ID devices</button><p class="adm-who" id="cpkm" style="margin:6px 0 0"></p>
     <div id="cfam" style="margin-top:16px"></div></div>
-    <div class="adm-sec"><label class="adm-sw"><input type="checkbox" id="cnt" checked><b></b><span>Notify the customer</span></label>
+    <div class="adm-sec"><label class="adm-sw"><input type="checkbox" id="cnn" checked><b></b><span>Notify the customer</span></label>
       <p class="ac-note" style="margin:8px 0 0">Sends an email and adds an update to the bell in My account. Turn it off only for silent typo fixes.</p>
       <div class="adm-prev" id="cprev"></div></div>
   </div>
@@ -486,7 +490,7 @@
   </div></div>
   <div class="adm-df"><button class="ac-btn ac-ghost" id="emno" type="button">Cancel</button><button class="ac-btn ac-ghost" id="emfp" type="button" hidden>Use fingerprint</button><button class="ac-btn" id="emgo" type="button" style="background:#dc2626">Change email</button></div></dialog>
 <dialog id="gdlg" class="adm-dlg"><div class="adm-dh"><div><b>Give access</b><span id="gds"></span></div><button class="adm-x" id="gx" type="button" aria-label="Close">✕</button></div><div id="gbody"></div><div class="adm-df"><button class="ac-btn ac-ghost" type="button" data-clickid="gx">Cancel</button><button class="ac-btn ac-ghost" id="gsave" type="button">Save access</button><button class="ac-btn" id="gdeliver" type="button">Save &amp; mark delivered</button></div></dialog>
-<dialog id="rdlg" class="adm-dlg"><div class="adm-dh"><div><b>Mark as refunded</b><span id="rds"></span></div><button class="adm-x" id="rdx" type="button" aria-label="Close">✕</button></div>
+<dialog id="rfdlg" class="adm-dlg"><div class="adm-dh"><div><b>Mark as refunded</b><span id="rds"></span></div><button class="adm-x" id="rfdx" type="button" aria-label="Close">✕</button></div>
   <div class="adm-cb">
     <div class="adm-sec"><div class="adm-lab">Refund details <small>(shown to the customer in the email)</small></div><div class="adm-grid2">
       <div><label for="rda">Amount refunded (৳)</label><input class="ac-in" id="rda" inputmode="numeric" maxlength="8" autocomplete="off"></div>
@@ -499,10 +503,10 @@
     <div class="adm-sec"><label class="adm-sw"><input type="checkbox" id="rdt" checked><b></b><span>Email the customer</span></label>
       <p class="ac-note" style="margin:8px 0 0">Send this only after the money has actually been sent back. The email includes the order, the refund details and the customer's details.</p></div>
   </div>
-  <div class="adm-df"><button class="ac-btn ac-ghost" type="button" data-clickid="rdx">Cancel</button><button class="ac-btn" id="rdsave" type="button">Mark refunded</button></div></dialog>
+  <div class="adm-df"><button class="ac-btn ac-ghost" type="button" data-clickid="rfdx">Cancel</button><button class="ac-btn" id="rdsave" type="button">Mark refunded</button></div></dialog>
 <div class="adm-toast" id="toast" role="status"></div>
 <script src="/assets/js/data/catalog.js?v=20261231e2" defer></script>
 <script src="/assets/js/data/countries.js?v=3" defer></script>
-<script src="/assets/js/admin.js?v=20261231b3" defer></script>
+<script src="/assets/js/admin.js?v=20261231b7" defer></script>
 </body>
 </html>

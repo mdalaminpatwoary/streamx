@@ -1,9 +1,9 @@
 /* Quietly saves the rest of the site on the visitor's device after the home page has finished loading, so the next pages open fast.
-   Runs only when the browser is idle, never on Data Saver / slow connections, and never touches prices, accounts or orders. */
+   Runs only when the browser is idle, never on Data Saver, 2G/3G or slow connections, and never touches prices, accounts or orders. */
 (function () {
   if (!("serviceWorker" in navigator) || !window.caches) return;
   var c = navigator.connection || {};
-  if (c.saveData || /(^|-)2g$/.test(c.effectiveType || "")) return;
+  if (c.saveData || /(^|-)[23]g$/.test(c.effectiveType || "") || (c.downlink && c.downlink < 1.5)) return;   // only on a fast connection: this is about 1 MB of background downloads
   var idle = window.requestIdleCallback || function (f) { return setTimeout(function () { f({ timeRemaining: function () { return 20; } }); }, 1500); };
   var PAGES = ["/", "/services/", "/explore/", "/top-rated/", "/about/", "/faq/"];
   function start() {

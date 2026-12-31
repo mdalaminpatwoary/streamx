@@ -200,7 +200,7 @@ module.exports = async (req, res) => {
     const last = msgs[msgs.length - 1];
     if (!last || last.role !== "user" || last.content.length < 2) return res.status(400).json({ error: "Ask a question." });
     if (/\b\d{12,}\b|[\w.+-]+@[\w-]+\.[\w.]+/.test(last.content)) return res.status(400).json({ error: "Please do not share personal or card details here." });
-    const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "x";
+    const ip = require("./_throttle").ipOf(req);   /* trusted visitor address (Cloudflare header only when the request really came through Cloudflare), not a header the caller can fake */
     if (limited(ip)) return res.status(429).json({ error: "Too many questions right now." });
     const page = String(body.page || "").replace(/[^\w\/.#-]/g, "").slice(0, 80);
     const convo = [{ role: "system", content: system(msgs.map((m) => m.content).join(" "), page, await news()) }].concat(msgs);

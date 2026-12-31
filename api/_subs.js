@@ -96,7 +96,15 @@ async function activateOrder(mtid, info) {
   if (ord.coupon && !isRsl && ord.email) {
     try {
       const cr = ((await rest("GET", `coupons?code=eq.${q(ord.coupon)}&kind=eq.cashback&select=*&limit=1`)) || [])[0];
-      if (cr) { const cb = require("./_coupon").cashback(cr, lines); if (cb > 0) { const w = await require("./_wallet").post(ord.email, cb, "cashback", "coupon-" + mtid, cr.code + " coupon cashback"); if (w && w.ok && !w.dup) { try { await require("./_activity").log("Coupon cashback", { email: ord.email, name: ord.name, service: "Balance", detail: "\u09f3" + cb + " cashback from " + cr.code + " \u00b7 order " + mtid }); } catch (e) { /* log is optional */ } } } }
+      /* The limits are checked when the code is applied, but several checkouts can be opened before any is paid. So they are checked again here, in the order the orders were paid: an order past the limit keeps its payment but gets no cashback. */
+      let over = false;
+      if (cr && (cr.per_email || cr.max_uses > 0)) {
+        const paidOrders = (await rest("GET", `orders?coupon=eq.${q(ord.coupon)}&paid=eq.true&select=mtid,email,paid_at&order=paid_at.asc.nullslast,mtid.asc&limit=5000`)) || [];
+        const at = paidOrders.findIndex((x) => x.mtid === mtid), before = at < 0 ? paidOrders.filter((x) => x.mtid !== mtid) : paidOrders.slice(0, at);
+        over = (cr.max_uses > 0 && before.length >= cr.max_uses) || (!!cr.per_email && before.some((x) => String(x.email || "").toLowerCase() === String(ord.email).toLowerCase()));
+        if (over) { try { await require("./_activity").log("Coupon limit reached", { email: ord.email, name: ord.name, service: "Balance", detail: cr.code + " already used up its limit before order " + mtid + ", so no cashback was added" }); } catch (e) { /* log only */ } }
+      }
+      if (cr && !over) { const cb = require("./_coupon").cashback(cr, lines); if (cb > 0) { const w = await require("./_wallet").post(ord.email, cb, "cashback", "coupon-" + mtid, cr.code + " coupon cashback"); if (w && w.ok && !w.dup) { try { await require("./_activity").log("Coupon cashback", { email: ord.email, name: ord.name, service: "Balance", detail: "\u09f3" + cb + " cashback from " + cr.code + " \u00b7 order " + mtid }); } catch (e) { /* log is optional */ } } } }
     } catch (e) { console.error("coupon cashback not added", e && e.message); }
   }
   // "Balance top-up" lines add to the customer's balance (the ledger ignores a repeated order number, so refreshing the result page never credits twice).

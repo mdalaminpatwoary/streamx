@@ -70,5 +70,5 @@ ${items.map(card).join("\n")}
 </body></html>
 `;
 fs.mkdirSync(path.join(ROOT, "adults"), { recursive: true });
-fs.writeFileSync(path.join(ROOT, "adults", "index.html"), html);
+fs.writeFileSync(path.join(ROOT, "adults", "index.html"), require("./skiplink").apply(html));
 console.log("adults/index.html:", items.map(p => p.name).join(", "));

@@ -777,7 +777,7 @@
         return '<div class="adm-lab" style="margin-top:18px">' + g[1] + " (" + r.length + ")</div>" + r.map(function (v) {
           var cp = function (t, val, l) { return val ? ' <button type="button" class="adm-cp" data-copy="' + esc(val) + '" aria-label="Copy ' + l + '" title="Copy ' + l + '">' + CPI + "</button>" : ""; };
           var who = v.status === "used" ? "With " + esc(v.assigned_email || "a customer") + (v.assigned_order === "admin" ? " (sold by hand)" : v.assigned_order ? " (online order)" : "") + (v.assigned_at ? " since " + esc(String(v.assigned_at).slice(0, 10)) : "") : v.prev_customer ? "Last customer: " + esc(v.prev_customer) : "";
-          var act = v.status === "used" ? "" : '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><input class="ac-in" data-vpw="' + v.id + '" placeholder="' + "New password" + '" maxlength="120" autocomplete="off" style="flex:1;min-width:180px"><button type="button" class="ac-btn" data-vsave="' + v.id + '">' + (v.status === "ready" ? "Change password" : "Save · mark ready") + "</button></div>" + (v.status === "needs_password" ? '<details style="margin-top:8px"><summary style="cursor:pointer;display:list-item"><small>Account is dead? Replace the login with a new account</small></summary><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><input class="ac-in" data-vne="' + v.id + '" placeholder="New account email" maxlength="120" autocomplete="off" style="flex:1;min-width:180px"><input class="ac-in" data-vnp="' + v.id + '" placeholder="Its password" maxlength="120" autocomplete="off" style="flex:1;min-width:140px"><button type="button" class="ac-btn" data-vrep="' + v.id + '">Replace · mark ready</button></div></details>' : "");
+          var act = v.status === "used" ? "" : '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><input class="ac-in" data-vpw="' + v.id + '" placeholder="' + "New password" + '" maxlength="120" autocomplete="off" style="flex:1;min-width:180px"><button type="button" class="ac-btn" data-vsave="' + v.id + '">' + (v.status === "ready" ? "Change password" : "Save · mark ready") + "</button></div>" + '<details style="margin-top:8px"><summary style="cursor:pointer;display:list-item"><small><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Edit profile name or PIN</small></summary><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><input class="ac-in" data-vpf="' + v.id + '" value="' + esc(v.profile || "") + '" placeholder="Profile name" maxlength="60" autocomplete="off" style="flex:1;min-width:140px"><input class="ac-in" data-vpn="' + v.id + '" value="' + esc(v.pin || "") + '" placeholder="PIN" maxlength="20" autocomplete="off" style="flex:1;min-width:100px"><button type="button" class="ac-btn" data-vpp="' + v.id + '">Save profile &amp; PIN</button></div><small class="adm-hint" style="display:block;margin-top:4px">Leave a box empty and save to clear it.</small></details>' + (v.status === "needs_password" ? '<details style="margin-top:8px"><summary style="cursor:pointer;display:list-item"><small>Account is dead? Replace the login with a new account</small></summary><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><input class="ac-in" data-vne="' + v.id + '" placeholder="New account email" maxlength="120" autocomplete="off" style="flex:1;min-width:180px"><input class="ac-in" data-vnp="' + v.id + '" placeholder="Its password" maxlength="120" autocomplete="off" style="flex:1;min-width:140px"><button type="button" class="ac-btn" data-vrep="' + v.id + '">Replace · mark ready</button></div></details>' : "");
           return '<div class="adm-rr" style="align-items:flex-start"><div style="flex:1;min-width:0"><b>' + esc(v.service) + " · " + esc(v.plan) + '</b> <span class="adm-pill ' + (v.status === "ready" ? "ok" : v.status === "used" ? "" : "warn") + '">' + (v.status === "ready" ? "Ready" : v.status === "used" ? "In use" : "Needs password") + "</span>" +
             "<p>" + esc(v.email) + cp("e", v.email, "email") + " · password: <code>" + esc(v.password || "(none)") + "</code>" + cp("p", v.password, "password") + (v.profile ? " · profile " + esc(v.profile) : "") + (v.pin ? " · PIN " + esc(v.pin) : "") + "</p>" +
             (v.status === "needs_password" && v.note ? '<small style="color:#ffb020;display:block;margin-top:2px">\u26a0 ' + esc(v.note) + "</small>" : "") + (who ? "<small>" + who + "</small>" : "") + act + '</div><button type="button" class="ac-btn" data-vdel="' + v.id + '" style="background:transparent;border:1px solid rgba(255,255,255,.18)">Delete</button></div>';
@@ -993,6 +993,9 @@
     var sv = e.target.closest("[data-vsave]"), dl = e.target.closest("[data-vdel]");
     if (sv) { var id = sv.dataset.vsave, inp = document.querySelector('[data-vpw="' + id + '"]'), pw = inp && inp.value.trim(); if (!pw) { toast("Enter the new password first.", true); return; }
       sv.disabled = true; api("?vault=" + id, { method: "PATCH", body: JSON.stringify({ password: pw }) }).then(function () { toast("Saved: ready for the next customer"); vaultList(); }).catch(function (er) { toast(er.message, true); sv.disabled = false; }); }
+    var pp = e.target.closest("[data-vpp]");
+    if (pp) { var pid = pp.dataset.vpp, pf = document.querySelector('[data-vpf="' + pid + '"]'), pn = document.querySelector('[data-vpn="' + pid + '"]');
+      pp.disabled = true; api("?vault=" + pid, { method: "PATCH", body: JSON.stringify({ profile: pf ? pf.value.trim() : "", pin: pn ? pn.value.trim() : "" }) }).then(function () { toast("Profile and PIN saved"); vaultList(); }).catch(function (er) { toast(er.message, true); pp.disabled = false; }); }
     var rp = e.target.closest("[data-vrep]");
     if (rp) { var rid = rp.dataset.vrep, ne = document.querySelector('[data-vne="' + rid + '"]'), np = document.querySelector('[data-vnp="' + rid + '"]'), em = ne && ne.value.trim(), pw2 = np && np.value.trim(); if (!em || !pw2) { toast("Enter the new account's email and password.", true); return; }
       rp.disabled = true; api("?vault=" + rid, { method: "PATCH", body: JSON.stringify({ email: em, password: pw2, note: "" }) }).then(function () { toast("Login replaced: ready for the next customer"); vaultList(); }).catch(function (er) { toast(er.message, true); rp.disabled = false; }); }
@@ -1033,15 +1036,15 @@
   }
   $("#of").addEventListener("change", drawOrders);
   $("#ot").addEventListener("change", function () { if (this.value === "renew") $("#of").value = "all"; drawOrders(); });
-  var rdlg = $("#rdlg"), rcur = null;
+  var rfdlg = $("#rfdlg"), rcur = null;
   function openRefund(id) {
     var o = ORD.filter(function (x) { return x.mtid === id; })[0]; if (!o) return; rcur = o;
     var tot = (o.lines || []).reduce(function (t, l) { return t + (l.price > 0 ? l.price * (l.q || 1) : 0); }, 0);
     $("#rds").textContent = (o.name || "") + " · " + o.email; $("#rda").value = tot || ""; $("#rdf").value = ""; $("#rdc").value = o.phone || ""; $("#rdr").value = ""; $("#rdn").value = ""; $("#rdt").checked = true;
-    if (rdlg.showModal) rdlg.showModal(); else rdlg.setAttribute("open", "");
+    if (rfdlg.showModal) rfdlg.showModal(); else rfdlg.setAttribute("open", "");
   }
-  var closeR = function () { if (rdlg.close) rdlg.close(); else rdlg.removeAttribute("open"); };
-  $("#rdx").addEventListener("click", closeR);
+  var closeR = function () { if (rfdlg.close) rfdlg.close(); else rfdlg.removeAttribute("open"); };
+  $("#rfdx").addEventListener("click", closeR);
   $("#rdsave").addEventListener("click", function () {
     if (!rcur) return; var b = this, id = rcur.mtid; b.disabled = true; b.textContent = "Saving…";
     var refund = { amount: +$("#rda").value || 0, fee: +$("#rdf").value || 0, method: $("#rdm").value, account: $("#rdc").value, ref: $("#rdr").value, note: $("#rdn").value, notify: $("#rdt").checked };
@@ -1387,7 +1390,7 @@
       return;
     }
     if (rp) { openReplace(SUBS[+rp.dataset.rep]); return; }
-    if (g) { cs = SUBS[+g.dataset.chg]; CP = cPlans(cs); $("#csub").textContent = (cs.name ? cs.name + " \u00b7 " : "") + cs.email + " \u00b7 " + cs.service + " \u00b7 now " + (cs.plan || ""); $("#cdsv").innerHTML = (P.some(function (x) { return x.name === cs.service; }) ? "" : "<option selected>" + esc(cs.service) + "</option>") + P.map(function (x) { return "<option" + (x.name === cs.service ? " selected" : "") + ">" + esc(x.name) + "</option>"; }).join(""); $("#cdsv").value = cs.service; cFill(); $("#camt").value = ""; $("#ctx").value = ""; $("#cpm").value = ""; $("#cch").value = ""; ["#cae", "#cap", "#caf", "#cai", "#cne", "#cnp", "#cnf", "#cni"].forEach(function (k) { $(k).value = ""; $(k).disabled = false; }); $("#cnlon").checked = true; CNV = []; $("#cnv").innerHTML = ""; $("#cerr").hidden = true; cInfo(); if (cdlg.showModal) cdlg.showModal(); else cdlg.setAttribute("open", ""); }
+    if (g) { cs = SUBS[+g.dataset.chg]; CP = cPlans(cs); $("#csub").textContent = (cs.name ? cs.name + " \u00b7 " : "") + cs.email + " \u00b7 " + cs.service + " \u00b7 now " + (cs.plan || ""); $("#cdsv").innerHTML = (P.some(function (x) { return x.name === cs.service; }) ? "" : "<option selected>" + esc(cs.service) + "</option>") + P.map(function (x) { return "<option" + (x.name === cs.service ? " selected" : "") + ">" + esc(x.name) + "</option>"; }).join(""); $("#cdsv").value = cs.service; cFill(); $("#camt").value = ""; $("#ctx").value = ""; $("#cpm").value = ""; $("#cch").value = ""; ["#cae", "#cap", "#caf", "#cai", "#caph", "#caov", "#caof", "#cne", "#cnp", "#cnf", "#cni"].forEach(function (k) { $(k).value = ""; $(k).disabled = false; }); $("#cam").value = ""; $("#cacc").value = "BD"; cMode(); $("#cnlon").checked = true; CNV = []; $("#cnv").innerHTML = ""; $("#cerr").hidden = true; cInfo(); if (cdlg.showModal) cdlg.showModal(); else cdlg.setAttribute("open", ""); }
     if (x) { xs = SUBS[+x.dataset.ext]; $("#xsub").textContent = (xs.name ? xs.name + " \u00b7 " : "") + xs.email + " \u00b7 " + xs.service + " " + (xs.plan || ""); $("#xmo").value = "1"; $("#xamt").value = ""; $("#xtx").value = ""; $("#xpm").value = ""; $("#xch").value = ""; $("#xlater").checked = false; $("#xdue").value = ""; var cmb = isCombo(xs.service) && /\s\u00b7\s(Netflix|Prime Video)$/.test(xs.plan || ""); $("#xsw").hidden = !cmb; $("#xsolo").checked = false; $("#xcvw").hidden = true; $("#xcv").checked = true; if (cmb) $("#xsolot").textContent = "Extend only " + /(Netflix|Prime Video)$/.exec(xs.plan)[1]; xLater(); $("#xerr").hidden = true; xPrev(); if (xdlg.showModal) xdlg.showModal(); else xdlg.setAttribute("open", ""); }
     if (b) { cur = SUBS[+b.dataset.edit]; $("#dt").textContent = (cur.manual_id ? "Manual ID " + cur.manual_id + " · " : "") + cur.service + " · " + cur.plan; $("#ds").textContent = cur.email; $("#dbody").innerHTML = detailsHTML(cur) + accessHTML(cur.access, cur.service); syncAccess($("#ddet").nextSibling); if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); }
     if (d) { var s = SUBS.filter(function (x) { return String(x.id) === d.dataset.del; })[0] || {}; delId = d.dataset.del; $("#delmail").checked = true; $("#delsub").textContent = (s.name ? s.name + " · " : "") + (s.email || "") + (s.service ? " · " + s.service + " " + (s.plan || "") : ""); $("#delpw").value = ""; $("#delerr").hidden = true; $("#delfp").hidden = !pkOk; if (deldlg.showModal) deldlg.showModal(); else deldlg.setAttribute("open", ""); setTimeout(function () { $("#delpw").focus(); }, 50); }
@@ -1422,7 +1425,7 @@
     if (rpdlg.showModal) rpdlg.showModal(); else rpdlg.setAttribute("open", "");
     api("?replace=" + s.id).then(function (d) { if (rps === s) rpHist(d.history); }).catch(function () { $("#rphist").innerHTML = ""; });
   }
-  $("#rpx").addEventListener("click", closeRp); $("#rpno").addEventListener("click", closeRp);
+  $("#rpdx").addEventListener("click", closeRp); $("#rpno").addEventListener("click", closeRp);
   $("#rpgo").addEventListener("click", function () {
     if (!rps) return; var acc = $("#rpacc").firstChild, b = $("#rpgo"), s = rps, vsel = $("#rpvw").hidden ? "" : $("#rpvs").value; acc.querySelectorAll("input:disabled").forEach(function (e) { e.disabled = false; });
     var body = readAccess(acc), er = accessError(acc); if (vsel) body.vault_id = +vsel;
@@ -1610,6 +1613,8 @@
     if (!CP.length) $("#cpl").innerHTML = "<option value=\"-1\">No plans listed for this service</option>";
     cInfo(); cNl();
   };
+  function cMode() { var m = $("#cam").value; cdlg.querySelectorAll("[data-cm]").forEach(function (d) { d.hidden = d.dataset.cm.split(" ").indexOf(m) < 0; }); }
+  $("#cam").addEventListener("change", cMode);
   $("#cdsv").addEventListener("change", function () { if (!cs) return; CP = cPlans(cs, $("#cdsv").value); cFill(); });
   $("#cpl").addEventListener("change", function () { if (cs) { cInfo(); cNl(); } });
   $("#cx").addEventListener("click", closeC); $("#cno").addEventListener("click", closeC);
@@ -1623,10 +1628,21 @@
     var pm = $("#cpm").value, tx = $("#ctx").value.trim(), ch = $("#cch").value;
     var body = addOnly ? {} : { plan: n.t, notes: ((cs.notes ? cs.notes + " | " : "") + "Plan " + cs.plan + " \u2192 " + n.t + " on " + today + (amt ? " \u00b7 " + (amt > 0 ? "+" : "-") + "\u09f3" + Math.abs(amt) : "") + (pm ? " \u00b7 " + pm : "") + (tx ? " \u00b7 " + tx : "") + (ch ? " \u00b7 " + ch : "")).slice(-200) };
     if (swS) { body.service = newSvc; if (n.m) body.months = n.m; body.notes = ((cs.notes ? cs.notes + " | " : "") + "Service " + cs.service + " " + cs.plan + " \u2192 " + newSvc + " " + n.t + " on " + today + (amt ? " \u00b7 " + (amt > 0 ? "+" : "-") + "\u09f3" + Math.abs(amt) : "") + (pm ? " \u00b7 " + pm : "") + (tx ? " \u00b7 " + tx : "")).slice(-200); }
-    var lgE = $("#cae").value.trim(), lgP = $("#cap").value.trim(), lgF = $("#caf").value.trim(), lgN = $("#cai").value.trim();
-    if (lgE || lgP || lgF || lgN) {   /* the new login, saved together with the plan */
-      if (lgE && !/^\S+@\S+\.\S+$/.test(lgE)) { er.textContent = "Enter a valid login email, or leave the login empty."; er.hidden = false; return; }
-      body.acct_mode = "email_pass"; if (lgE) body.acct_email = lgE; if (lgP) body.acct_pass = lgP; if (lgF) body.acct_profile = lgF; if (lgN) body.acct_pin = lgN;
+    var cm = $("#cam").value, own = cm === "own", lgE = $("#cae").value.trim(), lgP = $("#cap").value.trim(), lgF = $("#caf").value.trim(), lgN = $("#cai").value.trim(),
+        lgL = $("#caph").value.replace(/\D/g, "").replace(/^0/, ""), lgOv = $("#caov").value.trim(), lgFam = $("#caof").value.trim();
+    if (cm || lgE || lgP || lgF || lgN || lgL || lgOv || lgFam) {   /* the new login (any of the four sign-in ways), saved together with the plan */
+      if (lgE && cm !== "own" && !/^\S+@\S+\.\S+$/.test(lgE)) { er.textContent = "Enter a valid login email, or leave the login empty."; er.hidden = false; return; }
+      if (cm === "phone_otp" && !lgL) { er.textContent = "Enter the account number the code is sent to."; er.hidden = false; return; }
+      if (cm === "phone_otp" && lgL && lgL.length !== 10) { er.textContent = "Enter the 10-digit mobile number without the country code."; er.hidden = false; return; }
+      if (cm) body.acct_mode = cm;
+      if (cm === "email_pass" || cm === "email_otp" || !cm) { if (lgE) body.acct_email = lgE; }
+      if (cm === "email_pass" || !cm) { if (lgP) body.acct_pass = lgP; }
+      if (cm === "phone_otp") { if (lgL) body.acct_phone = ($("#cacc").value === "IN" ? "+91" : "+880") + lgL; }
+      if (own) { body.acct_email = lgOv.indexOf("@") > -1 ? lgOv : ""; body.acct_phone = lgOv && lgOv.indexOf("@") < 0 ? lgOv : ""; body.acct_pass = ""; body.acct_pin = ""; body.acct_profile = ""; body.acct_family = lgFam; }
+      else { if (lgF) body.acct_profile = lgF; if (lgN) body.acct_pin = lgN; }
+      if (cm === "email_otp" || cm === "phone_otp") { body.acct_pass = ""; }
+      if (cm === "email_otp" && lgE) body.acct_phone = "";
+      if (cm === "phone_otp" && lgL) body.acct_email = "";
     }
     if ((swS || addOnly) && isCombo(newSvc) && $("#cnlon").checked) {   /* the other combo line, added together with the switch */
       var vsel = $("#cnv").value, nE = $("#cne").value.trim(), nP = $("#cnp").value.trim();
@@ -1732,14 +1748,14 @@
   function stCh() { return !!ccur && ($("#cfl").value !== (ccur.flag || "") || $("#cnote").value.trim() !== (ccur.note || "")); }
   function waCh() { return !!ccur && $("#cwa").value.trim().replace(/\s+/g, " ") !== (ccur.wa_name || ""); }
   function cPaint() {
-    if (!ccur) return; var d = cDiff(), on = $("#cnt").checked;
+    if (!ccur) return; var d = cDiff(), on = $("#cnn").checked;
     var emCh = $("#cem").value.trim().toLowerCase() !== String(ccur.email).toLowerCase(); $("#csave").disabled = !d.length && !waCh() && !chCh() && !stCh() && !emCh;
     $("#cprev").className = "adm-prev" + (on ? "" : " off");
     $("#cprev").innerHTML = d.length ? "<b>" + (on ? "The customer will see" : "Silent change, no message sent") + "</b><ul>" + d.map(function (x) { return "<li>" + x[0] + ": " + x[1] + "</li>"; }).join("") + "</ul>" : waCh() || chCh() || stCh() ? "<b>Saved for you only</b>The WhatsApp, Facebook and Instagram names, the preferred channel and your flag and note are not announced to the customer, so no message is sent." : "<b>Preview</b>Change a field to see what the customer will be told.";
   }
   $("#crows").addEventListener("click", function (e) {
     var b = e.target.closest("[data-cedit]"); if (!b) return; ccur = CUS[+b.dataset.cedit];
-    $("#cds").textContent = ccur.email; $("#cem").value = ccur.email; $("#cnm").value = ccur.name || ""; $("#cph").value = ccur.phone || ""; $("#cwa").value = ccur.wa_name || ""; $("#cfb").value = ccur.fb || ""; $("#cig").value = ccur.ig || ""; $("#cpr").value = ccur.pref || ""; $("#cfl").value = ccur.flag || ""; $("#cnote").value = ccur.note || ""; $("#crp").checked = false; $("#cnt").checked = true; $("#cpkm").textContent = ""; cPaint();
+    $("#cds").textContent = ccur.email; $("#cem").value = ccur.email; $("#cnm").value = ccur.name || ""; $("#cph").value = ccur.phone || ""; $("#cwa").value = ccur.wa_name || ""; $("#cfb").value = ccur.fb || ""; $("#cig").value = ccur.ig || ""; $("#cpr").value = ccur.pref || ""; $("#cfl").value = ccur.flag || ""; $("#cnote").value = ccur.note || ""; $("#crp").checked = false; $("#cnn").checked = true; $("#cpkm").textContent = ""; cPaint();
     cFam();
     if (cedlg.showModal) cedlg.showModal(); else cedlg.setAttribute("open", "");
   });
@@ -1761,7 +1777,7 @@
     api("?family_del=" + encodeURIComponent(b.dataset.famdel), { method: "DELETE" }).then(function () { toast("Family link removed"); cFam(); }).catch(function (x) { b.disabled = false; toast((x && x.message) || "Could not remove it"); });
   });
   $("#cpkr").addEventListener("click", function () { if (!ccur) return; var b = this, m = $("#cpkm"); b.disabled = true; m.textContent = ""; api("?cpk=reset", { method: "POST", body: JSON.stringify({ email: ccur.email }) }).then(function (d) { m.textContent = d.removed ? d.removed + " device(s) removed. They can turn it on again after signing in with an email code." : "This customer had no devices saved."; }).catch(function (e) { m.textContent = e.message; }).then(function () { b.disabled = false; }); });
-  ["#cem", "#cnm", "#cph", "#cwa", "#cfb", "#cig", "#cnote"].forEach(function (s) { $(s).addEventListener("input", cPaint); }); ["#crp", "#cnt", "#cpr", "#cfl"].forEach(function (s) { $(s).addEventListener("change", cPaint); });
+  ["#cem", "#cnm", "#cph", "#cwa", "#cfb", "#cig", "#cnote"].forEach(function (s) { $(s).addEventListener("input", cPaint); }); ["#crp", "#cnn", "#cpr", "#cfl"].forEach(function (s) { $(s).addEventListener("change", cPaint); });
   var closeCE = function () { if (cedlg.close) cedlg.close(); else cedlg.removeAttribute("open"); };
   $("#cdx").addEventListener("click", closeCE);
   /* permanent email change: asks for the admin password (or a fingerprint) again, the server checks it too */
@@ -1780,7 +1796,7 @@
   }
   function runEm(headers) {
     var go = $("#emgo"), fp = $("#emfp"), er = $("#emerr"); go.disabled = true; fp.disabled = true; er.hidden = true;
-    var other = $("#cnm").value.trim() !== String(ccur.name || "") || $("#cph").value.trim() !== String(ccur.phone || "") || $("#cwa").value.trim() !== String(ccur.wa_name || "") || chCh() || stCh() || $("#crp").checked, notify = $("#cnt").checked, f = { name: $("#cnm").value, phone: $("#cph").value, wa_name: $("#cwa").value, fb_name: $("#cfb").value, ig_name: $("#cig").value, chat_pref: $("#cpr").value, admin_flag: $("#cfl").value, admin_note: $("#cnote").value, remove_photo: $("#crp").checked };
+    var other = $("#cnm").value.trim() !== String(ccur.name || "") || $("#cph").value.trim() !== String(ccur.phone || "") || $("#cwa").value.trim() !== String(ccur.wa_name || "") || chCh() || stCh() || $("#crp").checked, notify = $("#cnn").checked, f = { name: $("#cnm").value, phone: $("#cph").value, wa_name: $("#cwa").value, fb_name: $("#cfb").value, ig_name: $("#cig").value, chat_pref: $("#cpr").value, admin_flag: $("#cfl").value, admin_note: $("#cnote").value, remove_photo: $("#crp").checked };
     return api("?customer=" + encodeURIComponent(ccur.email), { method: "PATCH", headers: headers, body: JSON.stringify({ new_email: emNew, merge: emMerge }) }).then(function (d) {
       ccur.email = d.email; closeEm();
       var msg = d.warn || (d.merged ? "Merged into " + d.email + ". " + (d.mailedOld ? "The old address was emailed." : "") : "Email changed. " + (d.mailedOld ? "The old address was emailed. " : "") + "The customer signs in with " + d.email + " now.");
@@ -1806,7 +1822,7 @@
     if (!ccur) return; var b = this, ne = $("#cem").value.trim().toLowerCase();
     if (ne && ne !== String(ccur.email).toLowerCase()) { openEm(ne); return; }   /* permanent email change: password or fingerprint first */
     b.disabled = true; b.textContent = "Saving…"; b.classList.add("adm-busy");
-    api("?customer=" + encodeURIComponent(ccur.email), { method: "PATCH", body: JSON.stringify({ name: $("#cnm").value, phone: $("#cph").value, wa_name: $("#cwa").value, fb_name: $("#cfb").value, ig_name: $("#cig").value, chat_pref: $("#cpr").value, admin_flag: $("#cfl").value, admin_note: $("#cnote").value, remove_photo: $("#crp").checked, notify: $("#cnt").checked }) })
+    api("?customer=" + encodeURIComponent(ccur.email), { method: "PATCH", body: JSON.stringify({ name: $("#cnm").value, phone: $("#cph").value, wa_name: $("#cwa").value, fb_name: $("#cfb").value, ig_name: $("#cig").value, chat_pref: $("#cpr").value, admin_flag: $("#cfl").value, admin_note: $("#cnote").value, remove_photo: $("#crp").checked, notify: $("#cnn").checked }) })
       .then(function (d) {
         closeCE(); custs(); list();
         toast(d.warn || (d.mailed ? "Saved. The customer was emailed and notified in My account." : d.inapp ? "Saved. The customer was notified in My account." : "Saved."), !!d.warn);
