@@ -76,7 +76,7 @@
     if (busy || !tok()) return; busy = true;
     fetch("/api/account?a=me", { headers: { Authorization: "Bearer " + tok() } }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
       if (!d) return; var pf = d.profile || {};
-      var m = { n: pf.name || "", e: d.email || "", today: d.today, subs: (d.subscriptions || []).map(function (s) { return s.end_date; }) };
+      var m = { n: pf.name || "", e: d.email || "", today: d.today, subs: (d.subscriptions || []).map(function (s) { return s.end_date; }), sv: (d.subscriptions || []).map(function (s) { return { i: s.id, s: s.service, e: s.end_date }; }) };
       try { localStorage.setItem(ME, JSON.stringify(m)); } catch (e) {} if (open) build();
     }).catch(function () {}).then(function () { busy = false; });
   }

@@ -10,12 +10,12 @@
     ["subs","fam","list","orders","bal","rw"].forEach(n=>{const el=$("#pn-"+n);if(el)el.hidden=n!==name});
     if(push)try{history.replaceState(null,"",name==="subs"?location.pathname:"#"+(name==="list"?"mylist":name==="bal"?"balance":name==="rw"?"rewards":name==="fam"?"family":name))}catch(e){}
   }
-  let want=false;
+  let want=false,wantId="";
   /* "Renew" in the header menu: bring the renew button of the soonest-ending plan into view */
-  function pulse(){if(!want)return;const b=document.querySelector('#list [data-renew]');if(!b)return;want=false;const cd=b.closest('.ac-sub-card');if(cd){cd.classList.add('is-open');const tg=cd.querySelector('.ac-tgl');if(tg)tg.setAttribute('aria-expanded','true')}try{b.scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}b.classList.add('ac-pulse');setTimeout(()=>b.classList.remove('ac-pulse'),2600)}
+  function pulse(){if(!want)return;let b=null;if(wantId){try{b=document.querySelector('#list [data-renew="'+wantId.replace(/[^\w-]/g,'')+'"]')}catch(e){}}if(!b)b=document.querySelector('#list [data-renew]');if(!b)return;want=false;wantId="";const cd=b.closest('.ac-sub-card');if(cd){cd.classList.add('is-open');const tg=cd.querySelector('.ac-tgl');if(tg)tg.setAttribute('aria-expanded','true')}try{b.scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}b.classList.add('ac-pulse');setTimeout(()=>b.classList.remove('ac-pulse'),2600)}
   if(tabs){
     tabs.addEventListener("click",e=>{const b=e.target.closest("button");if(b)go(b.dataset.tab,true)});
-    const fromHash=()=>{const h=location.hash;if(/mylist|list/.test(h))go("list");else if(/rewards/.test(h))go("rw");else if(/family/.test(h))go("fam");else if(/orders|balance|billing/.test(h))go("bal");else if(/#(subs|renew)\b/.test(h)){go("subs");if(/#renew\b/.test(h))want=true;if(/#subs\b/.test(h)||want)try{history.replaceState(null,"",location.pathname)}catch(e){}pulse()}};
+    const fromHash=()=>{const h=location.hash;if(/mylist|list/.test(h))go("list");else if(/rewards/.test(h))go("rw");else if(/family/.test(h))go("fam");else if(/orders|balance|billing/.test(h))go("bal");else if(/#(subs|renew)\b/.test(h)){go("subs");if(/#renew\b/.test(h)){want=true;const m=h.match(/#renew=([\w-]+)/);wantId=m?m[1]:""}if(/#subs\b/.test(h)||want)try{history.replaceState(null,"",location.pathname)}catch(e){}pulse()}};
     fromHash();addEventListener("hashchange",fromHash);
   }
   /* ---- stats from the account data ---- */

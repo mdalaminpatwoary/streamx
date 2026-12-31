@@ -136,7 +136,7 @@
     var gs=function(k){return'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+G[k]+'</svg>'};
     function build(){
       var head=document.querySelector(".hb-hero")?"Browse categories":isSp?"On this page":"Explore",k=0,signed=false,av="",nm="",n=0,dn=0,dm=99;
-      try{signed=!!localStorage.getItem("sx_session");if(signed){var v=JSON.parse(localStorage.getItem("sx_av")||"null");av=v&&v.p||"";nm=(localStorage.getItem("sx_nm")||"").trim().replace(/\s+/g," ");var me=JSON.parse(localStorage.getItem("sx_me")||"null");if(me&&me.today&&me.subs){var t0=Date.parse(me.today+"T00:00:00Z");me.subs.forEach(function(e){var d=e?Math.round((Date.parse(e+"T00:00:00Z")-t0)/864e5):99;if(d<=7){dn++;if(d<dm)dm=d}})}}}catch(e){}
+      try{signed=!!localStorage.getItem("sx_session");if(signed){var v=JSON.parse(localStorage.getItem("sx_av")||"null");av=v&&v.p||"";nm=(localStorage.getItem("sx_nm")||"").trim().replace(/\s+/g," ");var me=JSON.parse(localStorage.getItem("sx_me")||"null");if(me&&me.today&&me.subs){var t0=Date.parse(new Date(Date.now()+216e5).toISOString().slice(0,10)+"T00:00:00Z");me.subs.forEach(function(e){var d=e?Math.round((Date.parse(e+"T00:00:00Z")-t0)/864e5):99;if(d<=7){dn++;if(d<dm)dm=d}})}}}catch(e){}
       var cn=document.getElementById("spCartN")||document.getElementById("cartCount");n=cn&&!cn.hidden?(parseInt(cn.textContent,10)||0):0;
       mp.innerHTML=
         '<a class="sx-pf" href="/account/"><span class="sx-pa">'+gs("me")+'</span><span class="sx-pt"><b></b><small>'+(signed&&nm?"My account · Subscriptions and logins":"Subscriptions, renewals and logins")+'</small></span></a>'+
@@ -146,7 +146,7 @@
         '</div>'+
         (window.sxCanInstall?'<button type="button" class="sx-ic" data-install data-a="inst"><span class="sx-ir"><span class="sx-ig"><img src="/assets/img/pwa/icon-192.png" alt="" width="52" height="52"></span><span class="sx-it"><small>Free · no app store</small><b>StreamX App</b><span>Opens full screen, like a real app</span></span></span><span class="sx-ib2">'+gs("dl")+'Install</span></button>':'')+
         '<h6>'+head+'</h6><div class="sx-ml"></div>';
-      if(signed&&dn){var pt=mp.querySelector(".sx-pt");if(pt){var ch=document.createElement("span");ch.className="sx-dc";ch.textContent=dn>1?dn+" renewals due":(dm<=0?"Renewal due":dm===1?"Renews tomorrow":"Renews in "+dm+" days");pt.appendChild(ch)}}
+      if(signed&&dn){var pt=mp.querySelector(".sx-pt");if(pt){var ch=document.createElement("span");ch.className="sx-dc";ch.textContent=dn>1?dn+" ending soon":(dm<=0?"Ends today":dm===1?"Ends tomorrow":"Ends in "+dm+" days");pt.appendChild(ch)}}
       var pb=mp.querySelector(".sx-pt b");if(pb)pb.textContent=signed?(nm||"My account"):"Sign in to My account";
       if(av){var im=new Image();im.alt="";im.referrerPolicy="no-referrer";im.onload=function(){var pa=mp.querySelector(".sx-pa");if(pa){pa.textContent="";pa.appendChild(im)}};im.src=av}
       var list=mp.querySelector(".sx-ml");
@@ -159,7 +159,7 @@
       });
     }
     function toggle(e){e.stopPropagation();if(mp.classList.contains("on"))return shut();
-      build();mp.scrollTop=0;mp.classList.add("on");mo.classList.add("on");mb.setAttribute("aria-expanded","true");if(!isSp)mb.classList.add("mn-on");var f1=mp.querySelector("a,button");if(f1)try{f1.focus({preventScroll:true})}catch(e){}}
+      build();try{if(window.sxLang){sxLang.mount();sxLang.refresh()}}catch(e){}mp.scrollTop=0;mp.classList.add("on");mo.classList.add("on");mb.setAttribute("aria-expanded","true");if(!isSp)mb.classList.add("mn-on");var f1=mp.querySelector("a,button");if(f1)try{f1.focus({preventScroll:true})}catch(e){}}
     if(isSp)mb.addEventListener("click",toggle);
     else mb.addEventListener("click",function(e){if(!mq.matches)return;e.preventDefault();e.stopImmediatePropagation();toggle(e)},true);   /* phones: the home menu button opens this sheet instead of the old list */
     mp.addEventListener("click",function(e){
