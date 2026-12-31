@@ -8,7 +8,7 @@
   "d": "2026-12-31"
  },
  "/services/": {
-  "h": "ea366d9ef4c0",
+  "h": "7ec9746b3a35",
   "d": "2026-12-31"
  },
  "/explore/": {
@@ -337,6 +337,10 @@
  },
  "/services/iqiyi/": {
   "h": "adfcad8592a7",
+  "d": "2026-12-31"
+ },
+ "/services/github-student-developer-pack/": {
+  "h": "886fb86ae01f",
   "d": "2026-12-31"
  }
 }

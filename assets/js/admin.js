@@ -1903,7 +1903,7 @@
     else if (bk) prodSave(bk, "", false, e.target.value.trim(), null);
   });
   /* ---------- Products > Add a plan (drafts, publish, hide) ---------- */
-  var APL = [], APLDUR = [[1, "1 Month"], [3, "3 Months"], [6, "6 Months"], [12, "1 Year"], [0.25, "1 Week"], [0.5, "14 Days"], [18, "18 Months"], [36, "3 Years"]], APLEDIT = 0;
+  var APL = [], APLDUR = [[1, "1 Month"], [3, "3 Months"], [6, "6 Months"], [12, "1 Year"], [0.25, "1 Week"], [0.5, "14 Days"], [18, "18 Months"], [24, "2 Years"], [36, "3 Years"]], APLEDIT = 0;
   var aplTaka = function (n) { return "\u09f3" + Number(n).toLocaleString("en-US"); };
   var aplLines = function (t) { return String(t || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean); };
   function aplInit() {

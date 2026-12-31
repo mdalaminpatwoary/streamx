@@ -3,7 +3,7 @@
    The same plan object is used by the website (via /api/catalog?a=ovr), by checkout and by renewals, so prices always come from here. */
 const db = require("./_db");
 
-const DUR = { 0.25: "1 Week", 0.5: "14 Days", 1: "1 Month", 3: "3 Months", 6: "6 Months", 12: "1 Year", 18: "18 Months", 36: "3 Years" };
+const DUR = { 0.25: "1 Week", 0.5: "14 Days", 1: "1 Month", 3: "3 Months", 6: "6 Months", 12: "1 Year", 18: "18 Months", 24: "2 Years", 36: "3 Years" };
 let cache = { at: 0, rows: [] };
 const TTL = 20 * 1000;
 
