@@ -1652,7 +1652,7 @@
     if (amt > 0 && !addOnly) body.plan_paid = amt;
     if (amt && !addOnly) body.price = String(Math.max(0, Math.round(((Number(cs.price) || 0) + amt) * 100) / 100));
     if (pm) body.pay_method = pm; if (tx) body.txn_id = tx; if (ch) body.channel = ch;
-    b.disabled = true; er.hidden = true;
+    b.disabled = true; er.hidden = true; b.textContent = "Changing\u2026"; b.classList.add("adm-busy"); $("#cno").disabled = true; $("#cx").disabled = true;
     var baseC = String(cs.plan || "").replace(/\s\u00b7\s(Netflix|Prime Video)$/, ""), sibC = isCombo(cs.service) && !swS ? SUBS.filter(function (x) { return x.id !== cs.id && x.service === cs.service && x.email === cs.email && ((cs.order_ref && x.order_ref === cs.order_ref) || (!cs.order_ref && x.start_date === cs.start_date && String(x.plan || "").replace(/\s\u00b7\s(Netflix|Prime Video)$/, "") === baseC)); })[0] : null, slC = sibC && /\s\u00b7\s(Netflix|Prime Video)$/.exec(sibC.plan || "");
     api("?id=" + cs.id, { method: "PATCH", body: JSON.stringify(body) })
       .then(function (r0) {   /* the other line of the same combo order moves to the same pack */
@@ -1660,7 +1660,7 @@
         return api("?id=" + sibC.id, { method: "PATCH", body: JSON.stringify({ plan: n.t.replace(/\s\u00b7\s(Netflix|Prime Video)$/, " \u00b7 " + slC[1]) }) }).then(function () { return r0; });
       })
       .then(function (r1) { closeC(); if (r1 && r1.warn) toast(r1.warn); else toast((swS ? "Service changed to " + newSvc + ", plan " : "Plan changed to ") + n.t + (slC ? " (both lines of the combo)" : "") + (r1 && r1.added_line ? " and the other combo line added" : "") + ". Google Sheet updated."); list(); })
-      .catch(function (e2) { er.textContent = e2.message; er.hidden = false; }).then(function () { b.disabled = false; });
+      .catch(function (e2) { er.textContent = e2.message; er.hidden = false; }).then(function () { b.disabled = false; b.textContent = "Change plan"; b.classList.remove("adm-busy"); $("#cno").disabled = false; $("#cx").disabled = false; });
   });
   /* Delete confirmation: warning + admin password, checked again by the server */
   var deldlg = $("#deldlg"), delId = null, closeDel = function () { delId = null; if (deldlg.close) deldlg.close(); else deldlg.removeAttribute("open"); };

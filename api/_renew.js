@@ -16,7 +16,7 @@ function priceOf(s) {
     if (p.packs) { const pk = (label || String(s.plan)).trim(); vr = p.variants[0]; pl = vr.plans.find((x) => x.v === pk) || pl; }
     if (!pl) return null;
     const item = { name: p.name, vr: p.variants.length > 1 && vr ? vr.n : undefined, v: pl.v, q: 1 };
-    const line = eps.priceCart([item], { ignoreOff: true })[0];
+    const line = eps.priceCart([item], { ignoreOff: true, renewFor: new Set([eps.ownKey(s.service, s.plan)]) })[0];
     if (!(line && line.months)) return null;
     // A reseller's plan renews at the price it was sold at (kept on the subscription), not the website price.
     if (s.reseller_email && Number(s.price) > 0) return { item, line: Object.assign({}, line, { price: Number(s.price) }) };

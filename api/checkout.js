@@ -9,6 +9,14 @@ const profreq = require("./_profreq");
 const PHONE = /^(?:(?:\+?88)?01[3-9]\d{8}|\+[1-9]\d{7,14})$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
+/* Plan types ("Netflix|Single Slot") this customer already has (or the family member being renewed for): only they get the renewal price, and only on a renewal order. */
+async function renewalServices(b, sess) {
+  if (!b.renew || !sess || !db.enabled()) return null;
+  const owner = String(b.for ? b.for : sess.e || "").trim().toLowerCase();
+  if (!/^\S+@\S+$/.test(owner)) return null;
+  try { return new Set(((await db.rest("GET", `subscriptions?email=eq.${db.q(owner)}&select=service,plan&limit=300`)) || []).map((r) => require("./_eps").ownKey(r.service, r.plan))); } catch (e) { return null; }
+}
+
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
@@ -69,7 +77,7 @@ module.exports = async (req, res) => {
       dueLine = { name: "Payment due", plan: pick.map((r) => r.service).filter((v, i, a) => a.indexOf(v) === i).join(" + "), price: Math.round(amt), q: 1, months: null, subs: pick.map((r) => r.id) };
     }
     const special = !!(topup || dueLine);
-    let lines = dueLine ? [dueLine] : topup ? [{ name: "Balance top-up", plan: "৳" + topup, price: topup, q: 1, months: null }] : (await require("./_overrides").load(), priceCart(b.items, { deal: b.deal }));
+    let lines = dueLine ? [dueLine] : topup ? [{ name: "Balance top-up", plan: "৳" + topup, price: topup, q: 1, months: null }] : (await require("./_overrides").load(), priceCart(b.items, { deal: b.deal, renewFor: await renewalServices(b, sess) }));
     // Family: a linked payer renews a plan on a member's account. The plan extends on the MEMBER's account (the order is saved on their email); the payer pays and gets the receipt.
     let fam = null;
     if (b.for && !special) {

@@ -29,13 +29,14 @@
     var pl = vr && vr.plans.filter(function (x) { return x.m === (mo || s.months); })[0];
     if (p.packs) { var pk = (label || s.plan).trim(); pl = p.variants[0].plans.filter(function (x) { return x.v === pk; })[0] || pl; vr = p.variants[0]; label = ""; } /* Entertainment Combo: priced by pack, rows are "Pack 1 · Netflix" */
     var o = pl && vr && DATA && DATA.ov ? DATA.ov[[p.name, vr.n, pl.v].join("|")] : null;
-    return pl ? { name: p.name, vr: label || undefined, v: pl.v, price: o && o.p > 0 ? o.p : pl.p } : null;
+    var rp = pl && vr && typeof RENEW !== "undefined" ? RENEW[[p.name, vr.n, pl.v].join("|")] : 0, base = o && o.p > 0 ? o.p : pl && pl.p;   /* RENEW (catalog.js): the lower price for renewing a plan the customer already has */
+    return pl ? { name: p.name, vr: label || undefined, v: pl.v, price: rp > 0 && rp < base ? rp : base } : null;
   }
   /* Durations the customer can renew for (1 month, 6 months, 1 year) in the same plan type. Empty when the plan has fewer than two. */
   function durOpts(s) {
     var p = PROD.filter(function (x) { return x.name === s.service; })[0]; if (!p || p.packs) return [];
     var label = s.plan.indexOf(" · ") > -1 ? s.plan.split(" · ")[0] : "", vr = label ? p.variants.filter(function (v) { return v.n === label || (v.al || []).indexOf(label) > -1; })[0] : p.variants[0];
-    var ov = (DATA && DATA.ov) || {}, o = vr ? vr.plans.filter(function (x) { var q = ov[[p.name, vr.n, x.v].join("|")]; return !x.gc && (x.m === 1 || x.m === 6 || x.m === 12) && !(q && q.off && x.m !== s.months); }).map(function (x) { var q = ov[[p.name, vr.n, x.v].join("|")]; return q && q.p > 0 ? { m: x.m, v: x.v, p: q.p } : x; }) : [];
+    var ov = (DATA && DATA.ov) || {}, o = vr ? vr.plans.filter(function (x) { var q = ov[[p.name, vr.n, x.v].join("|")]; return !x.gc && (x.m === 1 || x.m === 6 || x.m === 12) && !(q && q.off && x.m !== s.months); }).map(function (x) { var k = [p.name, vr.n, x.v].join("|"), q = ov[k], b = q && q.p > 0 ? q.p : x.p, rp = typeof RENEW !== "undefined" ? RENEW[k] : 0; return rp > 0 && rp < b ? { m: x.m, v: x.v, p: rp } : q && q.p > 0 ? { m: x.m, v: x.v, p: q.p } : x; }) : [];
     return o.length > 1 ? o : [];
   }
   var NM = { google: "Google", microsoft: "Microsoft" };

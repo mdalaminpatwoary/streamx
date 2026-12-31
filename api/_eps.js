@@ -63,18 +63,18 @@ async function getToken(c) {
 }
 
 // Load the SAME catalog the website uses, so prices are always taken from the server, never from the browser.
-let _products, _gift;
+let _products, _gift, _renew = {};
 function baseProducts() {
   if (_products) return _products;
   const rel = path.join("assets", "js", "data", "catalog.js");
   const file = [path.join(process.cwd(), rel), path.join(__dirname, "..", rel), path.join("/var/task", rel)].find((f) => fs.existsSync(f));
   if (!file) throw stage("CATALOG", "catalog.js was not found on the server (is vercel.json uploaded?)");
   const code = fs.readFileSync(file, "utf8");
-  const out = vm.runInNewContext(code + "\n;[PRODUCTS, GIFT, typeof LEGACY === 'undefined' ? {} : LEGACY];", {}, { timeout: 2000 });
+  const out = vm.runInNewContext(code + "\n;[PRODUCTS, GIFT, typeof LEGACY === 'undefined' ? {} : LEGACY, typeof RENEW === 'undefined' ? {} : RENEW];", {}, { timeout: 2000 });
   _products = out[0];
   // Plans no longer sold (hid: true) stay priceable so existing customers can still renew them.
   _products.forEach((p) => { const L = out[2][p.name]; if (L && L.length) p.variants = p.variants.concat(L); });
-  _gift = out[1];
+  _gift = out[1]; _renew = out[3] || {};
   return _products;
 }
 
@@ -109,9 +109,15 @@ function priceCart(items, opt) {
     const ov = pl && vr ? O(opt && opt.deal)[[p.name, vr.n, pl.v].join("|")] : null;
     if (ov && ov.off && !(opt && opt.ignoreOff)) throw new Error("An item in your cart is no longer available. Please re-add it.");
     if (ov && ov.p > 0) pl = Object.assign({}, pl, { p: ov.p });
+    // Renewal price (catalog RENEW): only for a customer who already has this exact plan type (opt.renewFor = a set of "Product|Variant" they own, see ownKey); never more than the normal price.
+    const rp = pl && vr && opt && opt.renewFor && [vr.n].concat(vr.al || []).some((n) => opt.renewFor.has(p.name + "|" + n)) ? _renew[[p.name, vr.n, pl.v].join("|")] : 0;
+    if (rp > 0 && pl && rp < pl.p) pl = Object.assign({}, pl, { p: rp });
     if (!pl || !(pl.p > 0) || !(q >= 1 && q <= 20)) throw new Error("An item in your cart is no longer available. Please re-add it.");
     return { name: p.name, plan: (p.variants.length > 1 ? vr.n + " · " : "") + pl.v, price: pl.p, q, months: p.gift ? null : pl.m || null };
   });
 }
 
-module.exports = { config, xhash, epsFetch, getToken, priceCart, clean, stage, products };
+/* "Netflix|Single Slot" from a subscription row (service + plan "Single Slot · 1 Month"). */
+const ownKey = (service, plan) => String(service) + "|" + (String(plan || "").indexOf(" · ") > -1 ? String(plan).split(" · ")[0] : "");
+const renewPrice = (name, vr, v) => { baseProducts(); return _renew[[name, vr, v].join("|")] || 0; };
+module.exports = { ownKey, renewPrice, config, xhash, epsFetch, getToken, priceCart, clean, stage, products };

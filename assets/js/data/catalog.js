@@ -38,7 +38,7 @@ const CATALOG=[
 ["Netflix","Streaming","#e50914","Blockbusters and binge-worthy series in 4K.",[
  V("Share Profile","Most affordable","An affordable option for everyday streaming on mobile, tablet or web.",["Mobile, tablet and web","Login on 1 device","Watch on one device at a time","Automated household code","4K Ultra HD streaming","Instant delivery","Priority service","Secure OTP-based login"],[SHN],{1:180,6:1000,12:1800}),
  V("Private Profile","Best value","A personalized, PIN-protected profile with customization options.",["Mobile, tablet and web","Profile and PIN protected","Login on up to 2 devices","Watch on one device at a time","Customizable profile","Automated household code","4K Ultra HD streaming","Instant delivery","Priority service","Secure OTP-based login"],[],{1:300,6:1700,12:3100}),
- V("Single Slot","Most flexible","The most flexible plan, with TV support and login on multiple devices.",["Mobile, tablet, web and TV","Profile and PIN protected","Login on multiple devices","Watch on one device at a time","Customizable profile","4K Ultra HD streaming","Password-based login"],["Delivered instantly when a slot is in stock, otherwise within a few hours"],{1:350,6:1900,12:3600}),
+ V("Single Slot","Most flexible","The most flexible plan, with TV support and login on multiple devices.",["Mobile, tablet, web and TV","Profile and PIN protected","Login on multiple devices","Watch on one device at a time","Customizable profile","4K Ultra HD streaming","Password-based login"],["Delivered instantly when a slot is in stock, otherwise within a few hours"],{1:400,6:1900,12:3600}),
  V("Signature Edition","Premium","A premium private-profile experience with TV support, instant delivery and priority service.",["Mobile, tablet, web and TV","Profile and PIN protected","Login on up to 2 devices","Watch on one device at a time","Customizable profile","4K Ultra HD streaming","Instant delivery","Secure OTP-based login","Hassle-free priority service for signature clients"],[],{1:400,6:2240,12:4200})]],
 ["Amazon Prime Video","Streaming","#00a8e1","Prime originals, movies and series in 4K, on your own PIN-protected profile.",[
  V("Standard","","Amazon Prime Video with a personal, PIN-protected profile at an everyday price.",["Profile and PIN protected","Customizable profile","4K quality","Instant delivery"],[],{1:100,6:400,12:600})]],
@@ -652,6 +652,8 @@ const CATALOG=[
 ["Entertainment Combo","Bundle","#E50914","Netflix + Amazon Prime Video",[V("Packs","","",[],[],{1:230})]]
 ];
 const PRODUCTS=CATALOG.map(([name,cat,color,desc,variants])=>({name,cat,color,desc,icon:name[0],variants}));
+/* Renewal prices: what a customer pays to renew a plan they already have, when it is lower than the price for a new customer. Key: "Product|Variant|Plan". Read by api/_eps.js (priceCart with renewFor) and the account page. */
+const RENEW={"Netflix|Single Slot|1 Month":350};
 const LEGACY={"Gemini Plus":GEMOLD(),"Google One":GEMOLD()};   // older plans, hidden from the site, still priced for renewals (api/_eps.js adds them back)
 const entry=p=>{const a=p.variants.flatMap(v=>v.plans),b=a.filter(x=>x.p>0);return (b.length?b:a).reduce((x,y)=>y.p<x.p?y:x)}; // starting (cheapest) plan
 // Entertainment Combo packs: shown when a customer opens the combo (monthly price, "old" = regular price)
