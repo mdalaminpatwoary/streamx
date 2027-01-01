@@ -8,7 +8,7 @@
   "d": "2026-12-31"
  },
  "/services/": {
-  "h": "76bbd52fdf0f",
+  "h": "063215d8c3fb",
   "d": "2027-01-01"
  },
  "/explore/": {
@@ -48,19 +48,19 @@
   "d": "2026-12-31"
  },
  "/services/netflix/": {
-  "h": "04f4162f0b39",
+  "h": "832f053241e9",
   "d": "2027-01-01"
  },
  "/services/amazon-prime-video/": {
-  "h": "005742882cf0",
+  "h": "53d8908e7686",
   "d": "2027-01-01"
  },
  "/services/spotify/": {
-  "h": "7152502a80d4",
+  "h": "96b7d304a92c",
   "d": "2027-01-01"
  },
  "/services/youtube-premium/": {
-  "h": "2c6916f7629b",
+  "h": "5005b74b5be9",
   "d": "2027-01-01"
  },
  "/services/chatgpt/": {
@@ -76,19 +76,19 @@
   "d": "2027-01-01"
  },
  "/services/hbo-max/": {
-  "h": "df3acd8bde76",
+  "h": "9093b6c741cd",
   "d": "2027-01-01"
  },
  "/services/disneyplus/": {
-  "h": "62030881e1ea",
+  "h": "74607b4d2d21",
   "d": "2027-01-01"
  },
  "/services/apple-music/": {
-  "h": "e486aea9e629",
+  "h": "f35e7d635951",
   "d": "2027-01-01"
  },
  "/services/tidal/": {
-  "h": "704b4a1e729d",
+  "h": "14cdf45c1790",
   "d": "2027-01-01"
  },
  "/services/adobe-express/": {
@@ -100,15 +100,15 @@
   "d": "2027-01-01"
  },
  "/services/apple-one/": {
-  "h": "914c2b5c2618",
+  "h": "df0636ae5328",
   "d": "2027-01-01"
  },
  "/services/apple-gift-card/": {
-  "h": "1fa908101a22",
+  "h": "16d98706f18a",
   "d": "2027-01-01"
  },
  "/services/itunes-gift-card/": {
-  "h": "f4d00fe20a72",
+  "h": "ce93114134dd",
   "d": "2027-01-01"
  },
  "/services/gamma-ai/": {
@@ -128,67 +128,67 @@
   "d": "2027-01-01"
  },
  "/services/bybit-card/": {
-  "h": "a4e00944af4d",
+  "h": "4ee6479b2b92",
   "d": "2027-01-01"
  },
  "/services/pokepay/": {
-  "h": "ee0ee7477864",
+  "h": "7d8fd4c22b23",
   "d": "2027-01-01"
  },
  "/services/redotpay/": {
-  "h": "63d610cc692c",
+  "h": "d643cf38d40a",
   "d": "2027-01-01"
  },
  "/services/paramountplus/": {
-  "h": "852362f308c9",
+  "h": "f71cb1a5917e",
   "d": "2027-01-01"
  },
  "/services/hulu/": {
-  "h": "dc8d5881010f",
+  "h": "bbf18b63b47c",
   "d": "2027-01-01"
  },
  "/services/jiohotstar/": {
-  "h": "f9c8766cccd7",
+  "h": "3008aa54e167",
   "d": "2027-01-01"
  },
  "/services/crunchyroll/": {
-  "h": "205865ec770b",
+  "h": "ad6a1ad32282",
   "d": "2027-01-01"
  },
  "/services/zee5/": {
-  "h": "fdd08ff3d717",
+  "h": "96b9c464bb9a",
   "d": "2027-01-01"
  },
  "/services/hoichoi/": {
-  "h": "d8a270e9a373",
+  "h": "c75e66650858",
   "d": "2027-01-01"
  },
  "/services/sonyliv/": {
-  "h": "9063d66b456a",
+  "h": "e8c0caa2af88",
   "d": "2027-01-01"
  },
  "/services/apple-tvplus/": {
-  "h": "0c5ce9c68462",
+  "h": "0672c54414b4",
   "d": "2027-01-01"
  },
  "/services/chorki/": {
-  "h": "4153a1da350e",
+  "h": "7fc114412cbb",
   "d": "2027-01-01"
  },
  "/services/iptv/": {
-  "h": "8a6044fbdfae",
+  "h": "a3195d1b8bc0",
   "d": "2027-01-01"
  },
  "/services/nordvpn/": {
-  "h": "06fbf034897d",
+  "h": "b41d8d4aae12",
   "d": "2027-01-01"
  },
  "/services/surfshark/": {
-  "h": "6c05dfcca08c",
+  "h": "4be145f00db2",
   "d": "2027-01-01"
  },
  "/services/expressvpn/": {
-  "h": "2eab29de9ba1",
+  "h": "ca5803812918",
   "d": "2027-01-01"
  },
  "/services/claude/": {
@@ -224,7 +224,7 @@
   "d": "2027-01-01"
  },
  "/services/tinder-platinum/": {
-  "h": "71a5b7d16354",
+  "h": "37ba2074a3dd",
   "d": "2027-01-01"
  },
  "/services/quetext/": {
@@ -240,7 +240,7 @@
   "d": "2027-01-01"
  },
  "/services/audible/": {
-  "h": "9ad1130d8295",
+  "h": "702e4002accb",
   "d": "2027-01-01"
  },
  "/services/scribd/": {
@@ -268,7 +268,7 @@
   "d": "2027-01-01"
  },
  "/services/facebook-services/": {
-  "h": "8420d6fa35be",
+  "h": "4203c8385136",
   "d": "2027-01-01"
  },
  "/services/instagram-services/": {
@@ -324,7 +324,7 @@
   "d": "2027-01-01"
  },
  "/services/facebook-bin/": {
-  "h": "131ef9eabb53",
+  "h": "4797a453fec4",
   "d": "2027-01-01"
  },
  "/services/windows/": {
@@ -332,11 +332,11 @@
   "d": "2027-01-01"
  },
  "/services/entertainment-combo/": {
-  "h": "5a167a355a36",
+  "h": "a49d7ca450b8",
   "d": "2027-01-01"
  },
  "/services/iqiyi/": {
-  "h": "31eac91a1da6",
+  "h": "5311115481d3",
   "d": "2027-01-01"
  },
  "/services/github-student-developer-pack/": {

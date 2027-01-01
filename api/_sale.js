@@ -8,9 +8,9 @@ const SALES = [
     { n: "Netflix", vr: "Share Profile", pl: "1 Month", off: 10 },
     { n: "Amazon Prime Video", vr: "Standard", pl: "1 Year", off: 100 },
   ] },
-  /* New Year 2027: Entertainment Combo Student Pack, Pack 1, 1 month for 200 (regular 230). Last day 10 Jan 2027, Dhaka time. */
+  /* New Year 2027: Entertainment Combo Student Pack, Pack 1, 1 month for 200 (regular 250). Last day 10 Jan 2027, Dhaka time. */
   { id: "nyc27", until: "2027-01-10", theme: "ny", badge: "New Year deal", kick: "New Year 2027 \uD83C\uDF86", head: "New Year offer: Entertainment Combo Student Pack for \u09F3200", sub: "Netflix + Amazon Prime Video for 1 month. Price applied at checkout.", title: "New Year 2027 offer", deals: [
-    { n: "Entertainment Combo", vr: "Packs", pl: "Pack 1", off: 30, pb: 1 },
+    { n: "Entertainment Combo", vr: "Packs", pl: "Pack 1", off: 50, pb: 1 },
   ] },
 ];
 

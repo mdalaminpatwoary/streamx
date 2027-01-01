@@ -110,7 +110,7 @@ function priceCart(items, opt) {
     if (ov && ov.off && !(opt && opt.ignoreOff)) throw new Error("An item in your cart is no longer available. Please re-add it.");
     if (ov && ov.p > 0) pl = Object.assign({}, pl, { p: ov.p });
     // Renewal price (catalog RENEW): only for a customer who already has this exact plan type (opt.renewFor = a set of "Product|Variant" they own, see ownKey); never more than the normal price.
-    const rp = pl && vr && opt && opt.renewFor && [vr.n].concat(vr.al || []).some((n) => opt.renewFor.has(p.name + "|" + n)) ? _renew[[p.name, vr.n, pl.v].join("|")] : 0;
+    const rp = pl && vr && opt && opt.renewFor && ([vr.n].concat(vr.al || []).some((n) => opt.renewFor.has(p.name + "|" + n)) || (p.packs && opt.renewFor.has(p.name + "|" + pl.v))) ? _renew[[p.name, vr.n, pl.v].join("|")] : 0;
     if (rp > 0 && pl && rp < pl.p) pl = Object.assign({}, pl, { p: rp });
     if (!pl || !(pl.p > 0) || !(q >= 1 && q <= 20)) throw new Error("An item in your cart is no longer available. Please re-add it.");
     return { name: p.name, plan: (p.variants.length > 1 ? vr.n + " · " : "") + pl.v, price: pl.p, q, months: p.gift ? null : pl.m || null };

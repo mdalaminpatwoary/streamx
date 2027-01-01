@@ -151,8 +151,8 @@ async function shareList() {
 }
 /* Paid Share Profile customers that have no account yet (all accounts were full, or none were added). */
 async function shareWaiting() {
-  const rows = (await rest("GET", `subscriptions?plan=ilike.*share*&and=(or(service.ilike.*netflix*,service.ilike.*hbo*),or(acct_email.is.null,acct_email.eq.))&end_date=gte.${today()}&select=id,email,name,phone,plan,service,end_date,order_ref&order=id.asc&limit=200`)) || [];
-  return rows.filter((r) => isShare(r.service, r.plan));
+  const rows = (await rest("GET", `subscriptions?or=(plan.ilike.*share*,and(service.eq.Entertainment%20Combo,plan.ilike.*pack%201*netflix*))&and=(or(service.ilike.*netflix*,service.ilike.*hbo*,service.eq.Entertainment%20Combo),or(acct_email.is.null,acct_email.eq.))&end_date=gte.${today()}&select=id,email,name,phone,plan,service,end_date,order_ref&order=id.asc&limit=200`)) || [];
+  return rows.filter((r) => isShare(r.service, r.plan) || (r.service === "Entertainment Combo" && /^pack\s*1\b.*netflix/i.test(String(r.plan || ""))));   // a Combo Pack 1 Netflix half also waits for a shared slot
 }
 
 /* Puts one account's login on one subscription. */

@@ -169,6 +169,7 @@
     var dv = devBlock(lg); if (dv) { any = true; h += '<div class="ac-dsep"></div>' + dv; }
     if (mode === "email_otp" && /hbo/i.test(s.service || "")) tipH = howTo("How to sign in to HBO Max", ["Open HBO Max and tap <b>Sign In</b>.", "Enter the email shown above and tap <b>Continue</b>.", "Tap <b>Get One-Time Code</b>, then " + sup + " for the code."], hboDemo(lg.email));
     h += tipH;   /* the how-to tip sits below the signed-in devices */
+    if (!any && /prime/i.test(s.plan || "") && /entertainment combo/i.test(s.service || "")) return h + '<p class="ac-lbn">Prime Video will be added soon. We message you when it is added. Need it now? Please ' + sup + ".</p>" + replHist(s) + "</div>";
     if (!any) return h + '<p class="ac-lbn">Your login details will appear here once your account is ready. Need them now? Please ' + sup + ".</p>" + replHist(s) + "</div>";
     return h + replHist(s) + "</div>";
   }

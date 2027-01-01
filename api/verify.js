@@ -42,6 +42,15 @@ async function deliveredOrder(t) {
   } catch (e) { return false; }
 }
 
+/* A combo order whose Netflix half was handed over from the vault right away while the Prime Video half is still to be added by hand. Only a yes/no goes back to the browser. */
+async function comboNetflixReady(t) {
+  if (!db.enabled()) return false;
+  try {
+    const rows = (await db.rest("GET", `subscriptions?order_ref=eq.${db.q(t)}&service=eq.Entertainment%20Combo&select=plan,acct_email&limit=20`)) || [];
+    return rows.some((r) => /netflix/i.test(String(r.plan || "")) && String(r.acct_email || "").trim());
+  } catch (e) { return false; }
+}
+
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   // Receipt for an extension made in Admin: the signed payload carries the payment details, the customer's contact details come from the database.
@@ -69,7 +78,7 @@ module.exports = async (req, res) => {
         let amt = 0; try { const lg = await db.rest("GET", `wallet_ledger?kind=eq.spend&ref=eq.${db.q(t)}&select=amount`); amt = lg && lg[0] ? -lg[0].amount : 0; } catch (e) { /* ignore */ }
         const L = Array.isArray(wo[0].lines) ? wo[0].lines : [];
         const rn0 = await renewedOrder(t);
-        return res.status(200).json({ status: "Success", renewed: rn0.renewed || undefined, delivered: (!rn0.renewed && await deliveredOrder(t)) || undefined, gift: L.some((l) => l && l.gift_code) || undefined, amount: amt, date: wo[0].paid_at, method: "StreamX balance", epsTransactionId: "", reference: t, items: L.map((l) => `${l.name} (${l.plan}) x${l.q}`).join("; ") });
+        return res.status(200).json({ status: "Success", renewed: rn0.renewed || undefined, delivered: (!rn0.renewed && await deliveredOrder(t)) || undefined, nfx: (!rn0.renewed && await comboNetflixReady(t)) || undefined, gift: L.some((l) => l && l.gift_code) || undefined, amount: amt, date: wo[0].paid_at, method: "StreamX balance", epsTransactionId: "", reference: t, items: L.map((l) => `${l.name} (${l.plan}) x${l.q}`).join("; ") });
       }
     }
     const c = config();
@@ -139,6 +148,7 @@ module.exports = async (req, res) => {
       renewed: renewedSite || undefined,
       renewedUntil: until,
       delivered: (paid && !rn && await deliveredOrder(t)) || undefined,
+      nfx: (paid && !rn && await comboNetflixReady(t)) || undefined,
       gift: (paid && ordRow && Array.isArray(ordRow.lines) && ordRow.lines.some((l) => l && l.gift_code)) || undefined,
       customer: cust || undefined,
       status: j.Status || "Unknown",
