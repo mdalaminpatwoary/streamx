@@ -29,12 +29,16 @@ async function load(ip) {
   return mem.get(ip) || null;
 }
 /* Returns seconds left if this address is locked out, otherwise 0. */
+const OK = new Map();   // addresses seen as "not locked" a moment ago: a page that fires a dozen calls at once asks the database once, not a dozen times
 async function locked(ip) {
+  const seen = OK.get(ip);
+  if (seen && Date.now() - seen < 4000) return 0;
   const r = await load(ip);
-  if (!r || Date.now() - r.t >= WINDOW || r.n < MAX) return 0;
+  if (!r || Date.now() - r.t >= WINDOW || r.n < MAX) { OK.set(ip, Date.now()); if (OK.size > 2000) OK.clear(); return 0; }
   return Math.ceil((r.t + WINDOW - Date.now()) / 1000);
 }
 async function fail(ip) {
+  OK.delete(ip);
   const r = await load(ip), fresh = !r || Date.now() - r.t >= WINDOW, n = fresh ? 1 : r.n + 1, t = fresh ? Date.now() : r.t;
   if (tableOk) {
     try { await db.rest("POST", "admin_attempts?on_conflict=ip", [{ ip, n, first_at: new Date(t).toISOString() }], "resolution=merge-duplicates,return=minimal"); return; }

@@ -5,7 +5,16 @@
   var $ = function (s) { return document.querySelector(s); };
   var esc = function (t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   var key = "", tok = ""; /* the admin key is only held while signing in; after that the page keeps a signed token that expires */ try { tok = sessionStorage.getItem("sx_tok") || ""; sessionStorage.removeItem("sx_admin"); } catch (e) {}
-  var api = function (qs, opt) { opt = opt || {}; opt.headers = Object.assign({ "x-admin-key": key, "x-admin-token": tok, "Content-Type": "application/json" }, opt.headers || {}); return fetch("/api/admin" + (qs || ""), opt).then(function (r) { return r.json().catch(function () { return { error: r.ok ? "The server sent an unexpected reply (HTTP " + r.status + "). Your change may or may not have been saved: check Active Users before trying again." : "Server answered " + r.status + ". The API may not be deployed yet.", _bad: 1 }; }).then(function (j) { if (!r.ok || j._bad) { var e = new Error(j.error || "Error"); e.status = r.status; e.data = j; throw e; } return j; }); }); };
+  /* Identical GET calls made at the same moment (sign-in asks for the vault twice, for instance) share one request. */
+  var INF = {};
+  var api = function (qs, opt) {
+    var get = !opt || !opt.method || /^get$/i.test(opt.method), k = get ? String(qs || "") : "";
+    if (get && INF[k]) return INF[k];
+    var p = api0(qs, opt);
+    if (get) { INF[k] = p; var done = function () { delete INF[k]; }; p.then(done, done); }
+    return p;
+  };
+  var api0 = function (qs, opt) { opt = opt || {}; opt.headers = Object.assign({ "x-admin-key": key, "x-admin-token": tok, "Content-Type": "application/json" }, opt.headers || {}); return fetch("/api/admin" + (qs || ""), opt).then(function (r) { return r.json().catch(function () { return { error: r.ok ? "The server sent an unexpected reply (HTTP " + r.status + "). Your change may or may not have been saved: check Active Users before trying again." : "Server answered " + r.status + ". The API may not be deployed yet.", _bad: 1 }; }).then(function (j) { if (!r.ok || j._bad) { var e = new Error(j.error || "Error"); e.status = r.status; e.data = j; throw e; } return j; }); }); };
   var today = new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10);
   var days = function (a, b) { return Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 86400000); };
   var isPrime = function (n) { return /prime video/i.test(n || ""); }, isSpot = function (n) { return /^spotify$/i.test(String(n || "").trim()); }, hasFs = function (n) { return isPrime(n) || isSpot(n); };
@@ -394,6 +403,11 @@
     var mn = new Date(d.month.ym + "-01T00:00:00Z").toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
     $("#ovmt").textContent = "Revenue \u00b7 " + mn; $("#ovms").textContent = "\u09f3" + fmt(tot) + " from " + n + " paid order" + (n === 1 ? "" : "s") + " this month";
     $("#ovch").innerHTML = days.map(function (x) { var fut = x.d > d.today, h = x.v ? Math.max(4, Math.round(x.v / mx * 100)) : 0, dd = Number(x.d.slice(8)); return '<div class="ovw-c' + (x.d === d.today ? " on" : "") + (fut ? " fut" : "") + '" title="' + dd + " " + mn.split(" ")[0] + ": \u09f3" + fmt(x.v) + " \u00b7 " + x.n + ' order' + (x.n === 1 ? "" : "s") + '"><i style="height:' + h + '%"></i></div>'; }).join("");
+    /* Average line, best day and a month-end estimate, all worked out from the same daily numbers */
+    var past = days.filter(function (x) { return x.d <= d.today; }), pt = past.reduce(function (a, x) { return a + x.v; }, 0), avg = past.length ? pt / past.length : 0, best = days.reduce(function (a, x) { return x.v > a.v ? x : a; }, { v: 0, d: "" });
+    var ch = $("#ovch"); ch.style.setProperty("--avg", mx ? Math.round(avg / mx * 100) + "%" : "0%"); ch.classList.toggle("has-avg", avg > 0);
+    var cur = past.length && past.length < days.length, proj = cur ? Math.round(avg * days.length) : 0;
+    $("#ovst").innerHTML = [["Best day", best.v ? "\u09f3" + fmt(best.v) : "\u2014", best.v ? Number(best.d.slice(8)) + " " + mn.split(" ")[0] : "no sales yet"], ["Daily average", "\u09f3" + fmt(Math.round(avg)), "over " + past.length + " day" + (past.length === 1 ? "" : "s")], [cur ? "On track for" : "Month total", "\u09f3" + fmt(cur ? proj : tot), cur ? "if the pace holds" : "final"]].map(function (x) { return '<div class="ovw-sc"><span>' + x[0] + "</span><b>" + x[1] + "</b><small>" + esc(x[2]) + "</small></div>"; }).join("");
     $("#ovax").innerHTML = "<span>1</span><span>" + Math.ceil(days.length / 2) + "</span><span>" + days.length + "</span>";
     $("#ovn").textContent = d.soon + " subscription" + (d.soon === 1 ? "" : "s") + " ending in the next 7 days \u00b7 " + d.unpaid + " unpaid. Revenue counts paid website orders (not refunded) plus paid hand-added sales.";
   }
@@ -2184,7 +2198,7 @@
     var warn = RM.logOk ? "" : '<p class="ac-note" style="color:#ffb86b">Sent ticks, the bell and "Will renew later" need the new SQL (reminder tables) pasted into Supabase first.</p>';
     var addD = function (n) { var d = new Date(RM.today + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
     var ago = function (r) { return r.days < 0 ? "Expired " + (-r.days) + (r.days === -1 ? " day ago" : " days ago") : r.days === 0 ? "Expires today" : "Expires in " + r.days + (r.days === 1 ? " day" : " days"); };
-    function ch(i, c, lab) { var t = RM.rows[i].sent[c]; return '<button class="rmx-b' + (t ? " rm-ok" : "") + '" type="button" data-i="' + i + '" data-c="' + c + '" title="' + (t ? "Sent " + esc(new Date(t).toLocaleString()) + " (tap to undo)" : "") + '">' + (t ? "\u2713 " : "") + lab + "</button>"; }
+    function ch(i, c, lab) { var t = (RM.rows[i].sent || {})[c]; return '<button class="rmx-b' + (t ? " rm-ok" : "") + '" type="button" data-i="' + i + '" data-c="' + c + '" title="' + (t ? "Sent " + esc(new Date(t).toLocaleString()) + " (tap to undo)" : "") + '">' + (t ? "\u2713 " : "") + lab + "</button>"; }
     function row(i, tone) {
       var r = RM.rows[i], missed = r.later && r.later < RM.today, init = String(r.name || r.email || "?").trim().charAt(0).toUpperCase();
       var apill = r.auto ? (r.covered ? '<span class="rmx-pill" title="The daily job renews it from the balance. No automatic bell or email is sent to this customer.">Auto-renew \u00b7 balance \u09f3' + Math.round(r.balance || 0) + " covers it</span>" : '<span class="rmx-pill rmx-warn">Auto-renew on \u00b7 balance \u09f3' + Math.round(r.balance || 0) + " is too low</span>") : r.canAuto ? '<span class="rmx-pill rmx-warn" title="Balance covers the renewal but auto-renew is off, so the reminder asks them to turn it on.">Balance \u09f3' + Math.round(r.balance || 0) + " covers it \u00b7 auto-renew is off</span>" : "";
@@ -2306,7 +2320,7 @@
     var lq = e.target.closest("[data-lq]");
     if (lq) { var li = +lq.dataset.i, dt = lq.dataset.lq || ($('[data-ld="' + li + '"]') || {}).value; if (!dt) { rmMsg("Pick the renew-by date first.", true); return; }
       return api("?remind=mark", { method: "POST", body: JSON.stringify({ key: RM.rows[li].key, channel: "later", on: true, date: dt }) }).then(function (d) { if (d.error) rmMsg(d.error, true); else rmMsg("Saved: they will reappear after " + dt + " if they have not renewed."); rmLoad(); }); }
-    var b = e.target.closest("[data-c]"); if (!b || b.disabled) return; var r = RM.rows[+b.dataset.i], c = b.dataset.c, done = !!r.sent[c];
+    var b = e.target.closest("[data-c]"); if (!b || b.disabled) return; var r = RM.rows[+b.dataset.i], c = b.dataset.c, done = !!(r.sent || {})[c];
     if (c === "later") { if (b.dataset.undo) return api("?remind=mark", { method: "POST", body: JSON.stringify({ key: r.key, channel: "later", on: false }) }).then(function (d) { if (d.error) rmMsg(d.error, true); rmLoad(); }); var lp = $('[data-lp="' + b.dataset.i + '"]'); if (lp) lp.hidden = !lp.hidden; return; }
     if (c === "wa") { if (!done) window.open(r.wa, "_blank", "noopener"); return api("?remind=mark", { method: "POST", body: JSON.stringify({ key: r.key, channel: "wa", on: !done }) }).then(function (d) { if (d.error) rmMsg(d.error, true); rmLoad(); }); }
     if (c === "email" && !done) { b.disabled = true; return api("?remind=email", { method: "POST", body: JSON.stringify({ key: r.key }) }).then(function (d) { if (d.error) rmMsg(d.error, true); else rmMsg("Email sent to " + r.email + "."); rmLoad(); }); }

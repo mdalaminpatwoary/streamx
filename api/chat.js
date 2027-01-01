@@ -202,6 +202,8 @@ module.exports = async (req, res) => {
     if (/\b\d{12,}\b|[\w.+-]+@[\w-]+\.[\w.]+/.test(last.content)) return res.status(400).json({ error: "Please do not share personal or card details here." });
     const ip = require("./_throttle").ipOf(req);   /* trusted visitor address (Cloudflare header only when the request really came through Cloudflare), not a header the caller can fake */
     if (limited(ip)) return res.status(429).json({ error: "Too many questions right now." });
+    /* The counter above lives in one server instance's memory, so a second instance would allow another round. These two are shared by every instance. */
+    { const th = require("./_throttle"), w = (await th.hit("chat:" + ip, 12, 600000)) || (await th.hit("chatday", 900, 86400000)); if (w) { res.setHeader("Retry-After", String(w)); return res.status(429).json({ error: "Too many questions right now." }); } }
     const page = String(body.page || "").replace(/[^\w\/.#-]/g, "").slice(0, 80);
     const convo = [{ role: "system", content: system(msgs.map((m) => m.content).join(" "), page, await news()) }].concat(msgs);
     let reply = "", used = "";

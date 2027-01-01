@@ -805,3 +805,16 @@ button.ovw-tile{cursor:pointer;transition:transform .18s,border-color .18s}butto
 .mp-tab i{font-style:normal;margin-left:4px;padding:1px 7px;border-radius:99px;background:rgba(255,255,255,.08);font-size:11.5px}
 .mp-tab[aria-selected="true"]{background:rgba(237,49,36,.16);border-color:rgba(237,49,36,.5);color:#fff}
 .mp-today{margin:0 0 14px;padding:10px 14px;border-radius:12px;background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.28);font-size:13.5px;line-height:1.6}
+
+/* Overview chart: gradient bars, average line, summary strip */
+.ovw-ch{position:relative}
+.ovw-c i{background:linear-gradient(180deg,#ff5a4d,#c9241a);transition:opacity .15s,transform .15s;transform-origin:bottom}
+.ovw-c:hover i{transform:scaleY(1.03)}
+.ovw-ch.has-avg::after{content:"avg";position:absolute;left:0;right:0;bottom:var(--avg);border-top:1px dashed rgba(255,255,255,.35);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.5);text-align:right;pointer-events:none;line-height:1;padding-top:3px;text-shadow:0 0 4px #0b0d1a}
+.ovw-st{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.ovw-sc{padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03);min-width:0}
+.ovw-sc span{display:block;font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--mut)}
+.ovw-sc b{display:block;font-size:19px;margin:3px 0 1px;overflow-wrap:anywhere}
+.ovw-sc small{color:var(--mut);font-size:12px}
+@media (max-width:520px){.ovw-st{grid-template-columns:1fr}.ovw-sc{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 10px}.ovw-sc span{grid-column:1}.ovw-sc b{grid-column:2;grid-row:1/3;margin:0}}
+@media (prefers-reduced-motion:reduce){.ovw-c i{transition:none}.ovw-c:hover i{transform:none}}

@@ -23,6 +23,8 @@ module.exports = async (req, res) => {
     if (req.query.q) {
       const q = String(req.query.q).replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 80);
       if (!q) return res.status(400).json({ error: "Bad query" });
+      /* Answers are cached by the CDN, so only new names reach here; cap how many one visitor can look up so nobody can burn the TMDB quota with random words. */
+      { const th = require("./_throttle"), w = await th.hit("title:" + th.ipOf(req), 120, 600000); if (w) { res.setHeader("Retry-After", String(w)); return res.status(429).json({ error: "Too many lookups. Try again shortly." }); } }
       const r = await tmdb("/search/multi", { query: q, include_adult: "false", language: "en-US" });
       const lg = /^[a-z]{2}$/.test(String(req.query.l || "")) ? String(req.query.l) : "";
       const hit = ((r && r.results) || []).find((x) => (x.media_type === "movie" || x.media_type === "tv") && x.poster_path && (!lg || x.original_language === lg));
