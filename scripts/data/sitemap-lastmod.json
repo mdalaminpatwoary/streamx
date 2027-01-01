@@ -8,7 +8,7 @@
   "d": "2026-12-31"
  },
  "/services/": {
-  "h": "48b923b4b1f0",
+  "h": "63ef869042cf",
   "d": "2027-01-01"
  },
  "/explore/": {
@@ -64,7 +64,7 @@
   "d": "2027-01-01"
  },
  "/services/chatgpt/": {
-  "h": "c10baca8fe4f",
+  "h": "4eedc7c24d06",
   "d": "2027-01-01"
  },
  "/services/canva/": {
@@ -112,7 +112,7 @@
   "d": "2027-01-01"
  },
  "/services/gamma-ai/": {
-  "h": "b8ac1a1d5f19",
+  "h": "6cf0e82c547f",
   "d": "2027-01-01"
  },
  "/services/udemy/": {
@@ -192,23 +192,23 @@
   "d": "2027-01-01"
  },
  "/services/claude/": {
-  "h": "9c10caa62066",
+  "h": "7eed28c577ab",
   "d": "2027-01-01"
  },
  "/services/cartesia/": {
-  "h": "1bce0a629752",
+  "h": "51d2dd0ac776",
   "d": "2027-01-01"
  },
  "/services/elevenlabs/": {
-  "h": "a5f48f7807c6",
+  "h": "da176d8d82f5",
   "d": "2027-01-01"
  },
  "/services/muse-ai/": {
-  "h": "fd4c35b216fd",
+  "h": "663253815831",
   "d": "2027-01-01"
  },
  "/services/gemini/": {
-  "h": "62803ff98fd0",
+  "h": "f0e109f30f68",
   "d": "2027-01-01"
  },
  "/services/google-one/": {
