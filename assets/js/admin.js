@@ -2435,7 +2435,7 @@
   /* Netflix mail forwarder: key + who is forwarded (needs a device when several customers share one profile) */
   var FWK = "", FWR = [], FWH = [], FWF = "all", FWHF = "all", FWL = 25, FWHL = 15, FWCNT = {};
   var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  function fwWhy(r) { var shared = FWCNT[r.account + "|" + r.profile.toLowerCase()] > 1; return !r.profile ? "No profile name" : shared && !r.devices.length ? "Needs a device name" : ""; }
+  function fwWhy(r) { var shared = FWCNT[r.account + "|" + r.profile.toLowerCase()] > 1; return !r.profile ? "No profile name" : shared && !r.devices.length ? "Needs a device name" : ""; }   /* several customers on one profile: a device name is required */
   function fwStats() {
     var fix = FWR.filter(fwWhy).length, sent = FWH.filter(function (x) { return x.action === "Code forwarded"; }).length, skip = FWH.length - sent;
     $("#fwst").innerHTML = [["Forwarding", FWR.length, ""], ["Ready", FWR.length - fix, "ok"], ["Needs fix", fix, fix ? "warn" : ""], ["Codes sent", sent, ""], ["Skipped", skip, skip ? "warn" : ""]].map(function (c) { return '<div class="fw-st ' + c[2] + '"><b>' + c[1] + "</b><span>" + c[0] + "</span></div>"; }).join("");
@@ -2459,7 +2459,7 @@
   function fwList() {
     api("?forwarder=1").then(function (d) {
       FWK = d.key || ""; FWR = d.rules || []; FWCNT = {};
-      FWR.forEach(function (r) { var k = r.account + "|" + r.profile.toLowerCase(); FWCNT[k] = (FWCNT[k] || 0) + 1; });
+      var who = {}; FWR.forEach(function (r) { var k = r.account + "|" + r.profile.toLowerCase(); (who[k] = who[k] || {})[r.recipient] = 1; FWCNT[k] = Object.keys(who[k]).length; });   /* customers per profile (a renewal row counts once) */
       $("#tc10").textContent = FWR.length; fwStats(); fwRender();
     }).catch(function (er) { $("#fwlist").innerHTML = '<p class="ac-note">' + esc(er.message) + "</p>"; });
   }
