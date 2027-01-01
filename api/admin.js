@@ -123,6 +123,14 @@ async function mailAdded(req, rows, body, cashback) {
 
 const logAdd = (row, body, extra) => row ? activity.log(body.pay_later ? "Added (pay later)" : "Added", { email: row.email, name: row.name, service: row.service, sub_id: row.id, detail: (row.plan || "") + " \u00b7 until " + row.end_date + (Number(String(body.price || "").replace(/[^0-9.]/g, "")) > 0 ? " \u00b7 \u09f3" + String(body.price).replace(/[^0-9.]/g, "") : "") + (body.pay_later && body.pay_due ? " \u00b7 pay by " + body.pay_due : "") + (extra || "") }) : null;
 
+/* After an extension the duration in the plan name shows the latest extension ("Pack 4 · 6 Months · Netflix" +1 month -> "Pack 4 · 1 Month · Netflix"). null = the plan name has no duration to change. */
+function relabelDuration(plan, months) {
+  const re = /\d+(?:\.\d+)?\s+Months?\b|\b1 Year\b|\b1 Week\b|\b14 Days\b/, n = Number(months);
+  if (!plan || !re.test(String(plan)) || !(n > 0)) return null;
+  const t = n === 0.25 ? "1 Week" : n === 0.5 ? "14 Days" : n === 12 ? "1 Year" : n + " Month" + (n === 1 ? "" : "s");
+  return String(plan).replace(re, t);
+}
+
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   try {
@@ -1262,9 +1270,12 @@ module.exports = async (req, res) => {
         try { const c = ((await db.rest("GET", `subscriptions?id=eq.${id}&select=id,email,service,plan,start_date,end_date&limit=1`)) || [])[0]; if (c && !body.solo && c.service === "Entertainment Combo" && /\s·\s(Netflix|Prime Video)$/.test(String(c.plan || ""))) comboOld = c; } catch (e) { comboOld = null; }
       }
       let before = null; try { before = ((await db.rest("GET", `subscriptions?id=eq.${id}&select=*`)) || [])[0] || null; } catch (e) { before = null; }
+      // Extend: the plan name shows the latest extension ("6 Months" then +1 month -> "1 Month"); the total stays in the months column. No "plan changed" notice for this.
+      let extPlan = false;
+      if (has("ext_months") && before && upd.months !== undefined && upd.plan === undefined && !body.solo) { const np = relabelDuration(before.plan, Number(body.ext_months)); if (np && np !== before.plan) { upd.plan = np; extPlan = true; } }
       // The plan changed: remember the old one so the customer sees "Changed from ... on ..." in My account (plan_paid = extra amount collected, if any).
       let planNote = null;
-      if (upd.plan !== undefined && before && before.plan && before.plan !== upd.plan) {
+      if (!extPlan && upd.plan !== undefined && before && before.plan && before.plan !== upd.plan) {
         planNote = { plan_was: before.plan, plan_changed_at: new Date().toISOString(), plan_change_paid: has("plan_paid") && Number(body.plan_paid) > 0 ? Math.round(Number(body.plan_paid) * 100) / 100 : null };
         Object.assign(upd, planNote);
       }
@@ -1284,11 +1295,12 @@ module.exports = async (req, res) => {
           const sib = ((await db.rest("GET", `subscriptions?email=eq.${db.q(comboOld.email)}&service=eq.${db.q("Entertainment Combo")}&plan=eq.${db.q(base + " · " + other)}&start_date=eq.${comboOld.start_date}&end_date=eq.${comboOld.end_date}&id=neq.${id}&select=id&limit=1`)) || [])[0];
           if (sib) {
             const dates = {}; for (const k of ["start_date", "end_date", "months"]) if (upd[k] !== undefined) dates[k] = upd[k];
+            if (extPlan && upd.plan) dates.plan = String(upd.plan).replace(/\s·\s(Netflix|Prime Video)$/, "") + " · " + other;
             await db.rest("PATCH", `subscriptions?id=eq.${sib.id}`, dates); await sheet.syncSub(sib.id); both = true;
           }
         } catch (e) { console.error("combo partner not updated", e && e.message); }
       }
-      { const d = activity.diff(before, upd); if (d.length) await activity.log(activity.actionOf(before, upd, d), { email: (out && out[0] && out[0].email) || (before && before.email), name: (out && out[0] && out[0].name) || (before && before.name), service: (out && out[0] && out[0].service) || (before && before.service), sub_id: id, detail: d.join(" \u00b7 ") }); }
+      { const d = activity.diff(before, upd); if (d.length) await activity.log(extPlan ? "Expiry extended" : activity.actionOf(before, upd, d), { email: (out && out[0] && out[0].email) || (before && before.email), name: (out && out[0] && out[0].name) || (before && before.name), service: (out && out[0] && out[0].service) || (before && before.service), sub_id: id, detail: d.join(" \u00b7 ") }); }
       if (svcWas) { try { await sheet.removeSub(id); } catch (e) { /* the re-sync below still writes the row to its new tab */ } }
       await sheet.syncSub(id);
       if (waGiven && out && out[0] && out[0].email) {

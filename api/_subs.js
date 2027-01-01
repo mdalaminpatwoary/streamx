@@ -70,11 +70,19 @@ async function carryAccount(row, email, phone, opts) {
     if (!row || !row.id) return false;
     // opts.active: a gift for someone who already has a running plan of the same kind (e.g. Single Slot, any length) keeps their current account
     const planF = opts && opts.active ? `plan=like.${q(String(row.plan).split(" \u00b7 ")[0])}*&end_date=gte.${dhakaToday()}` : `plan=eq.${q(row.plan)}`;
-    const base = `subscriptions?service=eq.${q(row.service)}&${planF}&id=neq.${row.id}&select=${ACCT_COPY},end_date&order=end_date.desc&limit=5`;
-    const lists = [await rest("GET", base + `&email=eq.${q(normEmail(email))}`)];
-    const ph = require("./_phone").cleanPhone(phone);
-    if (ph && !(lists[0] || []).length) { try { lists.push(await rest("GET", base + `&phone=eq.${q(ph)}`)); } catch (e) { /* no phone column */ } }
-    const prev = [].concat(...lists.map((x) => x || [])).find((p) => p.acct_email || p.acct_phone || p.acct_family);
+    const find = async (pf) => {
+      const base = `subscriptions?service=eq.${q(row.service)}&${pf}&id=neq.${row.id}&select=${ACCT_COPY},end_date&order=end_date.desc&limit=5`;
+      const lists = [await rest("GET", base + `&email=eq.${q(normEmail(email))}`)];
+      const ph = require("./_phone").cleanPhone(phone);
+      if (ph && !(lists[0] || []).length) { try { lists.push(await rest("GET", base + `&phone=eq.${q(ph)}`)); } catch (e) { /* no phone column */ } }
+      return [].concat(...lists.map((x) => x || [])).find((p) => p.acct_email || p.acct_phone || p.acct_family);
+    };
+    let prev = await find(planF);
+    // The length in a plan name follows the latest extension ("… · 6 Months" then +1 month = "… · 1 Month"), so a renewal also looks for the same plan type in any length (Netflix and Prime Video lines stay apart).
+    if (!prev && !(opts && opts.active)) {
+      const m = /\d+(?:\.\d+)?\s+Months?\b|\b1 Year\b|\b1 Week\b|\b14 Days\b/.exec(String(row.plan || ""));
+      if (m) { const from = new Date(Date.parse(dhakaToday() + "T00:00:00Z") - 45 * 86400000).toISOString().slice(0, 10); prev = await find(`plan=like.${q(String(row.plan).slice(0, m.index))}*${q(String(row.plan).slice(m.index + m[0].length))}&end_date=gte.${from}`); }   // only a plan that is running or ended recently, so an old login is never brought back
+    }
     if (!prev) return false;
     const patch = {}; ACCT_COPY.split(",").forEach((k) => { if (prev[k] != null && prev[k] !== "") patch[k] = prev[k]; });
     await rest("PATCH", `subscriptions?id=eq.${row.id}`, patch);

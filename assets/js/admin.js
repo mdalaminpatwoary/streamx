@@ -361,12 +361,17 @@
       SUBS = d.rows; if (typeof bPaint === "function") bPaint();   /* the selection bar only counts rows on screen */
       $("#rows").innerHTML = d.rows.map(function (s, i) {
         var left = days(today, s.end_date), c = left < 0 ? "#ef4444" : left <= 7 ? "#f59e0b" : "#22c55e";
-        return '<tr><td data-l="Customer"><div><input type="checkbox" class="adm-bx" data-bx="' + s.id + '" aria-label="Select for bulk extend"' + (BSEL[s.id] ? " checked" : "") + '><b>' + esc(s.name || s.email) + "</b>" + (s.reseller_email ? ' <span class="adm-pill">Reseller</span>' : "") + (s.first_slot && hasFs(s.service) ? ' <span class="adm-fs">1st slot</span>' : "") + (s.name ? '<br><span class="adm-em">' + emailCp(s.email) + "</span>" : "") + flagBadge(s.flag, s.note) + "<br>" + phoneCp(s.phone) + (s.manual_id ? ' <span class="adm-mid" title="Manual ID">ID ' + esc(s.manual_id) + "</span>" : "") + chatBtns(s) + (s._prev && s._prev.length ? '<br><span class="adm-pill ok" title="Renewal stacked after the earlier period">Renewed</span> <small class="adm-who">earlier: ' + s._prev.map(function (r) { return esc(r.start_date) + " \u2192 " + esc(r.end_date) + (r.manual_id ? " (ID " + esc(r.manual_id) + ")" : ""); }).join(", ") + "</small>" : "") + (s.unpaid ? '<br><span class="adm-pill ' + (s.pay_due && s.pay_due < today ? "bad" : "warn") + '">Unpaid \u00b7 ' + (s.pay_due && s.pay_due < today ? "overdue since " : "due ") + esc(s.pay_due || "") + (s.price > 0 ? " \u00b7 \u09f3" + esc(s.price) : "") + "</span>" : "") + '' + (hasFs(s.service) ? '<label class="adm-sw adm-fsw"><input type="checkbox" data-fs="' + s.id + '"' + (s.first_slot ? " checked" : "") + '><b></b><span>First slot</span></label>' : "") + '</div></td><td data-l="Service"><div><b>' + esc(s.service) + "</b><br>" + esc(s.plan) + "<br><small>" + esc(s.source) + '</small>' + (Number(s.refund_amount) > 0 ? '<br><small class="adm-who" style="color:#f59e0b">Refunded ৳' + esc(s.refund_amount) + "</small>" : "") + '</div></td><td data-l="Access"><div class="adm-accs">' + accSummary(s) + '</div></td><td data-l="Expires"><input class="ac-in" type="date" value="' + esc(s.end_date) + '" data-end="' + s.id + '" style="padding:6px 8px;width:150px"></td><td data-l="Left"><span class="adm-chip" style="color:' + c + '">' + (left < 0 ? "Expired" : left + " days") + '</span></td><td data-l=""><div class="adm-btns">' + (s.unpaid ? '<button class="ac-btn ac-sm" data-paid="' + i + '">Mark paid</button>' : "") + '<button class="ac-btn ac-sm" data-edit="' + i + '">Edit</button><button class="ac-btn ac-sm ac-ghost" data-ext="' + i + '">Extend</button><details class="adm-more"><summary class="ac-btn ac-sm ac-ghost" aria-label="More actions">More \u22ef</summary><div class="adm-mm">' + (isGift(s.service) ? "" : '<button class="ac-btn ac-sm ac-ghost" data-rep="' + i + '">Replace</button>') + (isGift(s.service) ? "" : '<button class="ac-btn ac-sm ac-ghost" data-chg="' + i + '">Change plan</button>') + (s.unpaid ? "" : '<button class="ac-btn ac-sm ac-ghost" data-owe="' + i + '">Pay later</button>') + '<button class="adm-x" data-del="' + s.id + '">Delete</button></div></details></div></td></tr>';
+        return '<tr><td data-l="Customer"><div><b><input type="checkbox" class="adm-bx" data-bx="' + s.id + '" aria-label="Select for bulk extend"' + (BSEL[s.id] ? " checked" : "") + '>' + esc(s.name || s.email) + "</b>" + (s.reseller_email ? ' <span class="adm-pill">Reseller</span>' : "") + (s.first_slot && hasFs(s.service) ? ' <span class="adm-fs">1st slot</span>' : "") + (s.name ? '<br><span class="adm-em">' + emailCp(s.email) + "</span>" : "") + flagBadge(s.flag, s.note) + "<br>" + phoneCp(s.phone) + (s.manual_id ? ' <span class="adm-mid" title="Manual ID">ID ' + esc(s.manual_id) + "</span>" : "") + chatBtns(s) + (s._prev && s._prev.length ? '<br><span class="adm-pill ok" title="Renewal stacked after the earlier period">Renewed</span> <small class="adm-who">earlier: ' + s._prev.map(function (r) { return esc(r.start_date) + " \u2192 " + esc(r.end_date) + (r.manual_id ? " (ID " + esc(r.manual_id) + ")" : ""); }).join(", ") + "</small>" : "") + (s.unpaid ? '<br><span class="adm-pill ' + (s.pay_due && s.pay_due < today ? "bad" : "warn") + '">Unpaid \u00b7 ' + (s.pay_due && s.pay_due < today ? "overdue since " : "due ") + esc(s.pay_due || "") + (s.price > 0 ? " \u00b7 \u09f3" + esc(s.price) : "") + "</span>" : "") + '' + (hasFs(s.service) ? '<label class="adm-sw adm-fsw"><input type="checkbox" data-fs="' + s.id + '"' + (s.first_slot ? " checked" : "") + '><b></b><span>First slot</span></label>' : "") + '</div></td><td data-l="Service"><div><b>' + esc(s.service) + "</b><br>" + esc(s.plan) + totalNote(s) + "<br><small>" + esc(s.source) + '</small>' + (Number(s.refund_amount) > 0 ? '<br><small class="adm-who" style="color:#f59e0b">Refunded ৳' + esc(s.refund_amount) + "</small>" : "") + '</div></td><td data-l="Access"><div class="adm-accs">' + accSummary(s) + '</div></td><td data-l="Expires"><input class="ac-in" type="date" value="' + esc(s.end_date) + '" data-end="' + s.id + '" style="padding:6px 8px;width:150px"></td><td data-l="Left"><span class="adm-chip" style="color:' + c + '">' + (left < 0 ? "Expired" : left + " days") + '</span></td><td data-l=""><div class="adm-btns">' + (s.unpaid ? '<button class="ac-btn ac-sm" data-paid="' + i + '">Mark paid</button>' : "") + '<button class="ac-btn ac-sm" data-edit="' + i + '">Edit</button><button class="ac-btn ac-sm ac-ghost" data-ext="' + i + '">Extend</button><details class="adm-more"><summary class="ac-btn ac-sm ac-ghost" aria-label="More actions">More \u22ef</summary><div class="adm-mm">' + (isGift(s.service) ? "" : '<button class="ac-btn ac-sm ac-ghost" data-rep="' + i + '">Replace</button>') + (isGift(s.service) ? "" : '<button class="ac-btn ac-sm ac-ghost" data-chg="' + i + '">Change plan</button>') + (s.unpaid ? "" : '<button class="ac-btn ac-sm ac-ghost" data-owe="' + i + '">Pay later</button>') + '<button class="adm-x" data-del="' + s.id + '">Delete</button></div></details></div></td></tr>';
       }).join("");
       stats(); todayPaint(); var qv = $("#q").value.trim(); $("#cnt").textContent = qv ? d.rows.length + (d.rows.length === 1 ? " match" : " matches") + " for \u201c" + qv + "\u201d. Change a date and click away to save." : d.rows.length + " shown (latest 300). Change a date and click away to save.";
     }).catch(function (e) { if (e.status === 401) { key = ""; tok = ""; try { sessionStorage.removeItem("sx_admin"); sessionStorage.removeItem("sx_tok"); } catch (x) {} $("#panel").hidden = true; $("#gate").hidden = false; $("#gm").textContent = e.message; } else { $("#cnt").textContent = e.message; $("#gm").textContent = e.message; } });
   }
   var ORD = [], SUBS = [];
+  /* The plan name shows the latest extension; when the total time differs, show it underneath. */
+  function totalNote(s) {
+    var m = /(\d+(?:\.\d+)?)\s+Months?\b/.exec(String(s.plan || "")), tot = parseFloat(s.months), lab = m ? parseFloat(m[1]) : (/\b1 Year\b/.test(s.plan || "") ? 12 : 0);
+    return lab && tot > lab ? '<br><small class="adm-who">Total ' + (tot === 12 ? "1 year" : tot + " month" + (tot === 1 ? "" : "s")) + "</small>" : "";
+  }
   function stats() {
     var p = ORD.filter(function (o) { return (o.delivery || "pending") === "pending"; }).length, dn = ORD.filter(function (o) { return o.delivery === "delivered"; }).length;
     var act = SUBS.filter(function (s) { return days(today, s.end_date) >= 0; }).length, soon = SUBS.filter(function (s) { var l = days(today, s.end_date); return l >= 0 && l <= 7; }).length;
@@ -1539,7 +1544,7 @@
   });
 
   /* Bulk extend: tick several plans (usually one customer's), extend them all by the same period in one go, one payment shared across them. */
-  var BSEL = {}, bdlg = $("#bdlg"), closeB = function () { if (bdlg.close) bdlg.close(); else bdlg.removeAttribute("open"); };
+  var BSEL = {}, BMSG = null, bdlg = $("#bdlg"), closeB = function () { if (bdlg.close) bdlg.close(); else bdlg.removeAttribute("open"); if (BMSG) bShowMsg(); };
   var bPick = function () {   // selected rows; a combo's Netflix + Prime Video rows move together on the server, so only one of the pair is used
     var seen = {}, out = [];
     SUBS.forEach(function (s) {
@@ -1579,7 +1584,7 @@
       var w = wsum > 0 ? (Number(s.price) > 0 ? Number(s.price) : 0) / wsum : 1 / rows.length, v = Math.round(total * w * 100) / 100; left -= v; return v;
     });
     $("#berr").hidden = true; b.disabled = true; b.classList.add("adm-busy"); $("#bno").disabled = true; $("#bx").disabled = true;
-    var done = 0, failed = [], failedIds = {}, chain = Promise.resolve();
+    var done = 0, failed = [], failedIds = {}, okRows = [], chain = Promise.resolve();
     rows.forEach(function (s, i) {
       chain = chain.then(function () {
         b.textContent = "Extending " + (i + 1) + " of " + rows.length + "\u2026";
@@ -1587,17 +1592,37 @@
         var body = { end_date: end, months: Math.min(60, (parseFloat(s.months) || 0) + n), ext_months: n, notes: ((s.notes ? s.notes + " | " : "") + "Extended +" + n + " month" + (n > 1 ? "s" : "") + " on " + today + " \u00b7 bulk" + (pm ? " \u00b7 " + pm : "") + (tx ? " \u00b7 " + tx : "") + (ch ? " \u00b7 " + ch : "")).slice(-200) };
         if (pm) body.pay_method = pm; if (tx) body.txn_id = tx; if (ch) body.channel = ch;
         if (add > 0) { body.price = String(Math.round(((Number(s.price) || 0) + add) * 100) / 100); body.ext_paid = String(add); }
-        return api("?id=" + s.id, { method: "PATCH", body: JSON.stringify(body) }).then(function () { done++; }).catch(function (er) { failedIds[s.id] = 1; failed.push((s.name || s.email) + " \u00b7 " + (s.service + " " + (s.plan || "")).trim() + ": " + er.message); });
+        return api("?id=" + s.id, { method: "PATCH", body: JSON.stringify(body) }).then(function () { done++; okRows.push({ s: s, end: end, add: add }); }).catch(function (er) { failedIds[s.id] = 1; failed.push((s.name || s.email) + " \u00b7 " + (s.service + " " + (s.plan || "")).trim() + ": " + er.message); });
       });
     });
     chain.then(function () {
       b.disabled = false; b.classList.remove("adm-busy"); $("#bno").disabled = false; $("#bx").disabled = false; b.textContent = "Extend all";
       if (failed.length) { $("#berr").textContent = done + " extended. Not extended: " + failed.join(" | "); $("#berr").hidden = false; }
       else closeB();
+      if (okRows.length) { BMSG = { rows: okRows, n: n }; if (!failed.length) bShowMsg(); }
       Object.keys(BSEL).forEach(function (k) { if (!failedIds[k]) delete BSEL[k]; });   /* includes the second row of a combo pair */
       toast(done + " plan" + (done === 1 ? "" : "s") + " extended by " + n + " month" + (n > 1 ? "s" : "") + (total > 0 ? " (\u09f3" + total + " recorded)" : "") + "."); bPaint(); list();
     });
   });
+  /* One message for everything that was just extended: copy it or send it on WhatsApp (same box as a single extension). */
+  var bText = function (m) {
+    var rows = m.rows, who = {}, ppl = [];
+    rows.forEach(function (r) { var k = String(r.s.email || "").toLowerCase(); if (!who[k]) { who[k] = 1; ppl.push(r.s); } });
+    var one = ppl.length === 1, first = one ? String(ppl[0].name || "").trim().split(/\s+/)[0] : "", L = ["Hi" + (first ? " " + first : "") + ",", "", (one ? "Your plans have" : "These plans have") + " been extended by " + m.n + " month" + (m.n > 1 ? "s" : "") + ":"], paid = 0;
+    rows.forEach(function (r) {
+      var s = r.s, pl = String(s.plan || "").indexOf(" \u00b7 ") > -1 ? String(s.plan).split(" \u00b7 ")[0] : "", nm = !one ? String(s.name || s.email) + ": " : "";
+      L.push("\u2022 " + nm + s.service + (pl ? " (" + pl + ")" : "") + " \u2192 new expiry " + fmtD(r.end)); paid += r.add || 0;
+    });
+    paid = Math.round(paid * 100) / 100; if (paid > 0) L.push("", "We received \u09f3" + paid + ". Thank you!");
+    L.push("", "You can see your plans anytime at https://streamx.bd/account/", "Thank you for choosing StreamX!");
+    return L.join("\n");
+  };
+  var bShowMsg = function () {
+    var m = BMSG; BMSG = null; if (!m) return;
+    var s = m.rows[0].s; mdlg._ph = s.phone || ""; $("#msub").textContent = m.rows.length + " plans \u00b7 " + (s.name ? s.name + " \u00b7 " : "") + s.email;
+    $("#mtxt").value = bText(m); $("#mcp").textContent = "Copy message"; mWa();
+    if (!mdlg.open) { if (mdlg.show) mdlg.show(); else mdlg.setAttribute("open", ""); }
+  };
   /* After a manual extension: a ready message to copy or send on WhatsApp. */
   var mdlg = $("#mdlg"), closeM = function () { if (mdlg.close) mdlg.close(); else mdlg.removeAttribute("open"); };
   var fmtD = function (iso) { var d = new Date(String(iso).slice(0, 10) + "T00:00:00Z"); return isNaN(d) ? String(iso) : d.getUTCDate() + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getUTCMonth()] + " " + d.getUTCFullYear(); };
