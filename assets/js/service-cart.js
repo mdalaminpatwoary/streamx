@@ -36,7 +36,7 @@
     var cb = $("#spCart"); if (cb && document.querySelector(".hb-hero")) cb.hidden = !n;   // All services page: nothing to add here, so the cart button only shows when the cart has items
     $("#sc-sub").textContent = n ? "· " + n + " item" + (n > 1 ? "s" : "") : ""; $("#sc-clr").hidden = !n;
     $("#sc-items").innerHTML = cart.length ? cart.map(function (c, j) {
-      return '<div class="sc-i">' + logoOf(c) + '<div class="sc-n"><b>' + esc(c.name === "Gemini Plus" ? "Gemini" : c.name) + '</b><small>' + (c.vr ? esc(c.vr) + " · " : "") + esc(c.v) + " · " + taka(c.p) + '</small></div><div class="sc-q"><button type="button" data-q="' + j + '" data-d="-1" aria-label="Decrease">−</button><span>' + c.q + '</span><button type="button" data-q="' + j + '" data-d="1" aria-label="Increase">+</button></div><button type="button" class="sc-rm" data-rm="' + j + '" aria-label="Remove ' + esc(c.name) + '">✕</button></div>';
+      return '<div class="sc-i">' + logoOf(c) + '<div class="sc-n"><b>' + esc(c.name === "Gemini Plus" ? "Gemini" : c.name === "Entertainment Combo" ? "Entertainment Combo Student Pack" : c.name) + '</b><small>' + (c.vr ? esc(c.vr) + " · " : "") + esc(c.v) + " · " + taka(c.p) + '</small></div><div class="sc-q"><button type="button" data-q="' + j + '" data-d="-1" aria-label="Decrease">−</button><span>' + c.q + '</span><button type="button" data-q="' + j + '" data-d="1" aria-label="Increase">+</button></div><button type="button" class="sc-rm" data-rm="' + j + '" aria-label="Remove ' + esc(c.name) + '">✕</button></div>';
     }).join("") : '<div class="sc-e"><span class="sc-eb">' + CART + '</span><p>Your cart is empty.<br>Add a plan to get started.</p></div>';
     $("#sc-tot").textContent = taka(total);
     $("#sc-pay").disabled = !cart.length;

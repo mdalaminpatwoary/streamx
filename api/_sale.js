@@ -8,6 +8,10 @@ const SALES = [
     { n: "Netflix", vr: "Share Profile", pl: "1 Month", off: 10 },
     { n: "Amazon Prime Video", vr: "Standard", pl: "1 Year", off: 100 },
   ] },
+  /* New Year 2027: Entertainment Combo Student Pack, Pack 1, 1 month for 200 (regular 230). Last day 10 Jan 2027, Dhaka time. */
+  { id: "nyc27", until: "2027-01-10", theme: "ny", badge: "New Year deal", kick: "New Year 2027 \uD83C\uDF86", head: "New Year offer: Entertainment Combo Student Pack for \u09F3200", sub: "Pack 1 (Netflix + Amazon Prime Video), 1 month. The deal price is already applied at checkout.", title: "New Year 2027 offer", deals: [
+    { n: "Entertainment Combo", vr: "Packs", pl: "Pack 1", off: 30, pb: 1 },
+  ] },
 ];
 
 /* Buy 1 get 1 free: each paid plan in "buy" earns one free gift link of the same plan (api/_gift.js bonus). "until" is the last day, Dhaka time. */
@@ -33,9 +37,9 @@ function apply(map, withDeals) {
     if (cur.off) return;
     const base = cur.p > 0 ? cur.p : pl.p;
     if (!(base > d.off)) return;
-    out[key] = Object.assign({}, cur, { p: base - d.off, was: base });
+    out[key] = Object.assign({}, cur, { p: base - d.off, was: base }, d.pb ? { b: s.badge, pb: 1 } : {});   // pb: the badge belongs to this plan alone (not to every plan of the variant)
     const bk = [d.n, d.vr, "*"].join("|"), bc = out[bk] || {};
-    if (!bc.b) out[bk] = Object.assign({}, bc, { b: "Xmas deal" });
+    if (!d.pb && !bc.b) out[bk] = Object.assign({}, bc, { b: s.badge || "Xmas deal" });
   }));
   live.forEach((s) => (s.names || []).length && P.forEach((p) => {
     if (s.names.indexOf(p.name) < 0) return;
@@ -66,7 +70,7 @@ const dealLive = (id) => !!id && active().some((s) => s.id === String(id) && (s.
 
 /* what the pages need to draw the banner */
 function pub() {
-  return active().map((s) => ({ id: s.id, pct: s.pct, names: s.names || (s.deals || []).map((d) => d.n).filter((n, i, a) => a.indexOf(n) === i), deals: s.deals, title: s.title, end: endMs(s) }));
+  return active().map((s) => ({ id: s.id, pct: s.pct, names: s.names || (s.deals || []).map((d) => d.n).filter((n, i, a) => a.indexOf(n) === i), deals: s.deals, title: s.title, theme: s.theme, kick: s.kick, head: s.head, sub: s.sub, end: endMs(s) }));
 }
 
 module.exports = { apply, pub, active, dealMap, dealLive, bogo };

@@ -7,7 +7,7 @@ function openCart(o=true){const d=$("#drawer");d.classList.toggle("open",o);$("#
 function addToCart(i,v,k){
   const p=PRODUCTS[i],vr=p.variants[v],pl=vr.plans[k],vn=p.variants.length>1?vr.n:"",id=[p.name,vr.n,pl.v].join("|"),x=cart.find(c=>c.id===id);
   x?x.q++:cart.push({id,name:p.name,vr:vn,v:pl.v,p:pl.p,q:1,fresh:true});
-  renderCart();window.sxCartPop?sxCartPop(p.name+(vn?" – "+vn:""),pl.v,p.name):toast(`✓ ${p.name}${vn?" – "+vn:""} (${pl.v}) added to cart`);
+  renderCart();window.sxCartPop?sxCartPop(dn(p.name)+(vn?" – "+vn:""),pl.v,dn(p.name)):toast(`✓ ${dn(p.name)}${vn?" – "+vn:""} (${pl.v}) added to cart`);
   const b=$("#cartBtn");b.classList.remove("bump");void b.offsetWidth;b.classList.add("bump");
 }
 // "Buy Now": put the plan in the cart (once) and go straight to the secure payment form.
@@ -22,11 +22,11 @@ function renderCart(){
   const n=cart.reduce((s,c)=>s+c.q,0),total=cart.reduce((s,c)=>s+c.q*c.p,0);
   var cc=$("#cartCount");if(cc.textContent!=String(n)){cc.textContent=n;cc.classList.remove("bump");void cc.offsetWidth;cc.classList.add("bump")}$("#cartCount").style.display=n?"grid":"none";
   $("#cartItems").innerHTML=cart.length?cart.map((c,j)=>`<div class="ci${c.fresh?" new":""}" style="--k:${j}">${ptile({name:c.name,color:"#1E2545",icon:c.name[0]})}<div class="cn"><b>${dn(c.name)}</b><small>${c.vr?c.vr+" · ":""}${c.v} · ${taka(c.p)}</small></div>
-    <div class="qty"><button onclick="changeQty(${j},-1)">−</button><span${c.bump?' class="qbump"':""}>${c.q}</span><button onclick="changeQty(${j},1)">+</button></div><button class="rm" onclick="removeItem(${j})" aria-label="Remove ${c.name}">✕</button></div>`).join(""):`<div class="empty"><span class="eb">${BAG}</span><p>Your cart is empty.<br>Add a plan to get started.</p></div>`;
+    <div class="qty"><button onclick="changeQty(${j},-1)">−</button><span${c.bump?' class="qbump"':""}>${c.q}</span><button onclick="changeQty(${j},1)">+</button></div><button class="rm" onclick="removeItem(${j})" aria-label="Remove ${dn(c.name)}">✕</button></div>`).join(""):`<div class="empty"><span class="eb">${BAG}</span><p>Your cart is empty.<br>Add a plan to get started.</p></div>`;
   const grand=total+tip;tween($("#cartTotal"),shown,grand,600,"৳");shown=grand;
-  const msg="Hi StreamX! I want to order:\n"+cart.map((c,j)=>`${j+1}. ${c.name}${c.vr?" – "+c.vr:""} (${c.v}) x${c.q} - ${taka(c.p*c.q)}`).join("\n")+`\nTotal: ${taka(grand)}`;
+  const msg="Hi StreamX! I want to order:\n"+cart.map((c,j)=>`${j+1}. ${dn(c.name)}${c.vr?" – "+c.vr:""} (${c.v}) x${c.q} - ${taka(c.p*c.q)}`).join("\n")+`\nTotal: ${taka(grand)}`;
   const pb=$("#payBtn");if(pb)pb.classList.toggle("off",!cart.length);
-  const pmn=$("#payMan");if(pmn){pmn.href=cart.length?"/pay/?amt="+grand+"&for="+encodeURIComponent(cart.map(c=>c.name+(c.q>1?" ×"+c.q:"")).join(", ").slice(0,80)):"#";pmn.classList.toggle("off",!cart.length)}
+  const pmn=$("#payMan");if(pmn){pmn.href=cart.length?"/pay/?amt="+grand+"&for="+encodeURIComponent(cart.map(c=>dn(c.name)+(c.q>1?" ×"+c.q:"")).join(", ").slice(0,80)):"#";pmn.classList.toggle("off",!cart.length)}
   cart.forEach(c=>{c.fresh=false;c.bump=false});$("#cartItemsN").textContent=n;$("#clearCart").hidden=!n;$("#cartSub").textContent=n?`· ${n} item${n>1?"s":""}`:"";saveCart();
 }
 $("#cartBtn").onclick=()=>openCart(true);

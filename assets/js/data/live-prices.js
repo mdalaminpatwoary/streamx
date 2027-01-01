@@ -18,7 +18,8 @@
         return;
       }
       if (k.p > 0 && k.p !== d.p) {
-        var pb = el.querySelector("b"); if (pb) pb.textContent = fmt(k.p);
+        var pb = el.querySelector("b"); if (pb) { if (pb.querySelector("em") && pb.firstChild && pb.firstChild.nodeType === 3) pb.firstChild.nodeValue = fmt(k.p); else pb.textContent = fmt(k.p); }
+        if (k.was > 0) { var so = (npr || el).querySelector("s"), su = (npr || el).querySelector("u"); if (so) so.textContent = fmt(k.was); if (su) su.textContent = "Save " + fmt(k.was - k.p); }   /* a running offer: the struck-through price is the regular price and the saving follows it */
         if (npr) { var nb2 = npr.querySelector("b"), ns2 = npr.querySelector("span"); if (nb2) nb2.textContent = fmt(k.p); if (ns2 && mo > 1) ns2.textContent = fmt(Math.round(k.p / mo)) + " / month"; }
         var sm2 = el.querySelector("small"), m = el.querySelector("span") && /(\d+)\s*Month|(\d+)\s*Year/i.exec(el.querySelector("span").textContent);
         if (sm2 && m) { var mo = m[1] ? +m[1] : +m[2] * 12; if (mo > 1) sm2.textContent = fmt(Math.round(k.p / mo)) + " / month"; }
@@ -29,7 +30,8 @@
     [].slice.call(document.querySelectorAll(".sp-vcard,.nfp-card")).forEach(function (c) {
       var h = c.querySelector(".sp-vh h3,header h3"), r = c.querySelector("[data-buy]"); if (!h || !r) return;
       var d; try { d = JSON.parse(r.getAttribute("data-buy")); } catch (e) { return; }
-      var parts = d.i.split("|"), t = o[parts[0] + "|" + parts[1] + "|*"]; if (!t || !t.b) return;
+      var parts = d.i.split("|"), t = o[d.i] && o[d.i].pb ? o[d.i] : o[parts[0] + "|" + parts[1] + "|*"]; if (!t || !t.b) return;
+      if (!(o[d.i] && o[d.i].pb) && parts[1] === "Packs" && [].some.call(document.querySelectorAll("[data-buy]"), function (q) { try { return !!(o[JSON.parse(q.getAttribute("data-buy")).i] || {}).pb; } catch (e) { return false; } })) return;   /* Entertainment Combo: an offer on one pack puts its badge on that pack only */
       var story = !!c.querySelector("header .nfp-tag") || c.classList.contains("nfp-card"), tg = c.querySelector(".sp-vh .sp-tag,header .nfp-tag"); if (!tg) { tg = document.createElement("span"); tg.className = story ? "nfp-tag" : "sp-tag"; (c.querySelector(".sp-vh") || c.querySelector("header")).appendChild(tg); } tg.textContent = t.b;
     });
   }

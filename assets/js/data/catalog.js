@@ -671,5 +671,5 @@ PRODUCTS.forEach(p=>{if(p.variants.every(v=>v.plans.every(x=>x.ask)))p.ask=true;
 // Admin > Products changes (window.__OVR comes from /api/catalog?a=ovr, loaded just before this file). A switched-off plan becomes "ask on WhatsApp", which every page already knows how to show.
 (function(o){if(!o)return;const K=(a,b,c)=>[a,b,c].join("|");
 PRODUCTS.forEach(p=>p.variants.forEach(v=>{const t=o[K(p.name,v.n,"*")];if(t&&t.b)v.tag=t.b;v.plans.forEach(x=>{const k=o[K(p.name,v.n,x.v)];if(!k)return;if(k.p>0){if(x.m>1&&x.old)x.old=0;x.p=k.p}if(k.off){x.p=0;x.ask=true;x.off=true}})}));
-if(typeof PACKS!=="undefined")PACKS.forEach(k=>{const r=o[K("Entertainment Combo","Packs",k.n)];if(!r)return;if(r.p>0)k.p=r.p;if(r.off)k.off=true});
+if(typeof PACKS!=="undefined")PACKS.forEach(k=>{const r=o[K("Entertainment Combo","Packs",k.n)];if(!r)return;if(r.p>0){k.p=r.p;if(r.was>0)k.old=r.was}if(r.pb&&r.b)k.tag=r.b;if(r.off)k.off=true});
 })(typeof window!=="undefined"?window.__OVR:null);

@@ -12,7 +12,7 @@ const subLine=r=>[r.role,r.company].filter(Boolean).join(" · ");
 const svcOf=r=>r.services&&r.services.length?r.services:[r.p];
 const svcTiles=(r,cls)=>svcOf(r).map(n=>{const p=PRODUCTS.find(x=>x.name===n);return `<span class="${cls}">${p?ptile(p):""}<em>${n}</em></span>`}).join("");
 const rcard=(r,dup)=>{const i=REVIEWS.indexOf(r),p=PRODUCTS.find(x=>x.name===r.p);return `<figure class="rk2${dup?" dup":""}" style="${grad(i)}" data-r="${i}" tabindex="${dup?-1:0}" role="button" aria-label="Open ${r.n}'s story"${dup?' aria-hidden="true"':""}><div class="rk2-top"><span class="av4"><i>${initials(r.n)}${ph(r)}</i></span><div class="who2"><b>${r.n}</b><small>${r.role||"Customer"}</small></div><span class="rec">${THUMB}Recommends</span></div>
-  <blockquote>${r.t}</blockquote><figcaption>${p?ptile(p):""}<span>${r.p}</span><span class="rk2-more">Details ↗</span></figcaption></figure>`};
+  <blockquote>${r.t}</blockquote><figcaption>${p?ptile(p):""}<span>${dn(r.p)}</span><span class="rk2-more">Details ↗</span></figcaption></figure>`};
 function renderRows(){
   const half=Math.ceil(REVIEWS.length/2),rows=[REVIEWS.slice(0,half),REVIEWS.slice(half)];
   rows.forEach((row,x)=>{$("#rrow"+(x+1)).innerHTML=row.length?[0,1,2,3].map(c=>row.map(r=>rcard(r,c>0)).join("")).join(""):""});

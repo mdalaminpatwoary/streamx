@@ -66,7 +66,7 @@
     var s=sl(p.name),g=typeof LOGOS!=="undefined"&&typeof LOGO_OF!=="undefined"?LOGOS[LOGO_OF[p.name]]:null,fp=fromPrice(p),pr=fp?'<span class="sxs-p"><small>from</small>৳'+fp.toLocaleString("en-US")+'</span>':"",
       tile=g&&g.p?'<span class="sxs-t" style="background:'+esc(g.bg||p.color||"#333")+';color:'+esc(g.fg||"#fff")+'"><svg viewBox="'+esc(g.vb)+'" style="width:62%;height:62%" aria-hidden="true"><path fill="currentColor" d="'+g.p+'"/></svg></span>'
       :'<span class="sxs-t" style="background:'+esc(p.color||"#333")+'">'+esc(p.icon||p.name[0])+'<img src="/assets/img/logos/'+s+(s==='entertainment-combo'?'.png':'.svg')+'" alt="" loading="lazy" onerror="if(!this.dataset.t){this.dataset.t=1;this.src=this.src.replace(/\\.svg$/,\'.png\')}else this.remove()"></span>';
-    return'<a class="sxs-i'+(i?'':' on')+'" href="/services/'+s+'/">'+tile+'<span class="sxs-m"><div class="sxs-n">'+hl(p.name==="Gemini Plus"?"Gemini":p.name,t)+'</div><div class="sxs-c">'+esc(p.cat||"")+'</div></span>'+pr+'</a>';
+    return'<a class="sxs-i'+(i?'':' on')+'" href="/services/'+s+'/">'+tile+'<span class="sxs-m"><div class="sxs-n">'+hl(p.name==="Gemini Plus"?"Gemini":p.name==="Entertainment Combo"?"Entertainment Combo Student Pack":p.name,t)+'</div><div class="sxs-c">'+esc(p.cat||"")+'</div></span>'+pr+'</a>';
   }
   function render(){
     var raw=q.value,t=norm(raw),words=t?t.split(" "):[],all=list(),out,head="";
