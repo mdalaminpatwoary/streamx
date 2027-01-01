@@ -722,7 +722,10 @@ module.exports = async (req, res) => {
         if (!/^\S+@\S+\.\S+$/.test(email)) return res.status(400).json({ error: "Enter the account's login email." });
         if ((await db.rest("GET", `vault_accounts?service=eq.${db.q(svc)}&select=acct_email&limit=500`) || []).some((v) => lc(v.acct_email) === lc(email))) return res.status(409).json({ error: "That account is already in the vault." });
         const row = { service: svc, plan, acct_email: email, acct_pass: secret(pw), acct_pin: secret(body.pin), acct_profile: clean(body.profile, 60), note: clean(body.note, 160), status: pw && body.ready !== false ? "ready" : "needs_password" };
-        const out = (await db.rest("POST", "vault_accounts", [row], "return=representation"))[0];
+        let out;
+        try { out = (await db.rest("POST", "vault_accounts", [row], "return=representation"))[0]; }
+        catch (e) { if (/23505|duplicate|vault_accounts_acct/i.test(String(e && e.message))) return res.status(409).json({ error: "That account is already in the vault." }); throw e; }
+        activity.log("Vault: account added", { email, service: svc, detail: plan + " \u00b7 " + row.status.replace("_", " ") }).catch(() => {});
         return res.status(200).json({ row: vault.view(out) });
       }
       const vid = parseInt(req.query.vault, 10);
@@ -747,12 +750,16 @@ module.exports = async (req, res) => {
         if (body.status === "needs_password" && cur.status === "ready") upd.status = "needs_password";
         if (body.status === "ready" && cur.status === "needs_password" && !has("password")) return res.status(400).json({ error: "Enter the new password to make it ready." });
         const out = (await db.rest("PATCH", `vault_accounts?id=eq.${vid}`, upd, "return=representation"))[0];
+        const did = [upd.acct_pass !== undefined && "password", upd.acct_pin !== undefined && "PIN", upd.acct_profile !== undefined && "profile", upd.acct_email !== undefined && "login email", upd.note !== undefined && !upd.acct_pass && "note", upd.status && upd.status !== cur.status && "now " + upd.status.replace("_", " ")].filter(Boolean);
+        activity.log("Vault: account changed", { email: upd.acct_email || cur.acct_email, service: cur.service, detail: (did.join(", ") || "saved") + " (values are never logged)" }).catch(() => {});
         return res.status(200).json({ row: vault.view(out) });
       }
       if (req.method === "DELETE") {
         const cur = ((await db.rest("GET", `vault_accounts?id=eq.${vid}&select=*&limit=1`)) || [])[0];
         if (cur) { try { await binAdd("vault", cur.acct_email, [cur.service, cur.plan, cur.status].filter(Boolean).join(" \u00b7 "), cur); } catch (e) { return res.status(500).json({ error: "Could not save it to the bin, so nothing was deleted. Try again." }); } }
-        await db.rest("DELETE", `vault_accounts?id=eq.${vid}`); return res.status(200).json({ ok: true });
+        await db.rest("DELETE", `vault_accounts?id=eq.${vid}`);
+        if (cur) activity.log("Vault: account deleted", { email: cur.acct_email, service: cur.service, detail: "was " + String(cur.status).replace("_", " ") + " \u00b7 in the Bin for 60 days" }).catch(() => {});
+        return res.status(200).json({ ok: true });
       }
       return res.status(405).json({ error: "Method not allowed" });
     }

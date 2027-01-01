@@ -818,3 +818,31 @@ button.ovw-tile{cursor:pointer;transition:transform .18s,border-color .18s}butto
 .ovw-sc small{color:var(--mut);font-size:12px}
 @media (max-width:520px){.ovw-st{grid-template-columns:1fr}.ovw-sc{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 10px}.ovw-sc span{grid-column:1}.ovw-sc b{grid-column:2;grid-row:1/3;margin:0}}
 @media (prefers-reduced-motion:reduce){.ovw-c i{transition:none}.ovw-c:hover i{transform:none}}
+
+/* Vault search */
+.vq{position:relative;display:flex;align-items:center;gap:10px;margin:12px 0 2px}
+.vq svg{position:absolute;left:13px;width:18px;height:18px;fill:none;stroke:var(--mut);stroke-width:2;stroke-linecap:round;pointer-events:none}
+.vq .ac-in{padding-left:40px;flex:1;min-width:0}
+.vq small{color:var(--mut);font-size:12.5px;white-space:nowrap}
+
+/* Vault rows */
+.vr{position:relative;overflow:hidden;grid-template-columns:auto 1fr auto;align-items:start;padding-left:18px}
+.vr::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:#64748b}
+.vr-needs_password::before{background:#f59e0b}.vr-ready::before{background:#22c55e}.vr-used::before{background:#64748b}
+.vr-av{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:16px;color:#fff;flex:none;box-shadow:0 6px 14px -8px rgba(0,0,0,.8)}
+.vr>.vr-del{grid-column:3;justify-self:end;width:auto;min-width:0;padding:7px 13px;font:700 12.5px Manrope,system-ui,sans-serif;color:#ffb4ad;background:transparent;border:1px solid rgba(255,90,77,.35);border-radius:10px;cursor:pointer;transition:background .15s,color .15s}
+.vr>.vr-del:hover{background:rgba(237,49,36,.16);color:#fff}
+.vr summary{display:flex!important;align-items:center;gap:7px;list-style:none;cursor:pointer}
+.vr summary::-webkit-details-marker{display:none}
+.vr summary::before{content:"";width:6px;height:6px;border-right:2px solid #8d95b5;border-bottom:2px solid #8d95b5;transform:rotate(-45deg);transition:transform .15s;flex:none;margin:0 3px 0 2px}
+.vr details[open]>summary::before{transform:rotate(45deg)}
+.vr summary small{margin:0;display:inline}
+.vg-h{display:flex;align-items:center;gap:8px}
+.vg-n{font-style:normal;font-size:11.5px;padding:2px 9px;border-radius:99px;background:rgba(255,255,255,.08);color:#dfe4f7;letter-spacing:0}
+.vg-needs_password .vg-n{background:rgba(245,158,11,.18);color:#ffcf7a}.vg-ready .vg-n{background:rgba(34,197,94,.16);color:#8ff0b0}
+#vchips button i{font-style:normal;opacity:.7;margin-left:4px;font-weight:600}
+#vchips{margin-top:10px}
+
+.vr-pw{letter-spacing:.04em}
+.vr-eye.on{color:#fff;border-color:#ff5b4d}
+.vr-bad{color:#ffb020;background:rgba(255,176,32,.12);border:1px solid rgba(255,176,32,.4);border-radius:6px;padding:1px 7px;font-size:12.5px}

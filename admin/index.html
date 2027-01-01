@@ -8,7 +8,7 @@
 <link rel="icon" href="/favicon.ico">
 <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/manrope-latin.woff2" crossorigin><style>@font-face{font-family:Manrope;font-style:normal;font-weight:200 800;font-display:swap;src:url(/assets/fonts/manrope-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}</style>
 <link rel="stylesheet" href="/assets/css/account.css?v=48">
-<link rel="stylesheet" href="/assets/css/admin.css?v=20270101b8">
+<link rel="stylesheet" href="/assets/css/admin.css?v=20270101c2">
 </head>
 <body>
 <div class="ac-top adm-gtop"><a href="/"><img src="/assets/img/brand/logo-144.webp" alt="StreamX" width="40" height="40"></a><a class="back" href="/">Open site</a></div>
@@ -248,7 +248,7 @@
     <section class="adm-pane adm-card" data-p="vault" hidden>
       <b class="adm-h">Account vault</b><details class="adm-how"><summary>How this works</summary><span class="ac-note" style="display:block;margin:6px 0 14px">When you delete an expired <b>Single Slot</b> customer, the account lands here as <b>Needs new password</b> (with its old password, so you can sign in). Change the password on Netflix, enter the new one below and it becomes <b>Ready</b>. The next customer who pays for a Single Slot gets the oldest ready account automatically. With no ready account, the order waits in Orders for manual delivery as before.</span></details>
       <div id="vsum" class="adm-lab"></div>
-      <div class="adm-sec" style="margin-top:14px"><div class="adm-lab">Add an account by hand</div>
+      <details class="adm-sec adm-fold" id="vadd" style="margin-top:14px"><summary class="adm-lab">Add an account by hand</summary>
         <form id="vf" novalidate><div class="adm-grid2">
           <div><label>Service</label><input class="ac-in" name="service" value="Netflix" maxlength="40" autocomplete="off"></div>
           <div><label>Plan</label><input class="ac-in" name="plan" value="Single Slot" maxlength="60" autocomplete="off"></div>
@@ -257,7 +257,9 @@
           <div><label>Profile name <small>(optional)</small></label><input class="ac-in" name="profile" maxlength="60" autocomplete="off"></div>
           <div><label>Profile PIN <small>(optional)</small></label><input class="ac-in" name="pin" maxlength="20" autocomplete="off" inputmode="numeric"></div>
         </div><button class="ac-btn" type="submit" style="min-width:180px;margin-top:14px">Add to vault</button></form>
-        <p class="ac-msg" id="vm"></p></div>
+        <p class="ac-msg" id="vm"></p></details>
+      <div class="vq"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="ac-in" id="vq" type="search" placeholder="Search email, service, customer…" autocomplete="off" aria-label="Search the vault" maxlength="80"><small id="vqn" aria-live="polite"></small></div>
+      <div class="mc" id="vchips" role="group" aria-label="Filter by status"><button type="button" class="on" data-vs="">All <i>0</i></button><button type="button" data-vs="needs_password">Needs password <i>0</i></button><button type="button" data-vs="ready">Ready <i>0</i></button><button type="button" data-vs="used">In use <i>0</i></button></div>
       <div id="vlist" class="adm-rl"></div>
       <div class="adm-sec" style="margin-top:30px"><b class="adm-h">Share Profile accounts</b><details class="adm-how"><summary>How this works</summary><span class="ac-note" style="display:block;margin:6px 0 14px">Accounts add themselves: any login you give a Share Profile customer (online or by hand) appears here automatically. You only need the form below for a brand-new account with no customers yet. One Netflix account holds up to 6 Share Profile customers, all with the same profile name and PIN. When a new customer pays for a <b>Share Profile</b>, they get the first account with a free slot automatically. They sign in with the emailed code (OTP), no password. Renewals keep their account. When every account is full, the order waits in Orders for manual delivery. A slot stays booked until you delete the customer in Admin (an expired customer still holds it), and a customer you add by hand with one of these logins is counted automatically. A paid customer who has no account yet shows under <b>Waiting for an account</b>: pick an account and press Deliver.</span></details>
         <div id="ssum" class="adm-lab"></div>
@@ -276,7 +278,7 @@
     <section class="adm-pane adm-card" data-p="mail" hidden>
       <b class="adm-h">Mail</b><span class="ac-note" style="display:block;margin:6px 0 14px">The shared inbox, read-only. Type a Gmail search such as <code>from:netflix</code>, <code>is:unread</code> or a customer's email. Nothing here can send, delete or mark mail as read.</span>
       <form id="mf" style="display:flex;gap:8px;flex-wrap:wrap"><input class="ac-in" id="mq" type="search" placeholder="Search mail" autocomplete="off" style="flex:1;min-width:220px;max-width:480px"><button class="ac-btn" type="submit">Search</button><button class="ac-btn" type="button" id="mr" style="background:transparent;border:1px solid rgba(255,255,255,.18)">Refresh</button></form>
-      <div class="mc" id="mchips" role="group" aria-label="Quick filters"><button type="button" class="on" data-mf="">All</button><button type="button" data-mf="is:unread">Unread</button><button type="button" data-mf="newer_than:1d">Today</button><button type="button" data-mf="(code OR otp OR verification OR &quot;sign-in&quot; OR &quot;sign in&quot; OR &quot;password reset&quot;)">Codes</button><button type="button" data-mf="has:attachment">Attachments</button></div>
+      <div class="mc" id="mailchips" role="group" aria-label="Quick filters"><button type="button" class="on" data-mf="">All</button><button type="button" data-mf="is:unread">Unread</button><button type="button" data-mf="newer_than:1d">Today</button><button type="button" data-mf="(code OR otp OR verification OR &quot;sign-in&quot; OR &quot;sign in&quot; OR &quot;password reset&quot;)">Codes</button><button type="button" data-mf="has:attachment">Attachments</button></div>
       <div class="mhd"><div class="mhd-i"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3.5 7.5 8.5 6 8.5-6"/></svg></div><div class="mhd-t"><b>Inbox</b><span id="mstat" class="mst" aria-live="polite"></span></div><span class="mhd-u" id="mhu" hidden></span></div>
       <div id="mlist" class="ml" style="margin-top:10px"></div>
       <div id="mmore" style="margin-top:10px"></div>
@@ -529,6 +531,6 @@
 <div class="adm-toast" id="toast" role="status"></div>
 <script src="/assets/js/data/catalog.js?v=20270101a1" defer></script>
 <script src="/assets/js/data/countries.js?v=3" defer></script>
-<script src="/assets/js/admin.js?v=20270101c4" defer></script>
+<script src="/assets/js/admin.js?v=20270101c7" defer></script>
 </body>
 </html>

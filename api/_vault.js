@@ -15,7 +15,7 @@ const now = () => new Date().toISOString();
 /* Row -> what the admin sees (secrets decrypted). */
 function view(r) {
   return {
-    id: r.id, service: r.service, plan: r.plan, email: r.acct_email, password: cred.dec(r.acct_pass), profile: r.acct_profile || "", pin: cred.dec(r.acct_pin),
+    id: r.id, service: r.service, plan: r.plan, email: r.acct_email, password: cred.dec(r.acct_pass), locked: !!(r.acct_pass && !cred.dec(r.acct_pass)), profile: r.acct_profile || "", pin: cred.dec(r.acct_pin),
     status: r.status, note: r.note || "", prev_customer: r.prev_customer || "", assigned_email: r.assigned_email || "", assigned_order: r.assigned_order || "",
     assigned_at: r.assigned_at || null, created_at: r.created_at, updated_at: r.updated_at,
   };
