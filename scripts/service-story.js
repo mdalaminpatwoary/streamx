@@ -67,12 +67,18 @@ const notDev = x => !/^(watch on )?mobile, tablet/i.test(x);
 const devStrip = tv => `<div class="nfc-dev" data-tv="${tv ? 1 : 0}" aria-label="Where you can watch"><span class="dv"><i><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></i>Phone</span><span class="dv"><i><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M3 9h18M6.6 6.8h.01M9.2 6.8h.01"/></svg></i>Web</span><span class="dv dv-tv"><i><svg viewBox="0 0 24 24"><rect x="2.5" y="7.5" width="19" height="12" rx="2.5"/><path d="m8.5 3 3.5 4.5L15.5 3M7.5 19.5v1.5M16.5 19.5v1.5"/></svg></i>TV</span></div>`;
 /* Feature check mark and the card for a combo/pack, shared by the pack pages and the combo section. */
 const CHK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+/* Short "what you get" rows for a pack card, read from the pack's feature list in the catalog (Netflix plan, Prime Video, screens, Netflix logins). */
+const packSpec = k => {
+  const cap = t => t.charAt(0).toUpperCase() + t.slice(1), fx = k.f || [], get = re => { const m = fx.map(x => x.match(re)).find(Boolean); return m ? cap(m[1].trim()) : ""; };
+  return [["Netflix", get(/^Netflix: (?!login)(.+)$/i)], ["Prime Video", get(/^Amazon Prime Video: (.+)$/i)], ["Watch on", get(/^Watch on (.+)$/i)], ["Netflix login", get(/^Netflix: login on (.+)$/i)]].filter(r => r[1]);
+};
 const packCard = ({ k, i, p, s, buy, esc, taka, unit, dev }) => {
   const top = (dev ? k.f.filter(notDev) : k.f).slice(0, 4), txt = [k.sub, k.tag].concat(k.f).join(" ");
   const rn = (module.exports.RENEW || {})[[p.name, "Packs", k.n].join("|")];   /* catalog RENEW: what an existing customer pays to renew */
-  return `<article class="nfp-card nfc2-card sp-rv"><header><h3>${esc(k.n)}</h3><span class="nfp-tag">${esc(k.tag)}</span></header>
+  return `<article class="nfp-card nfc2-card sp-rv"><header><h3>${esc(k.n.replace(/^Pack (\d)/, "Student Pack $1"))}</h3><span class="nfp-tag">${esc(k.tag)}</span></header>
      <div class="nfp-price nfc2-price"><small class="nfc2-unit">${esc(unit)}</small><div class="nfp-pr nfc2-line" data-k="0"><b>${taka(k.p)}</b>${k.old ? `<s>${taka(k.old)}</s><u>Save ${taka(k.old - k.p)}</u>` : ""}</div>${rn > 0 && rn < k.p ? `<p class="nfc2-rn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5"/></svg>Renews at <b>${taka(rn)}</b> / month</p>` : ""}</div>
      ${dev ? devStrip(!/no TV/i.test(txt) && /\bTV\b/.test(txt)) : ""}
+     <ul class="nfc2-sp" aria-label="What is included">${packSpec(k).map(r => `<li><span>${esc(r[0])}</span><b>${esc(r[1])}</b></li>`).join("")}</ul>
      <ul class="nfp-ft">${top.map(x => `<li>${CHK}${esc(x)}</li>`).join("")}</ul>
      ${moreBtn(k.f, [], CHK, esc)}
      <div class="nfp-acts"><div class="nfp-act" data-k="0"><a class="sp-row" href="/#plan=${s}&v=0&k=${i}"${buy(p.name, "", k.n, p.variants[0].n, k.p)}><span>Buy now</span><i aria-hidden="true">→</i></a></div></div></article>`;

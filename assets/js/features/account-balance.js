@@ -3,6 +3,7 @@
    The tab stays hidden until the balance feature is switched on (SQL block "Balance" in supabase/schema.sql). */
 (function () {
   var $ = function (s) { return document.querySelector(s); };
+  var sxPn = function (s) { return String(s == null ? "" : s).replace(/(Student )?\bPack ([1-4])\b/g, function (m, a, n) { return a ? m : "Student Pack " + n; }); };   /* display only; plan keys stay "Pack 1".."Pack 4" */
   var esc = function (t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   var tk = function (n) { return "৳" + Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 }); };
   var tok = function () { try { return localStorage.getItem("sx_session") || ""; } catch (e) { return ""; } };
@@ -49,14 +50,14 @@
       }).join("") : '<div class="ac-card ac-empty">No balance activity yet.</div>';
       var rn = o.j.renewals, ab = $("#blAuto");
       if (ab) ab.innerHTML = rn && rn.length ? '<div class="ac-card bl-auto"><h3 class="bl-h">Auto-renew</h3><p class="ac-note" style="margin:0 0 6px">Keep a plan running without doing anything. On its last day we renew it from your balance, if the balance covers the price. If it does not, nothing is charged and we email you. Turn it on only when your balance covers the renewal. Every on-time renewal also gives you 2% cashback.</p>' + rn.map(function (r) {
-        return '<div class="bl-ar"><div><b>' + esc(r.service) + "</b><small>" + esc(r.plan) + " · ends " + fd(r.end) + (r.locked ? " · prepaid, already paid" : " · renews for " + tk(r.price)) + '</small></div>' +
+        return '<div class="bl-ar"><div><b>' + esc(r.service) + "</b><small>" + esc(sxPn(r.plan)) + " · ends " + fd(r.end) + (r.locked ? " · prepaid, already paid" : " · renews for " + tk(r.price)) + '</small></div>' +
           (r.locked ? '<span class="bl-lock">Prepaid</span>' : '<button type="button" class="bl-sw' + (r.on ? " on" : "") + '" role="switch" aria-checked="' + (r.on ? "true" : "false") + '" data-ar="' + r.id + '" data-on="' + (r.on ? "1" : "0") + '" aria-label="Auto-renew ' + esc(r.service) + '"><i></i></button>') + "</div>";
       }).join("") + '<p class="ac-msg" id="blArM" role="alert"></p></div>' : '<div class="ac-card bl-auto"><h3 class="bl-h">Auto-renew</h3><p class="ac-note" style="margin:0">Active plans appear here so you can switch on auto-renew from your balance.</p></div>';
       var pp = o.j.prepaid || [], box = $("#blPre");
       if (box) box.innerHTML = pp.map(function (x) {
         var rows = "", i;
         for (i = 0; i < x.months; i++) rows += "<li><span>Month " + (i + 1) + "</span><em>" + fd(addM(x.start, i)) + " – " + fd(addM(x.start, i + 1)) + "</em><b>" + tk(x.per) + "</b></li>";
-        return '<div class="ac-card bl-pre"><div class="bl-pt"><span class="bl-badge">Prepaid</span><b>' + esc(x.service) + " · " + esc(x.plan) + "</b></div>" +
+        return '<div class="ac-card bl-pre"><div class="bl-pt"><span class="bl-badge">Prepaid</span><b>' + esc(x.service) + " · " + esc(sxPn(x.plan)) + "</b></div>" +
           '<div class="bl-pe"><small>Expected expiry</small><b>' + fd(x.end) + "</b></div>" +
           '<p class="ac-note" style="margin:0 0 10px">You paid ' + tk(x.total) + " for " + x.months + " month" + (x.months > 1 ? "s" : "") + ' up front. Every month is already paid, so there is nothing to switch off and no extra charge. We will remind you before it ends.</p>' +
           '<ul class="bl-sch">' + rows + "</ul></div>";

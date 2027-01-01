@@ -44,7 +44,7 @@
 
   /* combo packs that include this service (e.g. Entertainment Combo = Netflix + Amazon Prime Video) */
   const comboOf=p=>{if(p.cat==="Bundle")return[];const n=norm(p.name).trim().replace(/^amazon /,"");return LIST.filter(b=>b.cat==="Bundle"&&b.packs&&norm(b.desc+" "+b.name).indexOf(" "+n)>-1)};
-  const packRows=b=>`<ul>${b.packs.slice(0,4).map(k=>`<li><span>${esc(k.n)}<small class="bt-sm"> ${esc(k.tag||"")}</small></span><b>${taka(k.p)}${k.old>k.p?` <s>${taka(k.old)}</s>`:""}</b></li>`).join("")}</ul>`;
+  const packRows=b=>`<ul>${b.packs.slice(0,4).map(k=>`<li><span>${esc(pn(k.n))}<small class="bt-sm"> ${esc(k.tag||"")}</small></span><b>${taka(k.p)}${k.old>k.p?` <s>${taka(k.old)}</s>`:""}</b></li>`).join("")}</ul>`;
   function comboHtml(b){
     const best=b.packs.reduce((m,k)=>Math.max(m,(k.old||k.p)-k.p),0);
     return `<div class="bt-combo"><div class="bt-pt">Combo deal<em>${best?"Save up to "+taka(best):"Better together"}</em></div><p class="bt-cd">${esc(b.name)}: ${esc(b.desc)}, together in one pack (monthly price).</p>${packRows(b)}<div class="bt-row">${act("Buy this combo","pick",`data-i="${idx(b)}"`," bt-go")}${btn("Full details","#plan="+slug(b.name))}</div></div>`;
@@ -99,11 +99,11 @@
   }
   function durHtml(p,vi){
     const v=p.variants[vi],b=pl0(v),i=idx(p);
-    return `<p>${esc(p.name)}${p.variants.length>1?" · "+esc(v.n):""}: ${p.packs?"which pack?":"how long?"}</p><div class="bt-opts">${v.plans.map((x,k)=>{const mo=x.pk?x.p:x.p/x.m,sv=x.pk?0:Math.round((1-mo/(b.p/b.m))*100);return `<button type="button" class="bt-opt" style="--i:${k}" data-act="dur" data-i="${i}" data-v="${vi}" data-k="${k}"><b>${esc(x.v)}</b><small>${p.packs&&p.packs[k]?esc(p.packs[k].tag)+" · "+taka(x.p)+" / month":(x.pk?(x.sm||"one-time pack"):taka(Math.round(mo))+" / month"+(sv>=3&&k>0?" · save "+sv+"%":""))}</small><span>${taka(x.p)}</span></button>`}).join("")}</div>`;
+    return `<p>${esc(p.name)}${p.variants.length>1?" · "+esc(v.n):""}: ${p.packs?"which pack?":"how long?"}</p><div class="bt-opts">${v.plans.map((x,k)=>{const mo=x.pk?x.p:x.p/x.m,sv=x.pk?0:Math.round((1-mo/(b.p/b.m))*100);return `<button type="button" class="bt-opt" style="--i:${k}" data-act="dur" data-i="${i}" data-v="${vi}" data-k="${k}"><b>${esc(pn(x.v))}</b><small>${p.packs&&p.packs[k]?esc(p.packs[k].tag)+" · "+taka(x.p)+" / month":(x.pk?(x.sm||"one-time pack"):taka(Math.round(mo))+" / month"+(sv>=3&&k>0?" · save "+sv+"%":""))}</small><span>${taka(x.p)}</span></button>`}).join("")}</div>`;
   }
   function sumHtml(i,vi,k){
     const p=PRODUCTS[i],v=p.variants[vi],x=v.plans[k],d=`data-i="${i}" data-v="${vi}" data-k="${k}"`;
-    return `<div class="bt-card bt-sum"><div class="bt-ct">${tileOf(p.name)}${esc(p.name)}<em>${esc(x.v)}</em></div><p class="bt-cd">${p.variants.length>1?esc(v.n)+" · ":""}${esc(v.line)}</p><div class="bt-big">${taka(x.p)}</div>`+
+    return `<div class="bt-card bt-sum"><div class="bt-ct">${tileOf(p.name)}${esc(p.name)}<em>${esc(pn(x.v))}</em></div><p class="bt-cd">${p.variants.length>1?esc(v.n)+" · ":""}${esc(v.line)}</p><div class="bt-big">${taka(x.p)}</div>`+
       ((v.notes||[]).length?`<ul class="bt-notes">${v.notes.map(n=>`<li>${esc(n)}</li>`).join("")}</ul>`:"")+
       `<div class="bt-row">${act("Pay online","buy",d," bt-go")}${act("Add to cart","cart",d)}${btn("WhatsApp",wa(`Hi StreamX! I want ${p.name}${p.variants.length>1?" – "+v.n:""} (${x.v}) - ${taka(x.p)}.`),"  bt-wa")}</div><p class="bt-pn"><i></i>Secure payment on EPS: bKash, Nagad, Rocket, Upay or card</p></div>`;
   }
@@ -113,7 +113,7 @@
     const c=typeof cart!=="undefined"?cart:[];
     if(!c.length)return{h:`<p>Your cart is empty. Pick a plan and I will add it for you.</p><div class="bt-row">${btn("Browse plans","/#pricing"," bt-go")}</div>`,c:["Prices & plans","Help me choose"]};
     const tot=c.reduce((n,x)=>n+x.q*x.p,0);
-    return{h:`<p>Here is your cart:</p><div class="bt-card"><ul>${c.map(x=>`<li><span>${esc(x.name)}${x.vr?" · "+esc(x.vr):""}<small class="bt-sm"> ${esc(x.v)} ×${x.q}</small></span><b>${taka(x.p*x.q)}</b></li>`).join("")}</ul><div class="bt-big">${taka(tot)}</div><div class="bt-row">${act("Pay online","paycart","",
+    return{h:`<p>Here is your cart:</p><div class="bt-card"><ul>${c.map(x=>`<li><span>${esc(x.name)}${x.vr?" · "+esc(x.vr):""}<small class="bt-sm"> ${esc(pn(x.v))} ×${x.q}</small></span><b>${taka(x.p*x.q)}</b></li>`).join("")}</ul><div class="bt-big">${taka(tot)}</div><div class="bt-row">${act("Pay online","paycart","",
 " bt-go")}${act("Open cart","opencart","")}</div><p class="bt-pn"><i></i>Secure payment on EPS: bKash, Nagad, Rocket, Upay or card</p></div>`,c:["Payment methods","Talk to a human"]};
   }
   function valueHtml(p){
@@ -469,7 +469,7 @@
     const dt=iso=>fdate(new Date(Date.parse(iso)+6*3600000).toISOString().slice(0,10));
     /* the receipt maker (shared with My account) is loaded the first time orders are shown */
     window.sxOrders=d.orders;window.sxWho={name:(d.profile&&d.profile.name)||"",email:d.email||"",phone:(d.profile&&d.profile.phone)||""};
-    if(!window.sxReceiptLoaded){window.sxReceiptLoaded=1;const sc=document.createElement("script");sc.src="/assets/js/features/receipt.js?v=20261227rc11";sc.async=true;document.head.appendChild(sc)}
+    if(!window.sxReceiptLoaded){window.sxReceiptLoaded=1;const sc=document.createElement("script");sc.src="/assets/js/features/receipt.js?v=20270101s1";sc.async=true;document.head.appendChild(sc)}
     const RCI='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M5 21h14"/></svg>';
     return `<p>Your latest orders:</p>`+os.map(o=>{const ok=o.delivery==="delivered",pr=o.lines.length&&o.lines.every(l=>l.price>0),tot=pr?o.lines.reduce((t,l)=>t+l.price*(l.q||1),0):0;
       return `<div class="bt-card"><div class="bt-ct">Order #${esc(String(o.id).slice(-8).toUpperCase())}<em class="bt-st ${ok?"ok":"warn"}">${ok?"Delivered":"Processing"}</em></div><p class="bt-cd">${dt(o.date)}${ok&&o.delivered_at?" · delivered "+dt(o.delivered_at):""}</p><ul class="bt-ul">${o.lines.map(l=>`<li>${esc(l.name)}${l.plan?` <span class="bt-cd">${esc(l.plan)}</span>`:""} ×${l.q||1}</li>`).join("")}</ul><div class="bt-br">${tot?`<p class="bt-pr">Total ${taka(tot)}</p>`:"<span></span>"}<button type="button" class="bt-rc" data-rc="${d.orders.indexOf(o)}" aria-label="Download receipt for order ${esc(String(o.id).slice(-8).toUpperCase())}"><span>Receipt</span>${RCI}</button></div></div>`}).join("")+`<div class="bt-row">${btn("All orders in My account","/account/")}</div>`;

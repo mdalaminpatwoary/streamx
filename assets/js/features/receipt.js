@@ -2,6 +2,7 @@
 (function () {
   "use strict";
   var W = 1240, H = 1754, RED = "#ed3124", INK = "#12162b", MUT = "#6b7390", LINE = "#e6e8f0", BG = "#f6f7fb";
+  var sxPn = function (s) { return String(s == null ? "" : s).replace(/(Student )?\bPack ([1-4])\b/g, function (m, a, n) { return a ? m : "Student Pack " + n; }); };   /* display only */
   var FONT = "Manrope, 'Segoe UI', system-ui, -apple-system, Arial, sans-serif";
   var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   var taka = function (n) { return "BDT " + Number(n).toLocaleString("en-US"); };
@@ -61,7 +62,7 @@
     o.lines.forEach(function (l) {
       var q = l.q || 1, amt = l.price > 0 ? l.price * q : 0; if (!(l.price > 0)) priced = false; total += amt;
       txt(c, l.name, 108, ry + 50, { w: 800, s: 30, m: 560 });
-      if (l.plan) txt(c, l.plan, 108, ry + 86, { s: 23, c: MUT, m: 560 });
+      if (l.plan) txt(c, sxPn(l.plan), 108, ry + 86, { s: 23, c: MUT, m: 560 });
       txt(c, "× " + q, 800, ry + 50, { w: 600, s: 26, c: MUT, a: "center" });
       txt(c, amt ? taka(amt) : "—", W - 108, ry + 50, { w: 800, s: 28, a: "right" });
       c.fillStyle = LINE; c.fillRect(108, ry + 112, W - 216, 2); ry += 124;

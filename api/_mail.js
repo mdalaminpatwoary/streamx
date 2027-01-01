@@ -1,6 +1,7 @@
 /* Shared email sender + the StreamX email design (navy header, light body, same look as the receipt). Every email goes through layout(). */
 const WA = "8801312850241";
 const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pn = (s) => String(s == null ? "" : s).replace(/(Student )?\bPack ([1-4])\b/g, (m, a, n) => (a ? m : "Student Pack " + n));   // display only; plan keys stay "Pack 1".."Pack 4"
 const site = (req) => (process.env.SITE_URL || (req && req.headers ? "https://" + (req.headers["x-forwarded-host"] || req.headers.host) : "https://streamx.bd")).replace(/\/$/, "");
 
 const C = { bg: "#e8ebf4", card: "#f3f5fb", line: "#dde2f0", tx: "#0e1129", mut: "#6b7490", ac: "#ED3124", navy: "#171b3a", body: "#3a4468" };
@@ -51,13 +52,13 @@ const replyTip = "<br><br>Any problem? Just reply to this email or message us on
 const rows = (list) =>
   `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1.5px solid ${C.line};border-radius:16px;background:#ffffff">${list
     .filter((r) => r[1] !== "" && r[1] != null)
-    .map((r, i, a) => `<tr><td style="padding:13px 18px;${i < a.length - 1 ? `border-bottom:1px solid ${C.line};` : ""}font:600 14px/20px ${FONT};color:${C.mut};width:38%">${esc(r[0])}</td><td style="padding:13px 18px;${i < a.length - 1 ? `border-bottom:1px solid ${C.line};` : ""}font:700 14.5px/20px ${FONT};color:${C.tx}">${r[2] ? r[1] : esc(r[1])}</td></tr>`)
+    .map((r, i, a) => `<tr><td style="padding:13px 18px;${i < a.length - 1 ? `border-bottom:1px solid ${C.line};` : ""}font:600 14px/20px ${FONT};color:${C.mut};width:38%">${esc(r[0])}</td><td style="padding:13px 18px;${i < a.length - 1 ? `border-bottom:1px solid ${C.line};` : ""}font:700 14.5px/20px ${FONT};color:${C.tx}">${r[2] ? r[1] : esc(r[0] === "Plan" ? pn(r[1]) : r[1])}</td></tr>`)
     .join("")}</table>`;
 
 /* Item list: [{name, plan, q}] */
 const items = (list, pill = ["DELIVERED", "#e3f6ee", "#bfe6d3", "#17855a"]) =>
   `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1.5px solid ${C.line};border-radius:16px;background:#ffffff">${list
-    .map((l, i) => `<tr><td style="padding:15px 18px;${i < list.length - 1 ? `border-bottom:1px solid ${C.line};` : ""}"><div style="font:800 16px/22px ${FONT};color:${C.tx}">${esc(l.name)}${(l.q || 1) > 1 ? ` <span style="color:${C.mut};font-weight:600">&times; ${esc(l.q)}</span>` : ""}</div>${l.plan ? `<div style="font:600 13px/19px ${FONT};color:${C.mut};margin-top:2px">${esc(l.plan)}</div>` : ""}</td><td align="right" style="padding:15px 18px;${i < list.length - 1 ? `border-bottom:1px solid ${C.line};` : ""}"><span style="display:inline-block;padding:5px 12px;border-radius:99px;background:${pill[1]};border:1px solid ${pill[2]};font:800 11px/14px ${FONT};color:${pill[3]};letter-spacing:.06em">${pill[0]}</span></td></tr>`)
+    .map((l, i) => `<tr><td style="padding:15px 18px;${i < list.length - 1 ? `border-bottom:1px solid ${C.line};` : ""}"><div style="font:800 16px/22px ${FONT};color:${C.tx}">${esc(l.name)}${(l.q || 1) > 1 ? ` <span style="color:${C.mut};font-weight:600">&times; ${esc(l.q)}</span>` : ""}</div>${l.plan ? `<div style="font:600 13px/19px ${FONT};color:${C.mut};margin-top:2px">${esc(pn(l.plan))}</div>` : ""}</td><td align="right" style="padding:15px 18px;${i < list.length - 1 ? `border-bottom:1px solid ${C.line};` : ""}"><span style="display:inline-block;padding:5px 12px;border-radius:99px;background:${pill[1]};border:1px solid ${pill[2]};font:800 11px/14px ${FONT};color:${pill[3]};letter-spacing:.06em">${pill[0]}</span></td></tr>`)
     .join("")}</table>`;
 
 async function send({ to, subject, html, text, replyTo, idem, bcc }) {
@@ -96,7 +97,7 @@ const delivered = (req, ord) => {
       cta: [S + "/account/", "View my subscriptions"],
       cta2: ["https://wa.me/" + WA + "?text=" + encodeURIComponent("Hi StreamX! I need help with my order #" + ref), "Get help on WhatsApp"],
       note: "Sign in to your account with this email address (<b style=\"color:#0e1129\">" + esc(ord.email || "") + "</b>) to see everything in one place. Renew before your plan ends and pay online or from your balance, and 2% cashback is added back to your StreamX balance. Something wrong with your account? Tell us within the warranty period and we will fix or replace it. See our <a href=\"" + S + "/refund-policy/\" style=\"color:#0e1129;text-decoration:underline;font-weight:800\">refund policy</a>." + nameNudge(first) }),
-    text: `Your StreamX order #${ref} is delivered.\n` + lines.map((l) => `- ${l.name} ${l.plan || ""} x${l.q || 1}`).join("\n") + `\nManage your subscriptions: ${S}/account/\nHelp: https://wa.me/${WA}`,
+    text: `Your StreamX order #${ref} is delivered.\n` + lines.map((l) => `- ${l.name} ${pn(l.plan)} x${l.q || 1}`).join("\n") + `\nManage your subscriptions: ${S}/account/\nHelp: https://wa.me/${WA}`,
   };
 };
 
@@ -115,7 +116,7 @@ const activated = (req, d) => {
       cta: [S + "/account/", d.payLater ? "Open my account to pay" : "Open my account"],
       cta2: ["https://wa.me/" + WA + "?text=" + encodeURIComponent("Hi StreamX! I need help with my " + (one || "subscription") + "."), "Get help on WhatsApp"],
       note: "Sign in with this email address (<b style=\"color:#0e1129\">" + esc(d.email || "") + "</b>) to see your login details, expiry dates and to renew. Renew on or before your last day, paying online or from your balance, and 2% cashback is added to your balance." + replyTip + nameNudge(first) }),
-    text: `Your StreamX subscription is active.\n` + its.map((i) => `- ${i.service} ${i.plan || ""}: ${day(i.start)} to ${day(i.end)}`).join("\n") + `\nLogin details: ${S}/account/ (sign in with ${d.email})\nHelp: https://wa.me/${WA}`,
+    text: `Your StreamX subscription is active.\n` + its.map((i) => `- ${i.service} ${pn(i.plan)}: ${day(i.start)} to ${day(i.end)}`).join("\n") + `\nLogin details: ${S}/account/ (sign in with ${d.email})\nHelp: https://wa.me/${WA}`,
   };
 };
 
@@ -164,7 +165,7 @@ const accessEnded = (req, d) => {
       cta: [S + "/#pricing", "Get it again"],
       cta2: ["https://wa.me/" + WA + "?text=" + encodeURIComponent("Hi StreamX! About my " + svc + " access."), "Message us on WhatsApp"],
       note: "Want to continue? You can order again any time, and your account details are saved in <b style=\"color:#0e1129\">My account</b> (sign in with <b style=\"color:#0e1129\">" + esc(d.email || "") + "</b>)." }),
-    text: `Your ${svc} access has ended.\n${d.plan ? "Plan: " + d.plan + "\n" : ""}${early ? "Was valid until" : "Ended on"}: ${day(d.end)}\n\nOrder again: ${S}/#pricing\nHelp: https://wa.me/${WA}`,
+    text: `Your ${svc} access has ended.\n${d.plan ? "Plan: " + pn(d.plan) + "\n" : ""}${early ? "Was valid until" : "Ended on"}: ${day(d.end)}\n\nOrder again: ${S}/#pricing\nHelp: https://wa.me/${WA}`,
   };
 };
 
@@ -184,7 +185,7 @@ const payDueReminder = (req, d) => {
       cta: [S + "/account/", "Open my account to pay"],
       cta2: ["https://wa.me/" + WA + "?text=" + encodeURIComponent("Hi StreamX! About my payment due for " + (one || "my subscription") + "."), "Message us on WhatsApp"],
       note: "Already paid? Thank you. If you paid manually, send us the transaction ID on WhatsApp and we will mark it paid. Sign in with <b style=\"color:#0e1129\">" + esc(d.email || "") + "</b> to see what is due." }),
-    text: "Payment " + (d.stage === "pm1" ? "overdue" : d.stage === "p0" ? "due today" : "due soon") + "\n" + its.map((i) => i.service + (i.plan ? " (" + i.plan + ")" : "") + (i.amount ? " - " + tk(i.amount) : "") + (i.by ? " - pay by " + day(i.by) : "")).join("\n") + "\n\nPay in your account: " + S + "/account/\nHelp: https://wa.me/" + WA,
+    text: "Payment " + (d.stage === "pm1" ? "overdue" : d.stage === "p0" ? "due today" : "due soon") + "\n" + its.map((i) => i.service + (i.plan ? " (" + pn(i.plan) + ")" : "") + (i.amount ? " - " + tk(i.amount) : "") + (i.by ? " - pay by " + day(i.by) : "")).join("\n") + "\n\nPay in your account: " + S + "/account/\nHelp: https://wa.me/" + WA,
   };
 };
 
@@ -351,7 +352,7 @@ const renewalReceipt = (req, d) => {
   const lab = (t) => `<div style="font:700 12px/16px ${F};letter-spacing:.6px;color:${MUT};text-transform:uppercase">${t}</div>`;
   const gap = (h) => `<div style="height:${h}px;line-height:${h}px;font-size:0">&nbsp;</div>`;
   const row = (k, v) => `<tr><td style="padding:11px 0;font:600 15px/20px ${F};color:${MUT}">${esc(k)}</td><td align="right" style="padding:11px 0 11px 16px;font:700 15px/20px ${F};color:${NAVY}">${esc(v)}</td></tr>`;
-  const itemLines = list.map((it) => `<div style="font:700 17px/24px ${F};color:${NAVY}">${esc(it.name)}${it.plan ? " (" + esc(it.plan) + ")" : ""} x${Number(it.q) || 1}</div>`).join("");
+  const itemLines = list.map((it) => `<div style="font:700 17px/24px ${F};color:${NAVY}">${esc(it.name)}${it.plan ? " (" + esc(pn(it.plan)) + ")" : ""} x${Number(it.q) || 1}</div>`).join("");
   const valid = un.map((u) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:14px;background:#e9f7f0;border:1.5px solid #bfe6d3;border-radius:14px"><tr><td style="padding:15px 18px;font:700 15px/20px ${F};color:#17855a">${un.length > 1 ? "Valid until &middot; " + esc(u.service) : "Valid until"}</td><td align="right" style="padding:15px 18px;font:800 17px/20px ${F};color:#17855a">${esc(dayTxt(u.end))}</td></tr></table>`).join("") + (admin && (d.by || d.was) ? `<div style="font:600 13px/19px ${F};color:${MUT};margin-top:9px">${d.by ? "Extended by " + esc(d.by) : "Extended"}${d.was ? " &middot; previously " + esc(dayTxt(d.was)) : ""}</div>` : "");
   const payList = (d.method ? row("Paid with", d.method) : "") + (d.txn ? row("Transaction ID", d.txn) : "");
   const payRows = payList ? gap(20) + dash + gap(6) + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${payList}</table>` : "";

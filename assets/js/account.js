@@ -5,6 +5,7 @@
   var PROD = typeof PRODUCTS !== "undefined" ? PRODUCTS : [];
   var $ = function (s) { return document.querySelector(s); };
   var esc = function (t) { return String(t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var sxPn = function (s) { return String(s == null ? "" : s).replace(/(Student )?\bPack ([1-4])\b/g, function (m, a, n) { return a ? m : "Student Pack " + n; }); };   /* display only; plan keys stay "Pack 1".."Pack 4" */
   var SN = function (n) { return n === "Entertainment Combo" ? "Entertainment Combo Student Pack" : n; };   /* display name only; the service key stays "Entertainment Combo" */
   var slug = function (n) { return n.toLowerCase().replace(/\+/g, "plus").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").replace(/^gemini-plus$/, "gemini"); };
   var get = function () { try { return localStorage.getItem(KEY); } catch (e) { return null; } };
@@ -149,7 +150,7 @@
   function loginBox(s) {
     if (isGift(s)) return giftBox(s);
     var lg = s.login || {}, vp = lg.vpn || {}, sup = '<a href="' + waLink(s, lg) + '" target="_blank" rel="noopener">talk to support</a>', h, any = false, mode = lg.mode || "none";
-    h = '<div class="ac-lbx"><div class="ac-lbs">' + tile(s) + '<div class="ac-lbt"><b>' + esc(SN(s.service)) + "</b><span>" + esc(s.plan || "") + "</span></div>" + (s.order_ref ? "<small>#" + esc(String(s.order_ref).slice(-8).toUpperCase()) + "</small>" : "") + '</div><div class="ac-lbh">' + LOCK + "Login for " + esc(s.service) + "</div>";
+    h = '<div class="ac-lbx"><div class="ac-lbs">' + tile(s) + '<div class="ac-lbt"><b>' + esc(SN(s.service)) + "</b><span>" + esc(sxPn(s.plan || "")) + "</span></div>" + (s.order_ref ? "<small>#" + esc(String(s.order_ref).slice(-8).toUpperCase()) + "</small>" : "") + '</div><div class="ac-lbh">' + LOCK + "Login for " + esc(s.service) + "</div>";
     var ph = lg.phone ? phoneFlag(lg.phone) + " " + esc(localPh(lg.phone)) : "<em>Not added yet</em>", em = lg.email ? esc(lg.email) : "<em>Not added yet</em>";
     var otp = '<span class="ac-ot">OTP based. Please ' + sup + " for your login code.</span>";
     if (mode === "email_pass" || mode === "email_otp") { any = true; h += lrow("Email", em, lg.email ? cp("e", s) : ""); h += mode === "email_pass" ? (lg.password ? secret("pass", s, "••••••••••") : lrow("Password", "<em>Not added yet</em>")) : lrow("Password", otp); }
@@ -313,7 +314,7 @@
       var today = new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10);
       g.forEach(function (x) {
         var link = location.origin + "/gift/?c=" + x.code, row = document.createElement("div"); row.className = "gsx-r";
-        var i = document.createElement("div"); i.className = "gsx-i"; var b = document.createElement("b"); b.textContent = x.service + " \u00b7 " + x.plan; var sp = document.createElement("span");
+        var i = document.createElement("div"); i.className = "gsx-i"; var b = document.createElement("b"); b.textContent = x.service + " \u00b7 " + sxPn(x.plan); var sp = document.createElement("span");
         sp.textContent = (x.to_name ? "For " + x.to_name + " \u00b7 " : "") + (x.status === "claimed" ? "Claimed" : x.send_on && x.send_on > today ? "Opens " + x.send_on : "Ready to share"); i.appendChild(b); i.appendChild(sp); row.appendChild(i);
         if (x.status !== "claimed") {
           var a = document.createElement("a"); a.className = "gsx-b red"; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Share on WhatsApp"; a.href = "https://wa.me/?text=" + encodeURIComponent("I got you a gift on StreamX \uD83C\uDF81 Open it here: " + link); row.appendChild(a);
@@ -379,7 +380,7 @@
       var a = Number(s.due.amount) || 0, by = s.due.by, dd = by && today ? Math.round((Date.parse(by + "T00:00:00Z") - Date.parse(today + "T00:00:00Z")) / 86400000) : null;
       tot += a;
       var st = dd == null ? "" : dd < 0 ? '<i class="late">Overdue by ' + (-dd) + (dd === -1 ? " day" : " days") + "</i>" : dd === 0 ? '<i class="soon">Due today</i>' : '<i>Pay by ' + fd(by) + "</i>";
-      return '<div class="du-r"><div><b>' + esc(s.service) + (s.plan ? " \u00b7 " + esc(s.plan) : "") + "</b>" + st + '</div><strong>' + (a > 0 ? tk(a) : "Amount to confirm") + "</strong></div>";
+      return '<div class="du-r"><div><b>' + esc(s.service) + (s.plan ? " \u00b7 " + esc(sxPn(s.plan)) : "") + "</b>" + st + '</div><strong>' + (a > 0 ? tk(a) : "Amount to confirm") + "</strong></div>";
     }).join("");
     var nm0 = (d.profile && d.profile.name) || "", what = ds.map(function (s) { return s.service; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(" + ");
     var pay = tot > 0 ? "/pay?amt=" + Math.round(tot) + "&for=" + encodeURIComponent(what) + (nm0 ? "&name=" + encodeURIComponent(nm0) : "") : "";
@@ -482,7 +483,7 @@
       if (!m.plans.length) hm += '<p class="ac-fnone">No plans are shared with you right now.</p>';
       m.plans.forEach(function (p) {
         var L = days(today, p.end_date), due = L <= 7;
-        hm += '<div class="ac-fp"><span class="ac-fpt">' + tile(p) + '</span><div class="ac-fw"><b>' + esc(p.service) + '</b><small>' + esc(p.plan) + '</small></div><div class="ac-fpr"><span class="ac-fst' + (L < 0 ? " late" : L <= 7 ? " soon" : "") + '">' + LEFT(L) + '</span>' + '<button type="button" class="ac-fbtn' + (due ? ' pri' : '') + '" data-frenew="' + m.id + ':' + p.id + '">Renew</button>' + '</div></div>';
+        hm += '<div class="ac-fp"><span class="ac-fpt">' + tile(p) + '</span><div class="ac-fw"><b>' + esc(p.service) + '</b><small>' + esc(sxPn(p.plan)) + '</small></div><div class="ac-fpr"><span class="ac-fst' + (L < 0 ? " late" : L <= 7 ? " soon" : "") + '">' + LEFT(L) + '</span>' + '<button type="button" class="ac-fbtn' + (due ? ' pri' : '') + '" data-frenew="' + m.id + ':' + p.id + '">Renew</button>' + '</div></div>';
       });
       hm += "</div>";
     });
@@ -566,7 +567,7 @@
       var calmRn = s._left > 7 && !isGift(s);
       var ref = s.order_ref ? "#" + esc(String(s.order_ref).slice(-8).toUpperCase()) : "#" + s.id;
       return pre + '<article class="ac-sub-card ac-v3' + (s._left < 0 ? " is-off" : "") + (cardOpen(s, idx) ? " is-open" : "") + '" data-hk="' + esc(hkey(s)) + '" style="--st:' + st[1] + ';--i:' + (idx++) + '"><div class="ac-hd">' + tile(s) +
-        '<div class="ac-id"><div class="ac-name">' + esc(s.service) + '<span class="ac-chip">' + st[0] + '</span></div><div class="ac-plan">' + esc(s.plan) + '</div>' + '</div>' + ring + tgl(cardOpen(s, idx)) + '</div><div class="ac-more">' +
+        '<div class="ac-id"><div class="ac-name">' + esc(s.service) + '<span class="ac-chip">' + st[0] + '</span></div><div class="ac-plan">' + esc(sxPn(s.plan)) + '</div>' + '</div>' + ring + tgl(cardOpen(s, idx)) + '</div><div class="ac-more">' +
         (calmRn ? "" : renewBar(s, msg)) +
         '<div class="ac-m3"><span>Started<b>' + fmt(s.start_date) + '</b></span><span>Expires<b>' + fmt(s.end_date) + '</b></span><span>Order<b>' + ref + '</b></span></div>' +
         (s._left >= 0 ? loginBox(s) + (calmRn ? renewBar(s, msg) : "") + helpBox(s) : "") + (s._left >= 0 && !isGift(s) ? '<button type="button" class="ac-hide" data-hide="1" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+EYEP+'</svg><span>Shared with family</span></button>' : "") + '</div></article>';
@@ -575,7 +576,7 @@
     if (arch.length) html = (html || "") + '<details class="ac-arch"><summary><span class="ac-archi">' + ic('<path d="M4 7h16M5 7v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7M9 11h6M6 4h12l1 3H5z"/>') + '</span><span class="ac-archt"><b>Subscription history</b><small>Past plans, kept for your records</small></span><em>' + arch.length + '</em><svg class="ac-archc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><ul class="ac-archl">' +
       arch.map(function (s) {
         var ag = -s._left, ref = s.order_ref ? "Order #" + esc(String(s.order_ref).slice(-8).toUpperCase()) : "";
-        return '<li>' + tile(s) + '<div class="ac-archn"><b>' + esc(SN(s.service)) + '</b><small>' + esc(s.plan) + (ref ? " · " + ref : "") + '</small></div><div class="ac-archd"><span>Ended ' + fmt(s.end_date) + '</span><small>' + (ag >= 60 ? Math.floor(ag / 30) + " months ago" : ag + " days ago") + "</small></div></li>";
+        return '<li>' + tile(s) + '<div class="ac-archn"><b>' + esc(SN(s.service)) + '</b><small>' + esc(sxPn(s.plan)) + (ref ? " · " + ref : "") + '</small></div><div class="ac-archd"><span>Ended ' + fmt(s.end_date) + '</span><small>' + (ag >= 60 ? Math.floor(ag / 30) + " months ago" : ag + " days ago") + "</small></div></li>";
       }).join("") + "</ul></details>";
     if (!html) html = '<div class="ac-card ac-empty">Welcome to StreamX. You have no subscriptions yet.<br><small class="ac-empty-s">Netflix, Spotify, YouTube Premium, ChatGPT and more, at fixed prices in BDT.</small><br><a class="ac-btn ac-sm" style="margin-top:14px" href="/#pricing">Browse plans</a></div>';
     var paint = function () { renderOrders(d.orders || [], d.plan_changes || []); $("#list").innerHTML = html; hidSync(); famPaint(); renderDue(d); animateIn(); };
@@ -636,7 +637,7 @@
       var foot = off ? [o.pay_method ? "Paid with " + esc(o.pay_method) : "", o.txn_id ? "Transaction " + esc(o.txn_id) : "", o.end ? "Valid until " + fmt(o.end) : ""].filter(Boolean).join(" · ") || "Added by StreamX"
         : (ok && o.delivered_at ? (os.some(function (x) { return x !== o && (Date.parse(x.date) || 0) < (Date.parse(o.date) || 0) && (x.lines || []).some(function (l) { return (o.lines || []).some(function (m) { return m.name === l.name; }); }); }) ? "Renewed " : "Delivered ") + dt(o.delivered_at) : rf ? "Refunded to your payment method" : "We deliver to your email and WhatsApp");
       return '<article class="ac-ord"><div class="ac-oh"><div><b>' + (off ? "Purchase" : "Order") + " #" + esc(String(o.id).slice(-8).toUpperCase()) + '</b><small>' + dt(o.date) + (off ? (o.channel ? " · via " + esc(o.channel) : "") : " · Online") + '</small></div><span class="ac-os ' + (ok ? "ok" : rf ? "rf" : "wait") + '">' + (off ? "Completed" : ok ? "Delivered" : rf ? "Refunded" : "Processing") + '</span></div>' +
-        '<ul class="ac-ol">' + o.lines.map(function (l) { return "<li><span>" + esc(SN(l.name)) + (l.plan ? "<small>" + esc(l.plan) + "</small>" : "") + '</span><em>×' + (l.q || 1) + "</em>" + (l.price > 0 ? "<b>" + taka(l.price * (l.q || 1)) + (l.usdt ? " <small>(" + l.usdt + ' USDT)</small>' : "") + "</b>" : "") + "</li>"; }).join("") + "</ul>" +
+        '<ul class="ac-ol">' + o.lines.map(function (l) { return "<li><span>" + esc(SN(l.name)) + (l.plan ? "<small>" + esc(sxPn(l.plan)) + "</small>" : "") + '</span><em>×' + (l.q || 1) + "</em>" + (l.price > 0 ? "<b>" + taka(l.price * (l.q || 1)) + (l.usdt ? " <small>(" + l.usdt + ' USDT)</small>' : "") + "</b>" : "") + "</li>"; }).join("") + "</ul>" +
         (!off && !ok && !rf ? '<div class="ac-eta"><span class="ac-eta-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div><b>Delivery in 30 minutes to 3 hours</b><p>Most accounts arrive within 30 minutes and some take up to 3 hours. We email you the moment it is ready.</p><p class="ac-eta-c">Do not want this subscription? <a target="_blank" rel="noopener" href="https://wa.me/' + WA + '?text=' + encodeURIComponent("Hi StreamX! I want to cancel my order #" + String(o.id).slice(-8).toUpperCase() + " before it is delivered.") + '">Request cancellation</a> <small>(charges may apply)</small></p></div></div>' : "") +
         '<div class="ac-of"><span>' + foot + "</span>" + (tot ? "<b>Total " + taka(tot) + "</b>" : "") + "</div>" +
         '<div class="ac-rcw"><button type="button" class="ac-rc" data-rv="' + oi + '" aria-label="View receipt"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>View receipt</span></button><button type="button" class="ac-rc" data-rc="' + oi + '" aria-label="Download receipt"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M5 21h14"/></svg><span>Download receipt</span></button></div></article>';

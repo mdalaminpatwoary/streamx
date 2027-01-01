@@ -4,6 +4,7 @@
   var KEY = "sx_cart";
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var esc = function (t) { return String(t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var sxPn = function (s) { return String(s == null ? "" : s).replace(/(Student )?\bPack ([1-4])\b/g, function (m, a, n) { return a ? m : "Student Pack " + n; }); };   /* display only; plan keys stay "Pack 1".."Pack 4" */
   var taka = function (n) { return "৳" + Number(n).toLocaleString("en-US"); };
   var cart = [];
   function load() { try { cart = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { cart = []; } if (!Array.isArray(cart)) cart = []; }
@@ -36,7 +37,7 @@
     var cb = $("#spCart"); if (cb && document.querySelector(".hb-hero")) cb.hidden = !n;   // All services page: nothing to add here, so the cart button only shows when the cart has items
     $("#sc-sub").textContent = n ? "· " + n + " item" + (n > 1 ? "s" : "") : ""; $("#sc-clr").hidden = !n;
     $("#sc-items").innerHTML = cart.length ? cart.map(function (c, j) {
-      return '<div class="sc-i">' + logoOf(c) + '<div class="sc-n"><b>' + esc(c.name === "Gemini Plus" ? "Gemini" : c.name === "Entertainment Combo" ? "Entertainment Combo Student Pack" : c.name) + '</b><small>' + (c.vr ? esc(c.vr) + " · " : "") + esc(c.v) + " · " + taka(c.p) + '</small></div><div class="sc-q"><button type="button" data-q="' + j + '" data-d="-1" aria-label="Decrease">−</button><span>' + c.q + '</span><button type="button" data-q="' + j + '" data-d="1" aria-label="Increase">+</button></div><button type="button" class="sc-rm" data-rm="' + j + '" aria-label="Remove ' + esc(c.name) + '">✕</button></div>';
+      return '<div class="sc-i">' + logoOf(c) + '<div class="sc-n"><b>' + esc(c.name === "Gemini Plus" ? "Gemini" : c.name === "Entertainment Combo" ? "Entertainment Combo Student Pack" : c.name) + '</b><small>' + (c.vr ? esc(c.vr) + " · " : "") + esc(sxPn(c.v)) + " · " + taka(c.p) + '</small></div><div class="sc-q"><button type="button" data-q="' + j + '" data-d="-1" aria-label="Decrease">−</button><span>' + c.q + '</span><button type="button" data-q="' + j + '" data-d="1" aria-label="Increase">+</button></div><button type="button" class="sc-rm" data-rm="' + j + '" aria-label="Remove ' + esc(c.name) + '">✕</button></div>';
     }).join("") : '<div class="sc-e"><span class="sc-eb">' + CART + '</span><p>Your cart is empty.<br>Add a plan to get started.</p></div>';
     $("#sc-tot").textContent = taka(total);
     $("#sc-pay").disabled = !cart.length;
@@ -48,7 +49,7 @@
     load();
     var x = cart.find(function (c) { return c.id === d.i; });
     if (x) x.q++; else cart.push({ id: d.i, name: d.n, vr: d.vr || "", v: d.v, p: d.p, q: 1 });
-    render(); if (window.sxCartPop) sxCartPop(d.n + (d.vr ? " – " + d.vr : ""), d.v, d.n); else toast("✓ " + d.n + (d.vr ? " – " + d.vr : "") + " (" + d.v + ") added to cart");
+    render(); if (window.sxCartPop) sxCartPop(d.n + (d.vr ? " – " + d.vr : ""), sxPn(d.v), d.n); else toast("✓ " + d.n + (d.vr ? " – " + d.vr : "") + " (" + sxPn(d.v) + ") added to cart");
     var c = $("#spCart"); if (c) { c.classList.remove("sp-bump"); void c.offsetWidth; c.classList.add("sp-bump"); }
   }
 
@@ -58,7 +59,7 @@
     var d; try { d = JSON.parse(a.dataset.buy); } catch (e) { return; }
     if (!d.i || !d.p) return;
     var w = document.createElement("div"); w.className = "sp-rw"; a.parentNode.insertBefore(w, a); w.appendChild(a);
-    var b = document.createElement("button"); b.type = "button"; b.className = "sp-add"; b.setAttribute("aria-label", "Add " + d.n + " " + d.v + " to cart"); b.title = "Add to cart"; b.innerHTML = CART;
+    var b = document.createElement("button"); b.type = "button"; b.className = "sp-add"; b.setAttribute("aria-label", "Add " + d.n + " " + sxPn(d.v) + " to cart"); b.title = "Add to cart"; b.innerHTML = CART;
     b.addEventListener("click", function () { add(d); }); w.appendChild(b);
   }); }
   decorate(document); window.spDecorate = decorate;
@@ -74,7 +75,7 @@
   $("#sc-clr").addEventListener("click", function () { cart = []; render(); });
   $("#sc-pay").addEventListener("click", function () {
     load(); if (!cart.length || !window.spCheckout) return;
-    var items = cart.map(function (c) { return { name: c.name, vr: c.vr, v: c.v, q: c.q, label: c.name + (c.vr ? " · " + c.vr : "") + " · " + c.v, priceTxt: taka(c.p * c.q) }; });
+    var items = cart.map(function (c) { return { name: c.name, vr: c.vr, v: c.v, q: c.q, label: c.name + (c.vr ? " · " + c.vr : "") + " · " + sxPn(c.v), priceTxt: taka(c.p * c.q) }; });
     var total = taka(cart.reduce(function (s, c) { return s + c.q * c.p; }, 0));
     openD(false); window.spCheckout(items, total, "Cart");
   });
