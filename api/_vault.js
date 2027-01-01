@@ -16,7 +16,7 @@ const now = () => new Date().toISOString();
 function view(r) {
   return {
     id: r.id, service: r.service, plan: r.plan, email: r.acct_email, password: cred.dec(r.acct_pass), locked: !!(r.acct_pass && !cred.dec(r.acct_pass)), profile: r.acct_profile || "", pin: cred.dec(r.acct_pin),
-    status: r.status, note: r.note || "", prev_customer: r.prev_customer || "", assigned_email: r.assigned_email || "", assigned_order: r.assigned_order || "",
+    status: r.status, auto: r.auto_deliver !== false, note: r.note || "", prev_customer: r.prev_customer || "", assigned_email: r.assigned_email || "", assigned_order: r.assigned_order || "",
     assigned_at: r.assigned_at || null, created_at: r.created_at, updated_at: r.updated_at,
   };
 }
@@ -43,7 +43,14 @@ async function archive(sub) {
 async function claim({ service, plan, subId, email, mtid }) {
   if (!isSingle(plan) || !subId) return null;
   for (let t = 0; t < 4; t++) {
-    const c = ((await rest("GET", `vault_accounts?status=eq.ready&service=ilike.${q(service)}&order=updated_at.asc,id.asc&limit=1`)) || [])[0];
+    /* Accounts switched to manual-only (auto_deliver = false) are skipped here; they can still be given by hand. If the column is missing the plain query runs, so delivery never stops. */
+    let c;
+    try { c = ((await rest("GET", `vault_accounts?status=eq.ready&auto_deliver=eq.true&service=ilike.${q(service)}&order=updated_at.asc,id.asc&limit=1`)) || [])[0]; }
+    catch (e) {
+      /* Only a missing column may fall back to the plain query. Any other failure (a timeout, say) must not hand out an account you held back: the customer simply waits and you deliver by hand. */
+      if (!/auto_deliver|42703|column/i.test(String((e && e.message) || ""))) { console.error("vault claim skipped", e && e.message); return null; }
+      c = ((await rest("GET", `vault_accounts?status=eq.ready&service=ilike.${q(service)}&order=updated_at.asc,id.asc&limit=1`)) || [])[0];
+    }
     if (!c) return null;
     // The status check inside the update makes the claim atomic: if another order took it first, this returns nothing and we try the next one.
     const got = (await rest("PATCH", `vault_accounts?id=eq.${c.id}&status=eq.ready`, { status: "used", assigned_email: lc(email), assigned_order: String(mtid || ""), assigned_sub: subId, assigned_at: now(), updated_at: now() }, "return=representation")) || [];
@@ -96,9 +103,10 @@ async function claimByLogin({ service, acctEmail, email, subId }) {
 /* ---- Share Profile accounts: one Netflix account holds several customers (slots), all with the same profile name and PIN. ----
    A slot stays booked until the customer is deleted from Admin (an expired customer still holds it, so you can renew them), and is counted live from subscriptions (Netflix Share Profile, and Entertainment Combo Pack 1, which also uses a shared slot),
    so a customer you add by hand with this login counts automatically and deleting one frees the slot. */
-const isShare = (service, plan) => /netflix/i.test(String(service || "")) && /share/i.test(String(plan || ""));
+const isShare = (service, plan) => /netflix|hbo/i.test(String(service || "")) && /share/i.test(String(plan || ""));
+const shareSvc = (service) => (/hbo/i.test(String(service || "")) ? "HBO Max" : "Netflix");   // the two services that have Share Profile accounts
 const today = () => new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);   // Dhaka date
-const SHARE_PLANS = "or=(and(service.ilike.netflix,plan.ilike.*share*),and(service.eq.Entertainment%20Combo,plan.ilike.*pack%201*netflix*))";   // Netflix only: other services also have "Share" plans
+const SHARE_PLANS = "or=(and(service.ilike.netflix,plan.ilike.*share*),and(service.ilike.hbo%20max,plan.ilike.*share*),and(service.eq.Entertainment%20Combo,plan.ilike.*pack%201*netflix*))";   // Netflix and HBO Max only: other services also have "Share" plans
 
 const pinOf = (v) => { const t = String(v || ""); return t.startsWith("enc1:") ? cred.dec(t) : t; };
 
@@ -106,16 +114,17 @@ const pinOf = (v) => { const t = String(v || ""); return t.startsWith("enc1:") ?
    Runs whenever the vault is opened and before every automatic delivery, so a login you start using by hand shows up without any setup. */
 async function syncShare() {
   try {
-    const all = (await rest("GET", `subscriptions?${SHARE_PLANS}&acct_email=not.is.null&select=acct_email,acct_pin,acct_profile&limit=3000`)) || [];
+    const all = (await rest("GET", `subscriptions?${SHARE_PLANS}&acct_email=not.is.null&select=service,acct_email,acct_pin,acct_profile&limit=3000`)) || [];
     const have = new Set(((await rest("GET", "share_accounts?select=acct_email&limit=1000")) || []).map((a) => lc(a.acct_email)));
     const top = (arr) => { const c = {}; arr.filter(Boolean).forEach((x) => { c[x] = (c[x] || 0) + 1; }); return Object.keys(c).sort((a, b) => c[b] - c[a])[0] || ""; };
-    const dPin = top(all.map((x) => x.acct_pin)), dProf = top(all.map((x) => x.acct_profile));
+    const dPin = (svc) => top(all.filter((x) => shareSvc(x.service) === svc).map((x) => x.acct_pin)), dProf = (svc) => top(all.filter((x) => shareSvc(x.service) === svc).map((x) => x.acct_profile));
     const by = {};
     all.forEach((x) => { const k = lc(x.acct_email); if (k && /^\S+@\S+\.\S+$/.test(k)) (by[k] = by[k] || []).push(x); });
     const fresh = Object.keys(by).filter((k) => !have.has(k));
     for (const k of fresh) {
-      const mine = by[k];
-      try { await rest("POST", "share_accounts", [{ service: "Netflix", acct_email: mine[0].acct_email.trim(), acct_pass: "", acct_pin: top(mine.map((x) => x.acct_pin)) || dPin, acct_profile: top(mine.map((x) => x.acct_profile)) || dProf, slots: 6, active: true }], "return=minimal"); } catch (e) { /* already added in the meantime */ }
+      const mine = by[k], svc = shareSvc(mine[0].service);
+      /* A login found on Netflix customers starts switched on, as before. An HBO Max login found on existing customers starts switched OFF, so no new buyer gets it until you turn it on. */
+      try { await rest("POST", "share_accounts", [{ service: svc, acct_email: mine[0].acct_email.trim(), acct_pass: "", acct_pin: top(mine.map((x) => x.acct_pin)) || dPin(svc), acct_profile: top(mine.map((x) => x.acct_profile)) || dProf(svc), slots: 6, active: svc === "Netflix" }], "return=minimal"); } catch (e) { /* already added in the meantime */ }
     }
     return fresh.length;
   } catch (e) { console.error("share accounts not synced", e && e.message); return 0; }
@@ -130,7 +139,7 @@ async function shareUsage(service, exceptId) {
   return m;
 }
 function shareView(r, used, customers) {
-  return { id: r.id, service: r.service, email: r.acct_email, profile: r.acct_profile || "", pin: pinOf(r.acct_pin), slots: r.slots || 6, used: used || 0, active: r.active !== false, note: r.note || "", created_at: r.created_at, customers: customers || [] };
+  return { id: r.id, service: r.service, key: shareSvc(r.service), email: r.acct_email, profile: r.acct_profile || "", pin: pinOf(r.acct_pin), slots: r.slots || 6, used: used || 0, active: r.active !== false, note: r.note || "", created_at: r.created_at, customers: customers || [] };
 }
 async function shareList() {
   await syncShare();
@@ -142,7 +151,7 @@ async function shareList() {
 }
 /* Paid Share Profile customers that have no account yet (all accounts were full, or none were added). */
 async function shareWaiting() {
-  const rows = (await rest("GET", `subscriptions?plan=ilike.*share*&service=ilike.*netflix*&end_date=gte.${today()}&or=(acct_email.is.null,acct_email.eq.)&select=id,email,name,phone,plan,service,end_date,order_ref&order=id.asc&limit=200`)) || [];
+  const rows = (await rest("GET", `subscriptions?plan=ilike.*share*&and=(or(service.ilike.*netflix*,service.ilike.*hbo*),or(acct_email.is.null,acct_email.eq.))&end_date=gte.${today()}&select=id,email,name,phone,plan,service,end_date,order_ref&order=id.asc&limit=200`)) || [];
   return rows.filter((r) => isShare(r.service, r.plan));
 }
 
@@ -181,6 +190,7 @@ async function deliverShare(accountId, subId) {
   const sub = ((await rest("GET", `subscriptions?id=eq.${subId}&select=id,service,plan,order_ref,acct_email&limit=1`)) || [])[0];
   if (!sub) return { error: "Customer not found.", code: 404 };
   if (String(sub.acct_email || "").trim()) return { error: "This customer already has an account.", code: 409 };
+  if (shareSvc(sub.service) !== shareSvc(a.service)) return { error: "That is a " + shareSvc(a.service) + " account and this customer bought " + shareSvc(sub.service) + ". Pick one of the " + shareSvc(sub.service) + " accounts.", code: 409 };
   const used = (await shareUsage(a.service, subId))[lc(a.acct_email)] || 0;
   if (used >= (a.slots || 6)) return { error: "That account is full (" + used + " / " + (a.slots || 6) + ").", code: 409 };
   if (!(await giveShare(a, subId))) return { error: "Could not save the login. Try again.", code: 500 };
@@ -194,4 +204,4 @@ async function deliverShare(accountId, subId) {
   return { ok: true, used: used + 1, slots: a.slots || 6, delivered };
 }
 
-module.exports = { isSingle, isSlot, view, archive, claim, takeById, giveBack, deliver, claimByLogin, isShare, shareView, shareList, shareUsage, shareWaiting, claimShare, deliverShare };
+module.exports = { shareSvc, isSingle, isSlot, view, archive, claim, takeById, giveBack, deliver, claimByLogin, isShare, shareView, shareList, shareUsage, shareWaiting, claimShare, deliverShare };

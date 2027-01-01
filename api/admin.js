@@ -614,13 +614,14 @@ module.exports = async (req, res) => {
       const secret = (v) => { const t = clean(v, 120); if (t && !cred.ready()) throw new Error("AUTH_SECRET is not set, so passwords cannot be stored safely."); return cred.enc(t); };
       const slotsOf = (v) => Math.max(1, Math.min(20, parseInt(v, 10) || 6));
       if (req.method === "POST" && req.query.share === "new") {
-        const svc = clean(body.service, 40) || "Netflix", list = [...new Set(String(body.email || "").split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean))];
+        const svc = vault.shareSvc(clean(body.service, 40)), list = [...new Set(String(body.email || "").split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean))];
         if (!list.length || list.some((x) => !/^\S+@\S+\.\S+$/.test(x))) return res.status(400).json({ error: "Enter the login email(s), one per line." });
         const have = ((await db.rest("GET", `share_accounts?service=eq.${db.q(svc)}&select=acct_email&limit=500`)) || []).map((v) => lc(v.acct_email));
         const fresh = list.filter((x) => !have.includes(lc(x))), pin = secret(body.pin);
         if (!fresh.length) return res.status(409).json({ error: list.length > 1 ? "Those accounts are already added." : "That account is already added." });
         const rows = fresh.map((email) => ({ service: svc, acct_email: email, acct_pass: "", acct_pin: pin, acct_profile: clean(body.profile, 60), slots: slotsOf(body.slots), note: clean(body.note, 160), active: true }));
         await db.rest("POST", "share_accounts", rows, "return=minimal");
+        activity.log("Share account added", { service: svc, detail: fresh.length + " account(s) \u00b7 " + fresh.join(", ") }).catch(() => {});
         return res.status(200).json({ added: fresh.length, skipped: list.length - fresh.length });
       }
       const sid = parseInt(req.query.share, 10);
@@ -643,6 +644,8 @@ module.exports = async (req, res) => {
         if (has("password")) { const pw = clean(body.password, 120); if (!pw) return res.status(400).json({ error: "Enter the new password." }); upd.acct_pass = secret(pw); }
         if (!Object.keys(upd).length) return res.status(400).json({ error: "Nothing to change." });
         const out = (await db.rest("PATCH", `share_accounts?id=eq.${sid}`, upd, "return=representation"))[0];
+        { const did = []; if (upd.active !== undefined && upd.active !== (cur.active !== false)) did.push("auto-delivery " + (upd.active ? "on" : "off")); if (upd.slots !== undefined && upd.slots !== cur.slots) did.push("slots " + cur.slots + " to " + upd.slots); if (upd.note !== undefined) did.push("note"); if (upd.acct_profile !== undefined) did.push("profile"); if (upd.acct_pin !== undefined) did.push("PIN"); if (upd.acct_pass) did.push("password");
+          activity.log("Share account changed", { email: cur.acct_email, service: cur.service, detail: (did.join(", ") || "saved") + " (values are never logged)" }).catch(() => {}); }
         // Customers already on this account keep working: carry a new password / PIN / profile to their running subscriptions.
         const carry = {}; if (upd.acct_pass) carry.acct_pass = upd.acct_pass; if (upd.acct_pin !== undefined) carry.acct_pin = upd.acct_pin; if (upd.acct_profile !== undefined) carry.acct_profile = upd.acct_profile;
         if (Object.keys(carry).length) { try { await db.rest("PATCH", `subscriptions?service=eq.${db.q(cur.service)}&acct_email=eq.${db.q(cur.acct_email)}&plan=ilike.*share*&end_date=gte.${require("./_subs").dhakaToday()}`, carry, "return=minimal"); } catch (e) { console.error("share details not carried", e && e.message); } }
@@ -653,7 +656,9 @@ module.exports = async (req, res) => {
         const used = (await vault.shareUsage(cur.service, 0))[lc(cur.acct_email)] || 0;
         if (used > 0) return res.status(409).json({ error: "This account still has " + used + " running customer(s). Turn it off instead (no new customers), and delete it after they expire." });
         if (!(await binRow("share", "share_accounts", sid, (r) => r.acct_email, (r) => [r.service, "shared account", r.slots + " slots"].join(" \u00b7 ")))) return res.status(500).json({ error: BINERR });
-        await db.rest("DELETE", `share_accounts?id=eq.${sid}`); return res.status(200).json({ ok: true });
+        await db.rest("DELETE", `share_accounts?id=eq.${sid}`);
+        activity.log("Share account deleted", { email: cur.acct_email, service: cur.service, detail: "in the Bin for 60 days" }).catch(() => {});
+        return res.status(200).json({ ok: true });
       }
       return res.status(405).json({ error: "Method not allowed" });
     }
@@ -735,6 +740,7 @@ module.exports = async (req, res) => {
         if (!cur) return res.status(404).json({ error: "Not found." });
         const upd = { updated_at: new Date().toISOString() }, has = (k) => body[k] !== undefined;
         if (has("email")) { const e = clean(body.email, 120); if (!/^\S+@\S+\.\S+$/.test(e)) return res.status(400).json({ error: "Enter a valid login email." }); upd.acct_email = e; }
+        if (has("auto")) upd.auto_deliver = !!body.auto;
         if (has("profile")) upd.acct_profile = clean(body.profile, 60);
         if (has("note")) upd.note = clean(body.note, 160);
         if (has("pin")) upd.acct_pin = secret(body.pin);
@@ -750,7 +756,7 @@ module.exports = async (req, res) => {
         if (body.status === "needs_password" && cur.status === "ready") upd.status = "needs_password";
         if (body.status === "ready" && cur.status === "needs_password" && !has("password")) return res.status(400).json({ error: "Enter the new password to make it ready." });
         const out = (await db.rest("PATCH", `vault_accounts?id=eq.${vid}`, upd, "return=representation"))[0];
-        const did = [upd.acct_pass !== undefined && "password", upd.acct_pin !== undefined && "PIN", upd.acct_profile !== undefined && "profile", upd.acct_email !== undefined && "login email", upd.note !== undefined && !upd.acct_pass && "note", upd.status && upd.status !== cur.status && "now " + upd.status.replace("_", " ")].filter(Boolean);
+        const did = [upd.acct_pass !== undefined && "password", upd.acct_pin !== undefined && "PIN", upd.acct_profile !== undefined && "profile", upd.acct_email !== undefined && "login email", upd.auto_deliver !== undefined && "auto-delivery " + (upd.auto_deliver ? "on" : "off"), upd.note !== undefined && !upd.acct_pass && "note", upd.status && upd.status !== cur.status && "now " + upd.status.replace("_", " ")].filter(Boolean);
         activity.log("Vault: account changed", { email: upd.acct_email || cur.acct_email, service: cur.service, detail: (did.join(", ") || "saved") + " (values are never logged)" }).catch(() => {});
         return res.status(200).json({ row: vault.view(out) });
       }

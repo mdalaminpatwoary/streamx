@@ -418,6 +418,8 @@ create table if not exists public.vault_accounts (
   updated_at     timestamptz not null default now()
 );
 create unique index if not exists vault_accounts_acct on public.vault_accounts (service, lower(acct_email));
+-- Per-account switch: false = held back from automatic delivery (can still be given by hand). Added 2027-01-01.
+alter table public.vault_accounts add column if not exists auto_deliver boolean not null default true;
 create index if not exists vault_accounts_ready on public.vault_accounts (status, updated_at);
 alter table public.vault_accounts enable row level security;
 grant select, insert, update, delete on public.vault_accounts to service_role;
