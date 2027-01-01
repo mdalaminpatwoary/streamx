@@ -813,11 +813,13 @@
   var VAULT = [], VLOADED = false;
   var MASK = "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022", EYE = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
   var VST = "";   /* status filter for the vault list: "", needs_password, ready, used */
+  var XO = {}, L0 = function () { return window.innerWidth < 640 ? 8 : 12; }, LIM = { v: L0(), s: L0() };   /* rows the admin opened, and how many rows show before "Show all" */
+  var CHV = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
   function vaultChips() {
-    var c = { "": VAULT.length, needs_password: 0, ready: 0, used: 0 }; VAULT.forEach(function (v) { if (c[v.status] != null) c[v.status]++; });
-    [].forEach.call(document.querySelectorAll("#vchips [data-vs]"), function (b) { var k = b.dataset.vs; b.classList.toggle("on", k === VST); b.setAttribute("aria-pressed", k === VST ? "true" : "false"); var i = b.querySelector("i"); if (i) i.textContent = c[k] == null ? 0 : c[k]; });
+    var c = { "": VAULT.length, needs_password: 0, ready: 0, used: 0 }, held = 0; VAULT.forEach(function (v) { if (c[v.status] != null) c[v.status]++; if (v.status === "ready" && v.auto === false) held++; });
+    [].forEach.call(document.querySelectorAll("#vchips [data-vs]"), function (b) { var k = b.dataset.vs; b.classList.toggle("on", k === VST); b.setAttribute("aria-pressed", k === VST ? "true" : "false"); var i = b.querySelector("i"); if (i) i.textContent = c[k] == null ? 0 : c[k]; var em = b.querySelector("em"); if (em) em.textContent = k === "ready" && held ? held + " held back" : ""; });
   }
-  (function () { var w = document.getElementById("vchips"); if (w) w.addEventListener("click", function (e) { var b = e.target.closest("[data-vs]"); if (!b) return; VST = b.dataset.vs; if (VLOADED) vaultDraw(); }); })();
+  (function () { var w = document.getElementById("vchips"); if (w) w.addEventListener("click", function (e) { var b = e.target.closest("[data-vs]"); if (!b) return; VST = b.dataset.vs; LIM.v = L0(); if (VLOADED) vaultDraw(); }); })();
   var VEMPTY = '<p class="ac-note">The vault is empty. Expired Single Slot accounts appear here when you delete the customer, or add one by hand above.</p>';
   /* What the delete prompt says: true to what happens (the Bin keeps it 60 days) and louder when a customer is using the account right now */
   function vaultAsk(id) {
@@ -827,30 +829,43 @@
   function vaultDraw() {
     vaultChips();
     var kept = {}; [].forEach.call(document.querySelectorAll("#vlist input[data-vpw],#vlist input[data-vpf],#vlist input[data-vpn],#vlist input[data-vne],#vlist input[data-vnp]"), function (i) { var a = Object.keys(i.dataset)[0]; if (a && i.value !== (i.defaultValue || "")) kept[a + ":" + i.dataset[a]] = i.value; });
-    var q = ((document.getElementById("vq") || {}).value || "").trim().toLowerCase(), EMPTY = VEMPTY;
+    var q = ((document.getElementById("vq") || {}).value || "").trim().toLowerCase();
     var hay = function (v) { return [v.service, v.plan, v.email, v.profile, v.assigned_email, v.prev_customer, v.note, v.status === "ready" ? (v.auto === false ? "ready held manual" : "ready") : v.status === "used" ? "in use with customer" : "needs password"].join(" ").toLowerCase(); };
     var VS = VAULT.filter(function (v) { if (VST && v.status !== VST) return false; if (!q) return true; var h = hay(v); return q.split(/\s+/).every(function (w) { return h.indexOf(w) > -1; }); });
+    var RANK = { needs_password: 0, ready: 1, used: 2 }; VS = VS.slice().sort(function (a, b) { return (RANK[a.status] || 0) - (RANK[b.status] || 0); });   /* needs-attention first */
     var n = $("#vqn"); if (n) n.textContent = (q || VST) && VAULT.length ? VS.length + " of " + VAULT.length : "";
-      var grp = [["needs_password", "Needs new password"], ["ready", "Ready for the next customer"], ["used", "With a customer"]];
-      $("#vlist").innerHTML = !VAULT.length ? EMPTY : !VS.length ? '<p class="ac-note">Nothing in the vault matches \u201c' + esc(q) + "\u201d.</p>" : grp.map(function (g) {
-        var r = VS.filter(function (v) { return v.status === g[0]; }); if (!r.length) return "";
-        return '<div class="adm-lab vg-h vg-' + g[0] + '" style="margin-top:18px">' + g[1] + ' <i class="vg-n">' + r.length + "</i></div>" + r.map(function (v) {
-          var cp = function (t, val, l) { return val ? ' <button type="button" class="adm-cp" data-copy="' + esc(val) + '" aria-label="Copy ' + l + '" title="Copy ' + l + '">' + CPI + "</button>" : ""; };
-          var who = v.status === "used" ? "With " + esc(v.assigned_email || "a customer") + (v.assigned_order === "admin" ? " (sold by hand)" : v.assigned_order ? " (online order)" : "") + (v.assigned_at ? " since " + esc(String(v.assigned_at).slice(0, 10)) : "") : v.prev_customer ? "Last customer: " + esc(v.prev_customer) : "";
-          var act = v.status === "used" ? "" : '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><input class="ac-in" data-vpw="' + v.id + '" placeholder="' + "New password" + '" maxlength="120" autocomplete="off" style="flex:1;min-width:180px"><button type="button" class="ac-btn" data-vsave="' + v.id + '">' + (v.status === "ready" ? "Change password" : "Save · mark ready") + "</button></div>" + '<details style="margin-top:8px"><summary style="cursor:pointer;display:list-item"><small><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Edit profile name or PIN</small></summary><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><input class="ac-in" data-vpf="' + v.id + '" value="' + esc(v.profile || "") + '" placeholder="Profile name" maxlength="60" autocomplete="off" style="flex:1;min-width:140px"><input class="ac-in" data-vpn="' + v.id + '" value="' + esc(v.pin || "") + '" placeholder="PIN" maxlength="20" autocomplete="off" style="flex:1;min-width:100px"><button type="button" class="ac-btn" data-vpp="' + v.id + '">Save profile &amp; PIN</button></div><small class="adm-hint" style="display:block;margin-top:4px">Leave a box empty and save to clear it.</small></details>' + (v.status === "needs_password" ? '<details style="margin-top:8px"><summary style="cursor:pointer;display:list-item"><small>Account is dead? Replace the login with a new account</small></summary><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><input class="ac-in" data-vne="' + v.id + '" placeholder="New account email" maxlength="120" autocomplete="off" style="flex:1;min-width:180px"><input class="ac-in" data-vnp="' + v.id + '" placeholder="Its password" maxlength="120" autocomplete="off" style="flex:1;min-width:140px"><button type="button" class="ac-btn" data-vrep="' + v.id + '">Replace · mark ready</button></div></details>' : "");
-          return '<div class="adm-rr vr vr-' + v.status + (v.status === "ready" && v.auto === false ? " vr-held" : "") + '"><span class="vr-av" aria-hidden="true" style="background:' + mailBg(v.service, "") + '">' + esc(String(v.service || "?").trim().charAt(0).toUpperCase()) + '</span><div style="flex:1;min-width:0"><b>' + esc(v.service) + " · " + esc(v.plan) + '</b> <span class="adm-pill ' + (v.status === "ready" ? (v.auto === false ? "" : "ok") : v.status === "used" ? "" : "warn") + '">' + (v.status === "ready" ? (v.auto === false ? "Held back" : "Ready") : v.status === "used" ? "In use" : "Needs password") + "</span>" +
-            "<p>" + esc(v.email) + cp("e", v.email, "email") + " · password: " + (v.locked ? '<code class="vr-bad" title="The password is saved but cannot be decrypted. The site secret (AUTH_SECRET) may have changed. Do not overwrite it until that is checked.">can\u2019t decrypt</code>' : v.password ? '<code class="vr-pw" data-mk="' + MASK + '" data-pw="' + esc(v.password) + '">' + MASK + "</code>" : "<code>(none)</code>") + cp("p", v.password, "password") + (v.password || v.pin ? ' <button type="button" class="adm-cp vr-eye" data-vtog aria-pressed="false" aria-label="Show password and PIN" title="Show / hide">' + EYE + "</button>" : "") + (v.profile ? " · profile " + esc(v.profile) : "") + (v.pin ? ' · PIN <code class="vr-pw" data-mk="' + MASK.slice(0, 4) + '" data-pw="' + esc(v.pin) + '">' + MASK.slice(0, 4) + "</code>" : "") + "</p>" +
-            (v.status === "ready" ? '<div class="vr-auto"><button type="button" class="vr-sw' + (v.auto === false ? "" : " on") + '" role="switch" aria-checked="' + (v.auto === false ? "false" : "true") + '" aria-label="Auto-delivery for ' + esc(v.email) + '" data-vauto="' + v.id + '" data-on="' + (v.auto === false ? 0 : 1) + '"><i></i></button><small>' + (v.auto === false ? "Auto-delivery off: held back. Online buyers skip it; you can still give it by hand." : "Auto-delivery on: the next buyer gets it automatically.") + "</small></div>" : "") + (v.status === "needs_password" && v.note ? '<small style="color:#ffb020;display:block;margin-top:2px">\u26a0 ' + esc(v.note) + "</small>" : "") + (who ? "<small>" + who + "</small>" : "") + act + '</div><button type="button" class="vr-del" data-vdel="' + v.id + '" aria-label="Delete ' + esc(v.service) + " account " + esc(v.email) + '">Delete</button></div>';
-        }).join("");
-      }).join("");
+    var cp = function (val, l) { return val ? ' <button type="button" class="adm-cp" data-copy="' + esc(val) + '" aria-label="Copy ' + l + '" title="Copy ' + l + '">' + CPI + "</button>" : ""; };
+    var PENC = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
+    var row = function (v) {
+      var st = /^(ready|used|needs_password)$/.test(v.status) ? v.status : "needs_password", held = st === "ready" && v.auto === false, key = "v:" + (parseInt(v.id, 10) || 0), open = !!XO[key];
+      var lab = v.status === "ready" ? (held ? "Held back" : "Ready") : v.status === "used" ? "In use" : "Needs password", pc = v.status === "ready" ? (held ? "" : "ok") : v.status === "used" ? "" : "warn";
+      var who = v.status === "used" ? "With " + esc(v.assigned_email || "a customer") + (v.assigned_order === "admin" ? " (sold by hand)" : v.assigned_order ? " (online order)" : "") + (v.assigned_at ? " since " + esc(String(v.assigned_at).slice(0, 10)) : "") : v.prev_customer ? "Last customer: " + esc(v.prev_customer) : "";
+      var pw = v.locked ? '<code class="vr-bad" title="The password is saved but cannot be decrypted. The site secret (AUTH_SECRET) may have changed. Do not overwrite it until that is checked.">can\u2019t decrypt</code>' : v.password ? '<code class="vr-pw" data-mk="' + MASK + '" data-pw="' + esc(v.password) + '">' + MASK + "</code>" : "<code>no password</code>";
+      var cred = function (lab) { return (lab ? '<span class="vc-l">Password</span>' : "") + pw + cp(v.password, "password") + (v.pin ? ' <span class="vc-l">PIN</span><code class="vr-pw" data-mk="' + MASK.slice(0, 4) + '" data-pw="' + esc(v.pin) + '">' + MASK.slice(0, 4) + "</code>" : "") + (v.password || v.pin ? ' <button type="button" class="adm-cp vr-eye" data-vtog aria-pressed="false" aria-label="Show password and PIN" title="Show / hide">' + EYE + "</button>" : ""); };
+      var sw = v.status === "ready" ? '<button type="button" class="vr-sw' + (held ? "" : " on") + '" role="switch" aria-checked="' + (held ? "false" : "true") + '" aria-label="Auto-delivery for ' + esc(v.email) + '" title="' + (held ? "Auto-delivery off" : "Auto-delivery on") + '" data-vauto="' + v.id + '" data-on="' + (held ? 0 : 1) + '"><i></i></button>' : "";
+      var act = v.status === "used" ? "" : '<div class="vr-f"><input class="ac-in" data-vpw="' + v.id + '" placeholder="New password" maxlength="120" autocomplete="off" aria-label="New password"><button type="button" class="ac-btn" data-vsave="' + v.id + '">' + (v.status === "ready" ? "Change password" : "Save · mark ready") + '</button></div>' +
+        '<details class="vr-d"><summary>' + PENC + 'Edit profile name or PIN</summary><div class="vr-f"><input class="ac-in" data-vpf="' + v.id + '" value="' + esc(v.profile || "") + '" placeholder="Profile name" maxlength="60" autocomplete="off" aria-label="Profile name"><input class="ac-in" data-vpn="' + v.id + '" value="' + esc(v.pin || "") + '" placeholder="PIN" maxlength="20" autocomplete="off" aria-label="PIN"><button type="button" class="ac-btn" data-vpp="' + v.id + '">Save profile &amp; PIN</button></div><small class="adm-hint">Leave a box empty and save to clear it.</small></details>' +
+        (v.status === "needs_password" ? '<details class="vr-d"><summary>Account is dead? Replace the login with a new account</summary><div class="vr-f"><input class="ac-in" data-vne="' + v.id + '" placeholder="New account email" maxlength="120" autocomplete="off" aria-label="New account email"><input class="ac-in" data-vnp="' + v.id + '" placeholder="Its password" maxlength="120" autocomplete="off" aria-label="Its password"><button type="button" class="ac-btn" data-vrep="' + v.id + '">Replace · mark ready</button></div></details>' : "");
+      return '<div class="vr vr-' + st + (held ? " vr-held" : "") + (open ? " open" : "") + '"><div class="vr-top"><span class="vr-av" aria-hidden="true" style="background:' + mailBg(v.service, "") + '">' + esc(String(v.service || "?").trim().charAt(0).toUpperCase()) + '</span>' +
+        '<div class="vr-m"><span class="vr-em"><b title="' + esc(v.email) + '">' + esc(v.email) + "</b>" + cp(v.email, "email") + "</span><small>" + esc(v.service) + " \u00b7 " + esc(v.plan) + (v.profile ? " \u00b7 profile " + esc(v.profile) : "") + "</small></div>" +
+        '<div class="vr-r2"><div class="vr-c vcr">' + cred(false) + "</div>" +
+        '<div class="vr-s"><span class="adm-pill ' + pc + '">' + lab + "</span>" + sw + "</div></div>" +
+        '<button type="button" class="vr-x" data-vx="' + key + '" aria-expanded="' + (open ? "true" : "false") + '" aria-label="Show actions for ' + esc(v.email) + '">' + CHV + "</button></div>" +
+        '<div class="vr-p"><div class="vr-cred">' + cred(true) + "</div>" + (v.status === "needs_password" && v.note ? '<p class="vr-warn">\u26a0 ' + esc(v.note) + "</p>" : "") + (who ? '<p class="vr-who">' + who + "</p>" : "") +
+        (v.status === "ready" ? '<p class="vr-who">' + (held ? "Auto-delivery is off: held back. Online buyers skip this account; you can still give it by hand." : "Auto-delivery is on: the next buyer gets this account automatically.") + "</p>" : "") + act +
+        '<div class="vr-foot"><button type="button" class="vr-del" data-vdel="' + v.id + '" aria-label="Delete ' + esc(v.service) + " account " + esc(v.email) + '">Delete account</button></div></div></div>';
+    };
+    var shown = VS.slice(0, LIM.v);
+    $("#vlist").innerHTML = !VAULT.length ? VEMPTY : !VS.length ? '<p class="ac-note">Nothing in the vault matches \u201c' + esc(q) + "\u201d.</p>" : shown.map(row).join("") + (VS.length > shown.length ? '<button type="button" class="vmore" data-vmore="v">Show all ' + VS.length + " accounts <i>" + (VS.length - shown.length) + " more</i></button>" : "");
     [].forEach.call(document.querySelectorAll("#vlist input"), function (i) { var a = Object.keys(i.dataset)[0]; if (a && kept[a + ":" + i.dataset[a]] != null) i.value = kept[a + ":" + i.dataset[a]]; });
+    refocus(document.getElementById("vlist"));
   }
-  (function () { var i = document.getElementById("vq"); if (i) i.addEventListener("input", function () { if (VLOADED) vaultDraw(); }); })();
+  (function () { var i = document.getElementById("vq"); if (i) i.addEventListener("input", function () { LIM.v = L0(); if (VLOADED) vaultDraw(); }); })();
   function vaultList() {
     return api("?view=vault").then(function (j) {
       VAULT = j.rows || []; var rd = VAULT.filter(function (v) { return v.status === "ready"; }).length, np = VAULT.filter(function (v) { return v.status === "needs_password"; }).length, us = VAULT.filter(function (v) { return v.status === "used"; }).length;
       var hd = VAULT.filter(function (v) { return v.status === "ready" && v.auto === false; }).length;
-      VLOADED = true; $("#tc9").textContent = rd; if (typeof todayPaint === "function") todayPaint(); $("#vsum").textContent = rd + " ready" + (hd ? " (" + hd + " held back)" : "") + " · " + np + " need a new password · " + us + " with customers";
+      VLOADED = true; $("#tc9").textContent = rd; if (typeof todayPaint === "function") todayPaint(); $("#vtn1").textContent = VAULT.length; $("#vsum").textContent = rd + " ready" + (hd ? " (" + hd + " held back)" : "") + " · " + np + " need a new password · " + us + " with customers";
       vaultDraw();
     }).catch(function (e) { $("#vlist").innerHTML = '<p class="ac-msg err" style="display:block">' + esc(/vault_accounts|relation|DB/i.test(e.message) ? "The vault is not set up yet. Run the new SQL (vault_accounts) in Supabase first." : e.message) + "</p>"; });
   }
@@ -874,41 +889,51 @@
     if (fd && confirm("Delete this for good? It cannot be restored after this.")) api("?bin=" + fd.dataset.bdel, { method: "DELETE" }).then(function () { toast("Deleted for good"); binList(); }).catch(function (er) { toast(er.message, true); });
   });
   /* ---------- Share Profile accounts (one account, several customers) ---------- */
-  var SH = { R: [], W: [] };
+  var SH = { R: [], W: [] }, SF = "";   /* SF: share filter "", free, full, off */
   function shareRender() {
     var R = SH.R, W = SH.W, qv = (($("#sq") || {}).value || "").trim().toLowerCase(), td = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
-    var free = R.reduce(function (t, v) { return t + (v.active ? Math.max(0, v.slots - v.used) : 0); }, 0), withFree = R.filter(function (v) { return v.active && v.used < v.slots; }).length;
+    var isFree = function (v) { return v.active && v.used < v.slots; }, isFull = function (v) { return v.active && v.used >= v.slots; };
+    var free = R.reduce(function (t, v) { return t + (v.active ? Math.max(0, v.slots - v.used) : 0); }, 0);
     var exp = R.reduce(function (t, v) { return t + (v.customers || []).filter(function (c) { return String(c.end_date) < td; }).length; }, 0);
-    var sm = $("#ssum"); sm.textContent = R.length ? withFree + " account(s) with free slots · " + free + " free slot(s)" + (exp ? " · " + exp + " expired customer(s) still holding a slot" : "") : "";
-    sm.style.color = R.length && free < 5 ? "#ffb020" : ""; if (R.length && free < 5) sm.textContent += " · Running low: add an account";
-    var open = R.filter(function (v) { return v.active && v.used < v.slots; });
-    $("#swait").innerHTML = W.length ? '<div class="adm-lab" style="margin-top:6px">Waiting for an account (' + W.length + ")</div>" + W.map(function (w) {
+    var cnt = { "": R.length, free: R.filter(isFree).length, full: R.filter(isFull).length, off: R.filter(function (v) { return !v.active; }).length };
+    [].forEach.call(document.querySelectorAll("#schips [data-sf]"), function (b) { var k = b.dataset.sf; b.classList.toggle("on", k === SF); b.setAttribute("aria-pressed", k === SF ? "true" : "false"); b.querySelector("i").textContent = cnt[k]; b.querySelector("em").textContent = k === "free" ? free + " slot" + (free === 1 ? "" : "s") + " free" : k === "full" && exp ? exp + " expired inside" : ""; });
+    var tn = $("#vtn2"); tn.textContent = R.length + (W.length ? " \u00b7 " + W.length + " waiting" : ""); tn.classList.toggle("warn", !!W.length);
+    var sm = $("#ssum"), msg = []; if (R.length && free < 5) msg.push("Running low: only " + free + " free slot" + (free === 1 ? "" : "s") + " left. Add an account."); if (exp) msg.push(exp + " expired customer" + (exp === 1 ? " is" : "s are") + " still holding a slot. Delete them in Users to free it.");
+    sm.hidden = !msg.length; sm.textContent = msg.join(" ");
+    var open = R.filter(isFree);
+    $("#swait").innerHTML = W.length ? '<div class="vwait"><div class="vwait-h"><b>Waiting for an account</b><i>' + W.length + "</i></div>" + W.map(function (w) {
       var wk = /hbo/i.test(w.service || "") ? "HBO Max" : "Netflix", wopen = open.filter(function (v) { return (v.key || "Netflix") === wk; });
-      var sel = wopen.length ? '<select class="ac-in" data-wacct="' + w.id + '" style="flex:1;min-width:200px">' + wopen.map(function (v) { return '<option value="' + v.id + '">' + esc(v.email) + " · " + (v.slots - v.used) + " free</option>"; }).join("") + '</select><button type="button" class="ac-btn" data-wgo="' + w.id + '">Deliver</button>' : '<small>No ' + wk + ' account with a free slot. Add one below.</small>';
-      return '<div class="adm-rr" style="align-items:flex-start"><div style="flex:1;min-width:0"><b>' + esc(w.name || w.email) + "</b> <small>" + esc(w.email) + " · " + esc(w.service || "") + " " + esc(w.plan) + " · until " + esc(String(w.end_date)) + '</small><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">' + sel + "</div></div></div>";
-    }).join("") : "";
-    var isFull = function (v) { return v.active && v.used >= v.slots; }, rowH = function (v) {
-      var cp = function (val, l) { return val ? ' <button type="button" class="adm-cp" data-copy="' + esc(val) + '" aria-label="Copy ' + l + '" title="Copy ' + l + '">' + CPI + "</button>" : ""; };
-      var full = v.used >= v.slots, ne = (v.customers || []).filter(function (c) { return String(c.end_date) < td; }).length;
-      var cu = v.customers && v.customers.length ? '<details style="margin-top:8px"' + (qv ? " open" : "") + '><summary style="cursor:pointer;display:list-item"><small>Customers (' + v.customers.length + ")" + (ne ? ' · <span style="color:#ff7a6b">' + ne + " expired: delete to free the slot</span>" : "") + "</small></summary>" + v.customers.map(function (c) { var ex = String(c.end_date) < td; return "<p><small>" + esc(c.name || c.email) + " · " + esc(c.email) + " · " + esc(c.plan) + " · " + (ex ? '<b style="color:#ff7a6b">Expired ' : "until ") + esc(String(c.end_date)) + (ex ? "</b>" : "") + "</small></p>"; }).join("") + "</details>" : "";
-      return '<div class="adm-rr" style="align-items:flex-start"><div style="flex:1;min-width:0"><b>' + esc(v.service) + '</b> <span class="adm-pill ' + (!v.active ? "" : full ? "warn" : "ok") + '">' + (!v.active ? "Off" : full ? "Full" : (v.slots - v.used) + " free") + "</span>" +
-        "<p>" + esc(v.email) + cp(v.email, "email") + " · code login (OTP)" + (v.profile ? " · profile " + esc(v.profile) : "") + (v.pin ? " · PIN " + esc(v.pin) : "") + "</p>" + cu +
-        '<div style="display:flex;align-items:center;gap:10px;margin-top:10px"><button type="button" role="switch" aria-checked="' + (v.active ? "true" : "false") + '" aria-label="Auto-delivery" data-stog="' + v.id + '" data-on="' + (v.active ? 1 : 0) + '" style="flex:none;width:46px;height:26px;padding:0;border:0;border-radius:99px;cursor:pointer;position:relative;background:' + (v.active ? "#2fbf71" : "rgba(255,255,255,.2)") + ';transition:background .2s"><i style="position:absolute;top:3px;left:' + (v.active ? "23px" : "3px") + ';width:20px;height:20px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 4px rgba(0,0,0,.4)"></i></button><small>' + (v.active ? "Auto-delivery on: new customers can get this account" : "Auto-delivery off: no new customers") + "</small></div></div>" +
-        '<button type="button" class="ac-btn" data-sdel="' + v.id + '" style="flex:none;width:auto;min-width:0;padding-left:22px;padding-right:22px;background:transparent;border:1px solid rgba(255,255,255,.18)">Delete</button></div>';
+      var sel = wopen.length ? '<select class="ac-in" data-wacct="' + w.id + '" aria-label="Account for ' + esc(w.email) + '">' + wopen.map(function (v) { return '<option value="' + v.id + '">' + esc(v.email) + " \u00b7 " + (v.slots - v.used) + " free</option>"; }).join("") + '</select><button type="button" class="ac-btn" data-wgo="' + w.id + '">Deliver</button>' : "<small>No " + wk + " account with a free slot. Add one with Add account.</small>";
+      return '<div class="vwait-r"><div class="vwait-i"><b>' + esc(w.name || w.email) + "</b><small>" + esc(w.email) + " \u00b7 " + esc(w.service || "") + " " + esc(w.plan) + " \u00b7 until " + esc(String(w.end_date)) + '</small></div><div class="vwait-a">' + sel + "</div></div>";
+    }).join("") + "</div>" : "";
+    var cp = function (val, l) { return val ? ' <button type="button" class="adm-cp" data-copy="' + esc(val) + '" aria-label="Copy ' + l + '" title="Copy ' + l + '">' + CPI + "</button>" : ""; };
+    var rowH = function (v) {
+      var key = "s:" + v.id, open = XO[key] !== undefined ? XO[key] : !!qv, full = v.used >= v.slots, cu = v.customers || [], ne = cu.filter(function (c) { return String(c.end_date) < td; }).length;
+      var dots = ""; if (v.slots <= 12) for (var d = 0; d < v.slots; d++) dots += "<u" + (d < v.used ? ' class="f"' : "") + "></u>";
+      var lab = !v.active ? "Off" : full ? "Full" : (v.slots - v.used) + " free", pc = !v.active ? "" : full ? "warn" : "ok";
+      var sw = '<button type="button" class="vr-sw' + (v.active ? " on" : "") + '" role="switch" aria-checked="' + (v.active ? "true" : "false") + '" aria-label="Auto-delivery for ' + esc(v.email) + '" title="' + (v.active ? "Auto-delivery on" : "Auto-delivery off") + '" data-stog="' + v.id + '" data-on="' + (v.active ? 1 : 0) + '"><i></i></button>';
+      return '<div class="vr vr-share ' + (!v.active ? "vr-held" : full ? "vr-needs_password" : "vr-ready") + (open ? " open" : "") + '"><div class="vr-top"><span class="vr-av" aria-hidden="true" style="background:' + mailBg(v.service, "") + '">' + esc(String(v.service || "?").trim().charAt(0).toUpperCase()) + "</span>" +
+        '<div class="vr-m"><span class="vr-em"><b title="' + esc(v.email) + '">' + esc(v.email) + "</b>" + cp(v.email, "email") + "</span><small>" + esc(v.service) + " \u00b7 code login (OTP)" + (v.profile ? " \u00b7 profile " + esc(v.profile) : "") + "</small></div>" +
+        '<div class="vr-r2"><div class="vr-c"><span class="vslots" role="img" aria-label="' + v.used + " of " + v.slots + ' slots used">' + dots + "</span><span class=\"vslots-n\">" + v.used + "/" + v.slots + "</span>" + (ne ? '<span class="vslots-x" title="Expired customers still holding a slot">' + ne + " expired</span>" : "") + "</div>" +
+        '<div class="vr-s"><span class="adm-pill ' + pc + '">' + lab + "</span>" + sw + '</div></div><button type="button" class="vr-x" data-vx="' + key + '" aria-expanded="' + (open ? "true" : "false") + '" aria-label="Show details for ' + esc(v.email) + '">' + CHV + "</button></div>" +
+        '<div class="vr-p"><p class="vr-who">Profile ' + (v.profile ? "<b>" + esc(v.profile) + "</b>" : "(none)") + " \u00b7 PIN " + (v.pin ? "<b>" + esc(v.pin) + "</b>" : "(none)") + " \u00b7 " + (v.active ? "Auto-delivery is on: new customers can get this account." : "Auto-delivery is off: no new customers.") + "</p>" +
+        (cu.length ? '<div class="vcu"><div class="vcu-h">Customers (' + cu.length + ")" + (ne ? ' <span class="vcu-x">' + ne + " expired: delete to free the slot</span>" : "") + "</div>" + cu.map(function (c) { var ex = String(c.end_date) < td; return '<div class="vcu-r' + (ex ? " ex" : "") + '"><span>' + esc(c.name || c.email) + "</span><small>" + esc(c.email) + " \u00b7 " + esc(c.plan) + "</small><em>" + (ex ? "Expired " : "until ") + esc(String(c.end_date)) + "</em></div>"; }).join("") + "</div>" : '<p class="vr-who">No customers on this account yet.</p>') +
+        '<div class="vr-foot"><button type="button" class="vr-del" data-sdel="' + v.id + '" aria-label="Delete account ' + esc(v.email) + '">Delete account</button></div></div></div>';
     };
-    if (qv) {   // searching: every account that matches the login, or any of its customers (name, email, plan)
-      var hit = R.filter(function (v) { return (v.email + " " + (v.customers || []).map(function (c) { return c.email + " " + (c.name || "") + " " + c.plan; }).join(" ")).toLowerCase().indexOf(qv) >= 0; });
-      $("#slist").innerHTML = hit.length ? hit.map(rowH).join("") : '<p class="ac-note">No account or customer matches that.</p>'; return;
-    }
-    var shown = R.filter(function (v) { return !isFull(v); }), fulls = R.filter(isFull);
-    $("#slist").innerHTML = R.length ? (shown.length ? shown.map(rowH).join("") : '<p class="ac-note">Every account is full. Add a new one below.</p>') +
-      (fulls.length ? '<details style="margin-top:14px"><summary style="cursor:pointer;display:list-item"><small>Full accounts (' + fulls.length + ")</small></summary>" + fulls.map(rowH).join("") + "</details>" : "") : '<p class="ac-note">No Share Profile accounts yet. They appear here by themselves once a customer has a Share Profile login.</p>';
+    var RK = function (v) { return !v.active ? 2 : v.used >= v.slots ? 1 : 0; };
+    var hit = R.filter(function (v) { if (SF === "free" && !isFree(v)) return false; if (SF === "full" && !isFull(v)) return false; if (SF === "off" && v.active) return false; if (!qv) return true; return (v.email + " " + (v.customers || []).map(function (c) { return c.email + " " + (c.name || "") + " " + c.plan; }).join(" ")).toLowerCase().indexOf(qv) >= 0; })
+      .sort(function (a, b) { return RK(a) - RK(b); });
+    var sn = $("#sqn"); if (sn) sn.textContent = (qv || SF) && R.length ? hit.length + " of " + R.length : "";
+    var shown = hit.slice(0, LIM.s);
+    $("#slist").innerHTML = !R.length ? '<p class="ac-note">No Share Profile accounts yet. They appear here by themselves once a customer has a Share Profile login.</p>' : !hit.length ? '<p class="ac-note">' + (qv ? "No account or customer matches that." : "No accounts in this view.") + "</p>" : shown.map(rowH).join("") + (hit.length > shown.length ? '<button type="button" class="vmore" data-vmore="s">Show all ' + hit.length + " accounts <i>" + (hit.length - shown.length) + " more</i></button>" : "");
+    refocus(document.getElementById("slist"));
   }
   function shareList() {
     return api("?view=share").then(function (j) { SH.R = j.rows || []; SH.W = j.waiting || []; shareRender(); })
       .catch(function (e) { $("#slist").innerHTML = '<p class="ac-msg err" style="display:block">' + esc(/share_accounts|relation|DB/i.test(e.message) ? "Not set up yet. Run the new SQL (share_accounts) in Supabase first." : e.message) + "</p>"; });
   }
-  document.addEventListener("input", function (e) { if (e.target.id === "sq") shareRender(); });
+  document.addEventListener("input", function (e) { if (e.target.id === "sq") { LIM.s = L0(); shareRender(); } });
+  (function () { var w = document.getElementById("schips"); if (w) w.addEventListener("click", function (e) { var b = e.target.closest("[data-sf]"); if (!b) return; SF = b.dataset.sf; LIM.s = L0(); shareRender(); }); })();
   document.querySelectorAll('.adm-tab[data-t="vault"]').forEach(function (b) { b.addEventListener("click", shareList); });
   document.addEventListener("submit", function (e) {
     if (e.target.id !== "sf") return; e.preventDefault();
@@ -916,7 +941,7 @@
     if (!f.email.value.trim()) { m.className = "ac-msg err"; m.textContent = "Enter the login email(s)."; return; }
     b.disabled = true;
     api("?share=new", { method: "POST", body: JSON.stringify({ service: f.service ? f.service.value : "Netflix", email: f.email.value.trim(), profile: f.profile.value, pin: f.pin.value, slots: f.slots.value }) })
-      .then(function (r) { f.email.value = ""; toast(r.added + " account(s) added" + (r.skipped ? ", " + r.skipped + " already there" : "")); shareList(); })
+      .then(function (r) { f.email.value = ""; toast(r.added + " account(s) added" + (r.skipped ? ", " + r.skipped + " already there" : "")); closeAdd("sadd"); shareList(); })
       .catch(function (er) { m.className = "ac-msg err"; m.textContent = er.message; }).then(function () { b.disabled = false; });
   });
   document.addEventListener("click", function (e) {
@@ -928,6 +953,34 @@
       sv.disabled = true; api("?share=" + id, { method: "PATCH", body: JSON.stringify({ password: pw }) }).then(function () { toast("Password saved"); shareList(); }).catch(function (er) { toast(er.message, true); sv.disabled = false; }); }
     if (tg) api("?share=" + tg.dataset.stog, { method: "PATCH", body: JSON.stringify({ active: tg.dataset.on !== "1" }) }).then(function () { toast(tg.dataset.on === "1" ? "Auto-delivery off for this account" : "Auto-delivery on for this account"); shareList(); }).catch(function (er) { toast(er.message, true); });
     if (dl && confirm("Delete this account? Its login details will be gone for good.")) api("?share=" + dl.dataset.sdel, { method: "DELETE" }).then(function () { toast("Removed"); shareList(); }).catch(function (er) { toast(er.message, true); });
+  });
+  function closeAdd(id) { var d = document.getElementById(id); if (d) d.open = false; var b = document.querySelector('[data-vopen="' + id + '"]'); if (b) b.setAttribute("aria-expanded", "false"); }
+  /* Vault layout: Single Slot / Share Profile switch, expandable rows, add panels, "Show all" */
+  (function () {
+    var w = document.getElementById("vtabs"); if (!w) return;
+    function pick(b, focus) { var sh = b.dataset.vtab === "share"; [].forEach.call(w.querySelectorAll("[data-vtab]"), function (x) { var on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-selected", on ? "true" : "false"); x.tabIndex = on ? 0 : -1; }); $("#vsec1").hidden = sh; $("#vsec2").hidden = !sh; if (focus) b.focus(); }
+    w.addEventListener("click", function (e) { var b = e.target.closest("[data-vtab]"); if (b) pick(b, false); });
+    w.addEventListener("keydown", function (e) {
+      var t = [].slice.call(w.querySelectorAll("[data-vtab]")), i = t.indexOf(document.activeElement); if (i < 0) return;
+      var n = e.key === "ArrowRight" || e.key === "ArrowDown" ? (i + 1) % t.length : e.key === "ArrowLeft" || e.key === "ArrowUp" ? (i + t.length - 1) % t.length : e.key === "Home" ? 0 : e.key === "End" ? t.length - 1 : -1;
+      if (n < 0) return; e.preventDefault(); pick(t[n], true);
+    });
+  })();
+  /* the Add buttons always show the real state of their panel, however it was opened or closed */
+  document.addEventListener("toggle", function (e) { var d = e.target; if (!d || !d.classList || !d.classList.contains("vpanel")) return; var b = document.querySelector('[data-vopen="' + d.id + '"]'); if (b) b.setAttribute("aria-expanded", d.open ? "true" : "false"); }, true);
+  /* After a list redraws (switch, save, delete) keyboard focus returns to the same control instead of jumping to the top of the page */
+  var LF = "";
+  document.addEventListener("click", function (e) { LF = ""; var b = e.target.closest && e.target.closest("#vlist button,#slist button"); if (!b) return; var k = Object.keys(b.dataset).filter(function (x) { return x !== "copy"; })[0]; if (k) LF = "[data-" + k + '="' + b.dataset[k] + '"]'; }, true);
+  function refocus(root) { if (!LF || !root) return; var sel = LF; LF = ""; if (document.activeElement && document.activeElement !== document.body) return; var t = root.querySelector(sel); if (t && !t.disabled) t.focus(); }
+  document.addEventListener("click", function (e) {
+    var vo = e.target.closest("[data-vopen]");
+    if (vo) { var pd = document.getElementById(vo.dataset.vopen); if (pd) { pd.open = !pd.open; vo.setAttribute("aria-expanded", pd.open ? "true" : "false"); if (pd.open) { var fi = pd.querySelector("input,textarea"); if (fi) fi.focus(); } } return; }
+    var vm = e.target.closest("[data-vmore]");
+    if (vm) { if (vm.dataset.vmore === "v") { LIM.v = 1e9; vaultDraw(); } else { LIM.s = 1e9; shareRender(); } return; }
+    var vx = e.target.closest("[data-vx]");
+    if (!vx) { var tp = e.target.closest(".vr-top"); if (!tp || e.target.closest("button,a,input,select,textarea,code,summary")) return; vx = tp.querySelector("[data-vx]"); }
+    if (!vx) return;
+    var rw = vx.closest(".vr"), on = !rw.classList.contains("open"); rw.classList.toggle("open", on); vx.setAttribute("aria-expanded", on ? "true" : "false"); XO[vx.dataset.vx] = on;
   });
   /* ---------- Mail: the shared inbox, read-only ---------- */
   var MAIL = { start: 0, f: "", seq: 0, THR: {}, inf: {}, sig: "" };
@@ -1126,14 +1179,14 @@
     if (!/^\S+@\S+\.\S+$/.test(f.email.value.trim())) { m.className = "ac-msg err"; m.textContent = "Enter the account's login email."; return; }
     b.disabled = true;
     api("?vault=new", { method: "POST", body: JSON.stringify({ service: f.service.value, plan: f.plan.value, email: f.email.value.trim(), password: f.password.value, profile: f.profile.value, pin: f.pin.value }) })
-      .then(function (j) { f.email.value = f.password.value = f.profile.value = f.pin.value = ""; toast(j.row && j.row.status === "ready" ? "Added and ready" : "Added: needs a new password"); vaultList(); })
+      .then(function (j) { f.email.value = f.password.value = f.profile.value = f.pin.value = ""; toast(j.row && j.row.status === "ready" ? "Added and ready" : "Added: needs a new password"); closeAdd("vadd"); vaultList(); })
       .catch(function (er) { m.className = "ac-msg err"; m.textContent = er.message; }).then(function () { b.disabled = false; });
   });
   document.addEventListener("click", function (e) {
     var au = e.target.closest("[data-vauto]");
     if (au) { var want = au.dataset.on !== "1"; au.disabled = true; api("?vault=" + au.dataset.vauto, { method: "PATCH", body: JSON.stringify({ auto: want }) }).then(function () { toast(want ? "Auto-delivery on: the next buyer can get it" : "Held back: online buyers will skip this account"); vaultList(); }).catch(function (er) { au.disabled = false; toast(er.message, true); }); return; }
     var tg = e.target.closest("[data-vtog]");
-    if (tg) { var rowEl = tg.closest(".vr"), on = tg.getAttribute("aria-pressed") !== "true"; tg.setAttribute("aria-pressed", on ? "true" : "false"); tg.classList.toggle("on", on); [].forEach.call(rowEl.querySelectorAll(".vr-pw"), function (c) { c.textContent = on ? c.dataset.pw : c.dataset.mk; }); return; }
+    if (tg) { var rowEl = tg.closest(".vr"), on = tg.getAttribute("aria-pressed") !== "true"; [].forEach.call(rowEl.querySelectorAll(".vr-eye"), function (x) { x.setAttribute("aria-pressed", on ? "true" : "false"); x.classList.toggle("on", on); }); [].forEach.call(rowEl.querySelectorAll(".vr-pw"), function (c) { c.textContent = on ? c.dataset.pw : c.dataset.mk; }); return; }
     var sv = e.target.closest("[data-vsave]"), dl = e.target.closest("[data-vdel]");
     if (sv) { var id = sv.dataset.vsave, inp = document.querySelector('[data-vpw="' + id + '"]'), pw = inp && inp.value.trim(); if (!pw) { toast("Enter the new password first.", true); return; }
       sv.disabled = true; api("?vault=" + id, { method: "PATCH", body: JSON.stringify({ password: pw }) }).then(function () { toast("Saved: ready for the next customer"); vaultList(); }).catch(function (er) { toast(er.message, true); sv.disabled = false; }); }
