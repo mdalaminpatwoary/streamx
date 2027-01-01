@@ -890,15 +890,31 @@
     if (dl && confirm("Delete this account? Its login details will be gone for good.")) api("?share=" + dl.dataset.sdel, { method: "DELETE" }).then(function () { toast("Removed"); shareList(); }).catch(function (er) { toast(er.message, true); });
   });
   /* ---------- Mail: the shared inbox, read-only ---------- */
-  var MAIL = { start: 0 };
+  var MAIL = { start: 0, f: "", seq: 0, THR: {}, inf: {}, sig: "" };
   function mailWhen(iso) { var t = new Date(Date.parse(iso) + 6 * 3600000), M = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], hh = t.getUTCHours(); return t.getUTCDate() + " " + M[t.getUTCMonth()] + ", " + (hh % 12 || 12) + ":" + ("0" + t.getUTCMinutes()).slice(-2) + (hh < 12 ? " am" : " pm"); }
   function mailWho(from) { var m = /^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/.exec(String(from || "")); return m ? { n: (m[1] || m[2]).trim(), e: m[2].trim() } : { n: String(from || "").trim(), e: "" }; }
   function mailHue(t) { var h = 0; for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 360; return h; }
-  function mailRows(rows) {
+  /* Known senders get their brand colour, everything else a steady colour from the name */
+  var MBR = [[/netflix/i, 357], [/spotify/i, 141], [/amazon|prime/i, 198], [/disney|hotstar/i, 226], [/youtube|google/i, 8], [/bkash/i, 330], [/nagad/i, 32], [/rocket|dbbl/i, 290], [/upay/i, 160], [/facebook|meta|instagram/i, 215], [/microsoft|outlook/i, 200], [/apple|icloud/i, 220], [/github/i, 250], [/vercel|supabase|cloudflare|resend/i, 265]];
+  function mailBg(n, e) { var k = n + " " + e, h = mailHue(n || e || "?"); MBR.some(function (b) { if (b[0].test(k)) { h = b[1]; return true; } return false; }); return "linear-gradient(135deg,hsl(" + h + ",62%,46%),hsl(" + ((h + 28) % 360) + ",58%,30%))"; }
+  /* "Today", "Yesterday" or the date, in Bangladesh time */
+  function mailDay(iso) {
+    var d = new Date(Date.parse(iso) + 6 * 3600000), n = new Date(Date.now() + 6 * 3600000), k = function (x) { return x.getUTCFullYear() * 400 + x.getUTCMonth() * 32 + x.getUTCDate(); };
+    var diff = Math.round((Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate()) - Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())) / 864e5);
+    if (diff <= 0) return "Today"; if (diff === 1) return "Yesterday"; if (diff < 7) return ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][d.getUTCDay()];
+    return mailWhen(iso).split(",")[0];
+  }
+  function mailTime(iso) { return mailWhen(iso).split(", ")[1]; }
+  /* A one-time code that shows in the preview can be copied straight from the list */
+  function mailCode(t) { var m = /(?:code|otp|pin|passcode|verification)[^0-9]{0,40}(\d{4,8})\b/i.exec(t || "") || /(?:^|[^\d])(\d{6})(?:[^\d]|$)/.exec(t || ""); return m ? m[1] : ""; }
+  var mailLastG = "";
+  function mailRows(rows, cont) {
+    var prev = cont ? mailLastG : "";
     return rows.map(function (m) {
-      var w = mailWho(m.from), ini = (w.n.match(/[A-Za-z0-9]/) || ["?"])[0].toUpperCase();
-      return '<div class="mr' + (m.unread ? " un" : "") + '" data-mid="' + esc(m.id) + '"><div class="mr-h"><div class="mr-av" style="background:hsl(' + mailHue(w.n) + ',38%,34%)">' + esc(ini) + '</div><div class="mr-t"><span class="mr-s">' + esc(m.subject) + (m.count > 1 ? ' <em>' + m.count + "</em>" : "") + '</span><span class="mr-p"><b>' + esc(w.n) + "</b> \u00b7 " + esc(m.snippet) + '</span></div><div class="mr-w">' + (m.unread ? '<i></i>' : "") + esc(mailWhen(m.date)) + '</div></div><div class="mb"></div></div>';
-    }).join("");
+      var w = mailWho(m.from), ini = (w.n.match(/[A-Za-z0-9]/) || ["?"])[0].toUpperCase(), g = mailDay(m.date), cd = mailCode(m.snippet), head = "";
+      if (g !== prev) { head = '<div class="mg">' + esc(g) + "</div>"; prev = g; }
+      return head + '<div class="mr' + (m.unread ? " un" : "") + '" data-mid="' + esc(m.id) + '"><div class="mr-h" role="button" tabindex="0" aria-expanded="false"><div class="mr-av" style="background:' + mailBg(w.n, w.e) + '">' + esc(ini) + '</div><div class="mr-t"><span class="mr-s">' + esc(m.subject) + (m.count > 1 ? ' <em>' + m.count + "</em>" : "") + '</span><span class="mr-p"><b>' + esc(w.n) + "</b> \u00b7 " + esc(m.snippet) + '</span></div><div class="mr-w">' + (cd ? '<button type="button" class="mr-k" data-mcopy="' + esc(cd) + '" data-lbl="' + esc(cd) + '" title="Copy this code">' + esc(cd) + "</button>" : "") + (m.unread ? '<i></i>' : "") + '<span>' + esc(g === "Today" || g === "Yesterday" ? mailTime(m.date) : mailWhen(m.date)) + '</span></div></div><div class="mb"></div></div>';
+    }).join("") + (mailLastG = prev, "");
   }
   /* Tidy an email body for reading: drop link clutter and the footer, keep the words */
   function mailClean(t) {
@@ -907,9 +923,10 @@
     var out = [], prev = ""; t.split("\n").forEach(function (l) { l = l.replace(/[ \t]+$/, ""); if (l && l === prev) return; out.push(l); if (l) prev = l; });
     return out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
   }
-  function mailThread(msgs) {
+  function mailThread(msgs, id) {
     var list = (msgs || []).slice().reverse(); /* newest first */
-    return list.map(function (m, i) {
+    var link = id ? '<a class="mm-g" target="_blank" rel="noopener" href="https://mail.google.com/mail/?authuser=streamx.com.bd%40gmail.com#all/' + encodeURIComponent(id) + '">Open in Gmail</a>' : "";
+    return link + list.map(function (m, i) {
       var w = mailWho(m.from), clean = mailClean(m.body), cm = /^\s*(\d{4,8})\s*$/m.exec(clean);
       return '<div class="mm' + (i ? " old" : "") + '"><div class="mm-h"><span><b>' + esc(w.n) + "</b>" + (w.e ? ' <small>' + esc(w.e) + "</small>" : "") + '</span><small>' + esc(mailWhen(m.date)) + '</small></div><div class="mm-x">' +
         (cm ? '<div class="mm-c"><b>' + esc(cm[1]) + '</b><button type="button" class="ac-btn" data-mcopy="' + esc(cm[1]) + '">Copy</button></div>' : "") +
@@ -918,43 +935,96 @@
         ((m.files || []).length ? '<small class="mm-a">Attachments: ' + esc(m.files.join(", ")) + " (open in Gmail)</small>" : "") + "</div></div>";
     }).join("");
   }
-  /* The first page shows at once from the last visit (kept only in this browser tab), then refreshes in the background */
-  function mailList(more) {
-    var q = ($("#mq").value || "").trim(), ck = "mailc:" + q, shown = false; if (!more) MAIL.start = 0;
-    if (!more) {
+  /* The search actually sent: the quick filter plus what was typed (empty means the plain inbox) */
+  function mailQ() { var t = ($("#mq").value || "").trim(); if (!t && !MAIL.f) return ""; return (t ? "" : "in:inbox ") + MAIL.f + (MAIL.f && t ? " " : "") + t; }
+  function mailBadge(n) { var el = $("#tcm"), u = $("#mhu"); if (typeof n !== "number") return; if (el) { el.textContent = n > 99 ? "99+" : String(n); el.classList.toggle("z", !n); } if (u) { u.hidden = !n; u.textContent = n + " unread"; } }
+  function mailStat(t) { var el = $("#mstat"), h = document.querySelector(".mhd"); if (el) el.textContent = t || ""; if (h) h.classList.toggle("busy", /^Updating/.test(t || "")); }
+  function mailNow() { return "Updated " + mailWhen(new Date().toISOString()).split(", ")[1]; }
+  function mailOpenIds() { return [].map.call(document.querySelectorAll("#mlist .mr.open"), function (r) { return r.dataset.mid; }); }
+  /* Mail bodies stay in this tab's memory only (gone when the tab closes); keep the newest 40 */
+  function mailKeep(id, msgs) { MAIL.THR[id] = msgs; var k = Object.keys(MAIL.THR); if (k.length > 40) delete MAIL.THR[k[0]]; }
+  function mailFetch(id) {
+    if (MAIL.THR[id]) return Promise.resolve(MAIL.THR[id]); if (MAIL.inf[id]) return MAIL.inf[id];
+    var p = api("?view=mail&id=" + encodeURIComponent(id)).then(function (d) { delete MAIL.inf[id]; mailKeep(id, d.messages || []); return MAIL.THR[id]; }, function (e) { delete MAIL.inf[id]; throw e; });
+    MAIL.inf[id] = p; return p;
+  }
+  function mailToggle(row, want) {
+    var box = row.querySelector(".mb"), h = row.querySelector(".mr-h"), on = row.classList.contains("open"), id = row.dataset.mid;
+    if (want === undefined) want = !on; if (want === on) return;
+    if (!want) { box.style.display = "none"; row.classList.remove("open"); h.setAttribute("aria-expanded", "false"); return; }
+    box.style.display = "block"; row.classList.add("open"); h.setAttribute("aria-expanded", "true");
+    if (box.dataset.done) return;
+    if (MAIL.THR[id]) { box.innerHTML = mailThread(MAIL.THR[id], id); box.dataset.done = "1"; return; }
+    box.innerHTML = '<p class="ac-note">Loading\u2026</p>';
+    mailFetch(id).then(function (m) { box.innerHTML = mailThread(m, id); box.dataset.done = "1"; })
+      .catch(function (er) { box.innerHTML = '<p class="ac-msg err" style="display:block">' + esc(mailErr(er)) + "</p>"; });
+  }
+  function mailErr(e) { var m = (e && e.message) || "Error"; return /not set up|setup/i.test(m) ? "Mail is not connected yet." : m; }
+  function mailRender(rows) {
+    var open = mailOpenIds(); $("#mlist").innerHTML = mailRows(rows) || '<div class="me"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3.5 7.5 8.5 6 8.5-6"/></svg><b>No mail found</b><span>Try another search or a different filter.</span></div>';
+    open.forEach(function (id) { var r = document.querySelector('#mlist .mr[data-mid="' + id + '"]'); if (r) mailToggle(r, true); });
+  }
+  /* Read the first few mails quietly so they open with no wait (one at a time, so the Google script is never flooded) */
+  var mailPre = 0;
+  function mailPrefetch(rows) {
+    clearTimeout(mailPre); var ids = rows.filter(function (r) { return !MAIL.THR[r.id]; }).slice(0, 3).map(function (r) { return r.id; });
+    (function next() { var id = ids.shift(); if (!id || document.hidden) return; mailFetch(id).then(function () { mailPre = setTimeout(next, 350); }, function () { /* the row shows its own error when opened */ }); })();
+  }
+  /* The first page shows at once from the last visit (kept only in this browser tab), then refreshes in the background.
+     silent = the timed refresh: it never shows a spinner or wipes the list, and changes nothing when nothing is new. */
+  function mailList(more, fresh, silent) {
+    var q = mailQ(), ck = "mailc:" + q, shown = false, seq = silent ? MAIL.seq : ++MAIL.seq;
+    if (!more && !silent) {
+      MAIL.start = 0;
       var c = null; try { c = JSON.parse(sessionStorage.getItem(ck) || "null"); } catch (e) { c = null; }
-      if (c && c.rows && c.rows.length) { $("#mlist").innerHTML = mailRows(c.rows); $("#mmore").innerHTML = ""; shown = true; }
+      if (c && c.rows && c.rows.length) { mailRender(c.rows); $("#mmore").innerHTML = ""; shown = true; MAIL.sig = ""; }
       else $("#mlist").innerHTML = '<div class="mr-sk"><i></i><i></i><i></i><i></i><i></i></div>';
+      mailStat("Updating\u2026");
     }
-    return api("?view=mail&q=" + encodeURIComponent(q) + "&start=" + MAIL.start).then(function (d) {
-      if (d.setup) { $("#mlist").innerHTML = '<p class="ac-note"><b>Mail is not connected yet.</b> Paste <code>scripts/mail-inbox.gs</code> into a new Apps Script project signed in as the inbox, set a SECRET, deploy it as a Web app (Execute as Me, access Anyone), then add the Web app URL and the SECRET in Vercel as <code>INBOX_WEBHOOK_URL</code> and <code>INBOX_WEBHOOK_SECRET</code> and redeploy.</p>'; $("#mmore").innerHTML = ""; return; }
-      var rows = d.rows || [], h = mailRows(rows);
-      if (more) $("#mlist").insertAdjacentHTML("beforeend", h); else { $("#mlist").innerHTML = h || '<p class="ac-note">No mail found.</p>'; try { sessionStorage.setItem(ck, JSON.stringify({ rows: rows })); } catch (e) { /* optional */ } }
-      MAIL.start += rows.length; $("#mmore").innerHTML = d.more ? '<button type="button" class="ac-btn" id="mmb" style="background:transparent;border:1px solid rgba(255,255,255,.18)">Load more</button>' : "";
-    }).catch(function (e) { if (shown) return; $("#mlist").innerHTML = '<p class="ac-msg err" style="display:block">' + esc(/not set up|setup/i.test(e.message) ? "Mail is not connected yet." : e.message) + "</p>"; });
+    var st = more ? MAIL.start : 0;
+    return api("?view=mail&q=" + encodeURIComponent(q) + "&start=" + st + (fresh ? "&fresh=1" : "")).then(function (d) {
+      if (seq !== MAIL.seq) return; /* a newer search replaced this one */
+      if (d.setup) { $("#mlist").innerHTML = '<p class="ac-note"><b>Mail is not connected yet.</b> Paste <code>scripts/mail-inbox.gs</code> into a new Apps Script project signed in as the inbox, set a SECRET, deploy it as a Web app (Execute as Me, access Anyone), then add the Web app URL and the SECRET in Vercel as <code>INBOX_WEBHOOK_URL</code> and <code>INBOX_WEBHOOK_SECRET</code> and redeploy.</p>'; $("#mmore").innerHTML = ""; mailStat(""); return; }
+      mailBadge(d.unread);
+      var rows = d.rows || [], sig = rows.map(function (r) { return r.id + (r.unread ? "u" : "r") + r.count; }).join(",");
+      if (more) { $("#mlist").insertAdjacentHTML("beforeend", mailRows(rows, true)); MAIL.start += rows.length; }
+      else if (silent && MAIL.start > 12) { /* more pages are open: leave the list alone */ }
+      else {
+        if (!(silent && sig === MAIL.sig)) mailRender(rows);
+        MAIL.sig = sig; MAIL.start = rows.length; try { sessionStorage.setItem(ck, JSON.stringify({ rows: rows })); } catch (e) { /* optional */ }
+        if (!silent || !shown) mailPrefetch(rows);
+      }
+      if (!(silent && MAIL.start > 12) || more) $("#mmore").innerHTML = d.more ? '<button type="button" class="ac-btn" id="mmb" style="background:transparent;border:1px solid rgba(255,255,255,.18)">Load more</button>' : "";
+      mailStat(mailNow());
+    }).catch(function (e) { if (seq !== MAIL.seq) return; if (shown || silent) { mailStat("Could not refresh: " + mailErr(e)); return; } mailStat(""); $("#mlist").innerHTML = '<p class="ac-msg err" style="display:block">' + esc(mailErr(e)) + "</p>"; });
   }
-  /* Fetch the first page quietly ahead of time (also wakes the Google script), so opening Mail shows it at once */
-  var mailWarmed = false;
-  function mailWarm() {
-    if (mailWarmed || !(key || tok)) return; mailWarmed = true;
-    try { if (sessionStorage.getItem("mailc:")) return; } catch (e) { return; }
-    api("?view=mail&q=&start=0").then(function (d) { if (d && d.rows && d.rows.length) { try { sessionStorage.setItem("mailc:", JSON.stringify({ rows: d.rows })); } catch (e) { /* optional */ } } }).catch(function () { mailWarmed = false; });
+  /* The unread badge and the first page are read quietly every minute while this tab is in view, so opening Mail is instant */
+  function mailPoll() {
+    if (document.hidden || !(key || tok)) return;
+    var pane = document.querySelector('[data-p="mail"]');
+    if (pane && !pane.hidden) { mailList(false, false, true); return; }
+    api("?view=mail&q=&start=0").then(function (d) { if (d && d.rows) { mailBadge(d.unread); try { sessionStorage.setItem("mailc:", JSON.stringify({ rows: d.rows })); } catch (e) { /* optional */ } } }).catch(function () { /* not connected: no badge */ });
   }
-  setTimeout(mailWarm, 2500);
-  document.querySelectorAll('.adm-tab[data-t="mail"]').forEach(function (b) { b.addEventListener("mouseenter", mailWarm); b.addEventListener("focus", mailWarm); b.addEventListener("touchstart", mailWarm, { passive: true }); });
-  document.querySelectorAll('.adm-tab[data-t="mail"]').forEach(function (b) { b.addEventListener("click", function () { if (!$("#mlist").children.length) mailList(); }); });
+  setTimeout(mailPoll, 2500); setInterval(mailPoll, 60000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) setTimeout(mailPoll, 300); });
+  document.querySelectorAll('.adm-tab[data-t="mail"]').forEach(function (b) { b.addEventListener("click", function () { if (!$("#mlist").children.length) mailList(); else mailList(false, false, true); }); });
   document.addEventListener("submit", function (e) { if (e.target.id === "mf") { e.preventDefault(); mailList(); } });
+  var mailDeb = 0;
+  document.addEventListener("input", function (e) { if (e.target.id !== "mq") return; clearTimeout(mailDeb); var v = e.target.value.trim(); if (v.length === 1) return; mailDeb = setTimeout(function () { mailList(); }, 380); });
+  /* Warm a mail when the pointer is over it or a finger touches it */
+  var mailHov = 0;
+  function mailWarmRow(e) { var row = e.target.closest && e.target.closest("#mlist [data-mid]"); if (!row) return; var id = row.dataset.mid; clearTimeout(mailHov); mailHov = setTimeout(function () { if (!MAIL.THR[id]) mailFetch(id).catch(function () { /* shown when opened */ }); }, e.type === "touchstart" ? 0 : 140); }
+  document.addEventListener("mouseover", mailWarmRow); document.addEventListener("touchstart", mailWarmRow, { passive: true });
+  document.addEventListener("keydown", function (e) { var h = e.target.closest && e.target.closest("#mlist .mr-h"); if (h && (e.key === "Enter" || e.key === " ") && e.target === h) { e.preventDefault(); mailToggle(h.parentNode); } });
   document.addEventListener("click", function (e) {
-    if (e.target.closest("#mr")) { mailList(); return; }
+    if (e.target.closest("#mr")) { mailList(false, true); return; }
     if (e.target.closest("#mmb")) { mailList(true); return; }
-    var cp = e.target.closest("[data-mcopy]"); if (cp) { var v = cp.dataset.mcopy; try { navigator.clipboard.writeText(v).then(function () { cp.textContent = "Copied"; setTimeout(function () { cp.textContent = "Copy"; }, 1500); }, function () { cp.textContent = v; }); } catch (x) { cp.textContent = v; } return; }
+    var chip = e.target.closest("#mchips [data-mf]"); if (chip) { MAIL.f = chip.dataset.mf; [].forEach.call(document.querySelectorAll("#mchips button"), function (c) { c.classList.toggle("on", c === chip); }); mailList(); return; }
+    var cp = e.target.closest("[data-mcopy]"); if (cp) { var v = cp.dataset.mcopy; try { navigator.clipboard.writeText(v).then(function () { var lbl = cp.dataset.lbl || "Copy"; cp.textContent = "Copied"; cp.classList.add("ok"); setTimeout(function () { cp.textContent = lbl; cp.classList.remove("ok"); }, 1500); }, function () { cp.textContent = v; }); } catch (x) { cp.textContent = v; } return; }
     var rw = e.target.closest("[data-mraw]"); if (rw) { var mm = rw.closest(".mm"), full = mm.querySelector(".mm-raw-t"), cl = mm.querySelector(".mm-b"); var showFull = full.hidden; full.hidden = !showFull; cl.hidden = showFull; rw.textContent = showFull ? "Show tidy view" : "Show full message"; return; }
     var mh = e.target.closest(".mm-h"); if (mh) { mh.parentNode.classList.toggle("old"); return; }
     var row = e.target.closest("[data-mid]"); if (!row || e.target.closest(".mb")) return;
-    var box = row.querySelector(".mb"); if (box.style.display === "block") { box.style.display = "none"; row.classList.remove("open"); return; }
-    box.style.display = "block"; row.classList.add("open"); if (box.dataset.done) return; box.innerHTML = '<p class="ac-note">Loading\u2026</p>';
-    api("?view=mail&id=" + encodeURIComponent(row.dataset.mid)).then(function (d) { box.innerHTML = mailThread(d.messages); box.dataset.done = "1"; })
-      .catch(function (er) { box.innerHTML = '<p class="ac-msg err" style="display:block">' + esc(er.message) + "</p>"; });
+    mailToggle(row);
   });
   /* ---------- Activity log: a day-by-day feed ---------- */
   var ACT = [], ACTC = "all";
@@ -2389,8 +2459,8 @@
       sheet.querySelector(".adm-nvc").innerHTML = h;
     }
     var back = null;
-    function openM() { back = document.activeElement; build(); sheet.hidden = false; void sheet.offsetWidth; sheet.classList.add("open"); document.documentElement.classList.add("adm-lock"); trig.setAttribute("aria-expanded", "true"); var o = sheet.querySelector(".adm-nvt.on"); if (o) { o.focus({ preventScroll: true }); o.scrollIntoView({ block: "center" }); } }
-    function closeM(noFocus) { sheet.classList.remove("open"); document.documentElement.classList.remove("adm-lock"); trig.setAttribute("aria-expanded", "false"); setTimeout(function () { if (!sheet.classList.contains("open")) sheet.hidden = true; }, 260); if (!noFocus && back && back.focus) back.focus({ preventScroll: true }); }
+    function openM() { back = document.activeElement; build(); sheet.hidden = false; void sheet.offsetWidth; sheet.classList.add("open"); document.documentElement.classList.add("adm-noscroll"); trig.setAttribute("aria-expanded", "true"); var o = sheet.querySelector(".adm-nvt.on"); if (o) { o.focus({ preventScroll: true }); o.scrollIntoView({ block: "center" }); } }
+    function closeM(noFocus) { sheet.classList.remove("open"); document.documentElement.classList.remove("adm-noscroll"); trig.setAttribute("aria-expanded", "false"); setTimeout(function () { if (!sheet.classList.contains("open")) sheet.hidden = true; }, 260); if (!noFocus && back && back.focus) back.focus({ preventScroll: true }); }
     trig.addEventListener("click", openM);
     sheet.addEventListener("click", function (e) {
       if (e.target.classList.contains("adm-nvd")) { closeM(); return; }
@@ -2402,7 +2472,7 @@
       if (e.key === "Escape") { closeM(); return; }
       if (e.key === "Tab") { var f = [].slice.call(sheet.querySelectorAll(".adm-nvt")), i = f.indexOf(document.activeElement); e.preventDefault(); f[e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : (i < 0 || i >= f.length - 1 ? 0 : i + 1)].focus(); }
     });
-    window.matchMedia("(min-width:701px)").addEventListener("change", function (m) { if (m.matches && sheet.classList.contains("open")) { sheet.classList.remove("open"); sheet.hidden = true; document.documentElement.classList.remove("adm-lock"); trig.setAttribute("aria-expanded", "false"); } });
+    window.matchMedia("(min-width:701px)").addEventListener("change", function (m) { if (m.matches && sheet.classList.contains("open")) { sheet.classList.remove("open"); sheet.hidden = true; document.documentElement.classList.remove("adm-noscroll"); trig.setAttribute("aria-expanded", "false"); } });
     sheet.addEventListener("touchmove", function (e) { var pn = sheet.querySelector(".adm-nvp"); if (!pn.contains(e.target) || pn.scrollHeight <= pn.clientHeight) e.preventDefault(); }, { passive: false });
     bar.querySelectorAll(".adm-tab").forEach(function (b) { b.addEventListener("click", function () { setTimeout(syncTrig, 0); }); });
     new MutationObserver(syncTrig).observe(bar, { childList: true, subtree: true, characterData: true });
