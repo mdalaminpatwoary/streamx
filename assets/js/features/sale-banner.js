@@ -1,5 +1,40 @@
 /* Highlighted banner for a time-limited percentage sale. The sale itself (prices, dates) lives on the server (api/_sale.js) and arrives as window.__SALE
    with the price overrides, so the banner and the prices always agree and both disappear when the sale ends. */
+/* Shared by the two New Year banners */
+/* fireworks and a little confetti on a canvas behind the text; paused when the banner is off screen or the tab is hidden */
+function sxFireworks(box, cv, noConfetti) {
+  var ctx = cv.getContext("2d"), W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2), P = [], run = false, raf = 0, last = 0, next = 0;
+  var COL = ["#ed3124", "#ff6a4d", "#7c8cff", "#a98bff", "#ffffff", "#f5c451", "#c9d0ff"];
+  function size() { var r = box.getBoundingClientRect(); W = r.width; H = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  function burst() {
+    var x = W * (0.42 + Math.random() * 0.55), y = H * (0.12 + Math.random() * 0.42), c = COL[Math.floor(Math.random() * COL.length)], n = 36 + Math.floor(Math.random() * 14);
+    for (var i = 0; i < n; i++) { var a = (i / n) * Math.PI * 2 + Math.random() * 0.2, v = 1.2 + Math.random() * 2.2; P.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, d: 0.011 + Math.random() * 0.01, c: Math.random() < 0.25 ? "#fff" : c, r: 1.2 + Math.random() * 1.2, g: 0.03 }); }
+  }
+  function confetti() {
+    for (var i = 0; i < 3; i++) P.push({ x: Math.random() * W, y: -8, vx: (Math.random() - 0.5) * 0.6, vy: 0.5 + Math.random() * 0.7, life: 1, d: 0.0035, c: COL[Math.floor(Math.random() * COL.length)], r: 2.2, g: 0.002, k: 1, rot: Math.random() * 6 });
+  }
+  function frame(t) {
+    if (!run) return;
+    raf = requestAnimationFrame(frame);
+    if (t - last < 33) return; last = t;
+    ctx.globalCompositeOperation = "destination-out"; ctx.fillStyle = "rgba(0,0,0,.22)"; ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = "lighter";
+    if (t > next) { burst(); if (!noConfetti && Math.random() < 0.4) confetti(); next = t + 1100 + Math.random() * 900; }
+    for (var i = P.length - 1; i >= 0; i--) {
+      var p = P[i]; p.vy += p.g; p.vx *= p.k ? 1 : 0.985; p.vy *= p.k ? 1 : 0.985; p.x += p.vx; p.y += p.vy; p.life -= p.d;
+      if (p.life <= 0 || p.y > H + 10) { P.splice(i, 1); continue; }
+      ctx.globalAlpha = Math.max(0, p.life);
+      if (p.k) { p.rot += 0.08; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.c; ctx.fillRect(-p.r, -p.r * 0.5, p.r * 2, p.r); ctx.restore(); }
+      else { ctx.beginPath(); ctx.fillStyle = p.c; ctx.arc(p.x, p.y, p.r, 0, 6.2832); ctx.fill(); }
+    }
+    ctx.globalAlpha = 1;
+  }
+  function start() { if (run || document.hidden) return; run = true; raf = requestAnimationFrame(frame); }
+  function stop() { run = false; cancelAnimationFrame(raf); }
+  size(); window.addEventListener("resize", size);
+  if ("IntersectionObserver" in window) new IntersectionObserver(function (en) { en[0].isIntersecting ? start() : stop(); }).observe(box); else start();
+  document.addEventListener("visibilitychange", function () { document.hidden ? stop() : start(); });
+}
 (function () {
   var path = location.pathname.replace(/\/+$/, ""), slug = path.split("/").pop();
   var home = path === "" || path === "/index.html", hub = path === "/services", svc = /^\/services\/[^/]+$/.test(path) && !hub;
@@ -61,17 +96,13 @@
       ".sb-ny .sb-i{background:linear-gradient(160deg,rgba(255,255,255,.1),rgba(20,10,80,.35));border-color:rgba(255,214,120,.4);box-shadow:0 0 0 0 rgba(255,214,120,.0)}.sb-ny .sb-i:hover{border-color:#ffd45e;box-shadow:0 10px 30px rgba(255,200,80,.25)}" +
       ".sb-ny .sb-pr b{color:#fff4cf}.sb-ny .sb-pr small{color:#ffd45e;opacity:1;font-weight:800}.sb-ny .sb-go{color:#ffd45e}.sb-ny .sb-cd{background:rgba(0,0,0,.35);border:1px solid rgba(255,214,120,.35);color:#ffe9b0}" +
       ".sb-fx{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}" +
-      ".sb-bs{position:absolute;width:150px;height:150px;opacity:0;animation:nyBurst 4.8s ease-out infinite}" +
-      ".sb-bs svg{width:100%;height:100%;overflow:visible}.sb-bs line{stroke:var(--c);stroke-width:2.4;stroke-linecap:round}.sb-bs circle{fill:var(--c)}" +
-      ".sb-b1{right:4%;top:-14px;--c:#ffd45e}.sb-b2{right:26%;top:34px;--c:#ff7ab8;animation-delay:1.7s;width:120px;height:120px}.sb-b3{right:13%;bottom:-30px;--c:#7fe3ff;animation-delay:3.2s;width:130px;height:130px}" +
-      "@keyframes nyBurst{0%{opacity:0;transform:scale(.15)}12%{opacity:1}55%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.18)}}" +
+      ".sb-cv{position:absolute;inset:0;width:100%;height:100%}.sb-lite .sb-cv{display:none}" +
       ".sb-cf i{position:absolute;top:-14px;width:7px;height:12px;border-radius:2px;background:var(--c);opacity:0;animation:nyFall var(--d) linear infinite;animation-delay:var(--w)}" +
       "@keyframes nyFall{0%{opacity:0;transform:translate3d(0,0,0) rotate(0)}8%{opacity:.95}100%{opacity:.9;transform:translate3d(var(--x),360px,0) rotate(540deg)}}" +
       ".sb-st{display:block;position:absolute;width:10px;height:10px;background:#ffe9a8;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:nyTw 2.2s ease-in-out infinite}" +
       "@keyframes nyTw{0%,100%{opacity:.25;transform:scale(.6)}50%{opacity:1;transform:scale(1.15)}}" +
       ".sb-ny .sb-h,.sb-ny .sb-g{position:relative;z-index:1}" +
-      "@media(max-width:560px){.sb-b2{display:none}.sb-b1{right:-20px}}" +
-      "@media(prefers-reduced-motion:reduce){.sb-ny .sb-p,.sb-ny .sb-t h3,.sb-bs,.sb-cf i,.sb-st{animation:none}.sb-bs{opacity:.35;transform:scale(.8)}.sb-cf{display:none}}" +
+      "@media(prefers-reduced-motion:reduce){.sb-ny .sb-p,.sb-ny .sb-t h3,.sb-cf i,.sb-st{animation:none}.sb-cf{display:none}}" +
       /* New Year, premium pass: champagne gold foil, glass tile, brushed medallion, soft bokeh, one big outlined 2027 */
       ".sb-ny .sb-c{background:radial-gradient(70% 140% at 92% -10%,rgba(255,205,110,.26),transparent 60%),radial-gradient(55% 120% at -5% 110%,rgba(120,80,255,.34),transparent 62%),radial-gradient(120% 100% at 50% 120%,rgba(0,0,0,.45),transparent 60%),linear-gradient(150deg,#070b24 0%,#120d45 48%,#21125c 100%);border-radius:28px;box-shadow:0 30px 70px -20px rgba(8,6,40,.75),0 0 0 1px rgba(255,219,140,.16),inset 0 1px 0 rgba(255,240,200,.25),inset 0 -40px 80px rgba(0,0,0,.25)}" +
       ".sb-ny .sb-c::after{content:\"\";position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;background:linear-gradient(120deg,#fff3c4 0%,#e9b949 22%,rgba(233,185,73,.15) 45%,rgba(233,185,73,.15) 62%,#ffe08a 82%,#fff3c4 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;z-index:2}" +
@@ -95,8 +126,6 @@
       ".sb-yr{position:absolute;right:clamp(10px,3vw,40px);bottom:-22px;font:800 clamp(92px,15vw,190px)/1 Georgia,\"Times New Roman\",serif;letter-spacing:-.04em;color:transparent;-webkit-text-stroke:1.4px rgba(255,224,138,.32);background:linear-gradient(180deg,rgba(255,224,138,.16),transparent 70%);-webkit-background-clip:text;background-clip:text;user-select:none}" +
       ".sb-bk{position:absolute;border-radius:50%;filter:blur(2px);background:radial-gradient(circle,rgba(255,224,150,.55),rgba(255,224,150,0) 70%);animation:nyFloat 9s ease-in-out infinite}" +
       "@keyframes nyFloat{0%,100%{transform:translateY(0) scale(1);opacity:.35}50%{transform:translateY(-22px) scale(1.15);opacity:.8}}" +
-      ".sb-bs line{stroke-width:1.7;opacity:.95}.sb-bs circle{r:2.2}" +
-      ".sb-b1{--c:#ffdf8a}.sb-b2{--c:#f6b8a8}.sb-b3{--c:#fff1c9}" +
       ".sb-cf i{width:5px;height:9px;border-radius:1px;box-shadow:0 0 6px rgba(255,220,130,.35)}" +
       "@media(max-width:560px){.sb-ny .sb-p{width:96px;height:96px}.sb-ny .sb-p b{font-size:29px}.sb-yr{font-size:84px;right:6px;bottom:-14px}.sb-ny .sb-i{backdrop-filter:none}}" +
       "@media(prefers-reduced-motion:reduce){.sb-ny .sb-p::before,.sb-bk,.sb-ny .sb-i::after{animation:none;transition:none}}" +
@@ -124,7 +153,6 @@
       ".sb-ny .sb-cd{background:linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.26);color:#fff;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}" +
       ".sb-yr{-webkit-text-stroke:1.4px rgba(255,255,255,.2);background:linear-gradient(180deg,rgba(255,255,255,.12),transparent 70%);-webkit-background-clip:text;background-clip:text}" +
       ".sb-bk{background:radial-gradient(circle,rgba(255,255,255,.4),rgba(255,255,255,0) 70%)}" +
-      ".sb-b1{--c:#ffffff}.sb-b2{--c:#ff6b5c}.sb-b3{--c:#a9b6ff}" +
       ".sb-cf i{box-shadow:0 0 6px rgba(255,255,255,.3)}" +
       "@media(hover:none) and (pointer:coarse){html:not(.ios) .sb-ny .sb-i,html:not(.ios) .sb-ny .sb-p,html:not(.ios) .sb-ny .sb-k,html:not(.ios) .sb-ny .sb-cd{-webkit-backdrop-filter:none;backdrop-filter:none;background-color:rgba(24,30,64,.6)}.sb-or{filter:blur(28px)}}" +
       "@media(max-width:560px){.sb-o1{width:220px;height:220px}.sb-o2{width:240px;height:240px}}" +
@@ -159,8 +187,10 @@
       "@media(prefers-reduced-motion:reduce){.sb-au,.sb-sd,.sb-bm,.sb-em{animation:none}.sb-em,.sb-bm{display:none}}" +
       /* Performance: off-screen = no effects; phones and weak devices get the light version (firecrackers and a still gradient) */
       ".sb-off .sb-fx{display:none}" +
-      ".sb-lite .sb-au,.sb-lite .sb-sd,.sb-lite .sb-bm,.sb-lite .sb-em,.sb-lite .sb-bk,.sb-lite .sb-or,.sb-lite .sb-cf,.sb-lite .sb-st,.sb-lite .sb-bs{display:none}" +
+      ".sb-lite .sb-au,.sb-lite .sb-sd,.sb-lite .sb-bm,.sb-lite .sb-em,.sb-lite .sb-bk,.sb-lite .sb-or,.sb-lite .sb-cf,.sb-lite .sb-st{display:none}" +
       ".sb-lite.sb-ny .sb-p::before,.sb-lite.sb-ny .sb-i::after{animation:none}" +
+      /* no white light sweeping across the banner from left to right */
+      ".sb-bm{display:none}" +
       ".sb-lite.sb-ny .sb-c{background:radial-gradient(90% 140% at 100% 0,rgba(237,49,36,.22),transparent 58%),radial-gradient(80% 130% at 0 100%,rgba(70,90,220,.3),transparent 60%),linear-gradient(160deg,#0f1432 0%,#0a0d1a 55%,#121838 100%)}" +
       "@media(prefers-reduced-motion:reduce){.sb-xm .sb-c::after,.sb-lt i::after{animation:none}}";
     document.head.appendChild(s);
@@ -172,7 +202,6 @@
   }
   /* New Year 2027 decoration: three firework bursts, falling confetti and twinkling stars (pure CSS animation, off when the visitor prefers reduced motion) */
   function nyFx() {
-    var burst = function (cls) { var a = "", i; for (i = 0; i < 14; i++) { var r = i * 360 / 14; a += '<line x1="75" y1="75" x2="75" y2="' + (i % 2 ? 36 : 22) + '" transform="rotate(' + r + ' 75 75)"/><circle cx="75" cy="' + (i % 2 ? 26 : 12) + '" r="2.6" transform="rotate(' + r + ' 75 75)"/>'; } return '<span class="sb-bs ' + cls + '"><svg viewBox="0 0 150 150">' + a + "</svg></span>"; };
     var cols = ["#ffffff", "#ffd2cb", "#ff6b5c", "#b9c4ff", "#ffffff"], cf = "", st = "", bk = "", i;
     for (i = 0; i < 16; i++) cf += '<i style="left:' + ((i * 37 + 7) % 100) + "%;--c:" + cols[i % cols.length] + ";--d:" + (5 + (i % 5)) + "s;--w:-" + ((i * 13) % 9) + "s;--x:" + ((i % 2 ? 1 : -1) * (14 + (i % 4) * 9)) + 'px"></i>';
     for (i = 0; i < 7; i++) st += '<i class="sb-st" style="left:' + (8 + i * 13) + "%;top:" + (10 + (i * 29) % 70) + "%;animation-delay:-" + (i * 0.6).toFixed(1) + 's"></i>';
@@ -187,7 +216,7 @@
       };
       return '<svg class="sb-fc" viewBox="0 0 90 250" aria-hidden="true"><defs><linearGradient id="fcg" x1="0" x2="1"><stop offset="0" stop-color="#8d0f0a"/><stop offset=".45" stop-color="#ff4a36"/><stop offset="1" stop-color="#a5130c"/></linearGradient><linearGradient id="fcs" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".05"/><stop offset=".3" stop-color="#fff" stop-opacity=".38"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient></defs><path d="M45 0V244" stroke="#f3c66a" stroke-width="1.8" stroke-dasharray="1 0"/>' + c(30, -10, -1) + c(92, 9, 1) + c(154, -8, -1) + c(212, 8, 1) + '</svg>';
     })();
-    return '<div class="sb-fx" aria-hidden="true"><i class="sb-au"></i><i class="sb-sd"></i><i class="sb-sd sb-sd2"></i><span class="sb-yr">2027</span><i class="sb-or sb-o1"></i><i class="sb-or sb-o2"></i><i class="sb-or sb-o3"></i>' + fc + bk + burst("sb-b1") + burst("sb-b2") + burst("sb-b3") + '<div class="sb-cf">' + cf + "</div>" + st + "</div>";
+    return '<div class="sb-fx" aria-hidden="true"><i class="sb-au"></i><i class="sb-sd"></i><i class="sb-sd sb-sd2"></i><span class="sb-yr">2027</span><i class="sb-or sb-o1"></i><i class="sb-or sb-o2"></i><i class="sb-or sb-o3"></i>' + fc + bk + '<canvas class="sb-cv"></canvas>' + '<div class="sb-cf">' + cf + "</div>" + st + "</div>";
   }
   function build(S) {
     if (!S || !S.length) return;
@@ -228,6 +257,7 @@
       var ios = document.documentElement.classList.contains("ios"), coarse = window.matchMedia && matchMedia("(hover:none) and (pointer:coarse)").matches;
       if ((coarse && !ios) || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 2) el.classList.add("sb-lite");
       if ("IntersectionObserver" in window) new IntersectionObserver(function (es) { el.classList.toggle("sb-off", !es[0].isIntersecting); }, { rootMargin: "150px" }).observe(el);
+      if (!el.classList.contains("sb-lite") && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) sxFireworks(el.querySelector(".sb-c"), el.querySelector(".sb-cv"), true);
     }
     var cd = document.getElementById("sbCd");
     setInterval(function () { var t = left(s.end); if (t) cd.textContent = t + " \u00b7 ends " + endTxt; else el.remove(); }, 30000);
@@ -293,40 +323,6 @@
     var h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000);
     return h >= 24 ? Math.floor(h / 24) + "d " + (h % 24) + "h left" : h + "h " + m + "m left";
   }
-  /* fireworks and a little confetti on a canvas behind the text; paused when the banner is off screen or the tab is hidden */
-  function fireworks(box, cv) {
-    var ctx = cv.getContext("2d"), W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2), P = [], run = false, raf = 0, last = 0, next = 0;
-    var COL = ["#ed3124", "#ff6a4d", "#7c8cff", "#a98bff", "#ffffff", "#f5c451", "#c9d0ff"];
-    function size() { var r = box.getBoundingClientRect(); W = r.width; H = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
-    function burst() {
-      var x = W * (0.42 + Math.random() * 0.55), y = H * (0.12 + Math.random() * 0.42), c = COL[Math.floor(Math.random() * COL.length)], n = 36 + Math.floor(Math.random() * 14);
-      for (var i = 0; i < n; i++) { var a = (i / n) * Math.PI * 2 + Math.random() * 0.2, v = 1.2 + Math.random() * 2.2; P.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, d: 0.011 + Math.random() * 0.01, c: Math.random() < 0.25 ? "#fff" : c, r: 1.2 + Math.random() * 1.2, g: 0.03 }); }
-    }
-    function confetti() {
-      for (var i = 0; i < 3; i++) P.push({ x: Math.random() * W, y: -8, vx: (Math.random() - 0.5) * 0.6, vy: 0.5 + Math.random() * 0.7, life: 1, d: 0.0035, c: COL[Math.floor(Math.random() * COL.length)], r: 2.2, g: 0.002, k: 1, rot: Math.random() * 6 });
-    }
-    function frame(t) {
-      if (!run) return;
-      raf = requestAnimationFrame(frame);
-      if (t - last < 33) return; last = t;
-      ctx.globalCompositeOperation = "destination-out"; ctx.fillStyle = "rgba(0,0,0,.22)"; ctx.fillRect(0, 0, W, H);
-      ctx.globalCompositeOperation = "lighter";
-      if (t > next) { burst(); if (Math.random() < 0.4) confetti(); next = t + 1100 + Math.random() * 900; }
-      for (var i = P.length - 1; i >= 0; i--) {
-        var p = P[i]; p.vy += p.g; p.vx *= p.k ? 1 : 0.985; p.vy *= p.k ? 1 : 0.985; p.x += p.vx; p.y += p.vy; p.life -= p.d;
-        if (p.life <= 0 || p.y > H + 10) { P.splice(i, 1); continue; }
-        ctx.globalAlpha = Math.max(0, p.life);
-        if (p.k) { p.rot += 0.08; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.c; ctx.fillRect(-p.r, -p.r * 0.5, p.r * 2, p.r); ctx.restore(); }
-        else { ctx.beginPath(); ctx.fillStyle = p.c; ctx.arc(p.x, p.y, p.r, 0, 6.2832); ctx.fill(); }
-      }
-      ctx.globalAlpha = 1;
-    }
-    function start() { if (run || document.hidden) return; run = true; raf = requestAnimationFrame(frame); }
-    function stop() { run = false; cancelAnimationFrame(raf); }
-    size(); window.addEventListener("resize", size);
-    if ("IntersectionObserver" in window) new IntersectionObserver(function (en) { en[0].isIntersecting ? start() : stop(); }).observe(box); else start();
-    document.addEventListener("visibilitychange", function () { document.hidden ? stop() : start(); });
-  }
   function build(B) {
     if (!B || Date.now() > B.end) return;
     var mine = svc && sl(B.service) === slug;
@@ -349,7 +345,7 @@
     anchor.parentNode.insertBefore(el, anchor);
     var cd = document.getElementById("nyCd");
     setInterval(function () { var t = left(B.end); if (t) cd.textContent = t + " \u00b7 ends " + endTxt; else el.remove(); }, 30000);
-    if (!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) fireworks(el.querySelector(".ny-c"), el.querySelector(".ny-fx"));
+    if (!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) sxFireworks(el.querySelector(".ny-c"), el.querySelector(".ny-fx"));
   }
   function go() { build(window.__BOGO); }
   if (window.__OVR) return go();
