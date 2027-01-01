@@ -129,6 +129,34 @@
       "@media(hover:none) and (pointer:coarse){html:not(.ios) .sb-ny .sb-i,html:not(.ios) .sb-ny .sb-p,html:not(.ios) .sb-ny .sb-k,html:not(.ios) .sb-ny .sb-cd{-webkit-backdrop-filter:none;backdrop-filter:none;background-color:rgba(24,30,64,.6)}.sb-or{filter:blur(28px)}}" +
       "@media(max-width:560px){.sb-o1{width:220px;height:220px}.sb-o2{width:240px;height:240px}}" +
       "@media(prefers-reduced-motion:reduce){.sb-or{animation:none}}" +
+      /* New Year, compact + firecracker pass */
+      ".sb-ny .sb-c{padding:16px clamp(16px,2.4vw,24px);border-radius:24px}" +
+      ".sb-ny .sb-p{width:84px;height:84px}.sb-ny .sb-p b{font-size:27px}.sb-ny .sb-p span{font-size:9.5px}.sb-ny .sb-p::before{inset:-9px}" +
+      ".sb-ny .sb-h{gap:clamp(12px,2vw,20px)}" +
+      ".sb-ny .sb-t h3{margin:7px 0 3px;font-size:clamp(19px,2.3vw,26px);line-height:1.12}.sb-ny .sb-t p{font-size:12.5px;line-height:1.4}" +
+      ".sb-ny .sb-k{font-size:10px;padding:4px 10px}" +
+      ".sb-ny .sb-g{margin-top:14px}.sb-ny .sb-i{padding:11px 14px;gap:4px;border-radius:16px}.sb-ny .sb-n{font-size:14px}.sb-ny .sb-pr b{font-size:23px}.sb-ny .sb-go{margin-top:3px;padding:6px 13px;font-size:12px}" +
+      ".sb-kr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.sb-ny .sb-cd{font-size:11px;padding:4px 10px;align-self:auto}" +
+      ".sb-yr{font-size:clamp(64px,9vw,112px);bottom:-14px;right:clamp(10px,3vw,40px)}" +
+      ".sb-ny .sb-c{padding-right:clamp(16px,2.4vw,24px)}" +
+      ".sb-fc{position:absolute;top:0;right:clamp(10px,2vw,26px);width:clamp(46px,5.6vw,66px);height:auto;transform-origin:50% 0;animation:nySwing 4.6s ease-in-out infinite alternate;filter:drop-shadow(0 10px 16px rgba(0,0,0,.55));pointer-events:none}" +
+      "@keyframes nySwing{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}" +
+      ".sb-sp{animation:nySpark .42s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}.sb-sk{stroke:#ffd9a0;stroke-width:1.2;stroke-linecap:round;animation:nySpark .42s ease-in-out infinite alternate-reverse;opacity:.9}" +
+      "@keyframes nySpark{from{opacity:.35;transform:scale(.6)}to{opacity:1;transform:scale(1.25)}}" +
+      "@media(min-width:861px){.sb-ny .sb-c{display:flex;align-items:center;gap:clamp(18px,2.4vw,30px);padding-right:clamp(92px,9vw,118px)}.sb-ny .sb-h{flex:1 1 auto;min-width:0}.sb-ny .sb-g{flex:0 0 280px;margin-top:0;display:block}.sb-ny .sb-yr{right:clamp(110px,10vw,140px);bottom:-18px}.sb-ny .sb-b2{display:none}}" +
+      "@media(max-width:560px){.sb-ny .sb-p{width:72px;height:72px}.sb-ny .sb-p b{font-size:23px}.sb-ny .sb-c{padding:14px}.sb-fc{width:40px;right:8px}.sb-ny .sb-i{padding:10px 12px}.sb-ny .sb-g{margin-top:10px;grid-template-columns:1fr}.sb-ny .sb-t p{font-size:12px}.sb-yr{font-size:72px}}" +
+      "@media(prefers-reduced-motion:reduce){.sb-fc,.sb-sp,.sb-sk{animation:none}}" +
+      /* New Year, living background: aurora, drifting star dust, rising embers, light sweep */
+      ".sb-au{position:absolute;inset:-40%;pointer-events:none;background:conic-gradient(from 0deg at 50% 50%,rgba(237,49,36,0) 0deg,rgba(237,49,36,.32) 55deg,rgba(237,49,36,0) 120deg,rgba(92,112,255,.36) 200deg,rgba(92,112,255,0) 270deg,rgba(255,255,255,.14) 310deg,rgba(237,49,36,0) 360deg);filter:blur(46px);opacity:.85;animation:nyAu 26s linear infinite;will-change:transform}" +
+      "@keyframes nyAu{to{transform:rotate(360deg)}}" +
+      ".sb-sd{position:absolute;inset:0;pointer-events:none;opacity:.7;background-image:radial-gradient(1.2px 1.2px at 12% 22%,#fff,transparent 60%),radial-gradient(1px 1px at 34% 68%,#fff,transparent 60%),radial-gradient(1.3px 1.3px at 58% 30%,#fff,transparent 60%),radial-gradient(1px 1px at 77% 74%,#fff,transparent 60%),radial-gradient(1.2px 1.2px at 90% 18%,#fff,transparent 60%),radial-gradient(1px 1px at 46% 90%,#fff,transparent 60%);background-size:260px 150px;animation:nySd 40s linear infinite}" +
+      ".sb-sd.sb-sd2{opacity:.4;background-size:170px 110px;animation-duration:64s;animation-direction:reverse}" +
+      "@keyframes nySd{to{background-position:-260px 0}}" +
+      ".sb-bm{position:absolute;top:-20%;bottom:-20%;left:0;width:32%;pointer-events:none;background:linear-gradient(100deg,transparent,rgba(255,255,255,.14) 45%,rgba(255,190,180,.18) 55%,transparent);transform:translateX(-140%) skewX(-18deg);animation:nyBm 8.5s ease-in-out infinite}" +
+      "@keyframes nyBm{0%,55%{transform:translateX(-140%) skewX(-18deg)}100%{transform:translateX(420%) skewX(-18deg)}}" +
+      ".sb-em{position:absolute;bottom:-8px;width:3px;height:3px;border-radius:50%;background:#ffb199;box-shadow:0 0 8px 2px rgba(255,120,90,.7);opacity:0;animation:nyEm var(--d,7s) ease-in infinite;animation-delay:var(--w,0s)}" +
+      "@keyframes nyEm{0%{transform:translate(0,0) scale(.6);opacity:0}12%{opacity:.95}100%{transform:translate(var(--x,10px),-210px) scale(.2);opacity:0}}" +
+      "@media(prefers-reduced-motion:reduce){.sb-au,.sb-sd,.sb-bm,.sb-em{animation:none}.sb-em,.sb-bm{display:none}}" +
       "@media(prefers-reduced-motion:reduce){.sb-xm .sb-c::after,.sb-lt i::after{animation:none}}";
     document.head.appendChild(s);
   }
@@ -143,8 +171,18 @@
     var cols = ["#ffffff", "#ffd2cb", "#ff6b5c", "#b9c4ff", "#ffffff"], cf = "", st = "", bk = "", i;
     for (i = 0; i < 16; i++) cf += '<i style="left:' + ((i * 37 + 7) % 100) + "%;--c:" + cols[i % cols.length] + ";--d:" + (5 + (i % 5)) + "s;--w:-" + ((i * 13) % 9) + "s;--x:" + ((i % 2 ? 1 : -1) * (14 + (i % 4) * 9)) + 'px"></i>';
     for (i = 0; i < 7; i++) st += '<i class="sb-st" style="left:' + (8 + i * 13) + "%;top:" + (10 + (i * 29) % 70) + "%;animation-delay:-" + (i * 0.6).toFixed(1) + 's"></i>';
+    for (i = 0; i < 16; i++) bk += '<i class="sb-em" style="left:' + (4 + i * 6) + "%;--d:" + (5 + (i * 7) % 5) + "s;--w:-" + ((i * 11) % 9) + "s;--x:" + ((i % 2 ? 1 : -1) * (8 + (i % 4) * 7)) + 'px"></i>';
+    bk += '<i class="sb-bm"></i>';
     for (i = 0; i < 5; i++) bk += '<i class="sb-bk" style="left:' + (6 + i * 21) + "%;top:" + (18 + (i * 37) % 60) + "%;width:" + (26 + (i % 3) * 16) + "px;height:" + (26 + (i % 3) * 16) + "px;animation-delay:-" + i * 1.7 + 's"></i>';
-    return '<div class="sb-fx" aria-hidden="true"><span class="sb-yr">2027</span><i class="sb-or sb-o1"></i><i class="sb-or sb-o2"></i><i class="sb-or sb-o3"></i>' + bk + burst("sb-b1") + burst("sb-b2") + burst("sb-b3") + '<div class="sb-cf">' + cf + "</div>" + st + "</div>";
+    var fc = (function () {
+      var c = function (y, rot, dir) {
+        return '<g transform="translate(45 ' + y + ') rotate(' + rot + ')"><rect x="-8.5" y="-4" width="17" height="46" rx="3.2" fill="url(#fcg)"/><rect x="-8.5" y="6" width="17" height="3.2" fill="#f3c66a"/><rect x="-8.5" y="26" width="17" height="3.2" fill="#f3c66a"/><rect x="-8.5" y="-4" width="17" height="46" rx="3.2" fill="url(#fcs)"/><circle cx="0" cy="-4" r="2.4" fill="#f3c66a"/>' +
+          '<path d="M0 -5Q' + (dir * 7) + ' -13 ' + (dir * 11) + ' -20" stroke="#e9cf9a" stroke-width="1.4" fill="none" stroke-linecap="round"/>' +
+          '<g transform="translate(' + (dir * 11) + ' -21)"><circle class="sb-sp" r="3.2" fill="#fff1c9"/><circle r="6" fill="#ffb347" opacity=".35"/><path class="sb-sk" d="M0-6V-9M5-3L7-5M-5-3L-7-5M6 2L9 3M-6 2L-9 3"/></g></g>';
+      };
+      return '<svg class="sb-fc" viewBox="0 0 90 250" aria-hidden="true"><defs><linearGradient id="fcg" x1="0" x2="1"><stop offset="0" stop-color="#8d0f0a"/><stop offset=".45" stop-color="#ff4a36"/><stop offset="1" stop-color="#a5130c"/></linearGradient><linearGradient id="fcs" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".05"/><stop offset=".3" stop-color="#fff" stop-opacity=".38"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient></defs><path d="M45 0V244" stroke="#f3c66a" stroke-width="1.8" stroke-dasharray="1 0"/>' + c(30, -10, -1) + c(92, 9, 1) + c(154, -8, -1) + c(212, 8, 1) + '</svg>';
+    })();
+    return '<div class="sb-fx" aria-hidden="true"><i class="sb-au"></i><i class="sb-sd"></i><i class="sb-sd sb-sd2"></i><span class="sb-yr">2027</span><i class="sb-or sb-o1"></i><i class="sb-or sb-o2"></i><i class="sb-or sb-o3"></i>' + fc + bk + burst("sb-b1") + burst("sb-b2") + burst("sb-b3") + '<div class="sb-cf">' + cf + "</div>" + st + "</div>";
   }
   function build(S) {
     if (!S || !S.length) return;
@@ -175,9 +213,10 @@
       kick = dl ? (s.kick ? esc(s.kick) : "Christmas Festival \uD83C\uDF81") : "Victory Day &middot; 16 December",
       ttl = dl ? (s.head ? esc(s.head) : svc ? "Christmas deal on " + esc(one[0]) : "Christmas deals on Netflix and Prime Video") : esc(s.pct) + "% flat off on " + (svc ? esc(one[0]) : "four streaming favourites"),
       sub = dl ? (s.sub ? esc(s.sub) : "A little off on selected plans. The deal price is already applied at checkout.") : "Every plan, any duration. The sale price is already applied at checkout.";
+    var cdh = '<span class="sb-cd" id="sbCd">' + esc(left(s.end)) + ' &middot; ends ' + esc(endTxt) + '</span>';
     el.innerHTML = '<div class="sb-c">' + (ny ? nyFx() : "") + (xm ? '<div class="sb-lt" aria-hidden="true">' + new Array(42).join("<i></i>") + '</div>' + '<svg class="sb-orn" viewBox="0 0 150 120" aria-hidden="true"><defs><radialGradient id="sbg1" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff3c4"/><stop offset=".55" stop-color="#e6c26a"/><stop offset="1" stop-color="#a97720"/></radialGradient><radialGradient id="sbg2" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ff8a8a"/><stop offset=".5" stop-color="#c4202f"/><stop offset="1" stop-color="#6e0b17"/></radialGradient></defs><g stroke="#f2d67f" stroke-width=".8" opacity=".85"><path d="M30 0V44M78 0V76M122 0V56"/></g><g fill="#e6c26a"><rect x="26" y="42" width="8" height="5" rx="1"/><rect x="74" y="74" width="8" height="5" rx="1"/><rect x="118" y="54" width="8" height="5" rx="1"/></g><circle cx="30" cy="62" r="15" fill="url(#sbg2)"/><circle cx="78" cy="98" r="19" fill="url(#sbg1)"/><circle cx="122" cy="72" r="14" fill="url(#sbg1)"/><path d="M22 60q8-6 16 0" stroke="#f6e2a0" stroke-width="1.2" fill="none" opacity=".7"/><path d="M66 96q12-8 24 0" stroke="#7c1626" stroke-width="1.2" fill="none" opacity=".5"/></svg>' : "") + '<div class="sb-h">' + head +
-      '<div class="sb-t"><span class="sb-k"><i></i>' + kick + '</span><h3>' + ttl + '</h3>' +
-      '<p>' + sub + '</p></div><span class="sb-cd" id="sbCd">' + esc(left(s.end)) + ' &middot; ends ' + esc(endTxt) + '</span></div>' +
+      '<div class="sb-t">' + (ny ? '<div class="sb-kr">' : "") + '<span class="sb-k"><i></i>' + kick + '</span>' + (ny ? cdh + '</div>' : "") + '<h3>' + ttl + '</h3>' +
+      '<p>' + sub + '</p></div>' + (ny ? "" : cdh) + '</div>' +
       '<div class="sb-g">' + tiles + '</div></div>';
     anchor.parentNode.insertBefore(el, anchor);
     var cd = document.getElementById("sbCd");
