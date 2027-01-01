@@ -361,12 +361,29 @@ module.exports = async (req, res) => {
         const key = (x) => String((x.manual && (x.manual.txn || x.manual.tx)) || "").replace(/\s+/g, "").toUpperCase(), by = {};
         out.forEach((x) => { const k = key(x); if (k) (by[k] = by[k] || []).push(x); });
         out.forEach((x) => { const k = key(x), others = (by[k] || []).filter((y) => y.mtid !== x.mtid); if (others.length) x.dups = { soft: /^\+?\d{10,14}$/.test(k), list: others.map((y) => ({ mtid: y.mtid, name: y.name, email: y.email, status: y.manual.status, at: y.manual.at || y.created_at, total: y.manual.total })) }; });
+        // The customer's purchases (summary only, no login details), so a verified payment can be turned into an extension right from this list.
+        try {
+          const ems = [...new Set(out.map((x) => normEmail(x.email)).filter(Boolean))].slice(0, 200);
+          if (ems.length) {
+            const sb = (await db.rest("GET", `subscriptions?email=in.(${ems.map((e) => db.q(e)).join(",")})&select=id,email,name,phone,service,plan,months,price,end_date,unpaid&order=end_date.desc&limit=2000`)) || [], by2 = {};   // only what the list shows: the Extend button loads the full, current row when tapped
+            sb.forEach((r) => { const e = normEmail(r.email); (by2[e] = by2[e] || []).push(r); });
+            out.forEach((x) => { x.subs = (by2[normEmail(x.email)] || []).slice(0, 12); });
+          }
+        } catch (e) { /* the list still works without the subscriptions */ }
         out.sort((a, b) => (a.manual.status === "pending" ? 0 : 1) - (b.manual.status === "pending" ? 0 : 1));
         return res.status(200).json({ rows: out, pending: out.filter((x) => x.manual.status === "pending").length });
       }
       if (req.method === "PATCH" && mt) {
         const o = ((await db.rest("GET", `orders?mtid=eq.${db.q(mt)}&select=*`)) || [])[0];
         if (!o || !o.manual) return res.status(404).json({ error: "Payment not found." });
+        // An approved payment that was turned into an extension from the Payments list: remember which purchase, so it cannot be extended twice from the same payment.
+        if (body.action === "used") {
+          if (o.manual.status !== "approved") return res.status(409).json({ error: "Only an approved payment can be marked." });
+          const sid = Number(body.sub) || 0; if (!sid) return res.status(400).json({ error: "Missing purchase." });
+          const used = (Array.isArray(o.manual.used) ? o.manual.used : []).filter((u) => u && Number(u.sub) !== sid).concat([{ sub: sid, months: Number(body.months) || 0, at: new Date().toISOString() }]).slice(-12);
+          await db.rest("PATCH", `orders?mtid=eq.${db.q(mt)}`, { manual: Object.assign({}, o.manual, { used }) });
+          return res.status(200).json({ ok: true });
+        }
         if (o.manual.status !== "pending") return res.status(409).json({ error: "This payment was already " + o.manual.status + "." });
         const action = body.action === "approve" ? "approve" : body.action === "reject" ? "reject" : "";
         if (!action) return res.status(400).json({ error: "Invalid action." });
@@ -1030,6 +1047,32 @@ module.exports = async (req, res) => {
         }
         return res.status(200).json({ ok: true, customer: Object.assign({ email, name, phone, wa_name: waGiven ? wa : was.wa }, chatNew ? { fb: chatNew.fb, ig: chatNew.ig, pref: chatNew.pref } : {}), changes, inapp, mailed, warn });
       }
+    }
+    // Live overview: the same six numbers and the month's daily revenue the Google Sheet used to show, worked out straight from the database.
+    if (req.method === "GET" && req.query && req.query.view === "overview") {
+      const [od, sb, pr] = await Promise.all([
+        db.rest("GET", "orders?select=lines,delivery,paid,paid_at,created_at&paid=eq.true&limit=5000").then((r) => r || []),
+        db.rest("GET", "subscriptions?select=email,source,price,refund_amount,unpaid,created_at,end_date&limit=5000").then((r) => r || []),
+        db.rest("GET", "profiles?select=email&limit=5000").then((r) => r || []).catch(() => []),
+      ]);
+      const dk = (t) => (t ? new Date(new Date(t).getTime() + 6 * 3600000).toISOString().slice(0, 10) : "");
+      const today = dk(new Date().toISOString()), ym = today.slice(0, 7), dim = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7), 0)).getUTCDate();
+      const total = (o) => { let ls = o.lines; if (typeof ls === "string") { try { ls = JSON.parse(ls); } catch (e) { ls = []; } } return (Array.isArray(ls) ? ls : []).reduce((a, l) => a + (Number(l && l.price) || 0) * (Number(l && l.q) || 1), 0); };
+      const days = []; for (let i = 1; i <= dim; i++) days.push({ d: ym + "-" + String(i).padStart(2, "0"), n: 0, v: 0 });
+      const put = (day, amt) => { const x = days.find((y) => y.d === day); if (x) { x.n++; x.v += amt; } };
+      let deliver = 0, delivered = 0, refunded = 0, rev = 0, paidN = 0;
+      od.forEach((o) => {
+        const dv = o.delivery || "pending";
+        if (dv === "refunded") { refunded++; return; }
+        if (dv === "delivered") delivered++; else deliver++;
+        const amt = total(o); rev += amt; paidN++; put(dk(o.paid_at || o.created_at), amt);
+      });
+      // Hand-added sales: only real sales (price above zero; the many free/imported entries are not orders), less any partial refund.
+      const man = sb.filter((r) => r.source === "admin" && !r.unpaid && Number(r.price) > 0);
+      man.forEach((r) => { const amt = Math.max(0, (Number(r.price) || 0) - (Number(r.refund_amount) || 0)); rev += amt; paidN++; put(dk(r.created_at), amt); });
+      const em = new Set(); sb.concat(pr).forEach((r) => { const e = normEmail(r.email); if (e) em.add(e); });
+      const soon = sb.filter((r) => r.end_date && r.end_date >= today && r.end_date <= new Date(Date.parse(today) + 7 * 86400000).toISOString().slice(0, 10)).length;
+      return res.status(200).json({ today, tiles: { deliver, delivered, refunded, paid: paidN, revenue: Math.round(rev), customers: em.size }, soon, unpaid: sb.filter((r) => r.unpaid).length, month: { ym, days: days.map((x) => ({ d: x.d, n: x.n, v: Math.round(x.v) })) } });
     }
     const ord = clean(req.query && req.query.order, 40).replace(/[^0-9A-Za-z]/g, "");
     if (req.method === "GET" && req.query && req.query.view === "orders")

@@ -377,6 +377,31 @@
     var act = SUBS.filter(function (s) { return days(today, s.end_date) >= 0; }).length, soon = SUBS.filter(function (s) { var l = days(today, s.end_date); return l >= 0 && l <= 7; }).length;
     $("#s1").textContent = p; $("#s2").textContent = dn; $("#s3").textContent = act; $("#s4").textContent = soon; $("#tc1").textContent = p; $("#tc2").textContent = SUBS.length;
   }
+
+  /* ---------- Overview: live business numbers from the database ---------- */
+  var OVW = null;
+  function ovwLoad() {
+    var t = $("#ovt"); if (!t) return;
+    if (!OVW) t.innerHTML = '<p class="ac-note">Loading\u2026</p>';
+    api("?view=overview").then(function (d) { OVW = d; ovwPaint(); }).catch(function (e) { if (!OVW) t.innerHTML = '<p class="ac-note">' + esc(e.message || "Could not load the overview.") + "</p>"; });
+  }
+  function ovwPaint() {
+    var d = OVW, T = d.tiles, fmt = function (n) { return Number(n || 0).toLocaleString("en-US"); };
+    var tiles = [["To deliver", T.deliver, "paid, waiting for you", "#f59e0b", "orders"], ["Delivered", T.delivered, "orders completed", "#22c55e", "orders"], ["Refunded", T.refunded, "money returned", "#ef4444", "orders"], ["Paid orders", T.paid, "website + manual sales", "#60a5fa"], ["Revenue", "\u09f3" + fmt(T.revenue), "after refunds", "#ed3124"], ["Customers", T.customers, "people in your customer list", "#a78bfa", "cust"]];
+    $("#ovt").innerHTML = tiles.map(function (x) { return '<' + (x[4] ? 'button type="button" data-go="' + x[4] + '"' : "div") + ' class="ovw-tile" style="--sc:' + x[3] + '"><span>' + x[0] + "</span><b>" + x[1] + "</b><small>" + x[2] + "</small></" + (x[4] ? "button" : "div") + ">"; }).join("");
+    var days = d.month.days, mx = Math.max.apply(null, days.map(function (x) { return x.v; }).concat([1])), tot = 0, n = 0;
+    days.forEach(function (x) { tot += x.v; n += x.n; });
+    var mn = new Date(d.month.ym + "-01T00:00:00Z").toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+    $("#ovmt").textContent = "Revenue \u00b7 " + mn; $("#ovms").textContent = "\u09f3" + fmt(tot) + " from " + n + " paid order" + (n === 1 ? "" : "s") + " this month";
+    $("#ovch").innerHTML = days.map(function (x) { var fut = x.d > d.today, h = x.v ? Math.max(4, Math.round(x.v / mx * 100)) : 0, dd = Number(x.d.slice(8)); return '<div class="ovw-c' + (x.d === d.today ? " on" : "") + (fut ? " fut" : "") + '" title="' + dd + " " + mn.split(" ")[0] + ": \u09f3" + fmt(x.v) + " \u00b7 " + x.n + ' order' + (x.n === 1 ? "" : "s") + '"><i style="height:' + h + '%"></i></div>'; }).join("");
+    $("#ovax").innerHTML = "<span>1</span><span>" + Math.ceil(days.length / 2) + "</span><span>" + days.length + "</span>";
+    $("#ovn").textContent = d.soon + " subscription" + (d.soon === 1 ? "" : "s") + " ending in the next 7 days \u00b7 " + d.unpaid + " unpaid. Revenue counts paid website orders (not refunded) plus paid hand-added sales.";
+  }
+  (function () {
+    var t = $("#ovt"), r = $("#ovr"); if (!t) return;
+    t.addEventListener("click", function (e) { var b = e.target.closest("[data-go]"); if (b) tdTab(b.dataset.go); });
+    if (r) r.addEventListener("click", ovwLoad);
+  })();
   /* ---------- Today: what needs you now + customer lookup ---------- */
   var tdTab = function (t) { var b = document.querySelector('.adm-tab[data-t="' + t + '"]'); if (b) b.click(); };
   function todayPaint() {
@@ -1396,7 +1421,7 @@
     }
     if (rp) { openReplace(SUBS[+rp.dataset.rep]); return; }
     if (g) { cs = SUBS[+g.dataset.chg]; CP = cPlans(cs); $("#csub").textContent = (cs.name ? cs.name + " \u00b7 " : "") + cs.email + " \u00b7 " + cs.service + " \u00b7 now " + (cs.plan || ""); $("#cdsv").innerHTML = (P.some(function (x) { return x.name === cs.service; }) ? "" : "<option selected>" + esc(cs.service) + "</option>") + P.map(function (x) { return "<option" + (x.name === cs.service ? " selected" : "") + ">" + esc(x.name) + "</option>"; }).join(""); $("#cdsv").value = cs.service; cFill(); $("#camt").value = ""; $("#ctx").value = ""; $("#cpm").value = ""; $("#cch").value = ""; ["#cae", "#cap", "#caf", "#cai", "#caph", "#caov", "#caof", "#cne", "#cnp", "#cnf", "#cni"].forEach(function (k) { $(k).value = ""; $(k).disabled = false; }); $("#cam").value = ""; $("#cacc").value = "BD"; cMode(); $("#cnlon").checked = true; CNV = []; $("#cnv").innerHTML = ""; $("#cerr").hidden = true; cInfo(); if (cdlg.showModal) cdlg.showModal(); else cdlg.setAttribute("open", ""); }
-    if (x) { xs = SUBS[+x.dataset.ext]; $("#xsub").textContent = (xs.name ? xs.name + " \u00b7 " : "") + xs.email + " \u00b7 " + xs.service + " " + (xs.plan || ""); $("#xmo").value = "1"; $("#xamt").value = ""; $("#xtx").value = ""; $("#xpm").value = ""; $("#xch").value = ""; $("#xlater").checked = false; $("#xdue").value = ""; var cmb = isCombo(xs.service) && /\s\u00b7\s(Netflix|Prime Video)$/.test(xs.plan || ""); $("#xsw").hidden = !cmb; $("#xsolo").checked = false; $("#xcvw").hidden = true; $("#xcv").checked = true; if (cmb) $("#xsolot").textContent = "Extend only " + /(Netflix|Prime Video)$/.exec(xs.plan)[1]; xLater(); $("#xerr").hidden = true; xPrev(); if (xdlg.showModal) xdlg.showModal(); else xdlg.setAttribute("open", ""); }
+    if (x) { xOpen(SUBS[+x.dataset.ext]); return; }
     if (b) { cur = SUBS[+b.dataset.edit]; $("#dt").textContent = (cur.manual_id ? "Manual ID " + cur.manual_id + " · " : "") + cur.service + " · " + cur.plan; $("#ds").textContent = cur.email; $("#dbody").innerHTML = detailsHTML(cur) + accessHTML(cur.access, cur.service); syncAccess($("#ddet").nextSibling); if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); }
     if (d) { var s = SUBS.filter(function (x) { return String(x.id) === d.dataset.del; })[0] || {}; delId = d.dataset.del; $("#delmail").checked = true; $("#delsub").textContent = (s.name ? s.name + " · " : "") + (s.email || "") + (s.service ? " · " + s.service + " " + (s.plan || "") : ""); $("#delpw").value = ""; $("#delerr").hidden = true; $("#delfp").hidden = !pkOk; if (deldlg.showModal) deldlg.showModal(); else deldlg.setAttribute("open", ""); setTimeout(function () { $("#delpw").focus(); }, 50); }
   });
@@ -1502,7 +1527,12 @@
     t.setUTCDate(Math.min(a[2], last)); return t.toISOString().slice(0, 10);
   }
   /* Extend: adds 1-12 months after the current expiry (even if it already ended), optionally records the amount received. */
-  var xdlg = $("#xdlg"), xs = null, closeX = function () { xs = null; if (xdlg.close) xdlg.close(); else xdlg.removeAttribute("open"); };
+  var mpX = null;   /* set while Extend was opened from a payment */
+  var xOpen = function (sub, pre) {
+    xs = sub; mpX = null; $("#xhint").hidden = true; $("#xsub").textContent = (xs.name ? xs.name + " \u00b7 " : "") + xs.email + " \u00b7 " + xs.service + " " + (xs.plan || ""); $("#xmo").value = "1"; $("#xamt").value = ""; $("#xtx").value = ""; $("#xpm").value = ""; $("#xch").value = ""; $("#xlater").checked = false; $("#xdue").value = ""; var cmb = isCombo(xs.service) && /\s\u00b7\s(Netflix|Prime Video)$/.test(xs.plan || ""); $("#xsw").hidden = !cmb; $("#xsolo").checked = false; $("#xcvw").hidden = true; $("#xcv").checked = true; if (cmb) $("#xsolot").textContent = "Extend only " + /(Netflix|Prime Video)$/.exec(xs.plan)[1]; xLater(); $("#xerr").hidden = true; xPrev(); if (xdlg.showModal) xdlg.showModal(); else xdlg.setAttribute("open", "");
+    if (pre) { if (pre.amt) $("#xamt").value = pre.amt; if (pre.pm) $("#xpm").value = pre.pm; if (pre.tx) $("#xtx").value = pre.tx; }
+  };
+  var xdlg = $("#xdlg"), xs = null, closeX = function () { xs = null; mpX = null; if (xdlg.close) xdlg.close(); else xdlg.removeAttribute("open"); };
   var xLater = function () {   // Pay later: no payment details, a pay-by date instead
     var on = $("#xlater").checked; $("#xdw").hidden = !on; $("#xpmw").hidden = on; $("#xtxw").hidden = on;
     if (on && !$("#xdue").value) $("#xdue").value = new Date(Date.now() + 6 * 3600000 + 7 * 86400000).toISOString().slice(0, 10);
@@ -1538,8 +1568,10 @@
       body.unpaid = true; body.pay_due = xdue; body.due_amount = String(Math.round(((xs.unpaid ? dueOf(xs) : 0) + add) * 100) / 100);
     } else if (add > 0) { body.price = String(Math.round(((Number(xs.price) || 0) + add) * 100) / 100); body.ext_paid = String(add); }
     $("#xerr").hidden = true; b.disabled = true; b.textContent = "Extending\u2026"; b.classList.add("adm-busy"); $("#xno").disabled = true; $("#xx").disabled = true;
-    var xsn = xs, xinfo = { n: n, end: body.end_date, later: later, paid: add, due: body.due_amount, dueBy: xdue };
-    api("?id=" + xs.id, { method: "PATCH", body: JSON.stringify(body) }).then(function (j) { closeX(); showXMsg(xsn, xinfo); toast("Extended until " + body.end_date + (later ? ". Payment of \u09f3" + body.due_amount + " is due by " + xdue + " (see Reminders)" : "") + (j && j.both ? " (Netflix and Prime Video both updated)." : ".") + (j && j.cashback ? " 2% cashback (\u09f3" + j.cashback + ") added to the customer's balance." : "") + (j && j.mailed ? " Email sent to the customer." : "")); list(); })
+    var mpx = mpX, xsn = xs, xinfo = { recv: mpX ? mpX.amt : 0, n: n, end: body.end_date, later: later, paid: add, due: body.due_amount, dueBy: xdue };
+    api("?id=" + xs.id, { method: "PATCH", body: JSON.stringify(body) }).then(function (j) { closeX(); showXMsg(xsn, xinfo); toast("Extended until " + body.end_date + (later ? ". Payment of \u09f3" + body.due_amount + " is due by " + xdue + " (see Reminders)" : "") + (j && j.both ? " (Netflix and Prime Video both updated)." : ".") + (j && j.cashback ? " 2% cashback (\u09f3" + j.cashback + ") added to the customer's balance." : "") + (j && j.mailed ? " Email sent to the customer." : "")); list();
+      if (mpx) api("?manualpay=" + encodeURIComponent(mpx.id), { method: "PATCH", body: JSON.stringify({ action: "used", sub: mpx.sub, months: n }) }).catch(function () {}).then(function () { mpLoad(); });
+      else if ($("#mplist") && typeof mpLoad === "function") mpLoad(); })
       .catch(function (er) { $("#xerr").textContent = er.message; $("#xerr").hidden = false; }).then(function () { b.disabled = false; b.classList.remove("adm-busy"); $("#xno").disabled = false; $("#xx").disabled = false; xLater(); });
   });
 
@@ -1630,7 +1662,7 @@
     var first = String(s.name || "").trim().split(/\s+/)[0], pl = String(s.plan || "").indexOf(" \u00b7 ") > -1 ? String(s.plan).split(" \u00b7 ")[0] : "";
     var L = ["Hi" + (first ? " " + first : "") + ",", "", "Your " + s.service + (pl ? " (" + pl + ")" : "") + " has been extended by " + o.n + " month" + (o.n > 1 ? "s" : "") + ".", "New expiry date: " + fmtD(o.end) + "."];
     if (o.later) L.push("Payment of \u09f3" + o.due + " is due by " + fmtD(o.dueBy) + ".");
-    else if (o.paid > 0) L.push("We received \u09f3" + o.paid + ". Thank you!");
+    else if (o.paid > 0 || o.recv > 0) L.push("We received \u09f3" + (o.paid > 0 ? o.paid : o.recv) + ". Thank you!");
     L.push("", "You can see your plan anytime at https://streamx.bd/account/", "Thank you for choosing StreamX!");
     return L.join("\n");
   };
@@ -2296,6 +2328,7 @@
   /* Tab bar: line icons, dimmed zero counts, and the active tab always scrolled into view */
   (function () {
     var I = {
+      ovw: '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',
       today: '<rect x="3.5" y="4.5" width="17" height="16" rx="3"/><path d="M3.5 9.5h17M8 3v3M16 3v3"/><path d="m9 14.5 2 2 4-4"/>',
       orders: '<path d="M6 3h12l1 4H5z"/><path d="M5 7v13h14V7"/><path d="M9 11h6"/>',
       subs: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.8c1.8.7 3 2.4 3 5.2"/>',
@@ -2410,6 +2443,8 @@
       document.title = name + " \u00b7 StreamX admin";
       var pn = $("#panel"); if (pn) pn.dataset.pane = b.dataset.t;
       if (b.dataset.t === "today") todayPaint();
+      if (b.dataset.t === "ovw") ovwLoad();
+      if (b.dataset.t === "mpay") mpLoad();
     }
     document.querySelectorAll(".adm-tab").forEach(function (b) { b.addEventListener("click", function () { head(b); window.scrollTo({ top: 0 }); }); });
     var on = document.querySelector('.adm-tab[aria-selected="true"]'); if (on) head(on);
@@ -2429,7 +2464,7 @@
   }
   /* Gifts: bought by customers (public/gift page); claimed ones become the recipient's subscription */
   /* Submitted manual payments: check the Transaction ID in your wallet app, then Approve (delivers like an online payment) or Reject. */
-  var MP = [];
+  var MP = [], MPF = "", MPQ = "";
   function mpLoad() {
     var box = $("#mplist"); if (!box) return;
     api("?manualpay=1").then(function (d) {
@@ -2442,10 +2477,49 @@
     return '<div class="mp-dup' + (d.soft ? " soft" : "") + '" role="alert"><b>' + (d.soft ? "Same number used as reference before" : "Same Transaction ID as another payment") + "</b>" + d.list.map(function (o) {
       return "<span>Order " + esc(o.mtid) + " · " + esc(o.name || o.email || "") + " · ৳" + esc(o.total || "") + " · " + esc(o.status) + "</span>"; }).join("") + (d.soft ? "" : "<em>Do not approve this one unless it is a different payment.</em>") + "</div>";
   }
+  /* Tabs (To check / Approved / Rejected / All), and the day's approved total per method to tally against the wallet apps. */
+  function mpBar(cnt) {
+    var t = $("#mptabs"); if (!t) return;
+    var T = [["todo", "To check"], ["ok", "Approved"], ["no", "Rejected"], ["all", "All"]];
+    t.innerHTML = T.map(function (x) { return '<button type="button" role="tab" class="mp-tab" data-mpf="' + x[0] + '" aria-selected="' + (MPF === x[0]) + '">' + x[1] + (cnt && cnt[x[0]] != null ? " <i>" + cnt[x[0]] + "</i>" : "") + "</button>"; }).join("");
+    var td = $("#mptd"), dk = function (v) { return v ? new Date(new Date(v).getTime() + 6 * 3600000).toISOString().slice(0, 10) : ""; }, by = {}, n = 0;
+    MP.forEach(function (r) { var m = r.manual || {}; if (m.status === "approved" && dk(m.decided_at) === today) { var k = m.method || "Other"; by[k] = (by[k] || 0) + (Number(m.total) || 0); n++; } });
+    if (td) { var ks = Object.keys(by); td.hidden = !ks.length; td.innerHTML = ks.length ? "<b>Approved today</b> (" + n + (n === 1 ? " payment" : " payments") + "): " + ks.map(function (k) { return esc(k) + " \u09f3" + by[k].toLocaleString("en-US"); }).join(" \u00b7 ") : ""; }
+  }
+  /* How many months an amount looks like for one purchase, from what that plan has cost so far. */
+  function mpSuggest(sb, amt) {
+    var a = Number(amt) || 0, mo = parseFloat(sb.months) || 0, pr = Number(sb.price) || 0, pm = mo > 0 && pr > 0 ? pr / mo : 0;
+    if (!(a > 0) || !(pm > 0)) return null;
+    var ratio = a / pm, n = Math.round(ratio);
+    if (n >= 1 && n <= 12 && Math.abs(ratio - n) <= 0.12 * n) return { n: n, hint: "Suggested " + n + " month" + (n > 1 ? "s" : "") + ": \u09f3" + a + " \u00f7 about \u09f3" + Math.round(pm) + " a month (what this plan cost before). Check it before you extend." };
+    return { n: 0, hint: "\u09f3" + a + " does not match a whole number of months: this plan has cost about \u09f3" + Math.round(pm) + " a month. Pick the months yourself." };
+  }
+  /* The customer's purchases under a payment, so a verified payment can be turned into an extension without leaving the list. */
+  function mpSubs(r, st) {
+    var L = r.subs || []; if (!L.length) return '<div class="mp-subs"><small class="mp-sh">No purchases under this email yet.</small></div>';
+    var txt = (((r.manual && r.manual.for) || "") + " " + (r.items || []).map(function (l) { return (l.name || "") + " " + (l.plan || ""); }).join(" ")).toLowerCase(), used = (r.manual && r.manual.used) || [];
+    var mt = function (x) { return x.service && txt.indexOf(String(x.service).toLowerCase()) >= 0 ? 1 : 0; };
+    L = L.slice().sort(function (a, b) { return mt(b) - mt(a) || (b.end_date > a.end_date ? 1 : b.end_date < a.end_date ? -1 : 0); });
+    var rows = L.map(function (x) {
+      var left = days(today, x.end_date), uz = used.filter(function (u) { return Number(u.sub) === Number(x.id); })[0], c = left < 0 ? "#ef4444" : left <= 7 ? "#f59e0b" : "#22c55e";
+      return '<div class="mp-sub' + (left < 0 ? " off" : "") + '"><span><b>' + esc(x.service) + "</b>" + (x.plan ? " \u00b7 " + esc(x.plan) : "") + (x.unpaid ? ' <span class="adm-pill warn">Unpaid</span>' : "") + (mt(x) && st !== "rejected" ? ' <span class="adm-pill">Matches this payment</span>' : "") + '<br><small>Ends ' + esc(x.end_date || "") + ' \u00b7 <span style="color:' + c + '">' + (left < 0 ? "Expired " + (-left) + (left === -1 ? " day ago" : " days ago") : left === 0 ? "ends today" : left + (left === 1 ? " day left" : " days left")) + "</span></small></span>" + (st === "approved" ? (uz ? '<span class="adm-pill ok" title="Already extended from this payment">Extended' + (uz.months ? " +" + uz.months : "") + " \u2713</span>" : '<button class="ac-btn ac-sm" type="button" data-mpx="' + esc(r.mtid) + "|" + x.id + '">Extend</button>') : "") + "</div>";
+    }).join("");
+    return '<div class="mp-subs"><small class="mp-sh">Subscriptions of this customer' + (st === "pending" ? " \u00b7 approve the payment first, then you can extend here" : st === "approved" ? " \u00b7 payment verified, tap Extend" : "") + "</small>" + rows + "</div>";
+  }
   function mpDraw() {
     var box = $("#mplist"); if (!box) return;
-    if (!MP.length) { box.innerHTML = '<p class="ac-note">No submitted payments yet.</p>'; return; }
-    box.innerHTML = MP.map(function (r) {
+    if (!MP.length) { box.innerHTML = '<p class="ac-note">No submitted payments yet.</p>'; mpBar([]); return; }
+    var stOf = function (r) { return (r.manual && r.manual.status) || "pending"; }, cnt = { todo: 0, ok: 0, no: 0, all: MP.length };
+    MP.forEach(function (r) { var q = stOf(r); cnt[q === "pending" ? "todo" : q === "approved" ? "ok" : "no"]++; });
+    if (!MPF) MPF = cnt.todo ? "todo" : "all";
+    var qv = MPQ.trim().toLowerCase().replace(/\s+/g, ""), L = MP.filter(function (r) {
+      var q = stOf(r); if (MPF === "todo" && q !== "pending" || MPF === "ok" && q !== "approved" || MPF === "no" && q !== "rejected") return false;
+      if (!qv) return true; var m = r.manual || {};
+      return [m.tx, m.txn, r.name, r.email, r.phone, r.mtid, m.by, m.for].join(" ").toLowerCase().replace(/\s+/g, "").indexOf(qv) >= 0;
+    });
+    mpBar(cnt);
+    if (!L.length) { box.innerHTML = '<p class="ac-note">' + (qv ? "No payment matches that search." : MPF === "todo" ? "Nothing to check. All caught up." : "Nothing here.") + "</p>"; return; }
+    box.innerHTML = L.map(function (r) {
       var m = r.manual || {}, st = m.status || "pending", lk = m.kind === "link", when = new Date(m.at || r.created_at).toLocaleString("en-GB", { timeZone: "Asia/Dhaka", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
       var items = lk ? esc(m.for || "Payment link") : (r.items || []).map(function (l) { return esc((l.name || "") + (l.plan ? " · " + l.plan : "") + (l.q > 1 ? " ×" + l.q : "")); }).join("<br>");
       var pill = st === "pending" ? '<span class="adm-pill warn">To check</span>' : st === "approved" ? '<span class="adm-pill ok">Approved</span>' : '<span class="adm-pill">Rejected</span>';
@@ -2453,9 +2527,10 @@
       var wa = ph ? '<a class="ac-btn ac-sm" target="_blank" rel="noopener" href="https://wa.me/' + ph + "?text=" + encodeURIComponent(wmsg) + '">WhatsApp customer</a>' : "";
       var act = st === "pending" ? '<button class="ac-btn ac-sm" data-mpok="' + esc(r.mtid) + '" type="button">Approve</button> <button class="ac-btn ac-sm ac-ghost" data-mpno="' + esc(r.mtid) + '" type="button">Reject</button> ' : "";
       var diff = m.amt && Number(m.amt) !== Number(m.total) ? '<span class="mp-diff">Customer typed ৳' + esc(m.amt) + ", order is ৳" + esc(m.total) + "</span>" : "";
-      return '<div class="adm-rhr mp-card' + (r.dups && !r.dups.soft && st === "pending" ? " mp-flag" : "") + '"><div class="mp-top"><b>৳' + esc(m.total || "") + " · " + esc(m.method || "") + "</b> " + pill + (lk ? ' <span class="adm-pill">Payment link</span>' : "") + '</div><div class="mp-tx" title="Transaction ID"><span>Transaction ID</span><b>' + esc(m.tx || "") + "</b></div>" + mpDup(r) + diff + "<small>Sender " + esc(m.by || "") + " · " + esc(when) + " · ref " + esc(r.mtid) + "</small><br><small>" + esc(r.name || "") + " · " + esc(r.email || "") + " · " + esc(r.phone || "") + (r.coupon ? " · coupon " + esc(r.coupon) : "") + "</small><br><small>" + items + (m.note ? "<br>Note: " + esc(m.note) : "") + '</small><div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">' + act + wa + "</div></div>";
+      return '<div class="adm-rhr mp-card' + (r.dups && !r.dups.soft && st === "pending" ? " mp-flag" : "") + '"><div class="mp-top"><b>৳' + esc(m.total || "") + " · " + esc(m.method || "") + "</b> " + pill + (lk ? ' <span class="adm-pill">Payment link</span>' : "") + '</div><div class="mp-tx" title="Transaction ID"><span>Transaction ID</span><b>' + esc(m.tx || "") + "</b></div>" + mpDup(r) + diff + "<small>Sender " + esc(m.by || "") + " · " + esc(when) + " · ref " + esc(r.mtid) + "</small><br><small>" + esc(r.name || "") + " · " + esc(r.email || "") + " · " + esc(r.phone || "") + (r.coupon ? " · coupon " + esc(r.coupon) : "") + "</small><br><small>" + items + (m.note ? "<br>Note: " + esc(m.note) : "") + '</small>' + mpSubs(r, st) + '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">' + act + wa + "</div></div>";
     }).join("");
   }
+  if ($("#mpq")) $("#mpq").addEventListener("input", function () { MPQ = this.value; mpDraw(); });
   var mpd = $("#mpdlg"), mpCur = null;
   function mpOpen(kind, id) {
     var r = MP.filter(function (x) { return x.mtid === id; })[0]; if (!r || !mpd) return; var m = r.manual || {};
@@ -2487,6 +2562,26 @@
     });
   }
   document.addEventListener("click", function (e) {
+    var tf = e.target.closest("[data-mpf]");
+    if (tf) { MPF = tf.dataset.mpf; mpDraw(); return; }
+    var mx = e.target.closest("[data-mpx]");
+    if (mx) {
+      var pr = mx.dataset.mpx.split("|"), rr = MP.filter(function (y) { return y.mtid === pr[0]; })[0], sb0 = rr && (rr.subs || []).filter(function (y) { return String(y.id) === pr[1]; })[0];
+      if (rr && sb0) {
+        mx.disabled = true;   /* the list may be out of date (the customer may have renewed since): always extend from the current row */
+        api("?q=" + encodeURIComponent(sb0.email)).then(function (d) {
+          var sb = (d.rows || []).filter(function (y) { return String(y.id) === pr[1]; })[0];
+          if (!sb) throw new Error("not found");
+          var mm = rr.manual || {}, pmn = PAYM.filter(function (n) { return n.toLowerCase() === String(mm.method || "").toLowerCase(); })[0] || "";
+          /* the payment itself is already in the books (approved orders count as revenue), so "Amount received" stays empty: filling it would count the money twice */
+          xOpen(sb, { pm: pmn, tx: mm.tx || "" }); $("#xch").value = "Website"; mpX = { id: rr.mtid, sub: sb.id, amt: Number(mm.total) || 0 };
+          var sg = mpSuggest(sb, mm.total), note = "\u09f3" + (mm.total || 0) + " is already counted from this payment, so Amount received is left empty (filling it would count it twice).";
+          if (sg && sg.n) { $("#xmo").value = String(sg.n); xPrev(); }
+          $("#xhint").textContent = (sg ? sg.hint + " " : "") + note; $("#xhint").hidden = false;
+        }).catch(function () { toast("Could not load the latest details. Please try again.", 1); }).then(function () { mx.disabled = false; });
+      }
+      return;
+    }
     var ok = e.target.closest("[data-mpok]"), no = e.target.closest("[data-mpno]");
     if (ok) mpOpen("approve", ok.dataset.mpok); else if (no) mpOpen("reject", no.dataset.mpno);
   });
