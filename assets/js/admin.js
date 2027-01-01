@@ -2277,7 +2277,7 @@
   function rmMsg(t, bad) { var m = $("#rmm"); m.textContent = t || ""; m.className = "ac-msg" + (bad ? "" : " ok"); }
   function rmFill(tpl, r) {
     var mo = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"], d = new Date(r.end + "T00:00:00Z");
-    var pay = "www.streamx.bd/pay?" + (r.price > 0 ? "amt=" + Math.round(r.price) + "&" : "") + "for=" + encodeURIComponent(r.services) + (r.name ? "&name=" + encodeURIComponent(r.name) : "");
+    var pay = "www.streamx.bd/pay" + (r.price > 0 ? "?amt=" + Math.round(r.price) : "");   // amount only; a signed-in customer gets name, mobile and email filled in on the page
     var out = tpl.split("{name}").join(r.name || "there").split("{services}").join(r.services).split("{date}").join(d.getUTCDate() + " " + mo[d.getUTCMonth()] + " " + d.getUTCFullYear()).split("{left}").join(r.days === 0 ? "today" : r.days === 1 ? "tomorrow" : r.days > 1 ? "in " + r.days + " days" : r.days === -1 ? "yesterday" : r.days < -1 ? (-r.days) + " days ago" : "")
       .split("{balance}").join(Math.round(r.balance || 0).toLocaleString("en-US")).split("{price}").join(r.price > 0 ? "\u09f3" + Math.round(r.price).toLocaleString("en-US") : "the same as your current plan").split("{paylink}").join(pay);
     out = /streamx\.bd\/account/i.test(out) ? out : out.replace(/(from your StreamX account)(?!:)/i, "$1: www.streamx.bd/account");
@@ -2301,7 +2301,8 @@
       var acts = tone === "wait" ? '<button class="rmx-b rmx-g" type="button" data-i="' + i + '" data-c="later" data-undo="1">Cancel, remind again</button>'
         : (r.wa ? ch(i, "wa", "WhatsApp") : '<button class="rmx-b" disabled>No phone</button>') + ch(i, "email", "Email") + ch(i, "bell", "Bell") + '<button class="rmx-b rmx-g" type="button" data-i="' + i + '" data-c="later">Will renew later</button>';
       var pick = tone === "wait" ? "" : '<div class="rmx-pick" data-lp="' + i + '" hidden><span>Will renew by</span><button class="rmx-b" type="button" data-lq="' + addD(1) + '" data-i="' + i + '">Tomorrow</button><button class="rmx-b" type="button" data-lq="' + addD(3) + '" data-i="' + i + '">3 days</button><button class="rmx-b" type="button" data-lq="' + addD(7) + '" data-i="' + i + '">1 week</button><input class="ac-in" type="date" data-ld="' + i + '" min="' + RM.today + '" max="' + addD(60) + '" aria-label="Renew-by date"><button class="rmx-b rmx-p" type="button" data-lq="" data-i="' + i + '">Save date</button></div>';
-      return '<div class="rmx-row rmx-' + tone + '"><div class="rmx-who"><span class="rmx-av" aria-hidden="true">' + esc(init) + '</span><div class="rmx-info"><b>' + esc(r.name || r.email) + '</b><span class="rmx-sub">' + esc(r.services) + " \u00b7 ends " + esc(r.end) + (r.price > 0 ? " \u00b7 \u09f3" + Math.round(r.price) : "") + '</span><span class="rmx-sub">' + emailCp(r.email) + '</span><span class="rmx-sub">' + (r.phone ? phoneCp(r.phone) : "no phone") + '</span>' + chatBtns(r, true) + '</div></div><div class="rmx-side">' + pills + '</div><div class="rmx-act">' + acts + "</div>" + pick + "</div>";
+      var ring = tone === "wait" ? 0 : r.days < 0 ? 100 : Math.round((1 - Math.min(r.days, 7) / 7) * 88 + 12);   /* fuller ring = more urgent */
+      return '<div class="rmx-row rmx-' + tone + '"><div class="rmx-who"><span class="rmx-av" style="--p:' + ring + '" aria-hidden="true">' + esc(init) + '</span><div class="rmx-info"><b>' + esc(r.name || r.email) + '</b><span class="rmx-sub">' + esc(r.services) + " \u00b7 ends " + esc(r.end) + (r.price > 0 ? " \u00b7 \u09f3" + Math.round(r.price) : "") + '</span><span class="rmx-sub">' + emailCp(r.email) + '</span><span class="rmx-sub">' + (r.phone ? phoneCp(r.phone) : "no phone") + '</span>' + chatBtns(r, true) + '</div></div><div class="rmx-side">' + pills + '</div><div class="rmx-act">' + acts + "</div>" + pick + "</div>";
     }
     var PD = RM.payDue || [], RD = RM.ready || [];
     var TABS = [
@@ -2357,7 +2358,15 @@
     }
     var tabs = '<div class="rm-tabs" role="tablist" aria-label="Reminder lists">' + TABS.map(function (x) { return '<button type="button" role="tab" class="rm-tab rm-t-' + x.k + (x.k === RMV.tab ? " on" : "") + (cnt[x.k] ? "" : " zero") + '" data-rmtab="' + x.k + '" aria-selected="' + (x.k === RMV.tab) + '">' + x.t + "<b>" + cnt[x.k] + "</b></button>"; }).join("") + "</div>";
     var tools = '<div class="rm-tools"' + (cnt[RMV.tab] > 8 || RMV.q ? "" : " hidden") + '><input class="ac-in" id="rmq" type="search" placeholder="Search name, email, phone or service" autocomplete="off" value="' + esc(RMV.q) + '" aria-label="Search this list"></div><p class="ac-note rm-hint" id="rmhint"></p>';
-    L.innerHTML = warn + tabs + tools + '<div id="rmbody"></div>';
+    var money = function (ix) { return ix.reduce(function (a, i) { return a + (Number(RM.rows[i].price) || 0); }, 0); };
+    var KP = [
+      ["today", "Expiring soon", grp.soon.length, "today to 3 days left", "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0"],
+      ["soon", "Upcoming", grp.up.length, "4 to 7 days left", "M4 7h16v13H4zM4 11h16M8 3v4M16 3v4"],
+      ["exp", "Expired", grp.exp.length, "not renewed yet", "M12 8v5M12 16.5v.5M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"],
+      ["rev", "Revenue to renew", "\u09f3" + Math.round(money(grp.soon) + money(grp.up) + money(grp.exp)).toLocaleString("en-US"), "across all three lists", "M4 17l5-5 4 4 7-8M15 8h5v5"]
+    ];
+    var kpi = '<div class="rmk">' + KP.map(function (k) { return '<div class="rmk-c rmk-' + k[0] + '"><span class="rmk-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + k[4] + '"/></svg></span><div><small>' + k[1] + '</small><b>' + k[2] + '</b><em>' + k[3] + "</em></div></div>"; }).join("") + "</div>";
+    L.innerHTML = warn + kpi + tabs + tools + '<div id="rmbody"></div>';
     rmBodyFn = body; body();
   }
   /* Ready to delete (Reminders): bulk delete with one password check; each user goes through the normal delete on the server (vault, sheet, activity). */

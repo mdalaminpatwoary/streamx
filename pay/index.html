@@ -63,14 +63,16 @@
 (function(){
   var p=new URLSearchParams(location.search),amt=Math.round(Number(p.get("amt")))||0,what=(p.get("for")||"").slice(0,140);
   if(amt<1||amt>1000000)amt=0;
+  var signed=false;try{var st=localStorage.getItem("sx_session");if(st){var so=JSON.parse(atob(st.split(".")[0].replace(/-/g,"+").replace(/_/g,"/")));signed=!!(so&&so.t==="sess"&&so.exp>Date.now()&&so.e)}}catch(e){}
+  var ask=!amt&&(!!what||signed);   /* no amount in the link (old link, or price not known): a signed-in customer types the amount and their details are filled in */
   var tk=function(n){return "৳"+n.toLocaleString("en-US")};
   if(amt){document.getElementById("ppAmt").hidden=false;document.getElementById("ppTotal").textContent=tk(amt);if(what)document.getElementById("ppFor").textContent="Payment for "+what}
   var pm=PayMethods.mount(document.getElementById("ppMount"),{
     getTotal:function(){return amt||null},
-    askAmount:false,
-    contact:!!amt,
-    submit:amt?async function(m){
-      var r=await fetch("/api/checkout",{method:"POST",headers:(function(){var t="";try{t=localStorage.getItem("sx_session")||""}catch(e){}return t?{"Content-Type":"application/json",Authorization:"Bearer "+t}:{"Content-Type":"application/json"}})(),body:JSON.stringify({linkpay:true,amount:amt,for:what,name:m.name,phone:m.phone,email:m.email,manual:{method:m.method,tx:m.tx}})});
+    askAmount:ask,
+    contact:!!amt||ask,
+    submit:(amt||ask)?async function(m){
+      var r=await fetch("/api/checkout",{method:"POST",headers:(function(){var t="";try{t=localStorage.getItem("sx_session")||""}catch(e){}return t?{"Content-Type":"application/json",Authorization:"Bearer "+t}:{"Content-Type":"application/json"}})(),body:JSON.stringify({linkpay:true,amount:amt||Math.round(Number(m.amt))||0,for:what,name:m.name,phone:m.phone,email:m.email,manual:{method:m.method,tx:m.tx}})});
       var j=await r.json().catch(function(){return {}});
       if(!r.ok||!j.manual)throw new Error(j.error||"Could not submit. Please use WhatsApp instead.");
       return j;
@@ -89,7 +91,7 @@
     try{var t=localStorage.getItem("sx_session");if(t){var o=JSON.parse(atob(t.split(".")[0].replace(/-/g,"+").replace(/_/g,"/")));if(o&&o.t==="sess"&&o.exp>Date.now()&&o.e)se=String(o.e)}}catch(e){}
     try{b=JSON.parse(localStorage.getItem("sx_buyer")||"{}")||{}}catch(e){}
     var ph=function(v){v=String(v||"").replace(/[^0-9+]/g,"");return v.replace(/^\+?880/,"0").slice(0,20)};
-    if(!amt)return;
+    if(!amt&&!ask)return;
     pm.setContact({phone:ph(b.p),email:se||String(b.e||""),locked:!!se});
     if(se){try{fetch("/api/account?a=me",{headers:{Authorization:"Bearer "+localStorage.getItem("sx_session")},cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(d){var pr=d&&d.profile;if(!pr)return;if(pr.name)pm.setName(String(pr.name).slice(0,60));pm.setContact({phone:ph(pr.phone),email:se,locked:true})}).catch(function(){})}catch(e){}}
   })();

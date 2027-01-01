@@ -33,7 +33,7 @@ const ACCT = "www.streamx.bd/account";
 const withAcct = (t) => (/streamx\.bd\/account/i.test(t) ? t : String(t).replace(/(from your StreamX account)(?!:)/i, "$1: " + ACCT));
 function fill(tpl, r) {
   const low = r.auto && !r.covered && r.price > 0 ? "\n\nAuto-renew is on for your account, but your balance (৳" + Number(Math.round(r.balance || 0)).toLocaleString("en-US") + ") is lower than the renewal price. Add balance in My account → Balance and we will renew it for you automatically." : "";
-  const pay = "www.streamx.bd/pay?" + (r.price > 0 ? "amt=" + Math.round(r.price) + "&" : "") + "for=" + encodeURIComponent(r.services) + (r.name ? "&name=" + encodeURIComponent(r.name) : "");
+  const pay = "www.streamx.bd/pay" + (r.price > 0 ? "?amt=" + Math.round(r.price) : "");   // amount only; a signed-in customer gets name, mobile and email filled in on the page
   let out = (String(tpl)
     .split("{name}").join(r.name || "there").split("{services}").join(r.services).split("{date}").join(fmt(r.end)).split("{left}").join(r.days === 0 ? "today" : r.days === 1 ? "tomorrow" : r.days > 1 ? "in " + r.days + " days" : r.days === -1 ? "yesterday" : r.days < -1 ? (-r.days) + " days ago" : "")
     .split("{balance}").join(Math.round(r.balance || 0).toLocaleString("en-US")).split("{price}").join(r.price > 0 ? "৳" + Number(Math.round(r.price)).toLocaleString("en-US") : "the same as your current plan").split("{paylink}").join(pay));
@@ -111,7 +111,7 @@ async function payDue(today) {
   try { ((await db.rest("GET", "profiles?select=email,name,phone&limit=5000")) || []).forEach((p) => { profiles[norm(p.email)] = p; }); } catch (e) { /* optional */ }
   return rows.map((r) => {
     const p = profiles[norm(r.email)] || {}, name = String(p.name || r.name || "").trim(), phone = String(p.phone || r.phone || "").trim(), days = r.pay_due ? diff(today, r.pay_due) : null, agreed = Number(r.price) || 0, nm = Number(r.due_amount) > 0, price = nm ? Number(r.due_amount) : agreed;
-    const pay = "www.streamx.bd/pay?" + (price > 0 ? "amt=" + Math.round(price) + "&" : "") + "for=" + encodeURIComponent(r.service) + (name ? "&name=" + encodeURIComponent(name) : "");
+    const pay = "www.streamx.bd/pay" + (price > 0 ? "?amt=" + Math.round(price) : "");   // amount only; a signed-in customer gets name, mobile and email filled in on the page
     const msg = "Hi " + (name || "there") + ",\n\nA friendly reminder: the payment for your " + r.service + (r.plan ? " (" + r.plan + ")" : "") + (price > 0 ? " (৳" + Number(Math.round(price)).toLocaleString("en-US") + ")" : "") + (days == null ? " is still unpaid" : days < 0 ? " was due on " + fmt(r.pay_due) : days === 0 ? " is due today" : " is due on " + fmt(r.pay_due)) + ".\n\nYou can pay here: " + pay + " or from your StreamX account.\n\nThank you for choosing StreamX!";
     return { id: r.id, name, email: norm(r.email), phone, service: r.service, plan: r.plan || "", price, agreed, nm, due: r.pay_due, days, end: r.end_date, reseller: r.reseller_email || "", msg, wa: waLink(phone, msg) };
   }).sort((a, b) => (a.days == null ? 9999 : a.days) - (b.days == null ? 9999 : b.days));

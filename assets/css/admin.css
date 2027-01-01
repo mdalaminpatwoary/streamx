@@ -993,3 +993,46 @@ button.ovw-tile{cursor:pointer;transition:transform .18s,border-color .18s}butto
   }
 }
 @media (prefers-reduced-motion:reduce){.vr-sw,.vr-sw i,.vr-x svg,.vk button,.vr{transition:none}.vk button:hover{transform:none}}
+
+/* ---- Reminders: premium look (header, stat cards, tabs, rows, message editor) ---- */
+.rmh{display:flex;align-items:center;gap:14px;margin:0 0 6px}
+.rmh .adm-h{display:block;font-size:20px;letter-spacing:-.01em}
+.rmh-s{display:block;margin-top:3px;font-size:13.5px;color:var(--mut)}
+.rmh-i{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#ff5b4d,#c9241a);box-shadow:0 10px 24px -10px rgba(237,49,36,.9),inset 0 1px 0 rgba(255,255,255,.25)}
+.rmh-i svg{width:22px;height:22px}
+[data-p="rmd"] .adm-btns{display:flex;flex-wrap:wrap;gap:8px}
+[data-p="rmd"] .adm-btns .ac-btn{border-radius:10px;background:rgba(255,255,255,.05);border:1px solid var(--line);color:#dfe4f6;box-shadow:none;transition:background .2s,border-color .2s,transform .2s}
+[data-p="rmd"] .adm-btns .ac-btn:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.28);transform:translateY(-1px)}
+[data-p="rmd"] .adm-btns #rma{background:linear-gradient(135deg,#ff5b4d,#d42a1d);border-color:transparent;color:#fff;box-shadow:0 10px 22px -12px rgba(237,49,36,.95)}
+[data-p="rmd"] .adm-btns #rma:hover{background:linear-gradient(135deg,#ff7468,#e0372a)}
+.rmk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:4px 0 18px}
+.rmk-c{--t:#6ea8ff;position:relative;display:flex;align-items:center;gap:13px;padding:15px 16px;border-radius:16px;border:1px solid color-mix(in srgb,var(--t) 28%,var(--line));background:radial-gradient(120% 140% at 0% 0%,color-mix(in srgb,var(--t) 16%,transparent),transparent 62%),rgba(255,255,255,.025);overflow:hidden;transition:transform .25s,border-color .25s}
+.rmk-c:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--t) 55%,var(--line))}
+.rmk-c:after{content:"";position:absolute;right:-26px;top:-26px;width:90px;height:90px;border-radius:50%;background:color-mix(in srgb,var(--t) 14%,transparent);filter:blur(18px);pointer-events:none}
+.rmk-today{--t:#ffb86b}.rmk-soon{--t:#6ea8ff}.rmk-exp{--t:#ff6b6b}.rmk-rev{--t:#34c759}
+.rmk-i{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--t);background:color-mix(in srgb,var(--t) 16%,transparent);border:1px solid color-mix(in srgb,var(--t) 40%,transparent)}
+.rmk-i svg{width:19px;height:19px}
+.rmk-c small{display:block;font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.rmk-c b{display:block;margin:2px 0 1px;font-size:26px;line-height:1.1;letter-spacing:-.02em;color:#fff;font-variant-numeric:tabular-nums}
+.rmk-c em{display:block;font-style:normal;font-size:12px;color:var(--mut)}
+@media(max-width:900px){.rmk{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.rmk{gap:8px}.rmk-c{padding:12px;gap:10px}.rmk-i{width:34px;height:34px}.rmk-c b{font-size:22px}}
+.rm-tabs{padding:5px;gap:6px;border-radius:16px;background:rgba(255,255,255,.035);border:1px solid var(--line)}
+.rm-tab{border-color:transparent;background:transparent;transition:background .2s,color .2s,box-shadow .2s}
+.rm-tab:hover{background:rgba(255,255,255,.07);border-color:transparent}
+.rm-tab.on{background:linear-gradient(135deg,#fff,#dfe4f6);box-shadow:0 8px 20px -10px rgba(255,255,255,.55)}
+.rmx-row{border-radius:16px;background:linear-gradient(90deg,color-mix(in srgb,var(--t) 9%,transparent),transparent 38%),rgba(255,255,255,.028);box-shadow:0 1px 0 rgba(255,255,255,.04) inset;transition:transform .2s,background .2s,border-color .2s}
+.rmx-row:hover{transform:translateY(-1px);border-color:color-mix(in srgb,var(--t) 40%,var(--line))}
+.rmx-av{position:relative;width:44px;height:44px;border:0;background:conic-gradient(var(--t) calc(var(--p,0)*1%),rgba(255,255,255,.1) 0);color:#fff;font-size:15px;isolation:isolate}
+.rmx-av:before{content:"";position:absolute;inset:3px;border-radius:50%;background:#141a33;z-index:-1}
+.rmx-pill{backdrop-filter:blur(4px)}
+.rmx-b{border-radius:10px}
+.rmx-act .rmx-b:first-child:not(:disabled):not(.rm-ok):not(.rmx-g){border-color:rgba(37,211,102,.35)}
+.rmx-av:not([style]){background:conic-gradient(var(--t),var(--t))}   /* rows without a countdown (Pay later) get a solid ring in the row colour */
+#rmed{padding:6px 2px 0}
+#rmed>label{display:flex;align-items:center;gap:9px;margin:18px 0 8px;font-size:12.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#dfe4f6}
+#rmed>label:before{content:"";width:8px;height:8px;border-radius:50%;background:linear-gradient(135deg,#ff5b4d,#ffb86b);box-shadow:0 0 0 4px rgba(255,91,77,.14)}
+#rmed textarea{border-radius:14px;line-height:1.55;background:rgba(255,255,255,.03)}
+#rmed .rm-pv{position:relative;max-width:560px;margin:12px 0 0 6px;padding:10px 14px 12px;border-radius:4px 16px 16px 16px;background:#0b3d35;border:1px solid rgba(37,211,102,.25);color:#e7fff5;font-size:13.5px;line-height:1.5;box-shadow:0 8px 22px -14px rgba(0,0,0,.8)}
+#rmed .rm-pv:before{content:"WhatsApp preview";display:block;margin-bottom:5px;font-size:10.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#7ee2b0}
+#rmm:empty{display:none}[data-p="rmd"] .adm-btns{margin-bottom:6px!important}@media(max-width:560px){[data-p="rmd"] .adm-btns .ac-btn{flex:1 1 calc(50% - 8px)}}
