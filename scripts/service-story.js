@@ -69,8 +69,9 @@ const devStrip = tv => `<div class="nfc-dev" data-tv="${tv ? 1 : 0}" aria-label=
 const CHK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
 const packCard = ({ k, i, p, s, buy, esc, taka, unit, dev }) => {
   const top = (dev ? k.f.filter(notDev) : k.f).slice(0, 4), txt = [k.sub, k.tag].concat(k.f).join(" ");
+  const rn = (module.exports.RENEW || {})[[p.name, "Packs", k.n].join("|")];   /* catalog RENEW: what an existing customer pays to renew */
   return `<article class="nfp-card nfc2-card sp-rv"><header><h3>${esc(k.n)}</h3><span class="nfp-tag">${esc(k.tag)}</span></header>
-     <div class="nfp-price nfc2-price"><small class="nfc2-unit">${esc(unit)}</small><div class="nfp-pr nfc2-line" data-k="0"><b>${taka(k.p)}</b>${k.old ? `<s>${taka(k.old)}</s><u>Save ${taka(k.old - k.p)}</u>` : ""}</div></div>
+     <div class="nfp-price nfc2-price"><small class="nfc2-unit">${esc(unit)}</small><div class="nfp-pr nfc2-line" data-k="0"><b>${taka(k.p)}</b>${k.old ? `<s>${taka(k.old)}</s><u>Save ${taka(k.old - k.p)}</u>` : ""}</div>${rn > 0 && rn < k.p ? `<p class="nfc2-rn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5"/></svg>Renews at <b>${taka(rn)}</b> / month</p>` : ""}</div>
      ${dev ? devStrip(!/no TV/i.test(txt) && /\bTV\b/.test(txt)) : ""}
      <ul class="nfp-ft">${top.map(x => `<li>${CHK}${esc(x)}</li>`).join("")}</ul>
      ${moreBtn(k.f, [], CHK, esc)}
