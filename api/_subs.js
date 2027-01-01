@@ -57,7 +57,17 @@ async function addSub(s) {
     try { const last = await rest("GET", "subscriptions?manual_id=not.is.null&select=manual_id&order=id.desc&limit=1"); const n = last && last[0] ? parseInt(String(last[0].manual_id).replace(/\D/g, ""), 10) || 0 : 0; mid = String(n + 1); } catch (e) { mid = null; }
   }
   let out;
-  if (mid) { try { out = await rest("POST", url, [Object.assign({}, row, { manual_id: mid })], pref); } catch (e) { console.error("manual id not saved", e && e.message); out = null; } }
+  if (mid) {
+    // Two hand-added purchases saved at the same moment can pick the same next number: on that clash (and only for a freshly numbered purchase) take the next free number, up to 3 times.
+    for (let tries = 0; tries < (s.manual_id ? 1 : 4) && !out; tries++) {
+      try { out = await rest("POST", url, [Object.assign({}, row, { manual_id: mid })], pref); }
+      catch (e) {
+        const clash = /23505|manual_id/.test(String(e && e.message));
+        if (!s.manual_id && clash && /^\d+$/.test(mid)) { mid = String(Number(mid) + 1); continue; }
+        console.error("manual id not saved", e && e.message); break;
+      }
+    }
+  }
   if (!out) out = await rest("POST", url, [row], pref);
   return (out && out[0]) || null;
 }
