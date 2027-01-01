@@ -6,10 +6,10 @@ const subs = require("./_subs");
 
 const STAGES = { d7: { days: 7, label: "4 to 7 days before" }, d3: { days: 3, label: "2 to 3 days before" }, d1: { days: 1, label: "1 day before" }, d0: { days: 0, label: "Due today" }, dm1: { days: -1, label: "1 day after" } };   // the list shows everyone ending within 7 days; the automatic mail goes at about 7 days and at 1 day before
 const DEFAULTS = {
-  d7: "Hi {name},\n\nYour {services} subscription expires on {date} ({left}). Renewal price: {price}.\n\nTo renew and keep your access without any break, pay here: {paylink} or pay from your StreamX account. You can also add balance there and switch on auto-renew.\n\nThank you for choosing StreamX!",
-  d3: "Hi {name},\n\nYour {services} subscription expires on {date} ({left}). Renewal price: {price}.\n\nPlease renew soon to avoid any interruption: pay here: {paylink} or pay from your StreamX account.\n\nThank you for choosing StreamX!",
-  d1: "Hi {name},\n\nYour {services} subscription expires tomorrow ({date}), and access will pause after that. Renewal price: {price}.\n\nRenew now to keep it running: pay here: {paylink} or pay from your StreamX account. You can also add balance there and switch on auto-renew.\n\nThank you for choosing StreamX!",
-  d0: "Hi {name},\n\nYour {services} subscription expires today ({date}), and access will pause after today. Renewal price: {price}.\n\nWant to continue? Just reply to this message, pay here: {paylink} or pay from your StreamX account.\n\nThank you for choosing StreamX!",
+  d7: "Hi {name},\n\nYour {services} subscription expires on {date} ({left}). Renewal price: {price}.\n\nTo renew and keep your access without any break, pay here: {paylink} or pay from your StreamX account. You can also add balance there and switch on auto-renew.\n\nPay online or from your balance on time and get cashback rewards.\n\nThank you for choosing StreamX!",
+  d3: "Hi {name},\n\nYour {services} subscription expires on {date} ({left}). Renewal price: {price}.\n\nPlease renew soon to avoid any interruption: pay here: {paylink} or pay from your StreamX account.\n\nPay online or from your balance on time and get cashback rewards.\n\nThank you for choosing StreamX!",
+  d1: "Hi {name},\n\nYour {services} subscription expires tomorrow ({date}), and access will pause after that. Renewal price: {price}.\n\nRenew now to keep it running: pay here: {paylink} or pay from your StreamX account. You can also add balance there and switch on auto-renew.\n\nPay online or from your balance on time and get cashback rewards.\n\nThank you for choosing StreamX!",
+  d0: "Hi {name},\n\nYour {services} subscription expires today ({date}), and access will pause after today. Renewal price: {price}.\n\nWant to continue? Just reply to this message, pay here: {paylink} or pay from your StreamX account.\n\nPay online or from your balance on time and get cashback rewards.\n\nThank you for choosing StreamX!",
   bal: "Hi {name},\n\nYour {services} subscription expires on {date} ({left}). Renewal price: {price}.\n\nGood news: your StreamX balance (৳{balance}) already covers it. Turn on auto-renew and it will renew by itself, with nothing to pay and no interruption: www.streamx.bd/account (My account → Balance → Auto-renew).\n\nThank you for choosing StreamX!",
   dm1: "Hi {name},\n\nYour {services} subscription expired on {date} ({left}). Renewal price: {price}.\n\nWe will be closing your account soon. Want to continue? Just reply to this message to renew, pay here: {paylink} or pay from your StreamX account.\n\nThank you for choosing StreamX!"
 };
@@ -28,20 +28,16 @@ async function templates() {
   return { text: out, custom };
 }
 
-/* The on-time renewal bonus: 2% cashback goes back to the customer's balance when they renew before the plan ends or on its last day. */
 /* Every reminder points to the account page. Texts saved in the admin before this was added get the link after "from your StreamX account". */
 const ACCT = "www.streamx.bd/account";
 const withAcct = (t) => (/streamx\.bd\/account/i.test(t) ? t : String(t).replace(/(from your StreamX account)(?!:)/i, "$1: " + ACCT));
 function fill(tpl, r) {
-  const bonus = !r.canAuto && (r.stage === "d7" || r.stage === "d3" || r.stage === "d1" || r.stage === "d0") && r.price > 0 ? "Pay online or from your balance on time and get cashback rewards." : "";
   const low = r.auto && !r.covered && r.price > 0 ? "\n\nAuto-renew is on for your account, but your balance (৳" + Number(Math.round(r.balance || 0)).toLocaleString("en-US") + ") is lower than the renewal price. Add balance in My account → Balance and we will renew it for you automatically." : "";
   const pay = "www.streamx.bd/pay?" + (r.price > 0 ? "amt=" + Math.round(r.price) + "&" : "") + "for=" + encodeURIComponent(r.services) + (r.name ? "&name=" + encodeURIComponent(r.name) : "");
   let out = (String(tpl)
     .split("{name}").join(r.name || "there").split("{services}").join(r.services).split("{date}").join(fmt(r.end)).split("{left}").join(r.days === 0 ? "today" : r.days === 1 ? "tomorrow" : r.days > 1 ? "in " + r.days + " days" : r.days === -1 ? "yesterday" : r.days < -1 ? (-r.days) + " days ago" : "")
     .split("{balance}").join(Math.round(r.balance || 0).toLocaleString("en-US")).split("{price}").join(r.price > 0 ? "৳" + Number(Math.round(r.price)).toLocaleString("en-US") : "the same as your current plan").split("{paylink}").join(pay));
-  out = withAcct(out).split("\n").filter((ln) => !/\d+(\.\d+)?\s*%\s*cash\s?back/i.test(ln)).join("\n").replace(/\n{3,}/g, "\n\n").trim();   // old saved texts mention an outdated cashback %: the one current line is added below
-  // the bonus line goes before the sign-off ("Thank you for choosing StreamX!") when the text has one
-  if (bonus) { const ps = out.split(/\n{2,}/), last = ps.length > 1 && /^Thank you/i.test(ps[ps.length - 1]) ? ps.pop() : ""; ps.push(bonus); if (last) ps.push(last); out = ps.join("\n\n"); }
+  out = withAcct(out).replace(/\n{3,}/g, "\n\n").trim();   // everything else (including any cashback line) comes from the message text you edit in Admin
   return out + low;
 }
 
