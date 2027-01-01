@@ -889,16 +889,25 @@
     if (fd && confirm("Delete this for good? It cannot be restored after this.")) api("?bin=" + fd.dataset.bdel, { method: "DELETE" }).then(function () { toast("Deleted for good"); binList(); }).catch(function (er) { toast(er.message, true); });
   });
   /* ---------- Share Profile accounts (one account, several customers) ---------- */
-  var SH = { R: [], W: [] }, SF = "";   /* SF: share filter "", free, full, off */
+  var SH = { R: [], W: [] }, SF = "", SSV = "";   /* SF: share filter "", free, full, off. SSV: the service shown on the Share Profile tab */
+  var SVK = function (x) { return x.key || (/hbo/i.test(x.service || "") ? "HBO Max" : "Netflix"); };
   function shareRender() {
-    var R = SH.R, W = SH.W, qv = (($("#sq") || {}).value || "").trim().toLowerCase(), td = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
+    var RA = SH.R, WA = SH.W, qv = (($("#sq") || {}).value || "").trim().toLowerCase(), td = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
+    /* One service at a time. Netflix and HBO Max always show; any service that appears in the data later gets its own card automatically. */
+    var names = ["Netflix", "HBO Max"]; RA.concat(WA).forEach(function (x) { var k = SVK(x); if (names.indexOf(k) < 0) names.push(k); });
+    if (!SSV || names.indexOf(SSV) < 0) { var bw = names.map(function (n) { return WA.filter(function (w) { return SVK(w) === n; }).length; }); SSV = names[bw.indexOf(Math.max.apply(null, bw))] || names[0]; }
+    var R = RA.filter(function (v) { return SVK(v) === SSV; }), W = WA.filter(function (w) { return SVK(w) === SSV; });
+    $("#ssv").innerHTML = names.map(function (n) {
+      var ra = RA.filter(function (v) { return SVK(v) === n; }), wn = WA.filter(function (w) { return SVK(w) === n; }).length, fr = ra.reduce(function (t, v) { return t + (v.active ? Math.max(0, v.slots - v.used) : 0); }, 0), on = n === SSV;
+      return '<button type="button" class="vsv-c' + (on ? " on" : "") + '" data-ssv="' + esc(n) + '" aria-pressed="' + (on ? "true" : "false") + '"><span class="vr-av" aria-hidden="true" style="background:' + mailBg(n, "") + '">' + esc(n.charAt(0).toUpperCase()) + '</span><span class="vsv-t"><b>' + esc(n) + "</b><small>" + ra.length + " account" + (ra.length === 1 ? "" : "s") + " \u00b7 " + fr + " slot" + (fr === 1 ? "" : "s") + " free</small></span>" + (wn ? '<i class="vsv-w" title="' + wn + ' waiting for an account"><b>' + wn + "</b><span> waiting</span></i>" : "") + "</button>";
+    }).join("");
     var isFree = function (v) { return v.active && v.used < v.slots; }, isFull = function (v) { return v.active && v.used >= v.slots; };
     var free = R.reduce(function (t, v) { return t + (v.active ? Math.max(0, v.slots - v.used) : 0); }, 0);
     var exp = R.reduce(function (t, v) { return t + (v.customers || []).filter(function (c) { return String(c.end_date) < td; }).length; }, 0);
     var cnt = { "": R.length, free: R.filter(isFree).length, full: R.filter(isFull).length, off: R.filter(function (v) { return !v.active; }).length };
     [].forEach.call(document.querySelectorAll("#schips [data-sf]"), function (b) { var k = b.dataset.sf; b.classList.toggle("on", k === SF); b.setAttribute("aria-pressed", k === SF ? "true" : "false"); b.querySelector("i").textContent = cnt[k]; b.querySelector("em").textContent = k === "free" ? free + " slot" + (free === 1 ? "" : "s") + " free" : k === "full" && exp ? exp + " expired inside" : ""; });
-    var tn = $("#vtn2"); tn.textContent = R.length + (W.length ? " \u00b7 " + W.length + " waiting" : ""); tn.classList.toggle("warn", !!W.length);
-    var sm = $("#ssum"), msg = []; if (R.length && free < 5) msg.push("Running low: only " + free + " free slot" + (free === 1 ? "" : "s") + " left. Add an account."); if (exp) msg.push(exp + " expired customer" + (exp === 1 ? " is" : "s are") + " still holding a slot. Delete them in Users to free it.");
+    var tn = $("#vtn2"); tn.textContent = RA.length + (WA.length ? " \u00b7 " + WA.length + " waiting" : ""); tn.classList.toggle("warn", !!WA.length);
+    var sm = $("#ssum"), msg = []; if (R.length && free < 5) msg.push("Running low on " + SSV + ": only " + free + " free slot" + (free === 1 ? "" : "s") + " left. Add an account."); if (exp) msg.push(exp + " expired customer" + (exp === 1 ? " is" : "s are") + " still holding a slot. Delete them in Users to free it.");
     sm.hidden = !msg.length; sm.textContent = msg.join(" ");
     var open = R.filter(isFree);
     $("#swait").innerHTML = W.length ? '<div class="vwait"><div class="vwait-h"><b>Waiting for an account</b><i>' + W.length + "</i></div>" + W.map(function (w) {
@@ -920,12 +929,14 @@
         (cu.length ? '<div class="vcu"><div class="vcu-h">Customers (' + cu.length + ")" + (ne ? ' <span class="vcu-x">' + ne + " expired: delete to free the slot</span>" : "") + "</div>" + cu.map(function (c) { var ex = String(c.end_date) < td; return '<div class="vcu-r' + (ex ? " ex" : "") + '"><span>' + esc(c.name || c.email) + "</span><small>" + esc(c.email) + " \u00b7 " + esc(c.plan) + "</small><em>" + (ex ? "Expired " : "until ") + esc(String(c.end_date)) + "</em></div>"; }).join("") + "</div>" : '<p class="vr-who">No customers on this account yet.</p>') +
         '<div class="vr-foot"><button type="button" class="vr-del" data-sdel="' + v.id + '" aria-label="Delete account ' + esc(v.email) + '">Delete account</button></div></div></div>';
     };
+    var matchQ = function (v) { return (v.email + " " + (v.customers || []).map(function (c) { return c.email + " " + (c.name || "") + " " + c.plan; }).join(" ")).toLowerCase().indexOf(qv) >= 0; };
+    var otherHits = function () { var m = {}; RA.forEach(function (v) { if (SVK(v) !== SSV && matchQ(v)) m[SVK(v)] = (m[SVK(v)] || 0) + 1; }); return Object.keys(m).map(function (k) { return ' <button type="button" class="vsv-go" data-ssv="' + esc(k) + '">Show ' + m[k] + " in " + esc(k) + "</button>"; }).join(""); };
     var RK = function (v) { return !v.active ? 2 : v.used >= v.slots ? 1 : 0; };
     var hit = R.filter(function (v) { if (SF === "free" && !isFree(v)) return false; if (SF === "full" && !isFull(v)) return false; if (SF === "off" && v.active) return false; if (!qv) return true; return (v.email + " " + (v.customers || []).map(function (c) { return c.email + " " + (c.name || "") + " " + c.plan; }).join(" ")).toLowerCase().indexOf(qv) >= 0; })
       .sort(function (a, b) { return RK(a) - RK(b); });
     var sn = $("#sqn"); if (sn) sn.textContent = (qv || SF) && R.length ? hit.length + " of " + R.length : "";
     var shown = hit.slice(0, LIM.s);
-    $("#slist").innerHTML = !R.length ? '<p class="ac-note">No Share Profile accounts yet. They appear here by themselves once a customer has a Share Profile login.</p>' : !hit.length ? '<p class="ac-note">' + (qv ? "No account or customer matches that." : "No accounts in this view.") + "</p>" : shown.map(rowH).join("") + (hit.length > shown.length ? '<button type="button" class="vmore" data-vmore="s">Show all ' + hit.length + " accounts <i>" + (hit.length - shown.length) + " more</i></button>" : "");
+    $("#slist").innerHTML = !R.length ? '<p class="ac-note">No ' + esc(SSV) + ' Share Profile accounts yet. They appear here by themselves once a customer has a' + (/^([aeiou]|hbo)/i.test(SSV) ? "n " : " ") + esc(SSV) + ' Share Profile login, or add one with Add account.</p>' : !hit.length ? '<p class="ac-note">' + (qv ? "No " + esc(SSV) + " account or customer matches that." + otherHits() : "No accounts in this view.") + "</p>" : shown.map(rowH).join("") + (hit.length > shown.length ? '<button type="button" class="vmore" data-vmore="s">Show all ' + hit.length + " accounts <i>" + (hit.length - shown.length) + " more</i></button>" : "");
     refocus(document.getElementById("slist"));
   }
   function shareList() {
@@ -974,7 +985,9 @@
   function refocus(root) { if (!LF || !root) return; var sel = LF; LF = ""; if (document.activeElement && document.activeElement !== document.body) return; var t = root.querySelector(sel); if (t && !t.disabled) t.focus(); }
   document.addEventListener("click", function (e) {
     var vo = e.target.closest("[data-vopen]");
-    if (vo) { var pd = document.getElementById(vo.dataset.vopen); if (pd) { pd.open = !pd.open; vo.setAttribute("aria-expanded", pd.open ? "true" : "false"); if (pd.open) { var fi = pd.querySelector("input,textarea"); if (fi) fi.focus(); } } return; }
+    if (vo) { var pd = document.getElementById(vo.dataset.vopen); if (pd) { pd.open = !pd.open; vo.setAttribute("aria-expanded", pd.open ? "true" : "false"); if (pd.open) { if (pd.id === "sadd" && SSV) { var ss = pd.querySelector("select[name=service]"); if (ss && [].some.call(ss.options, function (o) { return o.value === SSV; })) ss.value = SSV; } var fi = pd.querySelector("input,textarea"); if (fi) fi.focus(); } } return; }
+    var sv = e.target.closest("[data-ssv]");
+    if (sv) { SSV = sv.dataset.ssv; SF = ""; LIM.s = L0(); shareRender(); return; }
     var vm = e.target.closest("[data-vmore]");
     if (vm) { if (vm.dataset.vmore === "v") { LIM.v = 1e9; vaultDraw(); } else { LIM.s = 1e9; shareRender(); } return; }
     var vx = e.target.closest("[data-vx]");
