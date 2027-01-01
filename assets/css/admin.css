@@ -143,18 +143,18 @@ body:has(#panel:not([hidden])) .adm-gtop,.adm-wrap:has(#panel:not([hidden])) .ad
 @media(max-width:640px){.adm-grid2{grid-template-columns:1fr}.adm-sec{padding:14px}.adm-df .ac-btn{flex:1}.adm-btns .ac-btn,.adm-btns .adm-x{flex:1}}
 
 .adm-ph{display:grid;grid-template-columns:130px 1fr;gap:8px}
-.adm-grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+
 .adm-lab2{margin:12px 0 8px;font-size:13px;font-weight:700;color:#c9d0e8}.adm-lab2 small{font-weight:500;color:var(--mut)}
-.adm-plats{display:flex;flex-wrap:wrap;gap:8px}
-.adm-pl{position:relative;cursor:pointer}.adm-pl input{position:absolute;opacity:0;inset:0;cursor:pointer}
-.adm-pl span{display:inline-flex;padding:8px 14px;border:1px solid var(--line);border-radius:99px;background:rgba(255,255,255,.03);font-size:13px;font-weight:700;color:#c9d0e8;transition:.2s}
-.adm-pl input:checked+span{border-color:#22c55e;background:rgba(34,197,94,.14);color:#fff}
-.adm-pl input:focus-visible+span{outline:2px solid #ffb3aa;outline-offset:2px}
+
+
+
+
+
 .adm-lim{max-width:160px}
 .adm-glist{display:grid;gap:10px;margin-bottom:12px}
 .adm-gr{display:grid;grid-template-columns:28px 130px 1fr auto;gap:10px;align-items:center}
 .adm-gn{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.12);font-size:12px;font-weight:800}
-@media(max-width:640px){.adm-grid3{grid-template-columns:1fr}.adm-gr{grid-template-columns:26px 1fr auto}.adm-gr input[data-g=code]{grid-column:2/3}.adm-gr .adm-gn{grid-row:1/3}.adm-gr .adm-x{grid-row:1/3;grid-column:3}}
+@media(max-width:640px){.adm-gr{grid-template-columns:26px 1fr auto}.adm-gr input[data-g=code]{grid-column:2/3}.adm-gr .adm-gn{grid-row:1/3}.adm-gr .adm-x{grid-row:1/3;grid-column:3}}
 /* devices rows */
 .adm-devs{display:grid;gap:8px}.adm-dev{display:grid;grid-template-columns:130px 1fr;gap:8px}
 @media(max-width:480px){.adm-dev{grid-template-columns:104px 1fr}}
@@ -167,8 +167,7 @@ body:has(#panel:not([hidden])) .adm-gtop,.adm-wrap:has(#panel:not([hidden])) .ad
 .adm-nk.k-offer{background:rgba(34,197,94,.16);color:#86efac}.adm-nk.k-maintenance{background:rgba(245,158,11,.16);color:#fcd34d}.adm-nk.k-important{background:rgba(239,68,68,.16);color:#fca5a5}
 #nf .ac-btn{margin-top:18px}
 
-/* Customers tab */
-.adm-lock{position:relative}.adm-lock .ac-in{padding-right:44px;opacity:.7;cursor:not-allowed}.adm-lock svg{position:absolute;right:14px;top:50%;width:18px;height:18px;margin-top:-9px;color:var(--mut)}
+
 .adm-prev{margin-top:12px;border:1px dashed var(--line);border-radius:14px;padding:12px 14px;font-size:13.5px;line-height:1.5;color:#c9d0e8;background:rgba(255,255,255,.03)}
 .adm-prev b{display:block;margin-bottom:4px;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
 .adm-prev li{margin:2px 0}.adm-prev ul{margin:0;padding-left:18px}.adm-prev i{font-style:normal;color:#fff;font-weight:700}
@@ -210,9 +209,9 @@ body:has(#panel:not([hidden])) .adm-gtop,.adm-wrap:has(#panel:not([hidden])) .ad
 .adm-code{font-size:17px;letter-spacing:.08em}.adm-cd{background:linear-gradient(135deg,#34d399,#0b6b4b)}
 .adm-cb{display:flex;flex-direction:column;gap:8px}
 @media(max-width:560px){.adm-cb{grid-column:1/-1;flex-direction:row}}
-.adm-photo{display:flex;gap:14px;align-items:flex-start}
+
 .adm-pv{flex:none;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:#1b2140 center/cover no-repeat;border:1px solid var(--line);color:#8d95b5;font-weight:800;font-size:22px}
-.adm-photo>div{flex:1;min-width:0}
+
 
 /* Reviews: featured badge and row actions */
 .adm-pill.feat{background:rgba(255,194,71,.14);border-color:rgba(255,194,71,.4);color:#ffc247}
@@ -242,7 +241,7 @@ body:has(#panel:not([hidden])) .adm-gtop,.adm-wrap:has(#panel:not([hidden])) .ad
 .adm-mchips button:hover{color:#fff;background:rgba(255,255,255,.08)}.adm-mchips button.on{color:#fff;border-color:rgba(255,93,79,.5);background:linear-gradient(180deg,rgba(237,49,36,.28),rgba(237,49,36,.1))}
 .adm-hint{display:block;margin-top:8px;color:#9aa3c0;font-size:12.5px;line-height:1.5}.adm-hint b{color:#e7ebf8}.adm-hint button{border:0;background:none;color:#ff8f84;font:700 12.5px Manrope,system-ui,sans-serif;cursor:pointer;padding:0 0 0 4px;text-decoration:underline}
 
-.adm-hr{border:0;border-top:1px solid var(--line);margin:22px 0}.adm-fw{display:grid;grid-template-columns:1.2fr 1.4fr 1fr 1.2fr;gap:10px;align-items:center;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.03);font-size:13px;color:#c5cce2}.adm-fw b{color:#fff}.adm-fw small{display:block;color:#8b93b2}.adm-fw .warn{color:#ffb86b}@media(max-width:700px){.adm-fw{grid-template-columns:1fr 1fr}}
+
 
 .pv-list details{border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.03);margin-bottom:10px;overflow:hidden}.pv-list summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:12px 16px;font-weight:700;color:#fff}.pv-list summary::-webkit-details-marker{display:none}.pv-list summary small{color:#8b93b2;font-weight:500}.pv-list summary .n{margin-left:auto;font-size:12px;color:#ffb86b;font-weight:600}
 .pv-var{padding:4px 16px 14px;border-top:1px solid var(--line)}.pv-var h4{margin:14px 0 8px;font-size:13px;color:#c5cce2;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.pv-var h4 input{max-width:150px;padding:6px 10px;font-size:12px}
@@ -294,7 +293,7 @@ body:has(#panel:not([hidden])) .adm-gtop,.adm-wrap:has(#panel:not([hidden])) .ad
 .adm-sbtn:disabled,.adm-sall:disabled{opacity:.5;cursor:default}
 @media(max-width:820px){.adm-sh{display:none}.adm-sk{grid-template-columns:1fr}.adm-sr{grid-template-columns:minmax(0,1fr) auto;padding:14px 16px}.adm-sv{grid-column:1/-1}.adm-sa{grid-column:2;grid-row:2/4}.adm-sall{width:100%}}
 
-.adm-chip.adm-chip-exp{color:#ff6b6b;background:rgba(255,107,107,.14);border-color:rgba(255,107,107,.6)}
+
 
 .adm-syi2{background:#26203d;border-color:#4a3d7a}.adm-syi2 svg{stroke:#b79cff}
 .adm-sf{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}

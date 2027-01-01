@@ -21,8 +21,8 @@ button.ac-stat:hover{background:rgba(255,255,255,.07);transform:none}
 /* cards */
 .ac-card,.ac-foot,.ac-arch,.ac-sub-card{border:1px solid rgba(255,255,255,.1);border-radius:24px;background:linear-gradient(160deg,rgba(255,255,255,.065),rgba(255,255,255,.022));-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 20px 50px -34px #000,inset 0 1px 0 rgba(255,255,255,.1)}
 .ac-empty{color:#98a1bc}
-.ac-foot .ac-out,.ac-fa .ac-out{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14)}
-.bl-card{background:linear-gradient(160deg,rgba(255,255,255,.075),rgba(255,255,255,.025))}
+
+
 
 /* Order: identity, stats, then the balance as the card's action row. Compact on phones. */
 .ac-stats{order:1}.ac-bal{order:2}
@@ -105,8 +105,8 @@ header.ac-id .ac-gr{padding-right:0}
 header.ac-id .ac-acts .ac-bell{position:absolute;top:16px;right:16px;width:40px;height:40px;z-index:2}
 header.ac-id{min-height:112px}
 header.ac-id .ac-acts{align-self:flex-end}
-.ac-acts .ac-out{padding:10px 16px;font-size:14px;background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14)}
-.ac-acts .ac-fedit:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.35)}
+
+
 .ac-acts [hidden]{display:none}
 .ac-num{display:flex;flex-wrap:wrap;gap:14px;padding:16px;margin-bottom:22px;border-radius:26px}
 .ac-num .ac-stats,.ac-num .ac-bal{margin:0}
@@ -115,22 +115,21 @@ header.ac-id .ac-acts{align-self:flex-end}
   header.ac-id .ac-pi{flex:1 1 calc(100% - 70px)}
   header.ac-id .ac-pi{padding-right:46px}
   header.ac-id .ac-acts{align-self:auto;flex:1 1 100%;margin-left:0;padding-top:14px;border-top:1px solid rgba(255,255,255,.09)}
-  .ac-acts .ac-out{flex:1;justify-content:center}
+  
   header.ac-id .ac-acts .ac-bell{top:12px;right:12px;width:38px;height:38px}
 }
 @media(max-width:700px){
   header.ac-id{padding:16px 14px 14px;margin-bottom:12px}
   header.ac-id .ac-acts .ac-bell{top:10px;right:10px;width:34px;height:34px}
-  .ac-acts .ac-out{padding:9px 10px;font-size:13px}
+  
   .ac-num{padding:12px;gap:10px;margin-bottom:18px;border-radius:22px}
 }
 
-/* Auto-renew shortcut on each active subscription (only when the balance feature is on) */
-.ac-arl{display:none;width:100%;align-items:center;gap:10px;margin:10px 0 0;padding:11px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.1);background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.02));color:#e8eaf3;font:inherit;font-size:14px;font-weight:600;cursor:pointer;text-align:left}
-.has-bal .ac-arl{display:flex}
-.ac-arl em{margin-left:auto;font-style:normal;font-weight:500;font-size:13px;color:rgba(232,234,243,.6)}
-.ac-arl svg{width:14px;height:14px;flex:none;opacity:.7}
-@media(hover:hover){.ac-arl:hover{border-color:rgba(255,255,255,.2);background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.035))}}
+
+
+
+
+
 
 /* Balance on the left, stats on the right */
 .ac-num .ac-bal{order:1}.ac-num .ac-stats{order:2}
@@ -364,9 +363,8 @@ header.ac-id .ac-pi{padding-right:100px}
 .ac-login .ac-fgr{margin:8px 2px 0;text-align:right;line-height:1}
 .ac-login .ac-fgr .ac-lnk{padding:6px 2px;font-size:14px}
 .ac-login .ac-fgr+.ac-msg{margin-top:10px}
-/* Secondary "email code" button under the password Sign in */
-.ac-login .ac-or2{display:flex;align-items:center;gap:14px;margin:18px 0;color:var(--mut);font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
-.ac-login .ac-or2::before,.ac-login .ac-or2::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.1)}
+
+
 .ac-login .ac-btn.ac-ghost{display:flex;align-items:center;justify-content:center;gap:10px;background:rgba(255,255,255,.04);color:var(--fg,#fff);border:1px solid rgba(255,255,255,.16);box-shadow:none;transition:background .2s,border-color .2s,transform .15s}
 .ac-login .ac-btn.ac-ghost:hover{background:rgba(255,255,255,.08);border-color:rgba(255,138,124,.55);box-shadow:none}
 .ac-login .ac-btn.ac-ghost:active{transform:scale(.985)}

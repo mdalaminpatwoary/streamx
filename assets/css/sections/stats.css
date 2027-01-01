@@ -172,12 +172,7 @@
     grid-template-columns: 1fr;
   }
 }
-.bento {
-  display: grid;
-  grid-template-columns: 1.25fr 1fr 1fr;
-  gap: 16px;
-  margin-top: 44px;
-}
+
 .yr b {
   font-size: clamp(42px, 4.6vw, 58px);
 }
@@ -206,16 +201,8 @@
 .stat.on .tl i {
   width: calc(100% - 10px);
 }
-@media (max-width: 900px) {
-  .bento {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-@media (max-width: 600px) {
-  .bento {
-    grid-template-columns: 1fr;
-  }
-}
+
+
 .st {
   border-left: 0;
 }

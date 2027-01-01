@@ -19,7 +19,6 @@ const AB = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const dhakaToday = () => new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
 const money = (n) => Math.round(Number(n) * 100) / 100;
 const CLAIM_DAYS = 92;   // a reward waits this long (3 months) to be claimed
-const VKIND = { streak: "Renewal streak", birthday: "Birthday gift", top: "Top top-up user" };
 const untilTxt = (d) => { const x = new Date(new Date(d).getTime() + 6 * 3600000); return x.getUTCDate() + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][x.getUTCMonth()] + " " + x.getUTCFullYear(); };
 /* Put a reward in the customer's "ready to claim" list (once per ref). Returns { ok, dup }. */
 async function grant(email, kind, amount, ref, label) {

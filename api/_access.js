@@ -7,7 +7,6 @@ const cred = require("./_cred");
 const MODES = ["none", "email_pass", "email_otp", "phone_pass", "phone_otp", "number", "own"];
 const MODE_LABEL = { email_pass: "Email + password", email_otp: "Email + OTP", phone_otp: "Number + OTP", own: "Customer mail/number", phone_pass: "Number + password", number: "Number only", none: "Not set" };
 const PLATFORMS = ["web", "ios", "android", "tablet", "tv"];
-const PLATFORM_LABEL = { web: "Web", ios: "iOS", android: "Android", tablet: "Tablet", tv: "TV" };
 const clean = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, n);
 
 /* Column groups, newest first. Older databases may lack the newer ones, so readers fall back one group at a time. */

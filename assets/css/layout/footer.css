@@ -361,21 +361,8 @@ footer {
   align-items: center;
   gap: 14px;
 }
-.ftri {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  color: var(--ac);
-  background: rgba(255, 255, 255, 0.03);
-}
-.ftri svg {
-  width: 21px;
-  height: 21px;
-}
+
+
 .ftr b {
   display: block;
   font-size: 15px;
@@ -551,21 +538,8 @@ footer {
 .ftr + .ftr {
   border-left: 1px solid var(--line);
 }
-.ftri {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: auto;
-  height: auto;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  color: var(--ac);
-}
-.ftri svg {
-  width: 30px;
-  height: 30px;
-}
+
+
 .ftr b {
   font-size: 15px;
 }
@@ -781,9 +755,8 @@ footer .ftrust{padding-top:56px!important}
 .pr-c b{font:700 12px Manrope,system-ui,sans-serif;color:#d6dbf5;white-space:nowrap}
 .pr-rk img{filter:brightness(1.5)}
 .pr-c img[alt="bKash"]{filter:brightness(1.8)}
-.pr-dv{width:1px;background:rgba(255,255,255,.08)}
-@media(max-width:1140px){.pr-dv{display:none}
-}
+
+
 @media(max-width:860px){.pr-man{gap:18px}
 }
 @media(max-width:520px){.pr-in{padding:18px 12px}

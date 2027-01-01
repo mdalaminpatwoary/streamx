@@ -79,7 +79,7 @@ button.ac-stat:hover{border-color:var(--bd2)!important;background:var(--s3)!impo
 .ac-rp:hover,.ac-rn.t-calm .ac-rp:hover{background:#f04a3e!important;box-shadow:none!important;transform:none}
 .ac-rp.alt,.ac-rn.t-calm .ac-rp{background:var(--s3)!important;border:1px solid var(--bd2)!important;color:var(--tx)!important}
 .ac-m3,.ac-mx,.ac-v3 .ac-dates{background:var(--s2)!important;border:1px solid var(--bd)!important;border-radius:var(--r2)!important}
-.ac-arl{background:var(--s2)!important;border-radius:var(--r2)!important}
+
 .ac-help,.ac-lbx,.ac-lbx.ac-gift{background:var(--s2)!important;border:1px solid var(--bd)!important;border-radius:var(--r2)!important;box-shadow:none!important}
 .ac-hpi,.ac-hc,.ac-dic,.rx-ic,.rw-tz .rw-i{background:var(--soft)!important;border:0!important;color:#ff8c80!important;box-shadow:none!important}
 .ac-ring circle:first-child{stroke:rgba(255,255,255,.08)}
@@ -108,7 +108,7 @@ button.ac-stat:hover{border-color:var(--bd2)!important;background:var(--s3)!impo
 .lv-main h3{background:none!important;-webkit-text-fill-color:var(--tx)!important;color:var(--tx)!important}
 .lv-bar{background:rgba(255,255,255,.07)!important}
 .lv-bar i{box-shadow:none!important}
-.rw-hero{background:var(--s1)!important}
+
 
 /* ---- modals / side sheets ---- */
 .ac-sh{background:var(--s1)!important;border:1px solid var(--bd2)!important;box-shadow:0 30px 80px -20px rgba(0,0,0,.7)!important;border-radius:22px!important}
@@ -621,8 +621,7 @@ body::before,.ac-grid2::before{display:none!important}
 
 /* sticky tab bar: opaque enough that scrolling text never shows through it */
 .ac-tabs{background:linear-gradient(180deg,rgba(18,24,52,.97),rgba(11,15,34,.97))!important}
-/* Rewards: inner cards use the same glass as their neighbours */
-.tb-me{background:rgba(255,255,255,.04)!important;border:1px solid rgba(255,255,255,.09)!important}
+
 
 /* Open plan cards: flat sections separated by hairlines instead of boxes inside a box */
 .ac-sub-card .ac-more{gap:0}

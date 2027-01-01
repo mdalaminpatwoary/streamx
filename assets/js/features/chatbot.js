@@ -139,7 +139,6 @@
   const INTERESTS={"Movies & series":p=>p.cat==="Streaming","Bangla shows":p=>["Hoichoi","Chorki"].indexOf(p.name)>-1,"Music":p=>p.cat==="Music & Audio","AI & study tools":p=>p.cat==="AI Tools","Design & editing":p=>p.cat==="Productivity","Learning":p=>p.cat==="Learning","VPN & privacy":p=>p.cat==="VPN"};
 
   /* ---------- knowledge base ---------- */
-  const SHAREF=["Plans say how many devices you can log in on, and whether the profile is shared or private. Only one device can watch at a time."];
   const KB=[
    ["resetpw",["forgot","reset password","lost password","change password","password reset"],()=>({h:`<p>Your StreamX account has no password to remember: you sign in with a one-time code sent to your email.</p><p>For the password of a subscription we delivered, message us with the service name and your email and we will help.</p><div class="bt-row">${btn("Open My account","/account/")}${waBtn("Hi StreamX! I need help with my subscription password.")}</div>`,c:["My login details","Talk to a human"]})],
    ["changemail",["change email","change my email","wrong email","different email","update email","new email"],()=>({h:`<p>Plans activated on your own email cannot be moved by you. Message us with your order details and the correct email, and we will check what is possible.</p>`+waBtn("Hi StreamX! I need to change the email on my subscription."),c:["Talk to a human"]})],

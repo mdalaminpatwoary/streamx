@@ -6,10 +6,10 @@
   .sp-stage{order:5}
 }
 .hx-tt small{font-size:11px}
-.pr-cat{font-size:12px}
+
 @media(max-width:560px){
   .wd-chip{min-height:40px}
-  .pmore{display:inline-block;padding:10px 6px;margin:-10px 0 -10px 2px}
+  
 }
 #cta{padding-bottom:20px}
 @media(min-width:861px){footer .fbar{padding-right:88px}}

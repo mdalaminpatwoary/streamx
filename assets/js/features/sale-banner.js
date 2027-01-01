@@ -157,6 +157,11 @@
       ".sb-em{position:absolute;bottom:-8px;width:3px;height:3px;border-radius:50%;background:#ffb199;box-shadow:0 0 8px 2px rgba(255,120,90,.7);opacity:0;animation:nyEm var(--d,7s) ease-in infinite;animation-delay:var(--w,0s)}" +
       "@keyframes nyEm{0%{transform:translate(0,0) scale(.6);opacity:0}12%{opacity:.95}100%{transform:translate(var(--x,10px),-210px) scale(.2);opacity:0}}" +
       "@media(prefers-reduced-motion:reduce){.sb-au,.sb-sd,.sb-bm,.sb-em{animation:none}.sb-em,.sb-bm{display:none}}" +
+      /* Performance: off-screen = no effects; phones and weak devices get the light version (firecrackers and a still gradient) */
+      ".sb-off .sb-fx{display:none}" +
+      ".sb-lite .sb-au,.sb-lite .sb-sd,.sb-lite .sb-bm,.sb-lite .sb-em,.sb-lite .sb-bk,.sb-lite .sb-or,.sb-lite .sb-cf,.sb-lite .sb-st,.sb-lite .sb-bs{display:none}" +
+      ".sb-lite.sb-ny .sb-p::before,.sb-lite.sb-ny .sb-i::after{animation:none}" +
+      ".sb-lite.sb-ny .sb-c{background:radial-gradient(90% 140% at 100% 0,rgba(237,49,36,.22),transparent 58%),radial-gradient(80% 130% at 0 100%,rgba(70,90,220,.3),transparent 60%),linear-gradient(160deg,#0f1432 0%,#0a0d1a 55%,#121838 100%)}" +
       "@media(prefers-reduced-motion:reduce){.sb-xm .sb-c::after,.sb-lt i::after{animation:none}}";
     document.head.appendChild(s);
   }
@@ -219,6 +224,11 @@
       '<p>' + sub + '</p></div>' + (ny ? "" : cdh) + '</div>' +
       '<div class="sb-g">' + tiles + '</div></div>';
     anchor.parentNode.insertBefore(el, anchor);
+    if (ny) {
+      var ios = document.documentElement.classList.contains("ios"), coarse = window.matchMedia && matchMedia("(hover:none) and (pointer:coarse)").matches;
+      if ((coarse && !ios) || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 2) el.classList.add("sb-lite");
+      if ("IntersectionObserver" in window) new IntersectionObserver(function (es) { el.classList.toggle("sb-off", !es[0].isIntersecting); }, { rootMargin: "150px" }).observe(el);
+    }
     var cd = document.getElementById("sbCd");
     setInterval(function () { var t = left(s.end); if (t) cd.textContent = t + " \u00b7 ends " + endTxt; else el.remove(); }, 30000);
   }

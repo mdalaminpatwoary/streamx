@@ -12,10 +12,10 @@ html.ts-open{overflow:hidden}
 .ts-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,16,34,.15) 0%,rgba(12,16,34,.35) 45%,#0c1022 100%);pointer-events:none}
 .ts-hero.on{aspect-ratio:16/9;background:#000}.ts-hero.on::after{display:none}
 .ts-hero iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-.ts-play{position:relative;z-index:2;display:inline-flex;align-items:center;gap:12px;padding:8px 22px 8px 8px;border:0;border-radius:99px;background:rgba(10,13,30,.62);backdrop-filter:blur(10px);color:#fff;font:800 14px Manrope,sans-serif;cursor:pointer;transition:transform .3s,background .3s}
-.ts-play span{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#ed3124;box-shadow:0 0 0 0 rgba(237,49,36,.55);animation:tsPulse 2.2s infinite}
-.ts-play svg{width:20px;height:20px;fill:#fff;margin-left:2px}
-.ts-play:hover{transform:scale(1.04);background:rgba(10,13,30,.82)}
+
+
+
+
 @keyframes tsPulse{70%{box-shadow:0 0 0 16px rgba(237,49,36,0)}100%{box-shadow:0 0 0 0 rgba(237,49,36,0)}}
 .ts-main{position:relative;z-index:1;display:grid;grid-template-columns:200px minmax(0,1fr);gap:30px;padding:0 36px;margin-top:-72px}
 .ts-poster{aspect-ratio:2/3;border-radius:18px;overflow:hidden;background:#151a35;box-shadow:0 30px 60px -20px rgba(0,0,0,.9),0 0 0 1px rgba(255,255,255,.1)}
@@ -119,7 +119,7 @@ html.ts-open{overflow:hidden}
 .ts-hero iframe{opacity:0;transition:opacity .9s ease;pointer-events:none}
 .ts-hero iframe.on{opacity:1}
 .ts-hero.auto{aspect-ratio:16/9;background-size:cover}
-.ts-hero.auto .ts-play{display:none}
+
 .ts-snd{position:sticky;top:12px;margin:12px 62px -52px auto;z-index:6;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:0;background:rgba(8,10,24,.65);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff;cursor:pointer;transition:background .2s,transform .2s}
 .ts-snd[hidden]{display:none}
 .ts-snd:hover{background:rgba(255,255,255,.22);transform:scale(1.06)}

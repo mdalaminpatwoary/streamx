@@ -132,15 +132,6 @@ async function chainInfo(rows) {
 }
 
 /* Re-reads the saved row (so price and payment details are included) and sends it. */
-/* The customer's WhatsApp name (profiles.wa_name) for a set of subscription rows, keyed by email. Empty when the column is not added yet. */
-async function waNames(rows) {
-  const out = {};
-  try {
-    const ems = [...new Set((rows || []).map((r) => r && r.email).filter(Boolean))].slice(0, 200);
-    if (ems.length) for (const p of (await db.rest("GET", `profiles?select=email,wa_name&email=in.(${ems.map((e) => db.q(e)).join(",")})`)) || []) if (p.wa_name) out[p.email] = p.wa_name;
-  } catch (e) { /* wa_name column not added yet */ }
-  return out;
-}
 /* The customer's own profile (name, mobile, WhatsApp name), keyed by email: used when the purchase row has no mobile or name of its own. */
 async function profs(rows) {
   const out = {}, ems = [...new Set((rows || []).map((r) => r && r.email).filter(Boolean))].slice(0, 200);

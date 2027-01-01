@@ -6,7 +6,6 @@
     new IntersectionObserver(function (es) { document.body.classList.toggle("sp-hero-in", es[0].isIntersecting); }, { threshold: .2 }).observe(h);
   })();
   var RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var FINE = matchMedia("(hover:hover) and (pointer:fine)").matches;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var esc = function (t) { return String(t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
@@ -49,7 +48,7 @@
   function loadSheet() {
     if (window.sxSheet) return Promise.resolve();
     if (sheetP) return sheetP;
-    var l = document.createElement("link"); l.rel = "stylesheet"; l.href = "/assets/css/title-sheet.css?v=11"; document.head.appendChild(l);
+    var l = document.createElement("link"); l.rel = "stylesheet"; l.href = "/assets/css/title-sheet.css?v=20270101c1"; document.head.appendChild(l);
     var one = function (src) { return new Promise(function (ok, no) { var sc = document.createElement("script"); sc.src = src; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); }); };
     var chain = Promise.resolve();
     ["/assets/js/data/logos.js?v=20270101a1", "/assets/js/features/mylist.js?v=1", "/assets/js/features/title-sheet.js?v=20"].forEach(function (u) { if (u.indexOf("logos") > -1 && typeof LOGOS !== "undefined") return; chain = chain.then(function () { return one(u); }); });

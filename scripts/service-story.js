@@ -61,7 +61,6 @@ module.exports.banner = function banner({ p, esc, taka, logo, ic, mark, wm, why,
 
 /* The pricing section of a story page: one duration switch drives every plan card; each card keeps real buy links. */
 /* "All features" opens a popup that service-story.js builds from this template. */
-const shareBtn = (esc, label, text, img, hash) => `<button type="button" class="sp-share nfp-sh" aria-label="Share ${esc(label)}" title="Share" data-name="${esc(label)}" data-text="${esc(text)}" data-url="${hash}" data-img="${img}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg></button>`;
 const moreBtn = (all, notes, chk, esc) => `<button type="button" class="nfp-all" aria-haspopup="dialog">All features<i aria-hidden="true">+</i></button><template class="nfp-full"><ul class="nfp-ft">${all.map(x => `<li>${chk}${esc(x)}</li>`).join("")}</ul>${notes.length ? `<ul class="nfp-nt">${notes.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}</template>`;
 /* device lines are already shown by the Phone / Web / TV strip, so cards skip them (the popup keeps them) */
 const notDev = x => !/^(watch on )?mobile, tablet/i.test(x);

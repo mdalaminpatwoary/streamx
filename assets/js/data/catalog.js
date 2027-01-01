@@ -16,7 +16,6 @@ const GIFT={min:5,max:500,step:5,rate:()=>150,ok:a=>Number.isInteger(a)&&a>=5&&a
 const GC=a=>({m:1,v:"$"+a,p:a*GIFT.rate(a),u:"card",gc:a});
 const PRIVF=["Profile name and PIN protected","Customizable profile","Instant delivery"];
 const SH={1:180,6:800,12:1200},PR={1:250,6:1100,12:1900};
-const ASKN="Price on request, we reply on WhatsApp";
 const GEMB=["400 GB storage shared across Google Photos, Drive and Gmail","Gemini app with 2x the usage limits of a non-AI plan, plus Hydrogen models","Google Flow with higher access to Google's creative models, 200 Flow credits a month","Gemini in Gmail, Calendar and Meet","Gemini Notebook with higher limits and up to 100 sources per notebook","Share your storage with up to 5 others","No login access needed"];
 const GEMI=[...GEMB,"Redeem link provided","No card required to activate"],GEMFM=[...GEMB,"Invite sent to your email address"];
 // Gemini Plus and Google One sell only the 1-year plan now. The older plans are kept in GEMOLD for renewals of existing customers (the server adds them back for pricing, see api/_eps.js); they are not shown on the site.

@@ -29,8 +29,8 @@
 .ex-card h3{margin:12px 2px 3px;font:700 14.5px/1.35 Manrope,sans-serif;color:var(--tx);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .ex-card p{margin:0 2px;font-size:12.5px;color:var(--mut)}
 .ex-foot{display:flex;justify-content:center;margin:32px 0 0}
-.ex-more{padding:13px 26px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:#fff;font:800 13.5px Manrope,sans-serif;cursor:pointer;transition:background-color .2s,border-color .2s}
-.ex-more:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.4)}.ex-more[disabled]{opacity:.6;cursor:progress}
+
+
 .ex-msg{grid-column:1/-1;padding:40px 16px;text-align:center;color:var(--mut);font-size:14.5px}.ex-msg b{display:block;margin-bottom:6px;color:var(--tx);font-size:16px}
 .ex-sk{display:contents}.ex-sk i{display:block;aspect-ratio:2/3;border-radius:16px;background:linear-gradient(100deg,#141935 30%,#1b2145 50%,#141935 70%);background-size:200% 100%;animation:exSk 1.3s linear infinite}
 @keyframes exSk{to{background-position:-200% 0}}
