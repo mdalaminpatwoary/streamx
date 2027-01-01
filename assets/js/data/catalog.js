@@ -632,18 +632,6 @@ const CATALOG=[
 ["Shopee Services","Social Media","#ee4d2d","Grow your Shopee: followers and more. Pick a pack, pay, then send us your link on WhatsApp.",[
  SMM("Live Stream Views · 30 Minute View","","Live Stream","viewers","d8o",[[100,41],[250,105],[500,205],[1000,405]],"Live Stream",0),
  SMM("Live Stream Views · 60 Minute View","","Live Stream","viewers","d8o",[[100,79],[250,200],[500,395],[1000,790]],"Live Stream",0)]],
-["More Growth Services","Social Media","#ed3124","Grow your BlueSky, Lemon8, Apple Music plays and website traffic. Pick a pack, pay, then send us your link on WhatsApp.",[
- SMM("Lemon 8 Saved · Thailand · 1k-3k Day · Cheapest","","Lemon 8 [Thailand]","saves","d8p",[[100,72],[250,180],[500,360],[1000,715]],"Lemon 8 [Thailand]",0),
- SMM("Apple Music Plays [USA ] Non Drop · 500-1k Day · Lifetime","Lifetime","Apple Music","plays","d8q",[[500,675],[1000,1345],[2500,3355],[5000,6705]],"Apple Music",0),
- SMM("Retweet · Real Data · Instant · 30D Refill","30-day refill","Blue Sky","reposts","d8r",[[100,46],[250,115],[500,230],[1000,455]],"Blue Sky",0),
- SMM("Likes · Real Data · Instant · 30D Refill","30-day refill","Blue Sky","likes","d8r",[[100,42],[250,105],[500,210],[1000,415]],"Blue Sky",0),
- SMM("Follower · 100% Real Data · Instant · 30D Refill","30-day refill","Blue Sky","followers","d8s",[[100,52],[250,130],[500,260],[1000,515]],"Blue Sky",0),
- SMM("Random Comments · Real Data · Instant · 30D Refill","30-day refill","Blue Sky","comments","d8r",[[100,84],[250,210],[500,420],[1000,840]],"Blue Sky",0),
- SMM("USA Traffic from Google.com [Organic] [Custom Keywords]","","Website Traffic From USA - [Choose Referrer]","visitors","d8t",[[500,52],[1000,105],[2500,260],[5000,520]],"Website Traffic From USA - [Choose Referrer]",0),
- SMM("USA Traffic from Google.com","","Website Traffic From USA - [Choose Referrer]","visitors","d8u",[[500,52],[1000,105],[2500,260],[5000,520]],"Website Traffic From USA - [Choose Referrer]",0),
- SMM("USA Traffic from Facebook","","Website Traffic From USA - [Choose Referrer]","visitors","d8u",[[500,52],[1000,105],[2500,260],[5000,520]],"Website Traffic From USA - [Choose Referrer]",0),
- SMM("USA Traffic from Instagram","","Website Traffic From USA - [Choose Referrer]","visitors","d8u",[[500,52],[1000,105],[2500,260],[5000,520]],"Website Traffic From USA - [Choose Referrer]",0),
- SMM("USA Traffic from Reddit","","Website Traffic From USA - [Choose Referrer]","visitors","d8u",[[500,52],[1000,105],[2500,260],[5000,520]],"Website Traffic From USA - [Choose Referrer]",0)]],
 /*SMM:END*/
 ["Facebook BIN","Facebook","#1877f2","A Facebook Business Identification Number code, with no 15% government VAT. Lifetime validity, code delivered to you.",[
  (()=>{const v=V("BIN Code","Code delivered","A Facebook BIN code with lifetime validity. The code expires after activation.",["No 15% government VAT","Lifetime validity","Code provided after payment"],["Expires after activation"],{1:300});v.plans=[{m:1,v:"BIN Code",p:300,once:1}];return v})()]],

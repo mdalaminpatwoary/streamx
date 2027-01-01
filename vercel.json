@@ -159,6 +159,16 @@
   ],
   "redirects": [
     {
+      "source": "/services/more-growth-services",
+      "destination": "/services/",
+      "permanent": true
+    },
+    {
+      "source": "/services/more-growth-services/",
+      "destination": "/services/",
+      "permanent": true
+    },
+    {
       "source": "/services/gemini-plus",
       "destination": "/services/gemini/",
       "permanent": true
