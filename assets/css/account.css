@@ -6,6 +6,7 @@ a{color:inherit;text-decoration:none}
 .ac-top img{display:block;border-radius:11px}
 .ac-top a.back{font-size:14px;color:#c5cce2;font-weight:600}
 .ac-top a.back:hover{color:#fff}
+.ac-top a.back{order:3}.ac-top .sx-lg{order:2}   /* "Visit StreamX" always sits at the far top right, after the language switch */
 .ac-wrap{width:min(960px,100% - 32px);margin:0 auto;padding:18px 0 60px}
 .ac-eyebrow{display:flex;align-items:center;gap:10px;color:var(--ac);font-size:13px;font-weight:800;letter-spacing:.18em;text-transform:uppercase}
 .ac-eyebrow::before{content:"";width:22px;height:2px;background:var(--ac)}

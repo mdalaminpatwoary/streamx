@@ -20,7 +20,7 @@ const html = `<!doctype html>
 <link rel="canonical" href="https://streamx.bd/faq/">
 <link rel="icon" href="/favicon.ico">
 ${fontLine}
-<link rel="stylesheet" href="/assets/css/account.css?v=20270101c1">
+<link rel="stylesheet" href="/assets/css/account.css?v=20270102g1">
 <style>
 .pv .lead{font-size:18px;color:#c5cce2;margin:6px 0 22px}
 .fql{display:grid;gap:10px;margin:0 0 26px}

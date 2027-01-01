@@ -172,7 +172,7 @@
       ".sx-lg{display:inline-flex;gap:3px;padding:3px;border-radius:99px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}" +
       ".sx-lg button{border:0;border-radius:99px;padding:6px 14px;background:transparent;color:#b4bcd6;font:800 12.5px/1 Manrope,system-ui,sans-serif;cursor:pointer;transition:background .25s,color .25s}" +
       ".sx-lg button[aria-pressed=true]{background:linear-gradient(135deg,#ed3124,#ff5a4a);color:#fff;box-shadow:0 6px 14px -6px rgba(237,49,36,.9)}" +
-      "html[lang=bn] .sx-mp h6{font-size:12.5px}.sx-lgw{display:flex;justify-content:center;padding:10px 0 4px}.fbar .sx-lg,.sf-bar .sx-lg{margin-left:auto}";
+      "html[lang=bn] .sx-mp h6{font-size:12.5px}.sx-lgw{display:flex;justify-content:center;padding:10px 0 4px}.sx-lgf{display:flex;justify-content:center;padding:30px 16px calc(44px + env(safe-area-inset-bottom,0px))}.fbar .sx-lg,.sf-bar .sx-lg{margin-left:auto}";
     document.head.appendChild(s);
   }
   function switcher() { return '<span class="sx-lg" role="group" aria-label="Language"><button type="button" data-lang="en" aria-pressed="' + !on + '">English</button><button type="button" data-lang="bn" aria-pressed="' + on + '" lang="bn">বাংলা</button></span>'; }
@@ -180,7 +180,8 @@
     var bar = document.querySelector(".fbar,.sf-bar");
     if (bar && !bar.querySelector(".sx-lg")) bar.insertAdjacentHTML("beforeend", switcher());
     var top = !bar && document.querySelector(".ac-top");   /* simple pages (FAQ, About, Pay…) have only a top strip */
-    if (top && !top.querySelector(".sx-lg")) { top.insertAdjacentHTML("beforeend", switcher()); top.lastChild.style.marginLeft = "auto"; }
+    /* simple pages: the switch sits in a slim strip at the bottom of the page, so the top right stays free for "Visit StreamX" */
+    if (top && !document.querySelector(".sx-lgf")) { var f = document.createElement("div"); f.className = "sx-lgf"; f.innerHTML = switcher(); document.body.appendChild(f); }
     var mp = document.querySelector(".sx-mp .sx-ml");
     if (mp && !document.querySelector(".sx-mp .sx-lgw")) mp.insertAdjacentHTML("afterend", '<div class="sx-lgw">' + switcher() + "</div>");
   }
