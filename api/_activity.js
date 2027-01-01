@@ -1,5 +1,6 @@
 /* Admin activity log: one line per change made from the admin panel (never passwords, PINs or codes). Best effort: a failed log never blocks the change itself. */
 const db = require("./_db");
+const cred = require("./_cred");
 const t = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u001f]/g, " ").trim().slice(0, n);
 async function log(action, o) {
   try {
@@ -17,7 +18,18 @@ function diff(before, upd) {
     if (String(a == null ? "" : a) === String(b == null ? "" : b)) return;
     out.push(LABEL[k] + ": " + (a == null || a === "" ? "empty" : t(a, 140)) + " → " + (b == null || b === "" ? "empty" : t(b, 140)));
   });
-  if (Object.keys(upd).some((k) => /^acct_/.test(k) && k !== "acct_changed_at")) out.push("Login details updated");
+  /* Login details: say WHICH part changed. The login email, phone, profile name and family mail are shown (they are identifiers, not secrets); a password or PIN is only named as changed, never shown. */
+  const lg = [], was = (k) => (before ? before[k] : null), same = (k) => String(was(k) == null ? "" : was(k)) === String(upd[k] == null ? "" : upd[k]);
+  [["acct_email", "Login email"], ["acct_phone", "Login phone"], ["acct_profile", "Profile"], ["acct_family", "Family mail"]].forEach(([k, lab]) => {
+    if (upd[k] === undefined || same(k)) return;
+    lg.push(lab + ": " + (was(k) ? t(was(k), 80) : "empty") + " → " + (upd[k] ? t(upd[k], 80) : "empty"));
+  });
+  /* Stored secrets are encrypted with a fresh random value each time, so the two texts always differ: compare what they hold once decrypted. */
+  const sec = (k) => (upd[k] !== undefined && String(upd[k]) !== "" && cred.dec(upd[k]) !== cred.dec(was(k)));
+  if (sec("acct_pass")) lg.push("Password changed");
+  if (sec("acct_pin")) lg.push("PIN changed");
+  if (lg.length) lg.forEach((x) => out.push(x));
+  else if (Object.keys(upd).some((k) => /^acct_/.test(k) && k !== "acct_changed_at")) out.push("Login details saved again, nothing new");
   return out;
 }
 function actionOf(before, upd, d) {

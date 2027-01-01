@@ -1358,7 +1358,7 @@ module.exports = async (req, res) => {
           }
         } catch (e) { console.error("combo partner not updated", e && e.message); }
       }
-      { const d = activity.diff(before, upd); if (d.length) await activity.log(extPlan ? "Expiry extended" : activity.actionOf(before, upd, d), { email: (out && out[0] && out[0].email) || (before && before.email), name: (out && out[0] && out[0].name) || (before && before.name), service: (out && out[0] && out[0].service) || (before && before.service), sub_id: id, detail: d.join(" \u00b7 ") }); }
+      { const d = activity.diff(before, upd); if (d.length) await activity.log(extPlan ? "Expiry extended" : activity.actionOf(before, upd, d), { email: (out && out[0] && out[0].email) || (before && before.email), name: (out && out[0] && out[0].name) || (before && before.name), service: [(out && out[0] && out[0].service) || (before && before.service), (out && out[0] && out[0].plan) || (before && before.plan)].filter(Boolean).join(" \u00b7 "), sub_id: id, detail: d.join(" \u00b7 ") }); }
       if (svcWas) { try { await sheet.removeSub(id); } catch (e) { /* the re-sync below still writes the row to its new tab */ } }
       await sheet.syncSub(id);
       if (waGiven && out && out[0] && out[0].email) {
