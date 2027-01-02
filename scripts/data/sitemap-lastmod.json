@@ -1,14 +1,14 @@
 {
  "/": {
-  "h": "739e59b27c79",
-  "d": "2026-12-31"
+  "h": "6b5e1101bc8d",
+  "d": "2027-01-01"
  },
  "/bn/": {
   "h": "63637333b07e",
   "d": "2026-12-31"
  },
  "/services/": {
-  "h": "63ef869042cf",
+  "h": "9193db688b20",
   "d": "2027-01-01"
  },
  "/explore/": {
@@ -68,11 +68,11 @@
   "d": "2027-01-01"
  },
  "/services/canva/": {
-  "h": "f6116ef47bb9",
+  "h": "c5d8ca3eaa3a",
   "d": "2027-01-01"
  },
  "/services/zoom-pro/": {
-  "h": "fc2db149a9b8",
+  "h": "ca9ff1ebb889",
   "d": "2027-01-01"
  },
  "/services/hbo-max/": {
@@ -92,11 +92,11 @@
   "d": "2027-01-01"
  },
  "/services/adobe-express/": {
-  "h": "944e42aa6c46",
+  "h": "ca6ef6fd12eb",
   "d": "2027-01-01"
  },
  "/services/adobe-lightroom/": {
-  "h": "f15c3b77429d",
+  "h": "cf86750428e3",
   "d": "2027-01-01"
  },
  "/services/apple-one/": {
@@ -124,7 +124,7 @@
   "d": "2027-01-01"
  },
  "/services/linkedin-premium/": {
-  "h": "0e986df39f2d",
+  "h": "149c252e0f41",
   "d": "2027-01-01"
  },
  "/services/bybit-card/": {
@@ -212,15 +212,15 @@
   "d": "2027-01-01"
  },
  "/services/google-one/": {
-  "h": "e0e061d2140b",
+  "h": "2d09ada35394",
   "d": "2027-01-01"
  },
  "/services/capcut/": {
-  "h": "28e019f2a1cd",
+  "h": "9e5f98f197f1",
   "d": "2027-01-01"
  },
  "/services/grammarly/": {
-  "h": "1dced26190bf",
+  "h": "6d3db2591095",
   "d": "2027-01-01"
  },
  "/services/tinder-platinum/": {
@@ -228,15 +228,15 @@
   "d": "2027-01-01"
  },
  "/services/quetext/": {
-  "h": "c5b320072476",
+  "h": "a4373931f3b2",
   "d": "2027-01-01"
  },
  "/services/camscanner/": {
-  "h": "e9dc8de2523c",
+  "h": "09969016d6df",
   "d": "2027-01-01"
  },
  "/services/truecaller/": {
-  "h": "4449814ead22",
+  "h": "fe33e8ee04ea",
   "d": "2027-01-01"
  },
  "/services/audible/": {
@@ -264,7 +264,7 @@
   "d": "2027-01-01"
  },
  "/services/microsoft-365/": {
-  "h": "3ece14800ccb",
+  "h": "27600ab8bfbb",
   "d": "2027-01-01"
  },
  "/services/facebook-services/": {
@@ -324,7 +324,7 @@
   "d": "2027-01-01"
  },
  "/services/windows/": {
-  "h": "dd418656e65a",
+  "h": "50127432156a",
   "d": "2027-01-01"
  },
  "/services/entertainment-combo/": {
@@ -336,7 +336,11 @@
   "d": "2027-01-01"
  },
  "/services/github-student-developer-pack/": {
-  "h": "4d69538076b9",
+  "h": "2e9f9c50f06f",
+  "d": "2027-01-01"
+ },
+ "/services/picsart-premium/": {
+  "h": "1c1bd1553cbf",
   "d": "2027-01-01"
  }
 }

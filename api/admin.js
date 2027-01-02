@@ -714,6 +714,31 @@ module.exports = async (req, res) => {
       }
       return res.status(405).json({ error: "Method not allowed" });
     }
+    // ChatGPT accounts: Ready-made ones sign in with a password, Renewable ones with an emailed code (OTP). Read-only; built from the customers plus any account added by hand in the vault.
+    if (req.query && req.query.view === "chatgpt" && req.method === "GET") {
+      const cred = require("./_cred"), lc = (x) => String(x || "").trim().toLowerCase();
+      const kindOf = (plan, mode) => (/ready-?made|non-?renew/i.test(plan || "") ? "ready" : /renew/i.test(plan || "") ? "renewable" : /otp/i.test(mode || "") ? "renewable" : "ready");
+      const subs = (await db.rest("GET", "subscriptions?service=ilike.chatgpt&acct_email=not.is.null&select=id,email,name,plan,end_date,acct_email,acct_pass,acct_mode&order=end_date.asc&limit=3000")) || [];
+      let stock = []; try { stock = (await db.rest("GET", "vault_accounts?service=ilike.chatgpt&select=*&limit=500")) || []; } catch (e) { /* vault table missing: customers only */ }
+      const by = {};
+      const get = (email) => { const k = lc(email); if (!/^\S+@\S+\.\S+$/.test(k)) return null; return (by[k] = by[k] || { key: k, email: String(email).trim(), kind: "", password: "", locked: false, customers: [], stock: null }); };
+      subs.forEach((r) => {
+        const a = get(r.acct_email); if (!a) return;
+        const k = kindOf(r.plan, r.acct_mode); if (!a.kind) a.kind = k;
+        const pw = r.acct_pass ? cred.dec(r.acct_pass) : ""; if (pw && !a.password) a.password = pw; if (r.acct_pass && !pw) a.locked = true;
+        a.customers.push({ id: r.id, email: r.email, name: r.name || "", plan: r.plan, end_date: r.end_date });
+      });
+      stock.forEach((v) => {
+        const a = get(v.acct_email); if (!a) return;
+        const k = kindOf(v.plan, ""); a.kind = k;
+        const pw = v.acct_pass ? cred.dec(v.acct_pass) : ""; if (pw) a.password = pw; if (v.acct_pass && !pw) a.locked = true;
+        a.stock = { id: v.id, plan: v.plan, note: v.note || "", status: v.status };
+      });
+      const rows = Object.keys(by).map((k) => { const a = by[k]; a.kind = a.kind || "ready"; a.slots = 12; if (a.kind === "renewable") a.password = ""; return a; });
+      rows.sort((x, y) => (x.kind === y.kind ? 0 : x.kind === "ready" ? -1 : 1) || x.email.localeCompare(y.email));
+      res.setHeader("Cache-Control", "private, no-store");
+      return res.status(200).json({ rows });
+    }
     // Account vault: single-slot accounts waiting for their next customer (see _vault.js)
     if (req.query && (req.query.view === "vault" || req.query.vault)) {
       const vault = require("./_vault"), cred = require("./_cred"), lc = (x) => String(x || "").trim().toLowerCase();
@@ -726,7 +751,7 @@ module.exports = async (req, res) => {
         const email = clean(body.email, 120), svc = clean(body.service, 40) || "Netflix", plan = clean(body.plan, 60) || "Single Slot", pw = clean(body.password, 120);
         if (!/^\S+@\S+\.\S+$/.test(email)) return res.status(400).json({ error: "Enter the account's login email." });
         if ((await db.rest("GET", `vault_accounts?service=eq.${db.q(svc)}&select=acct_email&limit=500`) || []).some((v) => lc(v.acct_email) === lc(email))) return res.status(409).json({ error: "That account is already in the vault." });
-        const row = { service: svc, plan, acct_email: email, acct_pass: secret(pw), acct_pin: secret(body.pin), acct_profile: clean(body.profile, 60), note: clean(body.note, 160), status: pw && body.ready !== false ? "ready" : "needs_password" };
+        const row = { service: svc, plan, acct_email: email, acct_pass: secret(pw), acct_pin: secret(body.pin), acct_profile: clean(body.profile, 60), note: clean(body.note, 160), status: (pw || (/chatgpt/i.test(svc) && /renew/i.test(plan))) && body.ready !== false ? "ready" : "needs_password" };
         let out;
         try { out = (await db.rest("POST", "vault_accounts", [row], "return=representation"))[0]; }
         catch (e) { if (/23505|duplicate|vault_accounts_acct/i.test(String(e && e.message))) return res.status(409).json({ error: "That account is already in the vault." }); throw e; }
@@ -741,6 +766,7 @@ module.exports = async (req, res) => {
         const upd = { updated_at: new Date().toISOString() }, has = (k) => body[k] !== undefined;
         if (has("email")) { const e = clean(body.email, 120); if (!/^\S+@\S+\.\S+$/.test(e)) return res.status(400).json({ error: "Enter a valid login email." }); upd.acct_email = e; }
         if (has("auto")) upd.auto_deliver = !!body.auto;
+        if (body.signed_out === true && /chatgpt/i.test(cur.service || "")) { upd.status = "ready"; upd.note = ""; }   // ChatGPT account signed out on every device
         if (has("profile")) upd.acct_profile = clean(body.profile, 60);
         if (has("note")) upd.note = clean(body.note, 160);
         if (has("pin")) upd.acct_pin = secret(body.pin);
@@ -1441,6 +1467,7 @@ module.exports = async (req, res) => {
       let vaultState = "none", full = null;
       try { full = ((await db.rest("GET", `subscriptions?id=eq.${id}&select=id,email,service,plan,end_date,acct_email,acct_pass,acct_pin,acct_profile&limit=1`)) || [])[0] || null; } catch (e) { /* older database without login columns: nothing to keep */ }
       if (full) {
+        if (/chatgpt/i.test(full.service || "")) { const fo = await require("./_vault").flagSignout(full); if (fo.state !== "none") vaultState = fo.state; }
         try { vaultState = (await require("./_vault").archive(full)).state; }
         catch (e) {
           const missing = /vault_accounts|relation|42P01/i.test(String(e && e.message)), single = full.acct_email && require("./_vault").isSlot(full.plan);

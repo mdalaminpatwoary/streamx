@@ -73,7 +73,7 @@
     if (window.__bnX) { merge(); return cb && cb(); }
     if (loadDict.q) { if (cb) loadDict.q.push(cb); return; }
     loadDict.q = cb ? [cb] : [];
-    var sc = document.createElement("script"); sc.src = "/assets/js/features/bn-dict.js?v=20270101s1";
+    var sc = document.createElement("script"); sc.src = "/assets/js/features/bn-dict.js?v=20270102b1";
     sc.onload = function () { merge(); var q = loadDict.q; loadDict.q = null; q.forEach(function (f) { f(); }); };
     sc.onerror = function () { var q = loadDict.q; loadDict.q = null; X = 1; if (q) q.forEach(function (f) { f(); }); };
     document.head.appendChild(sc);

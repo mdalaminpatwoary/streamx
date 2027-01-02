@@ -862,7 +862,7 @@
   (function () { var i = document.getElementById("vq"); if (i) i.addEventListener("input", function () { LIM.v = L0(); if (VLOADED) vaultDraw(); }); })();
   function vaultList() {
     return api("?view=vault").then(function (j) {
-      VAULT = j.rows || []; var rd = VAULT.filter(function (v) { return v.status === "ready"; }).length, np = VAULT.filter(function (v) { return v.status === "needs_password"; }).length, us = VAULT.filter(function (v) { return v.status === "used"; }).length;
+      VAULT = (j.rows || []).filter(function (v) { return !/^chatgpt$/i.test(v.service || ""); }); var rd = VAULT.filter(function (v) { return v.status === "ready"; }).length, np = VAULT.filter(function (v) { return v.status === "needs_password"; }).length, us = VAULT.filter(function (v) { return v.status === "used"; }).length;
       var hd = VAULT.filter(function (v) { return v.status === "ready" && v.auto === false; }).length;
       VLOADED = true; $("#tc9").textContent = rd; if (typeof todayPaint === "function") todayPaint(); $("#vtn1").textContent = VAULT.length; $("#vsum").textContent = rd + " ready" + (hd ? " (" + hd + " held back)" : "") + " · " + np + " need a new password · " + us + " with customers";
       vaultDraw();
@@ -965,10 +965,64 @@
     if (dl && confirm("Delete this account? Its login details will be gone for good.")) api("?share=" + dl.dataset.sdel, { method: "DELETE" }).then(function () { toast("Removed"); shareList(); }).catch(function (er) { toast(er.message, true); });
   });
   function closeAdd(id) { var d = document.getElementById(id); if (d) d.open = false; var b = document.querySelector('[data-vopen="' + id + '"]'); if (b) b.setAttribute("aria-expanded", "false"); }
+  /* ---------- ChatGPT accounts: Ready-made = password login, Renewable = code (OTP) login ---------- */
+  var GA = [], GF = "", GLOADED = false;
+  var SO = function (a) { return !!(a.stock && a.stock.status === "needs_password"); };
+  function gptDraw() {
+    var td = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10), q = ((document.getElementById("gq") || {}).value || "").trim().toLowerCase();
+    var cnt = { "": GA.length, ready: GA.filter(function (a) { return a.kind === "ready"; }).length, renewable: GA.filter(function (a) { return a.kind === "renewable"; }).length, signout: GA.filter(SO).length };
+    [].forEach.call(document.querySelectorAll("#gchips [data-gf]"), function (b) { var k = b.dataset.gf; b.classList.toggle("on", k === GF); b.setAttribute("aria-pressed", k === GF ? "true" : "false"); b.querySelector("i").textContent = cnt[k]; });
+    var tn = $("#vtn3"); if (tn) { tn.textContent = cnt.signout ? "\u26a0 " + cnt.signout : GA.length; tn.title = cnt.signout ? cnt.signout + " to sign out" : ""; tn.classList.toggle("warn", !!cnt.signout); }
+    var hit = GA.filter(function (a) { if (GF === "signout" ? !SO(a) : GF && a.kind !== GF) return false; if (!q) return true; return (a.email + " " + a.customers.map(function (c) { return c.email + " " + (c.name || "") + " " + c.plan; }).join(" ")).toLowerCase().indexOf(q) >= 0; });
+    var n = $("#gqn"); if (n) n.textContent = (q || GF) && GA.length ? hit.length + " of " + GA.length : "";
+    var cp = function (val, l) { return val ? ' <button type="button" class="adm-cp" data-copy="' + esc(val) + '" aria-label="Copy ' + l + '" title="Copy ' + l + '">' + CPI + "</button>" : ""; };
+    var row = function (a) {
+      var key = "g:" + a.key, open = XO[key] !== undefined ? XO[key] : !!q, otp = a.kind === "renewable", cu = a.customers, ne = cu.filter(function (c) { return String(c.end_date) < td; }).length;
+      var cred = otp ? '<span class="vc-l">Login</span><code>Email code (OTP)</code>' : a.locked ? '<span class="vc-l">Password</span><code class="vr-bad" title="Saved, but it cannot be decrypted. AUTH_SECRET may have changed.">can\u2019t decrypt</code>' : a.password ? '<span class="vc-l">Password</span><code class="vr-pw" data-mk="' + MASK + '" data-pw="' + esc(a.password) + '">' + MASK + "</code>" + cp(a.password, "password") + ' <button type="button" class="adm-cp vr-eye" data-vtog aria-pressed="false" aria-label="Show password" title="Show / hide">' + EYE + "</button>" : '<span class="vc-l">Password</span><code>not saved</code>';
+      var who = cu.length ? '<div class="vcu"><div class="vcu-h">Customers (' + cu.length + ")" + (ne ? ' <span class="vcu-x">' + ne + " expired</span>" : "") + "</div>" + cu.map(function (c) { var ex = String(c.end_date) < td; return '<div class="vcu-r' + (ex ? " ex" : "") + '"><span>' + esc(c.name || c.email) + "</span><small>" + esc(c.email) + " \u00b7 " + esc(c.plan) + "</small><em>" + (ex ? "Expired " : "Until ") + esc(String(c.end_date)) + "</em></div>"; }).join("") + "</div>" : '<p class="vr-who">No customers on this account yet.</p>';
+      var so = SO(a), sob = so ? '<p class="vr-warn">\u26a0 ' + esc(a.stock.note || "Sign out of all devices") + '</p><div class="vr-f"><button type="button" class="ac-btn" data-gso="' + a.stock.id + '">I signed out all devices</button></div>' : "";
+      var del = a.stock ? '<div class="vr-foot"><button type="button" class="vr-del" data-gdel="' + a.stock.id + '" aria-label="Delete account ' + esc(a.email) + '">Delete account</button></div>' : "";
+      return '<div class="vr ' + (so ? "vr-needs_password" : otp ? "vr-needs_password" : "vr-ready") + (open ? " open" : "") + '"><div class="vr-top"><span class="vr-av" aria-hidden="true" style="background:' + mailBg("ChatGPT", "") + '">C</span>' +
+        '<div class="vr-m"><span class="vr-em"><b title="' + esc(a.email) + '">' + esc(a.email) + "</b>" + cp(a.email, "email") + "</span><small>ChatGPT \u00b7 " + (otp ? "Renewable \u00b7 code login (OTP)" : "Ready-made \u00b7 password login") + "</small></div>" +
+        '<div class="vr-r2"><div class="vr-c vcr">' + cred + '</div><div class="vr-s"><span class="adm-pill ' + (so || otp ? "warn" : "ok") + '">' + (so ? "Needs sign-out" : otp ? "Renewable" : "Ready-made") + "</span>" + (cu.length ? '<span class="vslots-n">' + cu.length + " customer" + (cu.length === 1 ? "" : "s") + "</span>" : '<span class="vslots-n">in stock</span>') + "</div></div>" +
+        '<button type="button" class="vr-x" data-vx="' + key + '" aria-expanded="' + (open ? "true" : "false") + '" aria-label="Show details for ' + esc(a.email) + '">' + CHV + "</button></div>" +
+        '<div class="vr-p"><div class="vr-cred">' + cred + "</div>" + sob + who + del + "</div></div>";
+    };
+    $("#glist").innerHTML = !GA.length ? '<p class="ac-note">No ChatGPT accounts yet. They appear here by themselves once a customer has a ChatGPT login, or add one by hand above.</p>' : !hit.length ? '<p class="ac-note">No ChatGPT account matches.</p>' : hit.map(row).join("");
+  }
+  function gptList() {
+    return api("?view=chatgpt").then(function (j) { GA = j.rows || []; GLOADED = true; gptDraw(); })
+      .catch(function (e) { $("#glist").innerHTML = '<p class="ac-msg err" style="display:block">' + esc(e.message) + "</p>"; });
+  }
+  (function () {
+    var w = document.getElementById("gchips"); if (w) w.addEventListener("click", function (e) { var b = e.target.closest("[data-gf]"); if (!b) return; GF = b.dataset.gf; if (GLOADED) gptDraw(); });
+    var i = document.getElementById("gq"); if (i) i.addEventListener("input", function () { if (GLOADED) gptDraw(); });
+    var f = document.getElementById("cgf"); if (!f) return;
+    function sync() { var w2 = document.getElementById("gpwrap"); if (w2) w2.hidden = f.kind.value === "renewable"; }
+    f.kind.addEventListener("change", sync); sync();
+    f.addEventListener("submit", function (e) {
+      e.preventDefault(); var m = $("#cgm"), b = f.querySelector("button[type=submit]"), otp = f.kind.value === "renewable"; m.className = "ac-msg"; m.textContent = "";
+      if (!/^\S+@\S+\.\S+$/.test(f.email.value.trim())) { m.className = "ac-msg err"; m.textContent = "Enter the account's login email."; return; }
+      if (!otp && !f.password.value.trim()) { m.className = "ac-msg err"; m.textContent = "Enter the password for a ready-made account."; return; }
+      b.disabled = true;
+      api("?vault=new", { method: "POST", body: JSON.stringify({ service: "ChatGPT", plan: otp ? "Renewable" : "Ready-made", email: f.email.value.trim(), password: otp ? "" : f.password.value.trim() }) })
+        .then(function () { f.email.value = f.password.value = ""; toast("ChatGPT account added"); closeAdd("gadd"); gptList(); })
+        .catch(function (er) { m.className = "ac-msg err"; m.textContent = er.message; }).then(function () { b.disabled = false; });
+    });
+    document.addEventListener("click", function (e) {
+      var g = e.target.closest("[data-gso]"); if (!g) return; g.disabled = true;
+      api("?vault=" + g.dataset.gso, { method: "PATCH", body: JSON.stringify({ signed_out: true }) }).then(function () { toast("Marked as signed out"); gptList(); }).catch(function (er) { g.disabled = false; toast(er.message, true); });
+    });
+    document.addEventListener("click", function (e) {
+      var d = e.target.closest("[data-gdel]"); if (!d) return;
+      if (confirm("Remove this ChatGPT account from the vault? It moves to the Bin and can be restored there. Customers on it keep their login.")) api("?vault=" + d.dataset.gdel, { method: "DELETE" }).then(function () { toast("Removed from the vault"); gptList(); }).catch(function (er) { toast(er.message, true); });
+    });
+    document.querySelectorAll('.adm-tab[data-t="vault"]').forEach(function (b) { b.addEventListener("click", gptList); });
+  })();
   /* Vault layout: Single Slot / Share Profile switch, expandable rows, add panels, "Show all" */
   (function () {
     var w = document.getElementById("vtabs"); if (!w) return;
-    function pick(b, focus) { var sh = b.dataset.vtab === "share"; [].forEach.call(w.querySelectorAll("[data-vtab]"), function (x) { var on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-selected", on ? "true" : "false"); x.tabIndex = on ? 0 : -1; }); $("#vsec1").hidden = sh; $("#vsec2").hidden = !sh; if (focus) b.focus(); }
+    function pick(b, focus) { var vt = b.dataset.vtab, sh = vt === "share"; [].forEach.call(w.querySelectorAll("[data-vtab]"), function (x) { var on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-selected", on ? "true" : "false"); x.tabIndex = on ? 0 : -1; }); $("#vsec1").hidden = vt !== "single"; $("#vsec2").hidden = !sh; $("#vsec3").hidden = vt !== "chatgpt"; if (focus) b.focus(); }
     w.addEventListener("click", function (e) { var b = e.target.closest("[data-vtab]"); if (b) pick(b, false); });
     w.addEventListener("keydown", function (e) {
       var t = [].slice.call(w.querySelectorAll("[data-vtab]")), i = t.indexOf(document.activeElement); if (i < 0) return;

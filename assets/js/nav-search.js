@@ -77,7 +77,7 @@
       :'<div class="sxs-e">No service found for “'+esc(raw)+'”<br><a class="sxs-ask" href="https://wa.me/'+(typeof WA_NUMBER!=="undefined"?String(WA_NUMBER).replace(/\D/g,""):"")+'?text='+encodeURIComponent("Hi StreamX! Do you have "+raw+"?")+'" target="_blank" rel="noopener">Ask us on WhatsApp if we can add it ↗</a></div>');
   }
   function mark(){var a=L.querySelectorAll(".sxs-i");a.forEach(function(e,i){e.classList.toggle("on",i===cur)});if(a[cur])a[cur].scrollIntoView({block:"nearest"})}
-  function open(){ov.classList.add("on");q.value="";render();if(typeof LOGOS==="undefined"&&!window.__sxl){window.__sxl=1;var sc=document.createElement("script");sc.src="/assets/js/data/logos.js?v=20270101a1";sc.onload=function(){if(ov.classList.contains("on"))render()};document.head.appendChild(sc)}if(window.spData&&typeof PRODUCTS==="undefined")window.spData().then(function(){if(ov.classList.contains("on"))render()});setTimeout(function(){q.focus()},30)}
+  function open(){ov.classList.add("on");q.value="";render();if(typeof LOGOS==="undefined"&&!window.__sxl){window.__sxl=1;var sc=document.createElement("script");sc.src="/assets/js/data/logos.js?v=20270102b1";sc.onload=function(){if(ov.classList.contains("on"))render()};document.head.appendChild(sc)}if(window.spData&&typeof PRODUCTS==="undefined")window.spData().then(function(){if(ov.classList.contains("on"))render()});setTimeout(function(){q.focus()},30)}
   function close(){ov.classList.remove("on");q.blur()}
   b.addEventListener("click",open);
   var hf=document.getElementById("hxFind");if(hf)hf.addEventListener("click",open);   /* home hero search field */

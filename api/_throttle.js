@@ -61,7 +61,7 @@ async function hit(key, max, windowMs) {
       catch (e) { if (/admin_attempts|42P01|PGRST205/.test(String(e && e.message))) tableOk = false; }
     }
     mem.set(key, { n, t }); if (mem.size > 5000) mem.clear();
-  } catch (e) { /* fail open */ }
+  } catch (e) { console.error("throttle fell back (limit not enforced)", key.split(":")[0], e && e.message); /* fail open */ }
   return 0;
 }
 module.exports = { ipOf, locked, fail, clear, hit };

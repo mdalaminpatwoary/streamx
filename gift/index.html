@@ -305,7 +305,7 @@
   }
   function today(){var d=new Date(Date.now()+6*3600e3);return d.toISOString().slice(0,10)}
   function loadScript(s){return new Promise(function(ok){var e=document.createElement("script");e.src=s;e.onload=e.onerror=ok;document.head.appendChild(e)})}
-  function ensureCatalog(){return (typeof LOGOS!=="undefined"?Promise.resolve():loadScript("/assets/js/data/logos.js?v=20270101a1")).then(function(){return typeof PRODUCTS!=="undefined"?0:loadScript("/api/catalog?a=ovr").then(function(){return loadScript("/assets/js/data/catalog.js?v=20270102a1")})})}
+  function ensureCatalog(){return (typeof LOGOS!=="undefined"?Promise.resolve():loadScript("/assets/js/data/logos.js?v=20270102b1")).then(function(){return typeof PRODUCTS!=="undefined"?0:loadScript("/api/catalog?a=ovr").then(function(){return loadScript("/assets/js/data/catalog.js?v=20270102b1")})})}
   function api(path,opt){opt=opt||{};opt.cache="no-store";opt.headers=Object.assign({"Content-Type":"application/json"},tok()?{Authorization:"Bearer "+tok()}:{},opt.headers||{});
     return fetch(path,opt).then(function(r){return r.json().catch(function(){return {}}).then(function(j){if(!r.ok)throw Object.assign(new Error(j.error||"Something went wrong. Please try again."),{status:r.status});return j})})}
   /* ---------- sign in (email code) ---------- */

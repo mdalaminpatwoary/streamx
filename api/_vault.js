@@ -39,6 +39,24 @@ async function archive(sub) {
   return { state: "archived" };
 }
 
+/* A ChatGPT customer was deleted: the account is flagged in the vault (ChatGPT tab) as "needs sign-out", so the old customer's devices get signed out.
+   Uses the existing "needs_password" status with a note, so no database change is needed. Never blocks the delete. */
+async function flagSignout(sub) {
+  try {
+    if (!sub || !sub.acct_email || !/chatgpt/i.test(String(sub.service || ""))) return { state: "none" };
+    const today = now().slice(0, 10), em = lc(sub.acct_email);
+    const others = (await rest("GET", `subscriptions?service=ilike.chatgpt&id=neq.${sub.id}&acct_email=not.is.null&select=email,acct_email,end_date&limit=3000`)) || [];
+    const still = others.filter((o) => lc(o.acct_email) === em && String(o.end_date) >= today).length;
+    const note = "Sign out of all devices (" + (sub.email || "a customer") + " left" + (still ? "; " + still + " other customer" + (still === 1 ? " is" : "s are") + " still on this account" : "") + ")";
+    const plan = /ready-?made|non-?renew/i.test(String(sub.plan || "")) ? "Ready-made" : "Renewable";
+    const ex = ((await rest("GET", `vault_accounts?service=ilike.chatgpt&select=id,acct_email&limit=500`)) || []).find((v) => lc(v.acct_email) === em);
+    const fields = { status: "needs_password", note, prev_customer: lc(sub.email), updated_at: now() };
+    if (ex) await rest("PATCH", `vault_accounts?id=eq.${ex.id}`, fields);
+    else await rest("POST", "vault_accounts", [Object.assign({ service: "ChatGPT", plan, acct_email: sub.acct_email, acct_pass: sub.acct_pass || "", acct_pin: "", acct_profile: "" }, fields)], "return=minimal");
+    return { state: "signout" };
+  } catch (e) { console.error("chatgpt sign-out not flagged", e && e.message); return { state: "none" }; }
+}
+
 /* Called after a paid single-slot purchase created a new subscription row. Returns the account, or null when none is ready. */
 async function claim({ service, plan, subId, email, mtid }) {
   if (!isSingle(plan) || !subId) return null;
@@ -204,4 +222,4 @@ async function deliverShare(accountId, subId) {
   return { ok: true, used: used + 1, slots: a.slots || 6, delivered };
 }
 
-module.exports = { shareSvc, isSingle, isSlot, view, archive, claim, takeById, giveBack, deliver, claimByLogin, isShare, shareView, shareList, shareUsage, shareWaiting, claimShare, deliverShare };
+module.exports = { flagSignout, shareSvc, isSingle, isSlot, view, archive, claim, takeById, giveBack, deliver, claimByLogin, isShare, shareView, shareList, shareUsage, shareWaiting, claimShare, deliverShare };

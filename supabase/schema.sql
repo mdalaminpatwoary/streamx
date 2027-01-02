@@ -683,3 +683,8 @@ create table if not exists public.admin_bin (
 );
 create index if not exists admin_bin_deleted on public.admin_bin (deleted_at desc);
 alter table public.admin_bin enable row level security;
+
+-- Pin search_path on the wallet functions (Supabase linter: function_search_path_mutable). Safe to re-run.
+alter function public.wallet_balance(text) set search_path = public, pg_temp;
+alter function public.wallet_balances(text[]) set search_path = public, pg_temp;
+alter function public.wallet_post(text, numeric, text, text, text) set search_path = public, pg_temp;
