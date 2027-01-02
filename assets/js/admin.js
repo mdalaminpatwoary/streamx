@@ -1011,7 +1011,8 @@
       api("?share=" + sel.value, { method: "POST", body: JSON.stringify({ sub: wg.dataset.wgo }) }).then(function (r) { toast("Delivered (" + r.used + "/" + r.slots + ")" + (r.delivered ? " · order marked delivered" : "")); shareList(); }).catch(function (er) { toast(er.message, true); wg.disabled = false; }); return; }
     if (sv) { var id = sv.dataset.ssave, inp = document.querySelector('[data-spw="' + id + '"]'), pw = inp && inp.value.trim(); if (!pw) { toast("Enter the new password first.", true); return; }
       if (!confirm("Change the password? Customers already on this account get the new one too, so change it on Netflix first.")) return;
-      sv.disabled = true; api("?share=" + id, { method: "PATCH", body: JSON.stringify({ password: pw }) }).then(function () { toast("Password saved"); shareList(); }).catch(function (er) { toast(er.message, true); sv.disabled = false; }); }
+      var ntf = confirm("Also tell the customers on this account?\n\nOK = email them and add a bell notice (the password is not in the email, they see it in My account).\nCancel = only update their My account login quietly.");
+      sv.disabled = true; api("?share=" + id, { method: "PATCH", body: JSON.stringify({ password: pw, notify: ntf }) }).then(function (j) { var n = j && j.notified; toast(n ? "Password saved. " + n.updated + " customer" + (n.updated === 1 ? "" : "s") + " updated, " + n.emailed + " emailed" + (n.failed ? ", " + n.failed + " email(s) failed" : "") + (n.error ? ". Problem: " + n.error : "") : "Password saved", !!(n && (n.error || n.failed))); shareList(); }).catch(function (er) { toast(er.message, true); sv.disabled = false; }); }
     if (tg) api("?share=" + tg.dataset.stog, { method: "PATCH", body: JSON.stringify({ active: tg.dataset.on !== "1" }) }).then(function () { toast(tg.dataset.on === "1" ? "Auto-delivery off for this account" : "Auto-delivery on for this account"); shareList(); }).catch(function (er) { toast(er.message, true); });
     if (dl && confirm("Delete this account? Its login details will be gone for good.")) api("?share=" + dl.dataset.sdel, { method: "DELETE" }).then(function () { toast("Removed"); shareList(); }).catch(function (er) { toast(er.message, true); });
   });
@@ -1082,6 +1083,7 @@
   /* ---------- Account log: the accounts you own (login, password, supplier, cost, expiry, replace history) ---------- */
   var AL = [], ALF = "", ALLOADED = false, ALREP = 0;
   var alToday = function () { return new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10); };
+  var alNotifyPref = function () { try { return localStorage.getItem("sxAlNotify") !== "0"; } catch (e) { return true; } };
   var alDays = function (d) { return d ? Math.round((Date.parse(d + "T00:00:00Z") - Date.parse(alToday() + "T00:00:00Z")) / 86400000) : null; };
   var alKind = function (a) { var d = alDays(a.expires_at); if (a.status === "replaced") return "replaced"; if (a.status !== "active") return "problem"; if (d !== null && d < 0) return "problem"; if (d !== null && d <= 7) return "expiring"; return "active"; };
   var AL_REASONS = ["Banned / suspended", "Password changed by someone else", "Stopped working", "Expired early", "Customer complaint", "Supplier replaced it", "Other"];
@@ -1125,6 +1127,7 @@
         '<div><label>Cost (\u09f3)</label><input class="ac-in" data-ef="cost" inputmode="decimal" value="' + (a.cost || "") + '"></div><div><label>Expires on</label><input class="ac-in" type="date" data-ef="expires_at" value="' + (a.expires_at || "") + '"></div>' +
         '<div><label>Warranty until</label><input class="ac-in" type="date" data-ef="warranty_until" value="' + (a.warranty_until || "") + '"></div><div><label>Status</label><select class="ac-in" data-ef="status">' + ["active", "expired", "banned", "retired"].concat(a.status === "replaced" ? ["replaced"] : []).map(function (x) { return '<option' + (x === a.status ? " selected" : "") + ">" + x + "</option>"; }).join("") + "</select></div>" +
         '<div class="adm-wide"><label>Note</label><input class="ac-in" data-ef="note" value="' + esc(a.note) + '" maxlength="400"></div></div>' +
+        (a.pw_customers ? '<label class="al-nt" hidden data-alnt="' + a.id + '"><input type="checkbox" data-ef-notify' + (alNotifyPref() ? " checked" : "") + '><span><b>Also send this new password to the ' + a.pw_customers + " customer" + (a.pw_customers === 1 ? "" : "s") + " on this account</b><small>Their My account login updates, they get an email (without the password in it) and a bell notice.</small><button type=\"button\" class=\"al-who-b\" data-alwho=\"" + a.id + "\">Show who</button><span class=\"al-who\" data-alwhol=\"" + a.id + "\" hidden></span></span></label>" + '<div class="al-pw2" data-alpw2="' + a.id + '" hidden><label>Type the new password again <small>(customers will be switched to it, so check it carefully)</small></label><input class="ac-in" data-ef-pw2 autocomplete="off" maxlength="120"></div>' : "") +
         '<div class="vr-f"><button type="button" class="ac-btn ac-sm" data-alsave="' + a.id + '">Save changes</button>' + (a.status !== "replaced" ? '<button type="button" class="ac-btn ac-ghost ac-sm" data-alrep="' + a.id + '">Replace this account\u2026</button>' : "") + '<button type="button" class="vr-del" data-aldel="' + a.id + '">Delete</button></div>' +
         (ALREP === a.id ? '<div class="al-rep"><b>Replace ' + esc(a.email) + '</b><div class="adm-grid2"><div><label>Why is it being replaced? *</label><select class="ac-in" data-rf="reason">' + AL_REASONS.map(function (r) { return "<option>" + r + "</option>"; }).join("") + '</select></div><div><label>Details <small>(optional)</small></label><input class="ac-in" data-rf="why" maxlength="120"></div>' +
           '<div><label>New login <small>(leave empty if none yet)</small></label><input class="ac-in" data-rf="new_email" autocomplete="off"></div><div><label>New password</label><input class="ac-in" data-rf="new_password" autocomplete="off"></div>' +
@@ -1165,6 +1168,22 @@
         .catch(function (er) { m.className = "ac-msg err"; m.textContent = er.message; }).then(function () { b.disabled = false; });
     });
     var ALPW = {};
+    document.addEventListener("click", function (e) {
+      var wb = e.target.closest && e.target.closest("[data-alwho]"); if (!wb) return; e.preventDefault(); e.stopPropagation();
+      var id = wb.dataset.alwho, box = document.querySelector('[data-alwhol="' + id + '"]'); if (!box) return;
+      if (!box.hidden) { box.hidden = true; wb.textContent = "Show who"; return; }
+      wb.textContent = "Loading\u2026"; box.hidden = false; box.textContent = "";
+      api("?acctlog=" + id + "&members=1").then(function (j) { var m = j.members || []; box.innerHTML = m.length ? m.map(function (x) { return "<i>" + esc(x.name || "Customer") + " \u00b7 " + esc(x.plan) + " \u00b7 " + (x.days <= 0 ? "ends today" : x.days + "d left") + "</i>"; }).join("") : "<i>Nobody is running on this login right now.</i>"; wb.textContent = "Hide list"; })
+        .catch(function (er) { box.textContent = er.message; wb.textContent = "Show who"; });
+    }, true);
+    document.addEventListener("input", function (e) {
+      var pi = e.target.closest && e.target.closest('[data-al] [data-ef="password"]'); if (!pi) return;
+      var box = pi.closest("[data-al]"), row = box.querySelector("[data-alnt]"), has = !!pi.value.trim(); if (row) row.hidden = !has;
+      var ntc = box.querySelector("[data-ef-notify]"), p2w = box.querySelector("[data-alpw2]"); if (p2w) p2w.hidden = !(has && ntc && ntc.checked);
+      var b = box.querySelector("[data-alsave]"), nt = box.querySelector("[data-ef-notify]"), n = row ? (row.querySelector("b").textContent.match(/\d+/) || [""])[0] : "";
+      if (b) b.textContent = has && nt && nt.checked ? "Save and notify " + n + " customer" + (n === "1" ? "" : "s") : "Save changes";
+    });
+    document.addEventListener("change", function (e) { var c = e.target.closest && e.target.closest("[data-ef-notify]"); if (!c) return; var box = c.closest("[data-al]"), pi = box.querySelector('[data-ef="password"]'); if (pi) pi.dispatchEvent(new Event("input", { bubbles: true })); });
     function alPw(id) { return ALPW[id] !== undefined ? Promise.resolve(ALPW[id]) : api("?acctlog=" + id + "&reveal=1").then(function (j) { ALPW[id] = j.password || ""; return ALPW[id]; }); }
     document.addEventListener("click", function (e) {
       var shw = e.target.closest("[data-alshow]"), cpy = e.target.closest("[data-alcopy]");
@@ -1177,7 +1196,13 @@
         var box = sv2.closest("[data-al]"), body = {}, cur0 = AL.filter(function (q) { return q.id === +box.dataset.al; })[0] || {}; [].forEach.call(box.querySelectorAll("[data-ef]"), function (x) { body[x.dataset.ef] = x.value.trim(); }); if (body.cost === "") body.cost = 0;
         if (!body.password) delete body.password; else { var wy = box.querySelector("[data-ef-why]"); if (wy && wy.value.trim()) body.why = wy.value.trim(); }
         if (body.status === cur0.status) delete body.status;
-        sv2.disabled = true; api("?acctlog=" + sv2.dataset.alsave, { method: "PATCH", body: JSON.stringify(body) }).then(function () { delete ALPW[sv2.dataset.alsave]; toast("Saved"); return alList(); }).catch(function (er) { sv2.disabled = false; toast(er.message, true); });
+        var nt = box.querySelector("[data-ef-notify]"); if (nt) { try { localStorage.setItem("sxAlNotify", nt.checked ? "1" : "0"); } catch (e2) { /* optional */ } }
+        if (body.password && nt && nt.checked) {
+          var p2 = box.querySelector("[data-ef-pw2]");
+          if (!p2 || p2.value !== body.password) { toast("The two passwords do not match. Nothing was sent.", true); if (p2) p2.focus(); return; }
+          body.notify = true;
+        }
+        sv2.disabled = true; api("?acctlog=" + sv2.dataset.alsave, { method: "PATCH", body: JSON.stringify(body) }).then(function (j) { delete ALPW[sv2.dataset.alsave]; var n = j && j.notified; toast(n ? (n.error ? "Saved, but sending failed: " + n.error : n.customers ? "Saved. " + n.updated + " customer" + (n.updated === 1 ? "" : "s") + " updated, " + n.emailed + " emailed" + (n.failed ? ", " + n.failed + " email(s) failed" : "") + (n.synced === null || n.synced === undefined ? "" : n.synced < n.updated ? ", sheet updated for " + n.synced + " of " + n.updated : ", sheet updated") : "Saved. No running customers are on this account.") : "Saved", !!(n && (n.error || n.failed))); return alList(); }).catch(function (er) { sv2.disabled = false; toast(er.message, true); });
       } else if (rp) { ALREP = +rp.dataset.alrep; XO["al:" + ALREP] = true; alDraw(); }
       else if (rn) { ALREP = 0; alDraw(); }
       else if (rg) {

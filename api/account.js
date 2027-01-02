@@ -400,6 +400,7 @@ module.exports = async (req, res) => {
       const pFam = require("./_family").overview(normEmail(o.e)).catch(() => null);
       const pRepl = require("./_replace").forCustomer(o.e).catch(() => []);
       const pLevel = require("./_level").of(o.e).catch(() => null);   // Starter / Pro / Elite and the on-time cashback rate
+      const pAlerts = require("./_alerts").forEmail(o.e).catch(() => []);
       const pBell = pRows.then((r0) => require("./_reminders").bellFor(o.e, r0 || [], dhakaToday())).catch(() => []); // reminder tables may not exist yet
       const pOv = (async () => {
       const ov = {};
@@ -411,7 +412,7 @@ module.exports = async (req, res) => {
       // Plans StreamX moved the customer to (shown on the card and in the bell for a while). Empty if the columns are not added yet.
       const pPlan = db.rest("GET", `subscriptions?email=eq.${db.q(o.e)}&plan_changed_at=not.is.null&select=id,service,plan,plan_was,plan_changed_at,plan_change_paid&order=plan_changed_at.desc&limit=30`).then((x) => x || []).catch(() => []);
       // All the lookups above run at the same time; the page only waits for the slowest one.
-      const [rows, orders, offline, notices, cu, chat, ovr, replacements, bell, level, planCh, hid, family] = await Promise.all([pRows, pOrders, pOffline, pNotices, pCustom, pChat, pOv, pRepl, pBell, pLevel, pPlan, pHid, pFam]);
+      const [rows, orders, offline, notices, cu, chat, ovr, replacements, bell, level, planCh, hid, family, alerts] = await Promise.all([pRows, pOrders, pOffline, pNotices, pCustom, pChat, pOv, pRepl, pBell, pLevel, pPlan, pHid, pFam, pAlerts]);
       const planBy = {}; planCh.forEach((x) => { planBy[x.id] = x; });
       const { custom, editable } = cu, { ov, isRsl } = ovr;
       const c = (rows || []).find((r) => r.phone) || (rows || [])[0] || {};
@@ -419,6 +420,7 @@ module.exports = async (req, res) => {
       if (custom && custom.admin_changed_at && Date.now() - Date.parse(custom.admin_changed_at) < 30 * 86400000)
         notices.unshift({ id: "pf" + Date.parse(custom.admin_changed_at), title: "StreamX updated your profile", message: String(custom.admin_change || "").split("\n").filter(Boolean).join(" · "), kind: "important", at: custom.admin_changed_at });
       bell.forEach((n) => notices.unshift(n));
+      (alerts || []).forEach((n) => notices.unshift(n));
       const basePlan = (t) => String(t || "").replace(/\s\u00b7\s(Netflix|Prime Video)$/, "");   // a combo moves as two lines: they show once
       const seenPc = {}, planChanges = [];
       planCh.forEach((x) => {

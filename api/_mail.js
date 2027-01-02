@@ -204,6 +204,20 @@ const profileChanged = (req, d) => {
   };
 };
 
+/* A login (password) for a delivered account was changed by StreamX. The password itself is never put in the email: it is shown in My account. d = {email, name, service} */
+const loginUpdated = (req, d) => {
+  const S = site(req), first = (d.name || "").trim().split(/\s+/)[0], svc = d.service || "your";
+  return {
+    subject: "Your " + svc + " login was updated",
+    html: layout({ req, preheader: "The password for your " + svc + " account was updated.", eyebrow: "Account update", title: first ? `${esc(first)}, your ${esc(svc)} login was updated` : `Your ${esc(svc)} login was updated`,
+      intro: "We updated the password for your " + esc(svc) + " account. Open My account to see the new login. If you are signed out on your devices, use it to sign in again.",
+      cta: [S + "/account/", "See my new login"],
+      cta2: ["https://wa.me/" + WA + "?text=" + encodeURIComponent("Hi StreamX! I need help signing in to my " + svc + " account."), "Need help? Message us"],
+      note: "For your security we never put passwords in emails. Your login is always in My account." }),
+    text: `We updated the password for your ${svc} account.\nSee the new login in My account: ${S}/account/\nNeed help? WhatsApp: https://wa.me/${WA}`,
+  };
+};
+
 /* Security notice after a customer sets, changes or removes their password. d = {email, what: "set" | "changed" | "removed"} */
 const passwordChanged = (req, d) => {
   const S = site(req), verb = d.what === "removed" ? "removed" : d.what === "changed" ? "changed" : "set";
@@ -408,4 +422,4 @@ const renewalReceipt = (req, d) => {
   };
 };
 
-module.exports = { paymentReceived, paymentRejected, renewalReceipt, giftReady, accessEnded, payDueReminder, send, layout, signIn, delivered, activated, extended, refunded, profileChanged, passwordChanged, rewardReady, rewardExpiring, emailChanged, orderCopy, esc, site };
+module.exports = { paymentReceived, paymentRejected, renewalReceipt, giftReady, accessEnded, payDueReminder, send, layout, signIn, delivered, activated, extended, refunded, profileChanged, loginUpdated, passwordChanged, rewardReady, rewardExpiring, emailChanged, orderCopy, esc, site };

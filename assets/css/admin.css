@@ -1080,3 +1080,6 @@ button.ovw-tile{cursor:pointer;transition:transform .18s,border-color .18s}butto
 #alchips{grid-template-columns:repeat(5,minmax(0,1fr))}
 @media (max-width:1100px){#alchips{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:900px){#alchips{grid-template-columns:repeat(2,minmax(0,1fr))}#alchips>button:last-child{grid-column:1/-1}}
+.alg .al-nt{display:flex;gap:12px;align-items:flex-start;margin-top:12px;padding:12px 14px;border-radius:14px;border:1px solid rgba(37,211,102,.3);background:rgba(37,211,102,.06);cursor:pointer}.alg .al-nt[hidden]{display:none}.alg .al-nt input{margin-top:3px;width:18px;height:18px;flex:none;accent-color:#25d366}.alg .al-nt span{display:block;min-width:0}.alg .al-nt b{display:block;font-size:14px}.alg .al-nt small{display:block;margin-top:3px;color:var(--mut);font-size:12.5px;line-height:1.45}
+.alg .al-who-b{display:inline-block;margin-top:6px;padding:0;border:0;background:none;color:#7ee2a8;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;text-decoration:underline}.alg .al-who{display:flex;flex-direction:column;gap:4px;margin-top:8px}.alg .al-who[hidden]{display:none}.alg .al-who i{font-style:normal;font-size:12.5px;color:#c9d0e8;overflow-wrap:anywhere}
+.alg .al-pw2{margin-top:10px}.alg .al-pw2[hidden]{display:none}.alg .al-pw2 small{font-weight:500;text-transform:none;letter-spacing:0}

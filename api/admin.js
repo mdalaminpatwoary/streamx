@@ -649,8 +649,10 @@ module.exports = async (req, res) => {
         // Customers already on this account keep working: carry a new password / PIN / profile to their running subscriptions.
         const carry = {}; if (upd.acct_pass) carry.acct_pass = upd.acct_pass; if (upd.acct_pin !== undefined) carry.acct_pin = upd.acct_pin; if (upd.acct_profile !== undefined) carry.acct_profile = upd.acct_profile;
         if (Object.keys(carry).length) { try { await db.rest("PATCH", `subscriptions?service=eq.${db.q(cur.service)}&acct_email=eq.${db.q(cur.acct_email)}&plan=ilike.*share*&end_date=gte.${require("./_subs").dhakaToday()}`, carry, "return=minimal"); } catch (e) { console.error("share details not carried", e && e.message); } }
+        let notified = null;
+        if (body.notify === true && upd.acct_pass) { const ls = require("./_loginsync"); notified = await ls.push(req, { service: cur.service, acctEmail: cur.acct_email, encPass: upd.acct_pass, share: true, key: "sh" + sid }); activity.log("Share account: password sent to customers", { email: cur.acct_email, service: cur.service, detail: ls.summary(notified) + " (password not logged)" }).catch(() => {}); }
         const used = (await vault.shareUsage(cur.service, 0))[lc(cur.acct_email)] || 0;
-        return res.status(200).json({ row: vault.shareView(out, used) });
+        return res.status(200).json({ row: vault.shareView(out, used), notified });
       }
       if (req.method === "DELETE") {
         const used = (await vault.shareUsage(cur.service, 0))[lc(cur.acct_email)] || 0;
@@ -720,8 +722,16 @@ module.exports = async (req, res) => {
     if (req.query && (req.query.view === "acctlog" || req.query.acctlog)) {
       const cred = require("./_cred"), lc = (x) => String(x || "").trim().toLowerCase(), nowIso = () => new Date().toISOString();
       const dOk = (v) => { const t = String(v || ""); if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) return null; const d = new Date(t + "T00:00:00Z"); return !isNaN(d) && d.toISOString().slice(0, 10) === t ? t : null; };
-      const fmt = (r, usage) => ({ id: r.id, service: r.service, email: r.acct_email, has_pass: !!r.acct_pass, locked: !!(r.acct_pass && !cred.dec(r.acct_pass)), supplier: r.supplier || "", cost: Number(r.cost) || 0, bought_at: r.bought_at, expires_at: r.expires_at, warranty_until: r.warranty_until, status: r.status, replaces: r.replaces, replaced_by: r.replaced_by, replace_reason: r.replace_reason || "", replaced_at: r.replaced_at, note: r.note || "", history: Array.isArray(r.history) ? r.history : [], created_at: r.created_at, customers: usage ? (usage[lc(r.service) + "|" + lc(r.acct_email)] || 0) : 0 });
+      const fmt = (r, usage, usagePw) => ({ id: r.id, service: r.service, email: r.acct_email, has_pass: !!r.acct_pass, locked: !!(r.acct_pass && !cred.dec(r.acct_pass)), supplier: r.supplier || "", cost: Number(r.cost) || 0, bought_at: r.bought_at, expires_at: r.expires_at, warranty_until: r.warranty_until, status: r.status, replaces: r.replaces, replaced_by: r.replaced_by, replace_reason: r.replace_reason || "", replaced_at: r.replaced_at, note: r.note || "", history: Array.isArray(r.history) ? r.history : [], created_at: r.created_at, customers: usage ? (usage[lc(r.service) + "|" + lc(r.acct_email)] || 0) : 0, pw_customers: usagePw ? (usagePw[lc(r.service) + "|" + lc(r.acct_email)] || 0) : 0 });
       const log = (r, what, detail) => (Array.isArray(r.history) ? r.history : []).concat([{ at: nowIso(), what, detail: detail || "" }]).slice(-60);
+      if (req.method === "GET" && req.query.members) { /* who would be told about a new password: running customers on this login */
+        const mid = parseInt(req.query.acctlog, 10), mr = mid ? ((await db.rest("GET", `account_ledger?id=eq.${mid}&select=service,acct_email&limit=1`)) || [])[0] : null;
+        if (!mr) return res.status(404).json({ error: "Account not found." });
+        const today2 = require("./_subs").dhakaToday();
+        const list = (await require("./_loginsync").members(mr.service, mr.acct_email, false)).map((r) => ({ name: r.name || "", plan: r.plan || "", days: Math.round((Date.parse(r.end_date + "T00:00:00Z") - Date.parse(today2 + "T00:00:00Z")) / 86400000) }));
+        res.setHeader("Cache-Control", "private, no-store");
+        return res.status(200).json({ members: list });
+      }
       if (req.method === "GET" && req.query.reveal) { /* a password is sent only when you ask for it, one account at a time */
         const rid = parseInt(req.query.acctlog, 10), rr = rid ? ((await db.rest("GET", `account_ledger?id=eq.${rid}&select=acct_pass&limit=1`)) || [])[0] : null;
         if (!rr) return res.status(404).json({ error: "Account not found." });
@@ -729,11 +739,11 @@ module.exports = async (req, res) => {
         return res.status(200).json({ password: rr.acct_pass ? cred.dec(rr.acct_pass) : "" });
       }
       if (req.method === "GET") {
-        const today = nowIso().slice(0, 10), usage = {};
-        ((await db.rest("GET", `subscriptions?acct_email=not.is.null&end_date=gte.${today}&select=service,acct_email,end_date&limit=5000`)) || []).forEach((r) => { { const k = lc(r.service) + "|" + lc(r.acct_email); usage[k] = (usage[k] || 0) + 1; } });
+        const today = nowIso().slice(0, 10), usage = {}, usagePw = {};
+        ((await db.rest("GET", `subscriptions?acct_email=not.is.null&end_date=gte.${today}&select=service,acct_email,acct_mode,end_date&limit=5000`)) || []).forEach((r) => { { const k = lc(r.service) + "|" + lc(r.acct_email); usage[k] = (usage[k] || 0) + 1; if (r.acct_mode !== "email_otp") usagePw[k] = (usagePw[k] || 0) + 1; } });
         const rows = (await db.rest("GET", "account_ledger?select=*&order=id.desc&limit=2000")) || [];
         res.setHeader("Cache-Control", "private, no-store");
-        return res.status(200).json({ rows: rows.map((r) => fmt(r, usage)) });
+        return res.status(200).json({ rows: rows.map((r) => fmt(r, usage, usagePw)) });
       }
       const STATUS = ["active", "replaced", "expired", "banned", "retired"];
       const fields = (b, cur) => {
@@ -780,8 +790,16 @@ module.exports = async (req, res) => {
           if (f.expires_at !== undefined && String(f.expires_at || "") !== String(cur.expires_at || "")) notes.push(["Expiry: " + (f.expires_at || "none"), ""]);
           let h = cur; notes.forEach((n) => { h = { history: log(h, n[0], n[1]) }; });
           f.history = notes.length ? h.history : cur.history; f.updated_at = nowIso();
-          const out = (await db.rest("PATCH", `account_ledger?id=eq.${id}`, f, "return=representation"))[0];
-          return res.status(200).json({ row: fmt(out) });
+          let out = (await db.rest("PATCH", `account_ledger?id=eq.${id}`, f, "return=representation"))[0];
+          /* Optional: pass the new password on to the customers running on this login (their My account login, an email without the password, and a bell notice). */
+          let notified = null;
+          if (body.notify === true && f.acct_pass !== undefined && cred.dec(f.acct_pass) && cred.dec(cur.acct_pass || "") !== cred.dec(f.acct_pass)) {
+            const ls = require("./_loginsync");
+            notified = await ls.push(req, { service: cur.service, acctEmail: cur.acct_email, encPass: f.acct_pass, key: "al" + id });
+            try { out = (await db.rest("PATCH", `account_ledger?id=eq.${id}`, { history: log(out, "Password sent to customers", ls.summary(notified)), updated_at: nowIso() }, "return=representation"))[0] || out; } catch (e) { /* history note is optional */ }
+            activity.log("Account log: password sent to customers", { service: cur.service, email: cur.acct_email, detail: notified.customers + " customer(s), " + notified.emailed + " emailed (password not logged)" }).catch(() => {});
+          }
+          return res.status(200).json({ row: fmt(out), notified });
         }
       } catch (e) { if (/AUTH_SECRET|Choose|Enter|Say why|Cost|Check the dates|status|required/i.test(String(e && e.message))) return res.status(400).json({ error: e.message }); throw e; }
       return res.status(405).json({ error: "Not allowed." });

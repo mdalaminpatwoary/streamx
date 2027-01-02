@@ -717,3 +717,17 @@ create index if not exists account_ledger_status on public.account_ledger (statu
 alter table public.account_ledger enable row level security;
 grant select, insert, update, delete on public.account_ledger to service_role;
 grant usage, select on sequence public.account_ledger_id_seq to service_role;
+
+-- Bell notices sent to one customer (e.g. "your login was updated"); shown in My account for 30 days. Safe to re-run.
+create table if not exists public.customer_alerts (
+  id bigserial primary key,
+  email text not null,
+  title text not null,
+  message text not null default '',
+  kind text not null default 'important',
+  created_at timestamptz not null default now()
+);
+create index if not exists customer_alerts_email on public.customer_alerts (lower(email), created_at desc);
+alter table public.customer_alerts enable row level security;
+grant select, insert, update, delete on public.customer_alerts to service_role;
+grant usage, select on sequence public.customer_alerts_id_seq to service_role;
