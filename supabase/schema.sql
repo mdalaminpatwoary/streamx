@@ -688,3 +688,32 @@ alter table public.admin_bin enable row level security;
 alter function public.wallet_balance(text) set search_path = public, pg_temp;
 alter function public.wallet_balances(text[]) set search_path = public, pg_temp;
 alter function public.wallet_post(text, numeric, text, text, text) set search_path = public, pg_temp;
+
+-- Account tracker (Admin > Account log): accounts you own, their password (encrypted by the server), supplier, cost, expiry and the replace history. Safe to re-run.
+create table if not exists public.account_ledger (
+  id bigserial primary key,
+  service text not null,
+  acct_email text not null,
+  acct_pass text not null default '',
+  acct_pin text not null default '',
+  supplier text not null default '',
+  cost numeric not null default 0,
+  bought_at date,
+  expires_at date,
+  warranty_until date,
+  status text not null default 'active',
+  replaces bigint,
+  replaced_by bigint,
+  replace_reason text not null default '',
+  replaced_at timestamptz,
+  note text not null default '',
+  history jsonb not null default '[]'::jsonb,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists account_ledger_service on public.account_ledger (service);
+create index if not exists account_ledger_email on public.account_ledger (lower(acct_email));
+create index if not exists account_ledger_status on public.account_ledger (status);
+alter table public.account_ledger enable row level security;
+grant select, insert, update, delete on public.account_ledger to service_role;
+grant usage, select on sequence public.account_ledger_id_seq to service_role;

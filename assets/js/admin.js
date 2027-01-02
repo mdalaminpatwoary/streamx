@@ -1078,6 +1078,92 @@
     });
     document.querySelectorAll('.adm-tab[data-t="vault"]').forEach(function (b) { b.addEventListener("click", gptList); });
   })();
+
+  /* ---------- Account log: the accounts you own (login, password, supplier, cost, expiry, replace history) ---------- */
+  var AL = [], ALF = "", ALLOADED = false, ALREP = 0;
+  var alToday = function () { return new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10); };
+  var alDays = function (d) { return d ? Math.round((Date.parse(d + "T00:00:00Z") - Date.parse(alToday() + "T00:00:00Z")) / 86400000) : null; };
+  var alKind = function (a) { var d = alDays(a.expires_at); if (a.status === "replaced") return "replaced"; if (a.status !== "active") return "problem"; if (d !== null && d < 0) return "problem"; if (d !== null && d <= 7) return "expiring"; return "active"; };
+  var AL_REASONS = ["Banned / suspended", "Password changed by someone else", "Stopped working", "Expired early", "Customer complaint", "Supplier replaced it", "Other"];
+  function alDraw() {
+    var q = (($("#alq") || {}).value || "").trim().toLowerCase(), c = { "": AL.length, active: 0, expiring: 0, replaced: 0, problem: 0 };
+    AL.forEach(function (a) { var k = alKind(a); if (k === "active" || k === "expiring") c.active++; if (k === "expiring") c.expiring++; if (k === "replaced") c.replaced++; if (k === "problem") c.problem++; });
+    [].forEach.call(document.querySelectorAll("#alchips [data-af]"), function (b) { var k = b.dataset.af; b.classList.toggle("on", k === ALF); b.setAttribute("aria-pressed", k === ALF ? "true" : "false"); b.querySelector("i").textContent = c[k]; });
+    var tn = $("#tcal"); if (tn) { var att = c.expiring + c.problem; tn.textContent = att; tn.classList.toggle("warn", !!att); }
+    var sm = $("#alsum"); if (sm) { var cost = AL.filter(function (a) { return a.status === "active"; }).reduce(function (t, a) { return t + (a.cost || 0); }, 0); sm.textContent = c.active + " active \u00b7 " + c.replaced + " replaced" + (cost ? " \u00b7 \u09f3" + cost.toLocaleString("en-US") + " invested in active accounts" : ""); }
+    var hit = AL.filter(function (a) {
+      var k = alKind(a); if (ALF === "active" ? !(k === "active" || k === "expiring") : ALF && k !== ALF) return false;
+      if (!q) return true; return [a.service, a.email, a.supplier, a.note, a.replace_reason, a.status].join(" ").toLowerCase().indexOf(q) >= 0;
+    });
+    var n = $("#alqn"); if (n) n.textContent = (q || ALF) && AL.length ? hit.length + " of " + AL.length : "";
+    var cp = function (val, l) { return val ? ' <button type="button" class="adm-cp" data-copy="' + esc(val) + '" aria-label="Copy ' + l + '" title="Copy ' + l + '">' + CPI + "</button>" : ""; };
+    var byId = {}; AL.forEach(function (a) { byId[a.id] = a; });
+    var row = function (a) {
+      var k = alKind(a), key = "al:" + a.id, open = XO[key] !== undefined ? XO[key] : !!q, d = alDays(a.expires_at), wd = alDays(a.warranty_until);
+      var pill = { active: ["ok", "Active"], expiring: ["warn", "Expiring"], replaced: ["", "Replaced"], problem: ["warn", a.status === "banned" ? "Banned" : a.status === "retired" ? "Retired" : "Expired"] }[k];
+      var left = a.expires_at ? (d < 0 ? "expired " + (-d) + "d ago" : d === 0 ? "expires today" : d + " day" + (d === 1 ? "" : "s") + " left") : "no expiry set";
+      var pw = a.locked ? '<code class="vr-bad" title="Saved, but cannot be decrypted. AUTH_SECRET may have changed.">can\u2019t decrypt</code>' : a.password ? '<code class="vr-pw" data-mk="' + MASK + '" data-pw="' + esc(a.password) + '">' + MASK + "</code>" + cp(a.password, "password") + ' <button type="button" class="adm-cp vr-eye" data-vtog aria-pressed="false" aria-label="Show password" title="Show / hide">' + EYE + "</button>" : "<code>no password</code>";
+      var chain = "";
+      if (a.replaces && byId[a.replaces]) chain += '<p class="al-chain">\u21aa Replaced <b>' + esc(byId[a.replaces].email) + "</b>" + (byId[a.replaces].replace_reason ? " \u00b7 " + esc(byId[a.replaces].replace_reason) : "") + "</p>";
+      if (a.status === "replaced") chain += '<p class="al-why"><b>Why:</b> ' + esc(a.replace_reason || "no reason saved") + (a.replaced_at ? " \u00b7 " + esc(String(a.replaced_at).slice(0, 10)) : "") + (a.replaced_by && byId[a.replaced_by] ? ' \u00b7 now <b>' + esc(byId[a.replaced_by].email) + "</b>" : "") + "</p>";
+      var facts = [["Supplier", a.supplier || "\u2014"], ["Cost", a.cost ? "\u09f3" + a.cost.toLocaleString("en-US") : "\u2014"], ["Bought", a.bought_at || "\u2014"], ["Expires", a.expires_at ? a.expires_at + " \u00b7 " + left : "\u2014"], ["Warranty", a.warranty_until ? a.warranty_until + (wd < 0 ? " (over)" : " \u00b7 " + wd + "d left") : "\u2014"], ["Customers on it", String(a.customers || 0)]];
+      var fx = '<div class="al-f">' + facts.map(function (f) { return "<div><span>" + f[0] + "</span><b>" + esc(f[1]) + "</b></div>"; }).join("") + "</div>";
+      var hist = a.history && a.history.length ? '<div class="al-h"><div class="vcu-h">History</div>' + a.history.slice().reverse().map(function (h) { return "<div><small>" + esc(String(h.at).slice(0, 10)) + "</small><span>" + esc(h.what) + (h.detail ? " \u00b7 " + esc(h.detail) : "") + "</span></div>"; }).join("") + "</div>" : "";
+      var edit = '<div class="al-e" data-al="' + a.id + '"><div class="adm-grid2">' +
+        '<div><label>Password</label><input class="ac-in" data-ef="password" value="' + esc(a.password) + '" autocomplete="off"></div><div><label>Reason for the new password <small>(optional)</small></label><input class="ac-in" data-ef-why maxlength="120" placeholder="e.g. supplier reset it"></div><div><label>Supplier</label><input class="ac-in" data-ef="supplier" value="' + esc(a.supplier) + '"></div>' +
+        '<div><label>Cost (\u09f3)</label><input class="ac-in" data-ef="cost" inputmode="decimal" value="' + (a.cost || "") + '"></div><div><label>Expires on</label><input class="ac-in" type="date" data-ef="expires_at" value="' + (a.expires_at || "") + '"></div>' +
+        '<div><label>Warranty until</label><input class="ac-in" type="date" data-ef="warranty_until" value="' + (a.warranty_until || "") + '"></div><div><label>Status</label><select class="ac-in" data-ef="status">' + ["active", "expired", "banned", "retired"].concat(a.status === "replaced" ? ["replaced"] : []).map(function (x) { return '<option' + (x === a.status ? " selected" : "") + ">" + x + "</option>"; }).join("") + "</select></div>" +
+        '<div class="adm-wide"><label>Note</label><input class="ac-in" data-ef="note" value="' + esc(a.note) + '" maxlength="400"></div></div>' +
+        '<div class="vr-f"><button type="button" class="ac-btn ac-sm" data-alsave="' + a.id + '">Save changes</button>' + (a.status !== "replaced" ? '<button type="button" class="ac-btn ac-ghost ac-sm" data-alrep="' + a.id + '">Replace this account\u2026</button>' : "") + '<button type="button" class="vr-del" data-aldel="' + a.id + '">Delete</button></div>' +
+        (ALREP === a.id ? '<div class="al-rep"><b>Replace ' + esc(a.email) + '</b><div class="adm-grid2"><div><label>Why is it being replaced? *</label><select class="ac-in" data-rf="reason">' + AL_REASONS.map(function (r) { return "<option>" + r + "</option>"; }).join("") + '</select></div><div><label>Details <small>(optional)</small></label><input class="ac-in" data-rf="why" maxlength="120"></div>' +
+          '<div><label>New login <small>(leave empty if none yet)</small></label><input class="ac-in" data-rf="new_email" autocomplete="off"></div><div><label>New password</label><input class="ac-in" data-rf="new_password" autocomplete="off"></div>' +
+          '<div><label>Supplier</label><input class="ac-in" data-rf="supplier" value="' + esc(a.supplier) + '"></div><div><label>Cost (\u09f3)</label><input class="ac-in" data-rf="cost" inputmode="decimal"></div><div><label>New expiry</label><input class="ac-in" type="date" data-rf="expires_at"></div></div>' +
+          '<div class="vr-f"><button type="button" class="ac-btn ac-sm" data-alrepgo="' + a.id + '">Confirm replace</button><button type="button" class="ac-btn ac-ghost ac-sm" data-alrepno>Cancel</button></div></div>' : "") + "</div>";
+      return '<div class="vr ' + (k === "active" ? "vr-ready" : "vr-needs_password") + (open ? " open" : "") + '"><div class="vr-top"><span class="vr-av" aria-hidden="true" style="background:transparent;padding:0">' + svTile(a.service) + "</span>" +
+        '<div class="vr-m"><span class="vr-em"><b title="' + esc(a.email) + '">' + esc(a.email) + "</b>" + cp(a.email, "login") + "</span><small>" + esc(a.service) + (a.supplier ? " \u00b7 " + esc(a.supplier) : "") + "</small></div>" +
+        '<div class="vr-r2"><div class="vr-c vcr"><span class="vc-l">Password</span>' + pw + '</div><div class="vr-s"><span class="adm-pill ' + pill[0] + '">' + pill[1] + '</span><span class="vslots-n">' + (a.status === "replaced" ? "replaced" : left) + "</span></div>" +
+        '<button type="button" class="vr-x" data-vx="' + key + '" aria-expanded="' + (open ? "true" : "false") + '" aria-label="Show details for ' + esc(a.email) + '">' + CHV + "</button></div>" +
+        '<div class="vr-p"><div class="vr-cred"><span class="vc-l">Password</span>' + pw + "</div>" + chain + fx + edit + hist + "</div></div>";
+    };
+    $("#allist").innerHTML = !AL.length ? '<p class="ac-note">No accounts logged yet. Add the accounts you own: login, password, supplier, cost and expiry. When one is replaced, note why, and the history stays here.</p>' : !hit.length ? '<p class="ac-note">No account matches.</p>' : hit.map(row).join("");
+  }
+  function alList() {
+    return api("?view=acctlog").then(function (j) { AL = j.rows || []; ALLOADED = true; alDraw(); })
+      .catch(function (e) { $("#allist").innerHTML = '<p class="ac-msg err" style="display:block">' + esc(e.message) + "</p>"; });
+  }
+  (function () {
+    var sv = $("#alsvc"); if (sv) sv.innerHTML = PROD.filter(function (p) { return p.cat !== "18+" && p.cat !== "Bundle"; }).map(function (p) { return "<option>" + esc(p.name) + "</option>"; }).join("");
+    document.querySelectorAll('.adm-tab[data-t="acctlog"]').forEach(function (b) { b.addEventListener("click", alList); });
+    var w = $("#alchips"); if (w) w.addEventListener("click", function (e) { var b = e.target.closest("[data-af]"); if (!b) return; ALF = b.dataset.af; if (ALLOADED) alDraw(); });
+    var i = $("#alq"); if (i) i.addEventListener("input", function () { if (ALLOADED) alDraw(); });
+    var f = $("#alf"); if (f) f.addEventListener("submit", function (e) {
+      e.preventDefault(); var m = $("#alm"), b = f.querySelector("button[type=submit]"); m.className = "ac-msg"; m.textContent = "";
+      if (!f.email.value.trim()) { m.className = "ac-msg err"; m.textContent = "Enter the account's login."; return; }
+      b.disabled = true;
+      api("?acctlog=new", { method: "POST", body: JSON.stringify({ service: f.service.value, email: f.email.value.trim(), password: f.password.value.trim(), supplier: f.supplier.value.trim(), cost: f.cost.value.trim() || 0, bought_at: f.bought_at.value, expires_at: f.expires_at.value, warranty_until: f.warranty_until.value, note: f.note.value.trim() }) })
+        .then(function () { f.reset(); toast("Account added to the log"); closeAdd("aladd"); return alList(); })
+        .catch(function (er) { m.className = "ac-msg err"; m.textContent = er.message; }).then(function () { b.disabled = false; });
+    });
+    document.addEventListener("click", function (e) {
+      var sv2 = e.target.closest("[data-alsave]"), rp = e.target.closest("[data-alrep]"), rg = e.target.closest("[data-alrepgo]"), rn = e.target.closest("[data-alrepno]"), dl = e.target.closest("[data-aldel]");
+      if (sv2) {
+        var box = sv2.closest("[data-al]"), body = {}, cur0 = AL.filter(function (q) { return q.id === +box.dataset.al; })[0] || {}; [].forEach.call(box.querySelectorAll("[data-ef]"), function (x) { body[x.dataset.ef] = x.value.trim(); }); if (body.cost === "") body.cost = 0;
+        if (body.password === (cur0.password || "")) delete body.password; else { var wy = box.querySelector("[data-ef-why]"); if (wy && wy.value.trim()) body.why = wy.value.trim(); }
+        if (body.status === cur0.status) delete body.status;
+        sv2.disabled = true; api("?acctlog=" + sv2.dataset.alsave, { method: "PATCH", body: JSON.stringify(body) }).then(function () { toast("Saved"); return alList(); }).catch(function (er) { sv2.disabled = false; toast(er.message, true); });
+      } else if (rp) { ALREP = +rp.dataset.alrep; XO["al:" + ALREP] = true; alDraw(); }
+      else if (rn) { ALREP = 0; alDraw(); }
+      else if (rg) {
+        var bx = rg.closest(".al-rep"), b2 = {}; [].forEach.call(bx.querySelectorAll("[data-rf]"), function (x) { b2[x.dataset.rf] = x.value.trim(); });
+        b2.reason = b2.reason + (b2.why ? " (" + b2.why + ")" : ""); delete b2.why; if (b2.cost === "") delete b2.cost;
+        rg.disabled = true; api("?acctlog=" + rg.dataset.alrepgo + "&replace=1", { method: "POST", body: JSON.stringify(b2) }).then(function () { ALREP = 0; toast("Marked as replaced"); return alList(); }).catch(function (er) { rg.disabled = false; toast(er.message, true); });
+      } else if (dl) {
+        if (dl.dataset.sure !== "1") { dl.dataset.sure = "1"; dl.textContent = "Click again to delete for good"; setTimeout(function () { if (dl.isConnected) { dl.dataset.sure = ""; dl.textContent = "Delete"; } }, 4000); return; }
+        dl.disabled = true; api("?acctlog=" + dl.dataset.aldel, { method: "DELETE" }).then(function () { toast("Deleted from the log"); return alList(); }).catch(function (er) { dl.disabled = false; toast(er.message, true); });
+      }
+    });
+  })();
+
   /* Vault layout: Single Slot / Share Profile switch, expandable rows, add panels, "Show all" */
   (function () {
     var w = document.getElementById("vtabs"); if (!w) return;
@@ -2646,6 +2732,7 @@
       prod: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
       sheets: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 9v12"/>',
       mail: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/>',
+      acctlog: '<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M9 8h6M9 12h6M9 16h3"/>',
       vault: '<rect x="4" y="3" width="16" height="18" rx="2.5"/><circle cx="12" cy="12" r="3"/><path d="M12 9v-1M12 16v1M9 12H8M16 12h1"/>',
       bin: '<path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6 7l1 12.5a1 1 0 0 0 1 .9h8a1 1 0 0 0 1-.9L18 7"/><path d="M10 11v5M14 11v5"/>',
       act: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',

@@ -716,6 +716,69 @@ module.exports = async (req, res) => {
       return res.status(405).json({ error: "Method not allowed" });
     }
     // ChatGPT accounts: Ready-made ones sign in with a password, Renewable ones with an emailed code (OTP). Read-only; built from the customers plus any account added by hand in the vault.
+    /* Account tracker (Admin > Account log): the accounts you own, with password (encrypted), supplier, cost, expiry and the replace history. Nothing here touches customers. */
+    if (req.query && (req.query.view === "acctlog" || req.query.acctlog)) {
+      const cred = require("./_cred"), lc = (x) => String(x || "").trim().toLowerCase(), nowIso = () => new Date().toISOString();
+      const dOk = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : null);
+      const fmt = (r, usage) => ({ id: r.id, service: r.service, email: r.acct_email, password: r.acct_pass ? cred.dec(r.acct_pass) : "", locked: !!(r.acct_pass && !cred.dec(r.acct_pass)), pin: r.acct_pin ? cred.dec(r.acct_pin) : "", supplier: r.supplier || "", cost: Number(r.cost) || 0, bought_at: r.bought_at, expires_at: r.expires_at, warranty_until: r.warranty_until, status: r.status, replaces: r.replaces, replaced_by: r.replaced_by, replace_reason: r.replace_reason || "", replaced_at: r.replaced_at, note: r.note || "", history: Array.isArray(r.history) ? r.history : [], created_at: r.created_at, customers: usage ? (usage[lc(r.service) + "|" + lc(r.acct_email)] || 0) : 0 });
+      const log = (r, what, detail) => (Array.isArray(r.history) ? r.history : []).concat([{ at: nowIso(), what, detail: detail || "" }]).slice(-60);
+      if (req.method === "GET") {
+        const today = nowIso().slice(0, 10), usage = {};
+        ((await db.rest("GET", "subscriptions?acct_email=not.is.null&select=service,acct_email,end_date&limit=6000")) || []).forEach((r) => { if (String(r.end_date) >= today) { const k = lc(r.service) + "|" + lc(r.acct_email); usage[k] = (usage[k] || 0) + 1; } });
+        const rows = (await db.rest("GET", "account_ledger?select=*&order=id.desc&limit=2000")) || [];
+        res.setHeader("Cache-Control", "private, no-store");
+        return res.status(200).json({ rows: rows.map((r) => fmt(r, usage)) });
+      }
+      const STATUS = ["active", "replaced", "expired", "banned", "retired"];
+      const fields = (b, cur) => {
+        const f = {};
+        if (b.service !== undefined) { f.service = clean(b.service, 40); if (!f.service) throw new Error("Choose a service."); }
+        if (b.email !== undefined) { f.acct_email = clean(b.email, 120); if (!/^\S+@\S+\.\S+$/.test(f.acct_email) && !/^\+?[\d\s-]{6,20}$/.test(f.acct_email)) throw new Error("Enter the account's login email (or number)."); }
+        if (b.password !== undefined) { const t = clean(b.password, 120); if (t && !cred.ready()) throw new Error("AUTH_SECRET is not set, so passwords cannot be stored safely."); f.acct_pass = cred.enc(t); }
+        if (b.pin !== undefined) f.acct_pin = cred.enc(clean(b.pin, 60));
+        if (b.supplier !== undefined) f.supplier = clean(b.supplier, 80);
+        if (b.cost !== undefined) { const c = Number(b.cost); if (!(c >= 0 && c <= 10000000)) throw new Error("Cost must be a number."); f.cost = c; }
+        ["bought_at", "expires_at", "warranty_until"].forEach((k) => { if (b[k] !== undefined) { const d = b[k] === "" || b[k] === null ? null : dOk(b[k]); if (b[k] !== "" && b[k] !== null && !d) throw new Error("Use the date picker for dates."); f[k] = d; } });
+        if (b.note !== undefined) f.note = clean(b.note, 400);
+        if (b.status !== undefined) { if (!STATUS.includes(b.status)) throw new Error("Unknown status."); f.status = b.status; }
+        return f;
+      };
+      try {
+        if (req.method === "POST" && req.query.acctlog === "new") {
+          const f = fields(Object.assign({ cost: 0 }, body)); if (!f.service || !f.acct_email) throw new Error("Service and login are required.");
+          const row = Object.assign({ acct_pass: "", acct_pin: "", supplier: "", status: "active", note: "" }, f, { history: [{ at: nowIso(), what: "Added", detail: "" }] });
+          const out = (await db.rest("POST", "account_ledger", [row], "return=representation"))[0];
+          activity.log("Account log: added", { service: row.service, email: row.acct_email }).catch(() => {});
+          return res.status(200).json({ row: fmt(out) });
+        }
+        const id = parseInt(req.query.acctlog, 10); if (!id) return res.status(400).json({ error: "Missing account." });
+        const cur = ((await db.rest("GET", `account_ledger?id=eq.${id}&select=*&limit=1`)) || [])[0];
+        if (!cur) return res.status(404).json({ error: "Account not found." });
+        if (req.method === "DELETE") { await db.rest("DELETE", `account_ledger?id=eq.${id}`); activity.log("Account log: deleted", { service: cur.service, email: cur.acct_email }).catch(() => {}); return res.status(200).json({ ok: true }); }
+        if (req.method === "POST" && req.query.replace) {
+          const reason = clean(body.reason, 160); if (!reason) throw new Error("Say why it is being replaced.");
+          const nf = body.new_email ? fields({ service: cur.service, email: body.new_email, password: body.new_password || "", supplier: body.supplier !== undefined ? body.supplier : cur.supplier, cost: body.cost !== undefined && body.cost !== "" ? body.cost : 0, expires_at: body.expires_at || "", bought_at: body.bought_at || nowIso().slice(0, 10), warranty_until: body.warranty_until || "" }) : null;
+          let made = null;
+          if (nf) { made = (await db.rest("POST", "account_ledger", [Object.assign({ acct_pin: "", note: "", status: "active", replaces: id, history: [{ at: nowIso(), what: "Added as a replacement", detail: "for " + cur.acct_email + " (" + reason + ")" }] }, nf)], "return=representation"))[0]; }
+          await db.rest("PATCH", `account_ledger?id=eq.${id}`, { status: "replaced", replace_reason: reason, replaced_at: nowIso(), replaced_by: made ? made.id : null, updated_at: nowIso(), history: log(cur, "Replaced", reason + (made ? " \u2192 " + made.acct_email : "")) });
+          activity.log("Account log: replaced", { service: cur.service, email: cur.acct_email, detail: reason }).catch(() => {});
+          return res.status(200).json({ ok: true, new_id: made ? made.id : null });
+        }
+        if (req.method === "PATCH") {
+          if (body.password === "" && cur.acct_pass && !cred.dec(cur.acct_pass)) delete body.password; /* never wipe a password that only failed to decrypt */
+          const f = fields(body), notes = [];
+          if (f.acct_pass !== undefined && cred.dec(cur.acct_pass || "") !== cred.dec(f.acct_pass)) notes.push(["Password changed", clean(body.why, 120)]);
+          if (f.status && f.status !== cur.status) notes.push(["Status: " + cur.status + " \u2192 " + f.status, clean(body.why, 120)]);
+          if (f.supplier !== undefined && f.supplier !== cur.supplier) notes.push(["Supplier: " + (f.supplier || "none"), ""]);
+          if (f.expires_at !== undefined && String(f.expires_at || "") !== String(cur.expires_at || "")) notes.push(["Expiry: " + (f.expires_at || "none"), ""]);
+          let h = cur; notes.forEach((n) => { h = { history: log(h, n[0], n[1]) }; });
+          f.history = notes.length ? h.history : cur.history; f.updated_at = nowIso();
+          const out = (await db.rest("PATCH", `account_ledger?id=eq.${id}`, f, "return=representation"))[0];
+          return res.status(200).json({ row: fmt(out) });
+        }
+      } catch (e) { if (/AUTH_SECRET|Choose|Enter|Say why|Cost|date|status|required/i.test(String(e && e.message))) return res.status(400).json({ error: e.message }); throw e; }
+      return res.status(405).json({ error: "Not allowed." });
+    }
     /* ChatGPT auto-delivery switch for one account (by login email). Creates the account's vault row on first use, copying its password from a customer who already has it. */
     if (req.query && req.query.chatgpt_auto && req.method === "PATCH") {
       const em = String(req.query.chatgpt_auto).trim().toLowerCase(), on = body.on === true, cred = require("./_cred");
