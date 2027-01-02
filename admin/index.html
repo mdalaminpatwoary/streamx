@@ -8,7 +8,7 @@
 <link rel="icon" href="/favicon.ico">
 <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/manrope-latin.woff2" crossorigin><style>@font-face{font-family:Manrope;font-style:normal;font-weight:200 800;font-display:swap;src:url(/assets/fonts/manrope-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}</style>
 <link rel="stylesheet" href="/assets/css/account.css?v=20270102g1">
-<link rel="stylesheet" href="/assets/css/admin.css?v=20270102k7">
+<link rel="stylesheet" href="/assets/css/admin.css?v=20270102k9">
 </head>
 <body>
 <div class="ac-top adm-gtop"><a href="/"><img src="/assets/img/brand/logo-144.webp" alt="StreamX" width="40" height="40"></a><a class="back" href="/">Open site</a></div>
@@ -325,9 +325,10 @@
         <button type="button" class="k-used" data-af="problem"><span>Problem</span><i>0</i><em>banned / expired</em></button>
       </div>
       <div class="vq vtb"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="ac-in" id="alq" type="search" placeholder="Search email, service, supplier, reason" autocomplete="off" aria-label="Search accounts" maxlength="80"><small id="alqn" aria-live="polite"></small><button type="button" class="vadd-b" data-vopen="aladd" aria-expanded="false" aria-controls="aladd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add<b> account</b></span></button></div>
+      <div class="al-tools"><label>Service<select class="ac-in" id="alsf" aria-label="Filter by service"><option value="">All services</option></select></label><label>Sort by<select class="ac-in" id="also" aria-label="Sort accounts"><option value="attn">Needs attention first</option><option value="exp">Expiring soonest</option><option value="new">Newest added</option><option value="svc">Service A to Z</option><option value="sup">Supplier A to Z</option><option value="rep">Recently replaced</option></select></label></div>
       <details class="adm-sec adm-fold vpanel" id="aladd"><summary class="adm-lab" tabindex="-1">Add an account you own</summary>
         <form id="alf" novalidate><div class="adm-grid2">
-          <div><label>Service *</label><select class="ac-in" name="service" id="alsvc"></select></div>
+          <div><label>Service *</label><input class="ac-in" name="service" id="alsvc" list="alsvcl" placeholder="Type to search, e.g. Netflix" autocomplete="off" maxlength="40"><datalist id="alsvcl"></datalist></div>
           <div><label>Login (email or number) *</label><input class="ac-in" name="email" autocomplete="off" maxlength="120"></div>
           <div><label>Password</label><input class="ac-in" name="password" autocomplete="off" maxlength="120"></div>
           <div><label>Supplier <small>(who it came from)</small></label><input class="ac-in" name="supplier" autocomplete="off" maxlength="80"></div>
@@ -597,6 +598,6 @@
 <script src="/assets/js/data/catalog.js?v=20270102b1" defer></script>
 <script src="/assets/js/data/logos.js?v=20270102b1" defer></script>
 <script src="/assets/js/data/countries.js?v=3" defer></script>
-<script src="/assets/js/admin.js?v=20270102k15" defer></script>
+<script src="/assets/js/admin.js?v=20270102k18" defer></script>
 </body>
 </html>

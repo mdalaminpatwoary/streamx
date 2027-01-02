@@ -1093,8 +1093,19 @@
     var sm = $("#alsum"); if (sm) { var cost = AL.filter(function (a) { return a.status === "active"; }).reduce(function (t, a) { return t + (a.cost || 0); }, 0); sm.textContent = c.active + " active \u00b7 " + c.replaced + " replaced" + (cost ? " \u00b7 \u09f3" + cost.toLocaleString("en-US") + " invested in active accounts" : ""); }
     var hit = AL.filter(function (a) {
       var k = alKind(a); if (ALF === "active" ? !(k === "active" || k === "expiring") : ALF && k !== ALF) return false;
-      if (!q) return true; return [a.service, a.email, a.supplier, a.note, a.replace_reason, a.status].join(" ").toLowerCase().indexOf(q) >= 0;
+      var sf = ($("#alsf") || {}).value; if (sf && a.service !== sf) return false;
+      if (!q) return true; var hay = [a.service, a.email, a.supplier, a.note, a.replace_reason, a.status].join(" ").toLowerCase(); return q.split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; });
     });
+    var so = ($("#also") || {}).value || "attn", bigd = 99999, ed = function (a) { var d = alDays(a.expires_at); return d === null ? bigd : d; }, rank = { expiring: 0, problem: 1, active: 2, replaced: 3 };
+    hit.sort(function (x, y) {
+      if (so === "exp") return ed(x) - ed(y) || y.id - x.id;
+      if (so === "new") return y.id - x.id;
+      if (so === "svc") return x.service.localeCompare(y.service) || ed(x) - ed(y);
+      if (so === "sup") return (x.supplier || "\uffff").localeCompare(y.supplier || "\uffff") || x.service.localeCompare(y.service);
+      if (so === "rep") return String(y.replaced_at || "").localeCompare(String(x.replaced_at || "")) || y.id - x.id;
+      return rank[alKind(x)] - rank[alKind(y)] || ed(x) - ed(y) || y.id - x.id;
+    });
+    var sel = $("#alsf"); if (sel) { var cnt = {}; AL.forEach(function (a) { cnt[a.service] = (cnt[a.service] || 0) + 1; }); var keep = sel.value; sel.innerHTML = '<option value="">All services (' + AL.length + ")</option>" + Object.keys(cnt).sort().map(function (k) { return "<option" + (k === keep ? " selected" : "") + ' value="' + esc(k) + '">' + esc(k) + " (" + cnt[k] + ")</option>"; }).join(""); if (keep && !cnt[keep]) sel.value = ""; }
     var n = $("#alqn"); if (n) n.textContent = (q || ALF) && AL.length ? hit.length + " of " + AL.length : "";
     var cp = function (val, l) { return val ? ' <button type="button" class="adm-cp" data-copy="' + esc(val) + '" aria-label="Copy ' + l + '" title="Copy ' + l + '">' + CPI + "</button>" : ""; };
     var byId = {}; AL.forEach(function (a) { byId[a.id] = a; });
@@ -1125,20 +1136,29 @@
         '<button type="button" class="vr-x" data-vx="' + key + '" aria-expanded="' + (open ? "true" : "false") + '" aria-label="Show details for ' + esc(a.email) + '">' + CHV + "</button></div>" +
         '<div class="vr-p"><div class="vr-cred"><span class="vc-l">Password</span>' + pw + "</div>" + chain + fx + edit + hist + "</div></div>";
     };
+    var keepV = {}; [].forEach.call(document.querySelectorAll("#allist [data-al] [data-ef],#allist [data-al] [data-ef-why],#allist .al-rep [data-rf]"), function (x) { var b = x.closest("[data-al]"), k = (b ? b.dataset.al : "") + "|" + (x.dataset.ef || (x.hasAttribute("data-ef-why") ? "why" : "r:" + x.dataset.rf)); if (x.value !== x.defaultValue) keepV[k] = x.value; });
     $("#allist").innerHTML = !AL.length ? '<p class="ac-note">No accounts logged yet. Add the accounts you own: login, password, supplier, cost and expiry. When one is replaced, note why, and the history stays here.</p>' : !hit.length ? '<p class="ac-note">No account matches.</p>' : hit.map(row).join("");
+    [].forEach.call(document.querySelectorAll("#allist [data-al]"), function (b) { [].forEach.call(b.querySelectorAll("[data-ef],[data-ef-why],[data-rf]"), function (x) { var k = b.dataset.al + "|" + (x.dataset.ef || (x.hasAttribute("data-ef-why") ? "why" : "r:" + x.dataset.rf)); if (keepV[k] !== undefined) x.value = keepV[k]; }); });
   }
   function alList() {
     return api("?view=acctlog").then(function (j) { AL = j.rows || []; ALLOADED = true; alDraw(); })
       .catch(function (e) { $("#allist").innerHTML = '<p class="ac-msg err" style="display:block">' + esc(e.message) + "</p>"; });
   }
   (function () {
-    var sv = $("#alsvc"); if (sv) sv.innerHTML = PROD.filter(function (p) { return p.cat !== "18+" && p.cat !== "Bundle"; }).map(function (p) { return "<option>" + esc(p.name) + "</option>"; }).join("");
+    var ALN = PROD.map(function (p) { return p.name; }).filter(function (n, i, a) { return n && a.indexOf(n) === i; }), dl0 = $("#alsvcl"); if (dl0) dl0.innerHTML = ALN.map(function (n) { return '<option value="' + esc(n) + '">'; }).join("");
+    ["#alsf", "#also"].forEach(function (q) { var e = $(q); if (e) e.addEventListener("change", function () { if (ALLOADED) alDraw(); }); });
     document.querySelectorAll('.adm-tab[data-t="acctlog"]').forEach(function (b) { b.addEventListener("click", alList); });
     var w = $("#alchips"); if (w) w.addEventListener("click", function (e) { var b = e.target.closest("[data-af]"); if (!b) return; ALF = b.dataset.af; if (ALLOADED) alDraw(); });
     var i = $("#alq"); if (i) i.addEventListener("input", function () { if (ALLOADED) alDraw(); });
     var f = $("#alf"); if (f) f.addEventListener("submit", function (e) {
       e.preventDefault(); var m = $("#alm"), b = f.querySelector("button[type=submit]"); m.className = "ac-msg"; m.textContent = "";
+      var svn = ALN.filter(function (n) { return n.toLowerCase() === f.service.value.trim().toLowerCase(); })[0];
+      if (!svn) { var part = ALN.filter(function (n) { return n.toLowerCase().indexOf(f.service.value.trim().toLowerCase()) === 0; }); svn = f.service.value.trim() && part.length === 1 ? part[0] : ""; }
+      if (!svn) { m.className = "ac-msg err"; m.textContent = "Pick a service from the list (start typing its name)."; return; }
+      f.service.value = svn;
       if (!f.email.value.trim()) { m.className = "ac-msg err"; m.textContent = "Enter the account's login."; return; }
+      var dup = AL.filter(function (q) { return q.status !== "replaced" && q.service === svn && q.email.toLowerCase() === f.email.value.trim().toLowerCase(); })[0];
+      if (dup) { m.className = "ac-msg err"; m.textContent = "This account is already in the log (" + dup.service + ", ID " + dup.id + "). Open it in the list to edit it."; f.email.focus(); return; }
       b.disabled = true;
       api("?acctlog=new", { method: "POST", body: JSON.stringify({ service: f.service.value, email: f.email.value.trim(), password: f.password.value.trim(), supplier: f.supplier.value.trim(), cost: f.cost.value.trim() || 0, bought_at: f.bought_at.value, expires_at: f.expires_at.value, warranty_until: f.warranty_until.value, note: f.note.value.trim() }) })
         .then(function () { f.reset(); toast("Account added to the log"); closeAdd("aladd"); return alList(); })
@@ -1156,7 +1176,7 @@
       else if (rg) {
         var bx = rg.closest(".al-rep"), b2 = {}; [].forEach.call(bx.querySelectorAll("[data-rf]"), function (x) { b2[x.dataset.rf] = x.value.trim(); });
         b2.reason = b2.reason + (b2.why ? " (" + b2.why + ")" : ""); delete b2.why; if (b2.cost === "") delete b2.cost;
-        rg.disabled = true; api("?acctlog=" + rg.dataset.alrepgo + "&replace=1", { method: "POST", body: JSON.stringify(b2) }).then(function () { ALREP = 0; toast("Marked as replaced"); return alList(); }).catch(function (er) { rg.disabled = false; toast(er.message, true); });
+        rg.disabled = true; api("?acctlog=" + rg.dataset.alrepgo + "&swap=1", { method: "POST", body: JSON.stringify(b2) }).then(function () { ALREP = 0; toast("Marked as replaced"); return alList(); }).catch(function (er) { rg.disabled = false; toast(er.message, true); });
       } else if (dl) {
         if (dl.dataset.sure !== "1") { dl.dataset.sure = "1"; dl.textContent = "Click again to delete for good"; setTimeout(function () { if (dl.isConnected) { dl.dataset.sure = ""; dl.textContent = "Delete"; } }, 4000); return; }
         dl.disabled = true; api("?acctlog=" + dl.dataset.aldel, { method: "DELETE" }).then(function () { toast("Deleted from the log"); return alList(); }).catch(function (er) { dl.disabled = false; toast(er.message, true); });

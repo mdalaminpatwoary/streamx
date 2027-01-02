@@ -719,12 +719,12 @@ module.exports = async (req, res) => {
     /* Account tracker (Admin > Account log): the accounts you own, with password (encrypted), supplier, cost, expiry and the replace history. Nothing here touches customers. */
     if (req.query && (req.query.view === "acctlog" || req.query.acctlog)) {
       const cred = require("./_cred"), lc = (x) => String(x || "").trim().toLowerCase(), nowIso = () => new Date().toISOString();
-      const dOk = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : null);
+      const dOk = (v) => { const t = String(v || ""); if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) return null; const d = new Date(t + "T00:00:00Z"); return !isNaN(d) && d.toISOString().slice(0, 10) === t ? t : null; };
       const fmt = (r, usage) => ({ id: r.id, service: r.service, email: r.acct_email, password: r.acct_pass ? cred.dec(r.acct_pass) : "", locked: !!(r.acct_pass && !cred.dec(r.acct_pass)), pin: r.acct_pin ? cred.dec(r.acct_pin) : "", supplier: r.supplier || "", cost: Number(r.cost) || 0, bought_at: r.bought_at, expires_at: r.expires_at, warranty_until: r.warranty_until, status: r.status, replaces: r.replaces, replaced_by: r.replaced_by, replace_reason: r.replace_reason || "", replaced_at: r.replaced_at, note: r.note || "", history: Array.isArray(r.history) ? r.history : [], created_at: r.created_at, customers: usage ? (usage[lc(r.service) + "|" + lc(r.acct_email)] || 0) : 0 });
       const log = (r, what, detail) => (Array.isArray(r.history) ? r.history : []).concat([{ at: nowIso(), what, detail: detail || "" }]).slice(-60);
       if (req.method === "GET") {
         const today = nowIso().slice(0, 10), usage = {};
-        ((await db.rest("GET", "subscriptions?acct_email=not.is.null&select=service,acct_email,end_date&limit=6000")) || []).forEach((r) => { if (String(r.end_date) >= today) { const k = lc(r.service) + "|" + lc(r.acct_email); usage[k] = (usage[k] || 0) + 1; } });
+        ((await db.rest("GET", `subscriptions?acct_email=not.is.null&end_date=gte.${today}&select=service,acct_email,end_date&limit=5000`)) || []).forEach((r) => { { const k = lc(r.service) + "|" + lc(r.acct_email); usage[k] = (usage[k] || 0) + 1; } });
         const rows = (await db.rest("GET", "account_ledger?select=*&order=id.desc&limit=2000")) || [];
         res.setHeader("Cache-Control", "private, no-store");
         return res.status(200).json({ rows: rows.map((r) => fmt(r, usage)) });
@@ -738,7 +738,7 @@ module.exports = async (req, res) => {
         if (b.pin !== undefined) f.acct_pin = cred.enc(clean(b.pin, 60));
         if (b.supplier !== undefined) f.supplier = clean(b.supplier, 80);
         if (b.cost !== undefined) { const c = Number(b.cost); if (!(c >= 0 && c <= 10000000)) throw new Error("Cost must be a number."); f.cost = c; }
-        ["bought_at", "expires_at", "warranty_until"].forEach((k) => { if (b[k] !== undefined) { const d = b[k] === "" || b[k] === null ? null : dOk(b[k]); if (b[k] !== "" && b[k] !== null && !d) throw new Error("Use the date picker for dates."); f[k] = d; } });
+        ["bought_at", "expires_at", "warranty_until"].forEach((k) => { if (b[k] !== undefined) { const d = b[k] === "" || b[k] === null ? null : dOk(b[k]); if (b[k] !== "" && b[k] !== null && !d) throw new Error("Check the dates: use the date picker."); f[k] = d; } });
         if (b.note !== undefined) f.note = clean(b.note, 400);
         if (b.status !== undefined) { if (!STATUS.includes(b.status)) throw new Error("Unknown status."); f.status = b.status; }
         return f;
@@ -755,12 +755,13 @@ module.exports = async (req, res) => {
         const cur = ((await db.rest("GET", `account_ledger?id=eq.${id}&select=*&limit=1`)) || [])[0];
         if (!cur) return res.status(404).json({ error: "Account not found." });
         if (req.method === "DELETE") { await db.rest("DELETE", `account_ledger?id=eq.${id}`); activity.log("Account log: deleted", { service: cur.service, email: cur.acct_email }).catch(() => {}); return res.status(200).json({ ok: true }); }
-        if (req.method === "POST" && req.query.replace) {
+        if (req.method === "POST" && req.query.swap) {
           const reason = clean(body.reason, 160); if (!reason) throw new Error("Say why it is being replaced.");
           const nf = body.new_email ? fields({ service: cur.service, email: body.new_email, password: body.new_password || "", supplier: body.supplier !== undefined ? body.supplier : cur.supplier, cost: body.cost !== undefined && body.cost !== "" ? body.cost : 0, expires_at: body.expires_at || "", bought_at: body.bought_at || nowIso().slice(0, 10), warranty_until: body.warranty_until || "" }) : null;
           let made = null;
           if (nf) { made = (await db.rest("POST", "account_ledger", [Object.assign({ acct_pin: "", note: "", status: "active", replaces: id, history: [{ at: nowIso(), what: "Added as a replacement", detail: "for " + cur.acct_email + " (" + reason + ")" }] }, nf)], "return=representation"))[0]; }
-          await db.rest("PATCH", `account_ledger?id=eq.${id}`, { status: "replaced", replace_reason: reason, replaced_at: nowIso(), replaced_by: made ? made.id : null, updated_at: nowIso(), history: log(cur, "Replaced", reason + (made ? " \u2192 " + made.acct_email : "")) });
+          try { await db.rest("PATCH", `account_ledger?id=eq.${id}`, { status: "replaced", replace_reason: reason, replaced_at: nowIso(), replaced_by: made ? made.id : null, updated_at: nowIso(), history: log(cur, "Replaced", reason + (made ? " \u2192 " + made.acct_email : "")) }); }
+          catch (e2) { if (made) { try { await db.rest("DELETE", `account_ledger?id=eq.${made.id}`); } catch (e3) { /* best effort */ } } throw e2; }
           activity.log("Account log: replaced", { service: cur.service, email: cur.acct_email, detail: reason }).catch(() => {});
           return res.status(200).json({ ok: true, new_id: made ? made.id : null });
         }
@@ -776,7 +777,7 @@ module.exports = async (req, res) => {
           const out = (await db.rest("PATCH", `account_ledger?id=eq.${id}`, f, "return=representation"))[0];
           return res.status(200).json({ row: fmt(out) });
         }
-      } catch (e) { if (/AUTH_SECRET|Choose|Enter|Say why|Cost|date|status|required/i.test(String(e && e.message))) return res.status(400).json({ error: e.message }); throw e; }
+      } catch (e) { if (/AUTH_SECRET|Choose|Enter|Say why|Cost|Check the dates|status|required/i.test(String(e && e.message))) return res.status(400).json({ error: e.message }); throw e; }
       return res.status(405).json({ error: "Not allowed." });
     }
     /* ChatGPT auto-delivery switch for one account (by login email). Creates the account's vault row on first use, copying its password from a customer who already has it. */

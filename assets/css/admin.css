@@ -1076,3 +1076,7 @@ button.ovw-tile{cursor:pointer;transition:transform .18s,border-color .18s}butto
 .alg .al-e{margin-top:12px}.alg .al-rep{margin-top:14px;padding:14px;border-radius:14px;border:1px solid rgba(255,93,79,.35);background:rgba(237,49,36,.06)}.alg .al-rep>b{display:block;margin-bottom:10px}
 .alg .al-h{margin-top:14px}.alg .al-h>div:not(.vcu-h){display:flex;gap:10px;padding:5px 0;border-top:1px solid var(--line);font-size:13px}.alg .al-h small{flex:none;width:84px;color:var(--mut)}
 #tcal.warn{color:#ffb454}
+.alg .al-tools{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}.alg .al-tools label{display:flex;flex-direction:column;gap:5px;flex:1 1 200px;min-width:0;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}.alg .al-tools select{text-transform:none;letter-spacing:0;font-weight:600;font-size:14px}
+#alchips{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media (max-width:1100px){#alchips{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:900px){#alchips{grid-template-columns:repeat(2,minmax(0,1fr))}#alchips>button:last-child{grid-column:1/-1}}
