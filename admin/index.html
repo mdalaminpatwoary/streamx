@@ -8,7 +8,7 @@
 <link rel="icon" href="/favicon.ico">
 <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/manrope-latin.woff2" crossorigin><style>@font-face{font-family:Manrope;font-style:normal;font-weight:200 800;font-display:swap;src:url(/assets/fonts/manrope-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}</style>
 <link rel="stylesheet" href="/assets/css/account.css?v=20270102g1">
-<link rel="stylesheet" href="/assets/css/admin.css?v=20270102k4">
+<link rel="stylesheet" href="/assets/css/admin.css?v=20270102k6">
 </head>
 <body>
 <div class="ac-top adm-gtop"><a href="/"><img src="/assets/img/brand/logo-144.webp" alt="StreamX" width="40" height="40"></a><a class="back" href="/">Open site</a></div>
@@ -86,8 +86,8 @@
         <div class="adm-sec"><div class="adm-lab">2 · Subscription</div><div class="adm-grid2">
           <div class="adm-wide"><label>Client type</label><div class="adm-mchips" id="ctype" role="group" aria-label="Client type"><button type="button" data-ct="customer" class="on" aria-pressed="true">Customer</button><button type="button" data-ct="reseller" aria-pressed="false">Reseller</button></div></div>
           <div class="adm-wide" id="rswrap" hidden><label>Which reseller <small>(the price comes from the reseller list and is kept for renewals)</small></label><select class="ac-in" name="reseller" id="rsel"><option value="">Choose a reseller</option></select><small class="adm-hint" id="rsnone" hidden>No resellers yet. Add one in the Resellers tab first.</small></div>
-          <div><label>Service *</label><select class="ac-in" name="service" id="svc"></select></div>
-          <div id="pwrap"><label>Plan *</label><select class="ac-in" name="plan" id="pln"></select></div>
+          <div class="adm-wide"><label>Service *</label><div class="svr" id="svcrail" role="group" aria-label="Quick service pick"></div><select class="ac-in" name="service" id="svc"></select></div>
+          <div id="pwrap" class="adm-wide"><label>Plan *</label><div class="plc" id="planchips" role="group" aria-label="Plan"></div><select class="ac-in" name="plan" id="pln"></select></div>
           <div id="mwrap"><label>Months</label><input class="ac-in" name="months" id="mon" type="number" min="0.25" max="12" step="any" inputmode="decimal"><div class="adm-mchips" id="mchips"><button type="button" data-mc="1">1</button><button type="button" data-mc="3">3</button><button type="button" data-mc="6">6</button><button type="button" data-mc="12">12</button></div></div>
           <div><label>Start date <small>(empty = today, or when the current plan ends)</small></label><input class="ac-in" name="start" type="date"></div>
         </div></div>
@@ -570,7 +570,8 @@
   <div class="adm-df"><button class="ac-btn ac-ghost" type="button" data-clickid="rfdx">Cancel</button><button class="ac-btn" id="rdsave" type="button">Mark refunded</button></div></dialog>
 <div class="adm-toast" id="toast" role="status"></div>
 <script src="/assets/js/data/catalog.js?v=20270102b1" defer></script>
+<script src="/assets/js/data/logos.js?v=20270102b1" defer></script>
 <script src="/assets/js/data/countries.js?v=3" defer></script>
-<script src="/assets/js/admin.js?v=20270102k11" defer></script>
+<script src="/assets/js/admin.js?v=20270102k13" defer></script>
 </body>
 </html>

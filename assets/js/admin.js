@@ -152,9 +152,11 @@
   $("#af").addEventListener("change", function (e) { if (e.target && e.target.type === "radio") paintSup(); });
   $("#svc").addEventListener("change", function () { setTimeout(paintSup, 0); }); $("#af").addEventListener("reset", function () { setTimeout(paintSup, 0); }); paintSup();
   /* ---------- Vault pick: Netflix Single Slot / Combo Pack 3 take a ready account from the vault; Share Profile / Combo Pack 1 take a shared account with a free slot ---------- */
-  var vSel = null, vC = { single: null, share: null }, vAt = 0, vBusy = false, vErr = { single: false, share: false }, vHold = 0;
+  var vSel = null, vC = { single: null, share: null, chatgpt: null }, vAt = 0, vBusy = false, vErr = { single: false, share: false, chatgpt: false }, vHold = 0;
+  var gptPlanKind = function () { var o = $("#pln").selectedOptions[0], t = o ? o.textContent : ""; return /renew/i.test(t) && !/ready-?made|non-?renew/i.test(t) ? "renewable" : "ready"; };
   var vKind = function () {
     var n = $("#svc").value, o = $("#pln").selectedOptions[0], t = o ? o.textContent : "";
+    if (n === "ChatGPT") return /^share/i.test(t.trim()) ? "chatgpt" : "";
     if (n === "Netflix") return /single/i.test(t) ? "single" : /share/i.test(t) ? "share" : "";
     if (isCombo(n)) return /^pack\s*3\b/i.test(t) ? "single" : /^pack\s*1\b/i.test(t) ? "share" : "";
     return "";
@@ -162,17 +164,19 @@
   var vRoot = function () { return $("#accbox").querySelector(".adm-acc"); };
   function vFields(c) {   /* fills (or empties) the login fields of the Netflix account and locks them while a vault account is used */
     var r = vRoot(); if (!r) return;
-    if (c) { var rad = r.querySelector('input[type=radio][value="' + (c.kind === "share" ? "email_otp" : "email_pass") + '"]'); if (rad) rad.checked = true; syncAccess(r); }
+    if (c) { var rad = r.querySelector('input[type=radio][value="' + (c.kind === "share" || c.ck === "renewable" ? "email_otp" : "email_pass") + '"]'); if (rad) rad.checked = true; syncAccess(r); }
     [["acct_email", "email"], ["acct_pass", "password"], ["acct_profile", "profile"], ["acct_pin", "pin"]].forEach(function (k) { var e = r.querySelector('[data-a="' + k[0] + '"]'); if (e) { e.value = c ? (c[k[1]] || "") : ""; e.readOnly = !!c; } });
   }
   function vReset() { if (vSel) { vSel = null; vFields(null); } }
   function vLoad() {
     if (vBusy) return; vBusy = true;
-    var vFail = { single: false, share: false };
-    Promise.all([api("?view=vault").catch(function () { vFail.single = true; return { rows: [] }; }), api("?view=share").catch(function () { vFail.share = true; return { rows: [] }; })]).then(function (r) {
+    var vFail = { single: false, share: false, chatgpt: false }, gs = /ChatGPT/i.test($("#svc").value);
+    Promise.all([api("?view=vault").catch(function () { vFail.single = true; return { rows: [] }; }), api("?view=share").catch(function () { vFail.share = true; return { rows: [] }; }), (gs ? api("?view=chatgpt") : Promise.resolve({ rows: [] })).catch(function () { vFail.chatgpt = true; return { rows: [] }; })]).then(function (r) {
       vErr = vFail; vHold = ((r[1].rows || []).filter(function (a) { return a.active && /netflix/i.test(a.service); }).reduce(function (t, a) { return t + (a.customers || []).filter(function (c) { return String(c.end_date) < new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10); }).length; }, 0));
       vC.single = (r[0].rows || []).filter(function (v) { return v.status === "ready" && /^netflix$/i.test(v.service) && /single/i.test(v.plan); }).map(function (v) { return Object.assign({ kind: "single" }, v); });
       vC.share = (r[1].rows || []).filter(function (a) { return a.active && a.used < a.slots && /netflix/i.test(a.service); }).map(function (a) { return Object.assign({ kind: "share" }, a); });
+      var td2 = new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10), gi = 0;
+      vC.chatgpt = !gs ? null : (r[2].rows || []).map(function (a) { var act = a.customers.filter(function (c) { return String(c.end_date) >= td2; }).length; return { kind: "chatgpt", ck: a.kind, id: 0, email: a.email, password: a.kind === "renewable" ? "" : a.password, used: act, slots: 12, bad: !!(a.stock && a.stock.status === "needs_password") || (a.kind !== "renewable" && !a.password) }; }).filter(function (a) { return !a.bad && a.used < 12; }).sort(function (x, y) { return y.used - x.used; }).map(function (a) { a.id = ++gi; return a; });
       vAt = Date.now(); vBusy = false; paintVault();
     });
   }
@@ -182,31 +186,77 @@
     if (!kind) { vReset(); box.hidden = true; box.innerHTML = ""; return; }
     if (vSel && vSel.kind !== kind) vReset();
     box.hidden = false;
-    var title = kind === "share" ? "Shared accounts" : "Account vault";
+    var title = kind === "share" ? "Shared accounts" : kind === "chatgpt" ? "ChatGPT accounts" : "Account vault";
     if (vC[kind] === null || Date.now() - vAt > 30000) { box.innerHTML = '<div class="adm-vp"><span class="adm-vh"><b>' + title + '</b></span><p class="adm-hint">Checking for an available account\u2026</p></div>'; vLoad(); return; }
     if (vSel) {
-      box.innerHTML = '<div class="adm-vp on"><span class="adm-vh"><b>' + (kind === "share" ? "Using a shared account" : "Using a vault account") + '</b><em class="adm-pill ok">Selected</em></span><p><b>' + esc(vSel.email) + "</b>" + (vSel.profile ? " \u00b7 profile " + esc(vSel.profile) : "") + (kind === "share" ? " \u00b7 slot " + (vSel.used + 1) + " of " + vSel.slots : "") + "</p><p class=\"adm-hint\">" +
-        (kind === "share" ? "Login filled in below. It takes one slot on this account when you press Add user." : "Login filled in below. When you press Add user it is saved on the customer and the account leaves the vault.") + '</p><button type="button" class="ac-btn ac-ghost ac-sm" data-vclear>Choose a different account</button></div>';
+      box.innerHTML = '<div class="adm-vp on"><span class="adm-vh"><b>' + (kind === "share" ? "Using a shared account" : "Using a vault account") + '</b><em class="adm-pill ok">Selected</em></span><p><b>' + esc(vSel.email) + "</b>" + (vSel.profile ? " \u00b7 profile " + esc(vSel.profile) : "") + (kind === "share" || kind === "chatgpt" ? " \u00b7 slot " + (vSel.used + 1) + " of " + vSel.slots : "") + "</p><p class=\"adm-hint\">" +
+        (kind === "chatgpt" ? "Login filled in below. It takes one of the 12 slots on this account when you press Add user." : kind === "share" ? "Login filled in below. It takes one slot on this account when you press Add user." : "Login filled in below. When you press Add user it is saved on the customer and the account leaves the vault.") + '</p><button type="button" class="ac-btn ac-ghost ac-sm" data-vclear>Choose a different account</button></div>';
       return;
     }
-    var L = vC[kind];
+    var L = kind === "chatgpt" ? (vC.chatgpt || []).filter(function (a) { return a.ck === gptPlanKind(); }) : vC[kind];
     if (!L.length && vErr[kind]) { box.innerHTML = '<div class="adm-vp"><span class="adm-vh"><b>' + title + '</b><em class="adm-pill warn">Not checked</em></span><p class="adm-hint">Could not load the list, so I cannot tell if an account is free. Try again, or fill the login below by hand.</p><button type="button" class="ac-btn ac-ghost ac-sm" data-vretry>Check again</button></div>'; return; }
+    if (!L.length && kind === "chatgpt") { box.innerHTML = '<div class="adm-vp"><span class="adm-vh"><b>' + title + '</b><em class="adm-pill">None free</em></span><p class="adm-hint">No ' + (gptPlanKind() === "renewable" ? "Renewable" : "Ready-made") + ' ChatGPT account has a free slot (or its password is missing). Fill the login below by hand.</p></div>'; return; }
     if (!L.length) { box.innerHTML = '<div class="adm-vp"><span class="adm-vh"><b>' + title + '</b><em class="adm-pill">' + (kind === "share" ? "Full" : "Empty") + '</em></span><p class="adm-hint">' + (kind === "share" ? "All shared Netflix accounts are full right now." + (vHold ? " " + vHold + " expired customer(s) are still holding a slot: delete them in Shared accounts to free it." : "") : "No ready Netflix Single Slot account right now.") + " Fill the login below by hand.</p></div>"; return; }
-    box.innerHTML = '<div class="adm-vp"><span class="adm-vh"><b>' + title + '</b><em class="adm-pill ok">' + L.length + (kind === "share" ? " with free slots" : " ready") + '</em></span><p class="adm-hint">' + (kind === "share" ? "Pick an account with a free slot and the login (email, profile, PIN) is filled in for you." : "A Single Slot account is waiting. Use it and the login is filled in for you, then it leaves the vault when you add the user.") + "</p>" +
-      '<div class="adm-vrow"><select class="ac-in" data-vsel>' + L.map(function (v) { return '<option value="' + v.id + '">' + esc(v.email) + (v.profile ? " \u00b7 " + esc(v.profile) : "") + (kind === "share" ? " \u00b7 " + v.used + "/" + v.slots + " used" : v.prev_customer ? " \u00b7 was " + esc(v.prev_customer) : "") + "</option>"; }).join("") + '</select><button type="button" class="ac-btn" data-vuse>Use this account</button></div></div>';
+    box.innerHTML = '<div class="adm-vp"><span class="adm-vh"><b>' + title + '</b><em class="adm-pill ok">' + L.length + (kind === "share" || kind === "chatgpt" ? " with free slots" : " ready") + '</em></span><p class="adm-hint">' + (kind === "chatgpt" ? "Pick an account with a free slot and the login is filled in for you. Fullest accounts are listed first." : kind === "share" ? "Pick an account with a free slot and the login (email, profile, PIN) is filled in for you." : "A Single Slot account is waiting. Use it and the login is filled in for you, then it leaves the vault when you add the user.") + "</p>" +
+      '<div class="adm-vrow"><select class="ac-in" data-vsel>' + L.map(function (v) { return '<option value="' + v.id + '">' + esc(v.email) + (v.profile ? " \u00b7 " + esc(v.profile) : "") + (kind === "share" || kind === "chatgpt" ? " \u00b7 " + v.used + "/" + v.slots + " used" : v.prev_customer ? " \u00b7 was " + esc(v.prev_customer) : "") + "</option>"; }).join("") + '</select><button type="button" class="ac-btn" data-vuse>Use this account</button></div></div>';
   }
   $("#vpick").addEventListener("click", function (e) {
     var kind = vKind();
     if (e.target.closest("[data-vuse]")) { var id = +($("#vpick").querySelector("[data-vsel]") || {}).value, c = (vC[kind] || []).filter(function (v) { return v.id === id; })[0]; if (!c) return; vSel = c; vFields(c); paintVault(); }
-    else if (e.target.closest("[data-vretry]")) { vC.single = vC.share = null; vAt = 0; paintVault(); }
-    else if (e.target.closest("[data-vclear]")) { vReset(); vC.single = vC.share = null; paintVault(); }
+    else if (e.target.closest("[data-vretry]")) { vC.single = vC.share = vC.chatgpt = null; vAt = 0; paintVault(); }
+    else if (e.target.closest("[data-vclear]")) { vReset(); vC.single = vC.share = vC.chatgpt = null; paintVault(); }
   });
-  $("#svc").addEventListener("change", function () { vSel = null; paintVault(); }); $("#pln").addEventListener("change", function () { if (vSel && vSel.kind !== vKind()) vReset(); paintVault(); });
-  $("#af").addEventListener("reset", function () { vSel = null; vC.single = vC.share = null; setTimeout(paintVault, 30); });
+  $("#svc").addEventListener("change", function () { vSel = null; if (/ChatGPT/i.test($("#svc").value) && vC.chatgpt === null) vAt = 0; paintVault(); }); $("#pln").addEventListener("change", function () { if (vSel && vSel.kind !== vKind()) vReset(); paintVault(); });
+  $("#af").addEventListener("reset", function () { vSel = null; vC.single = vC.share = vC.chatgpt = null; setTimeout(paintVault, 30); });
   plans(); setMon(); paintFs(); paintVault();
 
   /* ---------- Returning customer lookup (Add form) ---------- */
   var addF = $("#af"), emIn = addF.email, sugBox = $("#sug"), retBox = $("#ret"), sugT = 0, sugSeq = 0, SUG = [], RET = null;
+
+  /* ---------- Add user: graphic layer (service tiles, plan chips, step badges). The real fields stay underneath, so every existing rule still applies. ---------- */
+  var svTile = function (name, big) {
+    var pr = P.filter(function (x) { return x.name === name; })[0] || {}, col = pr.color || "#1e2545", L = null;
+    try { L = typeof LOGOS !== "undefined" && typeof LOGO_OF !== "undefined" ? LOGOS[LOGO_OF[name]] : null; } catch (e) { L = null; }
+    var inner = L ? '<svg viewBox="' + L.vb + '" fill="' + L.fg + '" aria-hidden="true"><path d="' + L.p + '"/></svg>' : "<b>" + esc(String(name).charAt(0)) + "</b>";
+    return '<span class="svt-lg' + (big ? " big" : "") + '" style="background:' + (L ? L.bg : col) + '">' + inner + "</span>";
+  };
+  var RECK = "sxAdmRecentSvc", getRec = function () { try { return JSON.parse(localStorage.getItem(RECK) || "[]").filter(function (n) { return PROD.some(function (x) { return x.name === n; }); }); } catch (e) { return []; } };
+  var pushRec = function (n) { try { var a = getRec().filter(function (x) { return x !== n; }); a.unshift(n); localStorage.setItem(RECK, JSON.stringify(a.slice(0, 6))); } catch (e) { /* optional */ } };
+  function paintRail() {
+    var box = $("#svcrail"); if (!box) return;
+    var cur = $("#svc").value, rec = getRec(), pop = PROD.filter(function (x) { return x.cat !== "18+"; }).slice(0, 10).map(function (x) { return x.name; }), seen = {}, list = [];
+    rec.concat(pop).forEach(function (n) { if (!seen[n] && list.length < 10) { seen[n] = 1; list.push(n); } });
+    if (cur && !seen[cur]) list.unshift(cur);
+    box.innerHTML = list.map(function (n) { return '<button type="button" class="svt' + (n === cur ? " on" : "") + '" data-svn="' + esc(n) + '" aria-pressed="' + (n === cur) + '" title="' + (rec.indexOf(n) >= 0 ? "Recently used" : "Popular") + '">' + svTile(n) + "<span>" + esc(n) + "</span></button>"; }).join("");
+  }
+  function paintPlans() {
+    var box = $("#planchips"), sel = $("#pln"); if (!box || !sel) return;
+    var os = [].slice.call(sel.options), use = os.length > 1 && os.length <= 8;
+    box.hidden = !use; sel.style.display = use ? "none" : "";
+    if (!use) { box.innerHTML = ""; return; }
+    box.innerHTML = os.map(function (o, i) { var pr = Number(o.dataset.p) || 0; return '<button type="button" class="plb' + (o.selected ? " on" : "") + '" data-pi="' + i + '" aria-pressed="' + !!o.selected + '"><b>' + esc(o.textContent) + "</b>" + (pr ? "<small>\u09f3" + pr.toLocaleString("en-US") + "</small>" : "") + "</button>"; }).join("");
+  }
+  function paintSteps() {
+    var ok = function (n, v) { var e = document.querySelector('#af [data-step="' + n + '"]'); if (e) e.classList.toggle("done", !!v); };
+    var f = addF, em = /^\S+@\S+\.\S+$/.test((f.email.value || "").trim());
+    ok(1, em); ok(2, !!$("#svc").value && (isGift($("#svc").value) || !!$("#pln").value)); ok(3, !!(f.price.value || "").trim());
+    var r = vRoot(), a = r && r.querySelector('[data-a="acct_email"],[data-a="acct_phone"]'); ok(4, !!(vSel || (a && a.value.trim())));
+  }
+  (function () {
+    [].forEach.call(document.querySelectorAll("#af .adm-sec"), function (sec, i) {
+      var lab = sec.querySelector(":scope > .adm-lab"); if (!lab) return;
+      var m = /^(\d)\s*\u00b7\s*/.exec(lab.firstChild && lab.firstChild.nodeType === 3 ? lab.firstChild.nodeValue : "");
+      if (m) { lab.firstChild.nodeValue = lab.firstChild.nodeValue.replace(m[0], ""); lab.insertAdjacentHTML("afterbegin", '<span class="adm-stepn" aria-hidden="true">' + m[1] + "</span>"); sec.setAttribute("data-step", m[1]); }
+    });
+    $("#svcrail").addEventListener("click", function (e) { var b = e.target.closest("[data-svn]"); if (!b) return; $("#svc").value = b.dataset.svn; $("#svc").dispatchEvent(new Event("change", { bubbles: true })); });
+    $("#planchips").addEventListener("click", function (e) { var b = e.target.closest("[data-pi]"); if (!b) return; $("#pln").selectedIndex = +b.dataset.pi; $("#pln").dispatchEvent(new Event("change", { bubbles: true })); });
+    $("#svc").addEventListener("change", function () { pushRec($("#svc").value); setTimeout(function () { paintRail(); paintPlans(); paintSteps(); }, 0); });
+    $("#pln").addEventListener("change", function () { setTimeout(function () { paintPlans(); paintSteps(); }, 0); });
+    $("#af").addEventListener("reset", function () { setTimeout(function () { paintRail(); paintPlans(); paintSteps(); }, 40); });
+    $("#af").addEventListener("input", function () { paintSteps(); });
+    $("#af").addEventListener("keydown", function (e) { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); var sb = $("#asub"); if (sb) sb.click(); } });
+    setTimeout(function () { paintRail(); paintPlans(); paintSteps(); }, 0);
+  })();
   var todayBD = function () { return new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10); };
   function hideSug() { sugBox.hidden = true; }
   function setIfEmpty(el, v) { if (v && !el.value.trim()) el.value = v; }
@@ -273,6 +323,7 @@
         st = f.start.value || run || t, end = gift ? "" : endForIso(svc, st, mo),
         nm = f.name.value.trim(), em = f.email.value.trim(), price = f.price.value.trim(), pm = f.pay_method.value, usdt = /^binance/i.test(pm), later = f.pay_later && f.pay_later.checked, due = f.pay_due && f.pay_due.value;
       var row = function (k, v) { return '<div class="adm-asr"><span>' + k + "</span><div>" + v + "</div></div>"; }, h = "";
+      h += '<div class="adm-sumhd">' + svTile(svc, true) + "<div><b>" + esc(svc) + "</b>" + (gift ? "" : "<small>" + esc(planText(mo)) + "</small>") + "</div>" + (price ? '<em>' + (usdt ? esc(price) + " USDT" : "\u09f3" + esc(price)) + "</em>" : "") + "</div>";
       h += row("Customer", em || nm ? "<b>" + esc(nm || em) + "</b>" + (nm && em ? "<small>" + esc(em) + "</small>" : "") : '<span class="adm-sx">Enter an email</span>');
       h += row("Plan", "<b>" + esc(svc) + "</b>" + (gift ? "" : "<small>" + esc(planText(mo)) + "</small>"));
       if (!gift) h += row("Runs", "<b>" + esc(fmtD(st)) + " \u2192 " + esc(fmtD(end)) + "</b>" + (run && !f.start.value ? "<small>Starts when the current plan ends</small>" : ""));
@@ -280,7 +331,7 @@
       h += row("Paid with", pm ? "<b>" + esc(pm) + "</b>" : '<span class="adm-sx">Not recorded</span>');
       var w = []; if (em) { if (!nm) w.push("No name yet. Adding one helps us know who a code email or a message belongs to."); if (!f.phone.value.trim()) w.push("No mobile number."); }
       if (w.length) h += '<ul class="adm-sw2">' + w.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>";
-      box.innerHTML = h;
+      box.innerHTML = h; try { paintSteps(); } catch (e2) { /* steps are decoration */ }
     } catch (e) { box.innerHTML = ""; }
   }
   function addDone(b, d) {
@@ -1473,8 +1524,8 @@
     if (vSel && vSel.kind === "single" && vKind() === "single") body.vault_id = vSel.id;
     var sb = f.querySelector('[type="submit"]'); if (sb) sb.disabled = true; /* one click, one purchase */
     api("", { method: "POST", body: JSON.stringify(body) })
-      .then(function (d) { if (!d || !(d.row || (d.rows && d.rows[0]))) throw new Error("The server did not confirm the new user. Check Active Users before adding again (adding the same details twice is blocked)."); d.row = d.row || d.rows[0]; var usedVault = !!(vSel && body.vault_id), usedShare = !!(vSel && vSel.kind === "share" && !body.vault_id); if (vSel) { vSel = null; vC.single = vC.share = null; setTimeout(paintVault, 60); } addDone(body, d); var n = (d.rows || [d.row]).length; m.className = "ac-msg ok"; m.textContent = d.warn ? "Added, but account details were not saved: " + d.warn : (gift && n > 1 ? n + " gift cards added. " : "Added. ") + "Expires " + d.row.end_date + "." + (d.cashback ? " 2% cashback (\u09f3" + d.cashback + ") added to the customer's balance." : "") + (usedVault ? " The login came from the vault and the account was removed from it." : usedShare ? " The login came from a shared account (one slot used)." : "") + (d.emailed ? " The customer was emailed." : ""); toast(d.warn ? "Added, but account details were not saved." : gift && n > 1 ? n + " gift cards added." : "Subscription added."); f.email.value = f.name.value = f.phone.value = f.wa.value = f.start.value = f.notes.value = f.price.value = f.txn_id.value = ""; f.pay_method.value = ""; f.channel.value = ""; if (f.pay_later) f.pay_later.checked = false; if (f.notify) f.notify.checked = true; if (f.pay_due) f.pay_due.value = ""; ["#pdwrap", "#plhint"].forEach(function (q) { var x = $(q); if (x) x.hidden = true; }); plans(); $("#mon").value = ""; setMon(); addRefresh(); list(); })
-      .catch(function (er) { m.className = "ac-msg"; m.textContent = er.message; if (er.status === 409 && /vault/i.test(er.message || "")) { vReset(); vC.single = vC.share = null; paintVault(); } })
+      .then(function (d) { if (!d || !(d.row || (d.rows && d.rows[0]))) throw new Error("The server did not confirm the new user. Check Active Users before adding again (adding the same details twice is blocked)."); d.row = d.row || d.rows[0]; var usedVault = !!(vSel && body.vault_id), usedShare = !!(vSel && vSel.kind === "share" && !body.vault_id); if (vSel) { vSel = null; vC.single = vC.share = vC.chatgpt = null; setTimeout(paintVault, 60); } addDone(body, d); var n = (d.rows || [d.row]).length; m.className = "ac-msg ok"; m.textContent = d.warn ? "Added, but account details were not saved: " + d.warn : (gift && n > 1 ? n + " gift cards added. " : "Added. ") + "Expires " + d.row.end_date + "." + (d.cashback ? " 2% cashback (\u09f3" + d.cashback + ") added to the customer's balance." : "") + (usedVault ? " The login came from the vault and the account was removed from it." : usedShare ? " The login came from a shared account (one slot used)." : "") + (d.emailed ? " The customer was emailed." : ""); toast(d.warn ? "Added, but account details were not saved." : gift && n > 1 ? n + " gift cards added." : "Subscription added."); f.email.value = f.name.value = f.phone.value = f.wa.value = f.start.value = f.notes.value = f.price.value = f.txn_id.value = ""; f.pay_method.value = ""; f.channel.value = ""; if (f.pay_later) f.pay_later.checked = false; if (f.notify) f.notify.checked = true; if (f.pay_due) f.pay_due.value = ""; ["#pdwrap", "#plhint"].forEach(function (q) { var x = $(q); if (x) x.hidden = true; }); plans(); $("#mon").value = ""; setMon(); addRefresh(); list(); })
+      .catch(function (er) { m.className = "ac-msg"; m.textContent = er.message; if (er.status === 409 && /vault/i.test(er.message || "")) { vReset(); vC.single = vC.share = vC.chatgpt = null; paintVault(); } })
       .then(function () { if (sb) sb.disabled = false; });
   });
 

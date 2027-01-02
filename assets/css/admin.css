@@ -1039,3 +1039,31 @@ button.ovw-tile{cursor:pointer;transition:transform .18s,border-color .18s}butto
 #rmm:empty{display:none}[data-p="rmd"] .adm-btns{margin-bottom:6px!important}@media(max-width:560px){[data-p="rmd"] .adm-btns .ac-btn{flex:1 1 calc(50% - 8px)}}
 
 #gcap.vcap-low{color:#ffb454}
+
+/* Add user: graphic layer */
+.adm-stepn{display:inline-grid;place-items:center;width:24px;height:24px;margin-right:10px;border-radius:50%;background:linear-gradient(180deg,#ed3124,#b8201a);color:#fff;font-size:12px;font-weight:800;letter-spacing:0;vertical-align:1px;box-shadow:0 2px 10px rgba(237,49,36,.35);transition:background .2s}
+.adm-sec.done>.adm-lab .adm-stepn{background:linear-gradient(180deg,#2fbf71,#1f9a57);font-size:0;box-shadow:0 2px 10px rgba(47,191,113,.35)}
+.adm-sec.done>.adm-lab .adm-stepn:after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.adm-sec[data-step]{position:relative;border-left:3px solid rgba(255,255,255,.08);transition:border-color .2s}
+.adm-sec[data-step].done{border-left-color:rgba(47,191,113,.55)}
+.svr{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 12px;margin:0 0 6px;scrollbar-width:thin}
+.svt{flex:none;display:flex;flex-direction:column;align-items:center;gap:7px;width:84px;padding:10px 6px 9px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.035);color:#c9d0e8;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;transition:transform .15s,border-color .15s,background .15s}
+.svt span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.svt:hover{transform:translateY(-2px);background:rgba(255,255,255,.07);color:#fff}
+.svt.on{border-color:rgba(255,93,79,.7);background:linear-gradient(180deg,rgba(237,49,36,.26),rgba(237,49,36,.08));color:#fff;box-shadow:0 6px 20px rgba(237,49,36,.2)}
+.svt:focus-visible,.plb:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.svt-lg{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;overflow:hidden;flex:none}
+.svt-lg svg{width:22px;height:22px}.svt-lg b{font-size:18px;color:#fff}
+.svt-lg.big{width:46px;height:46px;border-radius:14px}.svt-lg.big svg{width:26px;height:26px}
+.plc{display:flex;flex-wrap:wrap;gap:8px}.plc[hidden]{display:none}
+.plb{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:120px;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.035);color:#c9d0e8;font:inherit;text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
+.plb b{font-size:13px;font-weight:700}.plb small{font-size:12px;color:var(--mut);font-weight:700}
+.plb:hover{background:rgba(255,255,255,.07);color:#fff}
+.plb.on{border-color:rgba(255,93,79,.7);background:linear-gradient(180deg,rgba(237,49,36,.26),rgba(237,49,36,.08));color:#fff}.plb.on small{color:#ffb3ab}
+.adm-sumhd{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:12px;border-radius:14px;background:rgba(255,255,255,.04)}
+.adm-sumhd>div{min-width:0;flex:1}.adm-sumhd b{display:block;font-size:15px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.adm-sumhd small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+.adm-sumhd em{font-style:normal;font-weight:800;font-size:18px;color:#fff;white-space:nowrap}
+@media(max-width:640px){.svt{width:76px}.plb{min-width:0;flex:1 1 calc(50% - 8px)}}
+#af .adm-sec[data-step]>.adm-lab{display:flex;align-items:center;flex-wrap:wrap}
+#af .adm-sec[data-step]>.adm-lab small{margin-left:8px}
+#af .adm-grid2>*{min-width:0}.svr{max-width:100%}
