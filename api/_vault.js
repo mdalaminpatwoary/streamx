@@ -57,6 +57,31 @@ async function flagSignout(sub) {
   } catch (e) { console.error("chatgpt sign-out not flagged", e && e.message); return { state: "none" }; }
 }
 
+/* ChatGPT shared accounts (12 customers each). Auto-delivery is opt-in per account: the account needs a vault row with status "ready" and auto_deliver = true.
+   A new "Share" ChatGPT purchase gets the fullest such account that still has a free slot and matches the plan (Ready-made = password, Renewable = email code). */
+const CHAT_SLOTS = 12;
+const chatKind = (plan) => (/ready-?made|non-?renew/i.test(String(plan || "")) ? "ready" : /renew/i.test(String(plan || "")) ? "renewable" : "ready");
+async function chatUsage() {
+  const today = now().slice(0, 10), out = {};
+  ((await rest("GET", "subscriptions?service=ilike.chatgpt&acct_email=not.is.null&select=acct_email,end_date&limit=5000")) || []).forEach((r) => { if (String(r.end_date) >= today) out[lc(r.acct_email)] = (out[lc(r.acct_email)] || 0) + 1; });
+  return out;
+}
+async function claimChatgpt({ service, plan, subId }) {
+  if (!/chatgpt/i.test(String(service || "")) || !/^share/i.test(String(plan || "")) || !subId) return null;
+  const kind = chatKind(plan);
+  let rows; try { rows = (await rest("GET", "vault_accounts?service=ilike.chatgpt&status=eq.ready&auto_deliver=eq.true&select=*&limit=200")) || []; } catch (e) { console.error("chatgpt delivery skipped", e && e.message); return null; }
+  const use = await chatUsage();
+  const pick = rows.filter((a) => chatKind(a.plan) === kind && (use[lc(a.acct_email)] || 0) < CHAT_SLOTS).sort((a, b) => (use[lc(b.acct_email)] || 0) - (use[lc(a.acct_email)] || 0) || a.id - b.id)[0];
+  if (!pick) return null;
+  const base = kind === "renewable" ? { acct_email: pick.acct_email, acct_pass: "", acct_pin: "", acct_profile: "", acct_mode: "email_otp", acct_otp: true } : { acct_email: pick.acct_email, acct_pass: pick.acct_pass || "", acct_pin: "", acct_profile: "", acct_mode: "email_pass", acct_otp: false };
+  for (const extra of [{ acct_changed_at: now(), acct_change: "Your login details are now available" }, {}]) {
+    try { await rest("PATCH", `subscriptions?id=eq.${subId}`, Object.assign({}, base, extra)); break; } catch (e) { console.error("chatgpt login not saved", e && e.message); if (extra.acct_change === undefined) return null; }
+  }
+  const again = await chatUsage();   // two orders racing for the last slot: the later one is sent back to manual delivery
+  if ((again[lc(pick.acct_email)] || 0) > CHAT_SLOTS) { try { await rest("PATCH", `subscriptions?id=eq.${subId}`, { acct_email: null, acct_pass: "", acct_mode: null, acct_otp: false }); } catch (e) { /* admin can fix it */ } return null; }
+  return { email: pick.acct_email };
+}
+
 /* Called after a paid single-slot purchase created a new subscription row. Returns the account, or null when none is ready. */
 async function claim({ service, plan, subId, email, mtid }) {
   if (!isSingle(plan) || !subId) return null;
@@ -222,4 +247,4 @@ async function deliverShare(accountId, subId) {
   return { ok: true, used: used + 1, slots: a.slots || 6, delivered };
 }
 
-module.exports = { flagSignout, shareSvc, isSingle, isSlot, view, archive, claim, takeById, giveBack, deliver, claimByLogin, isShare, shareView, shareList, shareUsage, shareWaiting, claimShare, deliverShare };
+module.exports = { claimChatgpt, chatKind, flagSignout, shareSvc, isSingle, isSlot, view, archive, claim, takeById, giveBack, deliver, claimByLogin, isShare, shareView, shareList, shareUsage, shareWaiting, claimShare, deliverShare };

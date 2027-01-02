@@ -1037,3 +1037,5 @@ button.ovw-tile{cursor:pointer;transition:transform .18s,border-color .18s}butto
 #rmed .rm-pv{position:relative;max-width:560px;margin:12px 0 0 6px;padding:10px 14px 12px;border-radius:4px 16px 16px 16px;background:#0b3d35;border:1px solid rgba(37,211,102,.25);color:#e7fff5;font-size:13.5px;line-height:1.5;box-shadow:0 8px 22px -14px rgba(0,0,0,.8)}
 #rmed .rm-pv:before{content:"WhatsApp preview";display:block;margin-bottom:5px;font-size:10.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#7ee2b0}
 #rmm:empty{display:none}[data-p="rmd"] .adm-btns{margin-bottom:6px!important}@media(max-width:560px){[data-p="rmd"] .adm-btns .ac-btn{flex:1 1 calc(50% - 8px)}}
+
+#gcap.vcap-low{color:#ffb454}
