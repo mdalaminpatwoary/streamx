@@ -681,3 +681,13 @@ header.ac-prof.ac-id .ac-lvb{height:4px;border-radius:99px;background:rgba(255,2
 header.ac-prof.ac-id .ac-lvb i{display:block;height:100%;min-width:4px;border-radius:99px;background:linear-gradient(90deg,#f2675c,#8fa2ff)}
 header.ac-prof.ac-id .ac-lvp span{display:block;margin-top:6px;font-size:11.5px;color:var(--mut)}
 @media(max-width:640px){header.ac-prof.ac-id .ac-lvp{grid-column:1/-1;max-width:none}}
+
+/* Desktop: the first-run details pop-up is a wide card (three info tiles in a row) instead of a tall phone-style column */
+@media (min-width:900px){
+  #pm.setup:not(.pg) .pf{width:min(780px,calc(100vw - 64px))!important;max-width:780px!important;padding:30px 38px 26px!important;max-height:calc(100vh - 48px);background:linear-gradient(180deg,#121735,#0c1024)!important}
+  #pm.setup .pf label[for=pphone]{margin-top:18px}
+  #pm.setup .pf-tr{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:6px 0 20px}
+  #pm.setup .pf-tr li{flex-direction:column;gap:10px;padding:14px}
+  #pm.setup .pf-hero{margin-bottom:14px}
+  #pm.setup .pf-t{font-size:30px;margin-bottom:10px}
+}

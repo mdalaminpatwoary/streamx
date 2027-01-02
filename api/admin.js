@@ -720,8 +720,14 @@ module.exports = async (req, res) => {
     if (req.query && (req.query.view === "acctlog" || req.query.acctlog)) {
       const cred = require("./_cred"), lc = (x) => String(x || "").trim().toLowerCase(), nowIso = () => new Date().toISOString();
       const dOk = (v) => { const t = String(v || ""); if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) return null; const d = new Date(t + "T00:00:00Z"); return !isNaN(d) && d.toISOString().slice(0, 10) === t ? t : null; };
-      const fmt = (r, usage) => ({ id: r.id, service: r.service, email: r.acct_email, password: r.acct_pass ? cred.dec(r.acct_pass) : "", locked: !!(r.acct_pass && !cred.dec(r.acct_pass)), pin: r.acct_pin ? cred.dec(r.acct_pin) : "", supplier: r.supplier || "", cost: Number(r.cost) || 0, bought_at: r.bought_at, expires_at: r.expires_at, warranty_until: r.warranty_until, status: r.status, replaces: r.replaces, replaced_by: r.replaced_by, replace_reason: r.replace_reason || "", replaced_at: r.replaced_at, note: r.note || "", history: Array.isArray(r.history) ? r.history : [], created_at: r.created_at, customers: usage ? (usage[lc(r.service) + "|" + lc(r.acct_email)] || 0) : 0 });
+      const fmt = (r, usage) => ({ id: r.id, service: r.service, email: r.acct_email, has_pass: !!r.acct_pass, locked: !!(r.acct_pass && !cred.dec(r.acct_pass)), supplier: r.supplier || "", cost: Number(r.cost) || 0, bought_at: r.bought_at, expires_at: r.expires_at, warranty_until: r.warranty_until, status: r.status, replaces: r.replaces, replaced_by: r.replaced_by, replace_reason: r.replace_reason || "", replaced_at: r.replaced_at, note: r.note || "", history: Array.isArray(r.history) ? r.history : [], created_at: r.created_at, customers: usage ? (usage[lc(r.service) + "|" + lc(r.acct_email)] || 0) : 0 });
       const log = (r, what, detail) => (Array.isArray(r.history) ? r.history : []).concat([{ at: nowIso(), what, detail: detail || "" }]).slice(-60);
+      if (req.method === "GET" && req.query.reveal) { /* a password is sent only when you ask for it, one account at a time */
+        const rid = parseInt(req.query.acctlog, 10), rr = rid ? ((await db.rest("GET", `account_ledger?id=eq.${rid}&select=acct_pass&limit=1`)) || [])[0] : null;
+        if (!rr) return res.status(404).json({ error: "Account not found." });
+        res.setHeader("Cache-Control", "private, no-store");
+        return res.status(200).json({ password: rr.acct_pass ? cred.dec(rr.acct_pass) : "" });
+      }
       if (req.method === "GET") {
         const today = nowIso().slice(0, 10), usage = {};
         ((await db.rest("GET", `subscriptions?acct_email=not.is.null&end_date=gte.${today}&select=service,acct_email,end_date&limit=5000`)) || []).forEach((r) => { { const k = lc(r.service) + "|" + lc(r.acct_email); usage[k] = (usage[k] || 0) + 1; } });
@@ -766,7 +772,7 @@ module.exports = async (req, res) => {
           return res.status(200).json({ ok: true, new_id: made ? made.id : null });
         }
         if (req.method === "PATCH") {
-          if (body.password === "" && cur.acct_pass && !cred.dec(cur.acct_pass)) delete body.password; /* never wipe a password that only failed to decrypt */
+          if (body.password === "") delete body.password; /* an empty box means "keep the current one", never wipe it */
           const f = fields(body), notes = [];
           if (f.acct_pass !== undefined && cred.dec(cur.acct_pass || "") !== cred.dec(f.acct_pass)) notes.push(["Password changed", clean(body.why, 120)]);
           if (f.status && f.status !== cur.status) notes.push(["Status: " + cur.status + " \u2192 " + f.status, clean(body.why, 120)]);

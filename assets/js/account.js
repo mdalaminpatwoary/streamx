@@ -325,7 +325,7 @@
       box.appendChild(w);
     }).catch(function () {});
   }
-  function render(d) { renderCore(d); giftsSent(); tabFromHash(); var pq = d.profile || {}; if (location.hash === "#profile" && pq.editable !== false) setTimeout(function () { if (pm.hidden) openProfile(); }, 0); if (pq.editable !== false && (!pq.phone || !pq.name) && !snoozed()) setTimeout(function () { openProfile(true); }, 350); setTimeout(function () { var m = /renew=(\d+)/.exec(location.hash), b = m && document.querySelector('[data-renew="' + m[1] + '"]'); if (b) { try { history.replaceState(null, "", location.pathname); } catch (e) {} b.click(); } }, 0); }
+  function render(d) { renderCore(d); giftsSent(); tabFromHash(); var pq = d.profile || {}; if (location.hash === "#profile" && pq.editable !== false) setTimeout(function () { if (pm.hidden) openProfile(); }, 0); if (pq.editable !== false && (!pq.phone || (!pq.name && !pq.wa_name)) && !snoozed()) setTimeout(function () { openProfile(true); }, 350); setTimeout(function () { var m = /renew=(\d+)/.exec(location.hash), b = m && document.querySelector('[data-renew="' + m[1] + '"]'); if (b) { try { history.replaceState(null, "", location.pathname); } catch (e) {} b.click(); } }, 0); }
   function greet() { var h = new Date().getHours(); return h >= 5 && h < 12 ? "Good morning" : h >= 12 && h < 17 ? "Good afternoon" : "Good evening"; }
   var ARW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
   /* Renew several at once: any renewable plans, whatever their end dates. The two accounts of a combo count as one plan. Soonest ending first. */

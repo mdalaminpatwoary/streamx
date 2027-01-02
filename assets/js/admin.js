@@ -1113,7 +1113,7 @@
       var k = alKind(a), key = "al:" + a.id, open = XO[key] !== undefined ? XO[key] : !!q, d = alDays(a.expires_at), wd = alDays(a.warranty_until);
       var pill = { active: ["ok", "Active"], expiring: ["warn", "Expiring"], replaced: ["", "Replaced"], problem: ["warn", a.status === "banned" ? "Banned" : a.status === "retired" ? "Retired" : "Expired"] }[k];
       var left = a.expires_at ? (d < 0 ? "expired " + (-d) + "d ago" : d === 0 ? "expires today" : d + " day" + (d === 1 ? "" : "s") + " left") : "no expiry set";
-      var pw = a.locked ? '<code class="vr-bad" title="Saved, but cannot be decrypted. AUTH_SECRET may have changed.">can\u2019t decrypt</code>' : a.password ? '<code class="vr-pw" data-mk="' + MASK + '" data-pw="' + esc(a.password) + '">' + MASK + "</code>" + cp(a.password, "password") + ' <button type="button" class="adm-cp vr-eye" data-vtog aria-pressed="false" aria-label="Show password" title="Show / hide">' + EYE + "</button>" : "<code>no password</code>";
+      var pw = a.locked ? '<code class="vr-bad" title="Saved, but cannot be decrypted. AUTH_SECRET may have changed.">can\u2019t decrypt</code>' : a.has_pass ? '<code class="vr-pw" data-alpw="' + a.id + '">' + MASK + '</code> <button type="button" class="adm-cp" data-alcopy="' + a.id + '" aria-label="Copy password" title="Copy password">' + CPI + '</button> <button type="button" class="adm-cp vr-eye" data-alshow="' + a.id + '" aria-pressed="false" aria-label="Show password" title="Show / hide">' + EYE + "</button>" : "<code>no password</code>";
       var chain = "";
       if (a.replaces && byId[a.replaces]) chain += '<p class="al-chain">\u21aa Replaced <b>' + esc(byId[a.replaces].email) + "</b>" + (byId[a.replaces].replace_reason ? " \u00b7 " + esc(byId[a.replaces].replace_reason) : "") + "</p>";
       if (a.status === "replaced") chain += '<p class="al-why"><b>Why:</b> ' + esc(a.replace_reason || "no reason saved") + (a.replaced_at ? " \u00b7 " + esc(String(a.replaced_at).slice(0, 10)) : "") + (a.replaced_by && byId[a.replaced_by] ? ' \u00b7 now <b>' + esc(byId[a.replaced_by].email) + "</b>" : "") + "</p>";
@@ -1121,7 +1121,7 @@
       var fx = '<div class="al-f">' + facts.map(function (f) { return "<div><span>" + f[0] + "</span><b>" + esc(f[1]) + "</b></div>"; }).join("") + "</div>";
       var hist = a.history && a.history.length ? '<div class="al-h"><div class="vcu-h">History</div>' + a.history.slice().reverse().map(function (h) { return "<div><small>" + esc(String(h.at).slice(0, 10)) + "</small><span>" + esc(h.what) + (h.detail ? " \u00b7 " + esc(h.detail) : "") + "</span></div>"; }).join("") + "</div>" : "";
       var edit = '<div class="al-e" data-al="' + a.id + '"><div class="adm-grid2">' +
-        '<div><label>Password</label><input class="ac-in" data-ef="password" value="' + esc(a.password) + '" autocomplete="off"></div><div><label>Reason for the new password <small>(optional)</small></label><input class="ac-in" data-ef-why maxlength="120" placeholder="e.g. supplier reset it"></div><div><label>Supplier</label><input class="ac-in" data-ef="supplier" value="' + esc(a.supplier) + '"></div>' +
+        '<div><label>Password</label><input class="ac-in" data-ef="password" value="" placeholder="' + (a.has_pass ? "Leave empty to keep the current one" : "No password saved yet") + '" autocomplete="off"></div><div><label>Reason for the new password <small>(optional)</small></label><input class="ac-in" data-ef-why maxlength="120" placeholder="e.g. supplier reset it"></div><div><label>Supplier</label><input class="ac-in" data-ef="supplier" value="' + esc(a.supplier) + '"></div>' +
         '<div><label>Cost (\u09f3)</label><input class="ac-in" data-ef="cost" inputmode="decimal" value="' + (a.cost || "") + '"></div><div><label>Expires on</label><input class="ac-in" type="date" data-ef="expires_at" value="' + (a.expires_at || "") + '"></div>' +
         '<div><label>Warranty until</label><input class="ac-in" type="date" data-ef="warranty_until" value="' + (a.warranty_until || "") + '"></div><div><label>Status</label><select class="ac-in" data-ef="status">' + ["active", "expired", "banned", "retired"].concat(a.status === "replaced" ? ["replaced"] : []).map(function (x) { return '<option' + (x === a.status ? " selected" : "") + ">" + x + "</option>"; }).join("") + "</select></div>" +
         '<div class="adm-wide"><label>Note</label><input class="ac-in" data-ef="note" value="' + esc(a.note) + '" maxlength="400"></div></div>' +
@@ -1164,13 +1164,20 @@
         .then(function () { f.reset(); toast("Account added to the log"); closeAdd("aladd"); return alList(); })
         .catch(function (er) { m.className = "ac-msg err"; m.textContent = er.message; }).then(function () { b.disabled = false; });
     });
+    var ALPW = {};
+    function alPw(id) { return ALPW[id] !== undefined ? Promise.resolve(ALPW[id]) : api("?acctlog=" + id + "&reveal=1").then(function (j) { ALPW[id] = j.password || ""; return ALPW[id]; }); }
     document.addEventListener("click", function (e) {
+      var shw = e.target.closest("[data-alshow]"), cpy = e.target.closest("[data-alcopy]");
+      if (shw) { var sid = shw.dataset.alshow, on = shw.getAttribute("aria-pressed") !== "true", tgt = document.querySelectorAll('[data-alpw="' + sid + '"]'), pair = document.querySelectorAll('[data-alshow="' + sid + '"]');
+        var paint2 = function (t) { [].forEach.call(tgt, function (c) { c.textContent = on ? t : MASK; }); [].forEach.call(pair, function (b) { b.setAttribute("aria-pressed", on ? "true" : "false"); }); };
+        if (!on) paint2(""); else alPw(sid).then(paint2).catch(function (er) { toast(er.message, true); }); return; }
+      if (cpy) { alPw(cpy.dataset.alcopy).then(function (t) { if (!t) { toast("No password saved", true); return; } return navigator.clipboard.writeText(t).then(function () { toast("Password copied"); }, function () { toast("Copy was blocked. Use the eye icon and copy it by hand.", true); }); }).catch(function (er) { toast(er.message, true); }); return; }
       var sv2 = e.target.closest("[data-alsave]"), rp = e.target.closest("[data-alrep]"), rg = e.target.closest("[data-alrepgo]"), rn = e.target.closest("[data-alrepno]"), dl = e.target.closest("[data-aldel]");
       if (sv2) {
         var box = sv2.closest("[data-al]"), body = {}, cur0 = AL.filter(function (q) { return q.id === +box.dataset.al; })[0] || {}; [].forEach.call(box.querySelectorAll("[data-ef]"), function (x) { body[x.dataset.ef] = x.value.trim(); }); if (body.cost === "") body.cost = 0;
-        if (body.password === (cur0.password || "")) delete body.password; else { var wy = box.querySelector("[data-ef-why]"); if (wy && wy.value.trim()) body.why = wy.value.trim(); }
+        if (!body.password) delete body.password; else { var wy = box.querySelector("[data-ef-why]"); if (wy && wy.value.trim()) body.why = wy.value.trim(); }
         if (body.status === cur0.status) delete body.status;
-        sv2.disabled = true; api("?acctlog=" + sv2.dataset.alsave, { method: "PATCH", body: JSON.stringify(body) }).then(function () { toast("Saved"); return alList(); }).catch(function (er) { sv2.disabled = false; toast(er.message, true); });
+        sv2.disabled = true; api("?acctlog=" + sv2.dataset.alsave, { method: "PATCH", body: JSON.stringify(body) }).then(function () { delete ALPW[sv2.dataset.alsave]; toast("Saved"); return alList(); }).catch(function (er) { sv2.disabled = false; toast(er.message, true); });
       } else if (rp) { ALREP = +rp.dataset.alrep; XO["al:" + ALREP] = true; alDraw(); }
       else if (rn) { ALREP = 0; alDraw(); }
       else if (rg) {
